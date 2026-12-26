@@ -1,22 +1,23 @@
 import { t } from '../i18n/index.ts';
-import { rating, testing } from '../rating/rating';
+import { rating } from '../rating/rating';
 import type { approvalOpening } from '../notifications/opening';
 import { initialRead } from './initialRead';
 import { decisionForeground } from '../approval/foreground';
 import { AccountAccessLost, hasStatus } from '../auth/accountTransport';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { subscribe } from '../auth/events';
 import type { Access } from '../auth/Account';
 import { AppState } from 'react-native';
 import { undo } from '../ui/undo.ts';
 import { createSettingsClient } from './client';
 import { canAct, confirmed } from './approval';
-import { groups, settle, type BatchChange, type Outcome, type Results, type Settled } from './batch';
+import { decisions } from './decisions';
 import { canRecover, canFinishRecovery, recovered } from './recovery';
 import type { AppData, ApprovalChange, RecoveryCommand } from './contract';
 import { afterwards, createNotificationWriter, type Interrupted, type PendingNotifications } from './notificationWriter';
 import { createRuleWriter } from './ruleWriter';
 import { samePreferences, type PendingRule, type Selection, type Update } from './presentation';
+import { lasting } from './workspace';
 
 type Request = Access['request'];
 
@@ -25,11 +26,15 @@ const notSaved = () => undo.tell({ message: t('Couldn’t save the change. Check
 
 // One in-flight read, superseded by saves and
 // invalidated immediately when the app leaves the foreground.
+// Approving and rejecting go their own way (decisions.ts). `data` is already without what was just decided,
+// for every list, count and badge. `untouched` still has it until the server agrees: it is what may be stored.
 export function useSettings(request: Request, onResume: (value: AppData, signal: AbortSignal) => Promise<void>, opening?: ReturnType<typeof approvalOpening>,
-  /** Shown as after any return to the app: nothing can be changed until it is read again. */
+  /** Shown as after any return to the app. It can be decided on, but nothing else is changed until it is read again. */
   before?: AppData) {
   const client = useMemo(() => createSettingsClient(request), [request]);
-  const [data, setData] = useState(before);
+  const [known, setData] = useState(before);
+  const data = useSyncExternalStore(decisions.subscribe, () => decisions.visible(request, known));
+  const untouched = useSyncExternalStore(decisions.subscribe, () => decisions.kept(request, known));
   const [revalidating, setRevalidating] = useState(!!before);
   const needsRefresh = useRef(!!before);
   const [stale, setStale] = useState(false);
@@ -53,11 +58,11 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
   const writing = useRef(false);
 
   const run = useCallback(async function sync(
-    write?: ApprovalChange | RecoveryCommand | (BatchChange & { sent: () => void; report: (results: Results) => void }) | { id: string; update: Update },
+    write?: ApprovalChange | RecoveryCommand | { id: string; update: Update },
     manual = false,
     focused?: () => boolean,
   ): Promise<boolean> {
-    if (write && 'action' in write && write.action !== 'edit' && write.action !== 'reconnect') {
+    if (write && 'version' in write && write.action !== 'reconnect') {
       // Face ID can leave the JS event cache inactive. Read UIKit again at the
       // write boundary and re-check focus, session and revision after the await.
       const session = resumed.current;
@@ -65,11 +70,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       if (!before || !session || !focused) return false;
       const valid = () => !session.signal.aborted && session === resumed.current && focused();
       if (!await decisionForeground(valid) || !valid() || !current.current || failures.current) return false;
-      // The server judges each item of a batch. Here only the account must be the same.
-      if ('items' in write ? !current.current.canWrite || current.current.workspaceId !== before.workspaceId ||
-          current.current.user.id !== before.user.id
-        : 'version' in write ? !canFinishRecovery(before, current.current, write)
-        : !canAct(current.current, write)) return false;
+      if (!canFinishRecovery(before, current.current, write)) return false;
     } else if (write && AppState.currentState !== 'active') return false;
     if (!active.current || writing.current || (write && needsRefresh.current)) return false;
     clearTimeout(timer.current);
@@ -86,15 +87,13 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         setRefreshing(false);
         setStale(true);
       }
-    }, write ? 35000 * ('items' in write ? groups(write).length : 1) : 12000);
+    }, write ? 35000 : 12000);
     writing.current = !!write;
     setSaving(!!write);
     setRefreshing(manual);
 
     try {
-      if (write && 'items' in write) write.sent();
-      const value = write && 'items' in write ? await client.decideAll({ action: write.action, items: write.items }, write.report, signal)
-        : write && 'action' in write ? 'version' in write
+      const value = write && 'action' in write ? 'version' in write
         ? await client.recover(write, signal) : await client.changeApproval(write, signal)
         : write ? 'policy' in write.update
         ? await client.setPolicy(write.id, write.update.policy, write.update.expectedPolicy, signal)
@@ -109,6 +108,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
       setRevalidating(false);
       failures.current = 0;
       setStale(false);
+      decisions.seen(request, value);
       if (!write) {
         // Resolve a tap only against the read started for this notification.
         if (checkAfterRead && checkAfterRead === checkAlert.current && resumed.current && !resumed.current.signal.aborted) {
@@ -117,7 +117,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         }
         return true;
       }
-      if ('items' in write) return true;
       if ('action' in write) return 'version' in write ? recovered(value, write) : confirmed(value, write);
       const box = value.mailboxes.find(item => item.id === write.id);
       return !!box && ('policy' in write.update ? box.policy === write.update.policy
@@ -129,12 +128,6 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
           resumed.current?.abort();
           current.current = undefined;
           setData(undefined);
-        } else if (write && 'items' in write) {
-          // Some of these may have gone through. Block other changes until
-          // decideAll has read what is still waiting.
-          needsRefresh.current = true;
-          setRevalidating(true);
-          return false;
         }
         if (write && 'action' in write && write.action === 'edit' && hasStatus(error)) refusal.current = error;
         rating.hold();
@@ -159,7 +152,7 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
         if (active.current) timer.current = setTimeout(() => void sync(), dirty.current && !failures.current ? 0 : delay);
       }
     }
-  }, [client, onResume, opening]);
+  }, [client, request, onResume, opening]);
 
   const notifications = useMemo(() => createNotificationWriter(
     () => active.current && !needsRefresh.current && !failures.current ? current.current : undefined,
@@ -285,48 +278,30 @@ export function useSettings(request: Request, onResume: (value: AppData, signal:
     return ids.length === 1 ? rules.select(ids[0], update) : Promise.resolve(false);
   }
 
-  function act(change: ApprovalChange, focused?: () => boolean) {
+  function edit(change: ApprovalChange) {
     refusal.current = undefined;
     const value = current.current;
     if (!value || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
         value.noDelivery !== data.noDelivery || stale || failures.current || !canAct(value, change)) return Promise.resolve(false);
-    return run(change, false, focused).then(done => {
+    const saved = run(change).then(done => {
       if (!done) rating.hold();
-      else if (change.action === 'reject') rating.pass();
-      else if (change.action === 'approve' && (value.noDelivery === false || testing))
-        rating.approved(current.current?.attention.length === 0);
       return done;
     });
-  }
-
-  // One request, then one snapshot. Never repeats a request by itself: without a
-  // clear answer it reads the account again and reports only what that shows.
-  async function decideAll(change: BatchChange, focused: () => boolean): Promise<Settled | undefined> {
-    const value = current.current;
-    if (!value?.canWrite || value.workspaceId !== data?.workspaceId || value.user.id !== data.user.id ||
-        value.noDelivery !== data.noDelivery || stale || failures.current) return undefined;
-    const session = resumed.current;
-    const reported = new Map<string, Outcome>();
-    let sent = false;
-    const answered = await run({ ...change, sent: () => { sent = true; }, report: results => results.forEach((outcome, id) => reported.set(id, outcome)) }, false, focused);
-    if (!sent) return undefined;
-    const fresh = () => !session?.signal.aborted && session === resumed.current;
-    const known = fresh() && (answered || await run());
-    const settled = settle(change, reported, known && fresh() ? current.current : undefined);
-    // Whatever was not clearly decided is trouble. Otherwise it counts as one approval.
-    if ([...settled.outcomes.values()].some(outcome => outcome !== 'done')) rating.hold();
-    else if (change.action === 'reject') rating.pass();
-    else if (value.noDelivery === false || testing) rating.approved(settled.data?.attention.length === 0);
-    return settled;
+    decisions.after(saved);
+    return saved;
   }
 
   function recover(command: RecoveryCommand, focused?: () => boolean) {
     const value = current.current;
-    if (!value || stale || failures.current || !canRecover(value, command)) return Promise.resolve(false);
+    if (!value || !canRecover(value, command)) return Promise.resolve(false);
+    // What was done just before the app was left is still told (decisionQueue.ts does the same for a decision).
+    if (!active.current && command.action !== 'reconnect') return createSettingsClient(lasting(request, { userId: value.user.id, workspaceId: value.workspaceId }))
+      .recover(command).then(answer => recovered(answer, command), () => false);
+    if (stale || failures.current) return Promise.resolve(false);
     return run(command, false, focused);
   }
 
-  return { act, latest: () => current.current, refusal: () => refusal.current, reload: () => run(), decideAll, recover, checkReview, data, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
+  return { edit, latest: () => decisions.visible(request, current.current), refusal: () => refusal.current, reload: () => run(), recover, checkReview, data, untouched, stale, revalidating, saving, pendingRule, pendingNotifications, refreshing, save, refresh: () => {
     if (active.current) void run(undefined, true);
     else void startup.current?.check();
   } };

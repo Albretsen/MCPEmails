@@ -1,13 +1,15 @@
 import { useIsFocused } from '@react-navigation/native';
-import { type ComponentProps, type ComponentType, createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentProps, type ComponentType, createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, type SectionBase, SectionList, type SectionListProps, StyleSheet, type ViewProps } from 'react-native';
 import Animated, { type EntryAnimationsValues, type ExitAnimationsValues, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { usePullRefresh } from '../settings/usePullRefresh';
+import { bottomBar } from './bottomBar.ts';
 import { glide, gliding } from './JoinedCard';
 import { useReducedMotion } from './Motion';
 import { closeRow, RowKey } from './RowActions';
 import { cellKeys, type Change, firstRows, nextRows } from './rows.ts';
+import { space } from './Touch';
 
 // The gap closes from the bottom, at the pace the rows below move up.
 const shut = ({ currentHeight }: ExitAnimationsValues) => {
@@ -65,6 +67,8 @@ export function TabList<Item, Group>({ refresh, refreshing, failed, paused, ...p
   const pull = usePullRefresh(refresh, refreshing);
   const calm = useReducedMotion();
   const focused = useIsFocused();
+  // The last row can be scrolled above the bar with the choice.
+  const bar = useSyncExternalStore(bottomBar.subscribe, bottomBar.get);
   const { sections, keyExtractor } = props;
   const keys = useMemo(() => cellKeys(sections as readonly SectionBase<Item>[], keyExtractor), [sections]);
   const rows = useRef<Rows>(undefined);
@@ -79,7 +83,7 @@ export function TabList<Item, Group>({ refresh, refreshing, failed, paused, ...p
   const moves = !calm && change.glide;
   const movement = useMemo(() => ({ rows: rows as { current: Rows }, moves }), [moves]);
   return <Movement.Provider value={movement}>
-    <SectionList {...props} stickySectionHeadersEnabled={false} contentContainerStyle={[{ gap: 0 }, props.contentContainerStyle]}
+    <SectionList {...props} stickySectionHeadersEnabled={false} contentContainerStyle={[{ gap: 0 }, !!bar && { paddingBottom: bar + space[20] }, props.contentContainerStyle]}
       CellRendererComponent={Cell} onScrollBeginDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => { closeRow(); props.onScrollBeginDrag?.(event); }}
       renderScrollComponent={scroll => <SkyScrollView {...scroll} page refresh={{ ...pull, failed, paused }} />} />
   </Movement.Provider>;

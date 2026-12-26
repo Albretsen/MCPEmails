@@ -54,7 +54,7 @@ export function confirmed(data: Pick<AppData, 'attention'>, change: ApprovalChan
 /** `blocked`: the draft got another sender or left its conversation, which this request doesn't show. */
 export type DraftCheck = 'same' | 'changed' | 'gone' | 'blocked';
 
-/** Has the server compare a held saved draft with the mailbox. After `changed` the request has a new version to load. */
+/** Has the server compare a held saved draft with the inbox. After `changed` the request has a new version to load. */
 export async function checkDraft(request: Request, scope: Scope, { id, mailboxId, createdAt, revision }: ApprovalKey, signal: AbortSignal) {
   const { status } = await scoped<ScopedReply & { status?: unknown }>(request, scope, '/held',
     { id, mailboxId, createdAt, revision }, signal, 15000);
@@ -70,7 +70,8 @@ export function sameEdit(before: AttentionItem, now: AttentionItem) {
   return kept(before) === kept(now) && before.draft?.editable === now.draft?.editable;
 }
 
-export type Unsaved = 'changed' | 'replaced' | 'gone' | 'draft_gone' | 'locked' | 'invalid' | 'unknown';
+/** `expired`: it ran out, and can be put back up. */
+export type Unsaved = 'changed' | 'replaced' | 'gone' | 'expired' | 'draft_gone' | 'locked' | 'invalid' | 'unknown';
 
 /** Why an edit was not saved. `error` is the server's refusal, `now` the request as last read. */
 export function unsaved(error: { status: number; reason?: string } | undefined, before: AttentionItem, now?: AttentionItem): Unsaved {
@@ -136,27 +137,21 @@ export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: Att
   return { item: moved ? latest : item, moved };
 }
 
-/** What an approval came to, as far as the answer shows: a send is queued first, and may be out already. */
-export function approvedMessage(data: AppData | undefined, item: AttentionItem, now = Date.now()) {
-  if (item.draft?.sendAt) return t('Schedule approved');
-  const send = data?.noDelivery ? undefined : data?.activity?.find(row => row.kind === 'send' && row.approvalId === item.id);
-  if (send?.status === 'sent') return t('Email sent');
-  // Queued for later, for example by a sending limit.
-  const later = send?.status === 'scheduled' && !!send.sendAt && Date.parse(send.sendAt) > now + 60_000;
-  return send?.status === 'sending' || (send?.status === 'scheduled' && !later) ? t('Approved. Sending…') : t('Draft approved');
-}
-
-export type Problem = [title: string, message: string];
+/** For showAlert. Without buttons it has one, to close it. */
+/** `renew`: what a button says that puts the request back up for approval first, and then saves the text to it. */
+export type Problem = [title: string, message: string, renew?: string];
 
 /** The editor stays open after each of these, with everything the person typed. */
 export function unsavedMessage(why: Unsaved): Problem {
   switch (why) {
+    case 'expired': return [t('This request expired'), t('Request approval again to keep your changes. You can then look at it once more before you approve.'),
+      t('Request approval again')];
     case 'changed': return [t('Your changes aren’t saved yet'), t('The draft changed in the meantime. Save again to use your text, or close the editor to see the latest version.')];
     case 'replaced': return [t('This draft changed'), t('Your text can’t be added to the new version. Copy it if you need it, then close the editor to see the latest version.')];
-    case 'gone': return [t('This request is no longer pending'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
-    case 'draft_gone': return [t('The draft is no longer in the mailbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'gone': return [t('This request is no longer waiting'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
+    case 'draft_gone': return [t('This draft is no longer in the inbox'), t('Your changes weren’t saved. Your text is still here if you want to copy it.')];
     case 'locked': return [t('This draft can’t be edited here'), t('Change it in your mail app instead, then open this request again. Your text is still here if you want to copy it.')];
     case 'invalid': return [t('Check your draft'), t('Your changes weren’t accepted. Check the recipients, the message and the send time, then save again.')];
-    default: return [t('Couldn’t verify your changes'), t('Your text is still here. Check your connection, then save again.')];
+    default: return [t('Couldn’t save your changes'), t('Your text is still here. Check your connection, then save again.')];
   }
 }

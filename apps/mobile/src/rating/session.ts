@@ -10,8 +10,9 @@ type Ports = {
 type Screen = Omit<Moment, 'cleared' | 'trouble'>;
 export type Outcome = Block | 'asked' | 'left' | 'unavailable' | 'failed';
 
-// The queue must have just emptied when the screen starts to settle.
-const fresh = 15_000;
+// The queue must have just emptied when the screen starts to settle. The card that says "Sent" goes first, and a
+// screen reader keeps it longer.
+const fresh = 30_000;
 
 function localDay(time: number) {
   const d = new Date(time);

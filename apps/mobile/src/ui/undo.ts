@@ -7,10 +7,15 @@ export type Offer = {
   /** What was done: "Approved". */
   message: string;
   /** Tells the server. Runs once, when it can no longer be taken back. `say` changes the card on the way: "Sending…".
+   * `told`: the server has agreed, and what is still going on only concerns the card, such as waiting for "Sent".
    * Resolve with what is said last, or with nothing to let the card leave. */
-  commit: (say: (message: string) => void) => Promise<Ended | void>;
+  commit: (say: (message: string) => void, told: () => void) => Promise<Ended | void>;
   /** Puts the screen back as it was. */
   undo: () => void;
+  /** The server has to be told before this time: the request expires then. The time to undo is shorter for it. */
+  until?: number;
+  /** Nothing more to say once it can't be taken back. The card leaves then, and only a failure brings it back. */
+  quiet?: boolean;
 };
 
 export type Card = {
@@ -20,12 +25,15 @@ export type Card = {
   open?: () => void;
 };
 
-type Entry = Card & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown };
-type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void };
+type Entry = Card & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
+  /** Its time to leave came while a finger was on it. */
+  leave?: () => void };
+type Clock = { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void; now?: () => number };
 
 /** How long each card stays. `open` is the time to undo. A screen reader needs more (setReading). */
-export const times = { open: 5000, working: 8000, done: 2500 } as const;
-const reading = 15000;
+export const times = { open: 5000, working: 8000, done: 3000 } as const;
+/** The shortest time to undo with a screen reader. */
+export const reading = 15000;
 
 /**
  * Something a person did that they can still take back. The screen moves on at once and nobody waits: the server is
@@ -37,10 +45,12 @@ const reading = 15000;
 export function createUndo(clock: Clock = { set: setTimeout, clear: timer => clearTimeout(timer as ReturnType<typeof setTimeout>) }) {
   let entries: Entry[] = [];
   let count = 0;
-  let slow = false;
+  let slow = 0;
   let shown: Card | undefined;
+  /** What the server hasn't been told yet, or hasn't answered. */
   const running = new Set<Promise<void>>();
   const listeners = new Set<() => void>();
+  const now = clock.now ?? Date.now;
 
   // One card at a time. What can still be undone goes first, then what failed, oldest first, then the latest result.
   function pick(): Entry | undefined {
@@ -57,27 +67,50 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
   const find = (id: number) => entries.find(entry => entry.id === id);
   const drop = (entry: Entry) => { clock.clear(entry.timer); entries = entries.filter(other => other !== entry); };
   function leaveAfter(entry: Entry, ms: number, then: () => void) {
+    stay(entry);
+    entry.timer = clock.set(() => { if (entry.held) entry.leave = then; else then(); }, Math.max(slow, ms));
+  }
+  function stay(entry: Entry) {
     clock.clear(entry.timer);
-    entry.timer = clock.set(then, slow ? Math.max(reading, ms) : ms);
+    entry.leave = undefined;
+  }
+  const left = (entry: Entry) => entry.offer.until === undefined ? Infinity : entry.offer.until - now();
+
+  /** The time to undo is over. A finger on the card stops it, but never past the time the server has to know. */
+  function expire(entry: Entry) {
+    const rest = left(entry);
+    if (entry.held && rest > 0) {
+      entry.due = true;
+      if (rest < Infinity) entry.timer = clock.set(() => expire(entry), rest);
+      return;
+    }
+    commit(entry);
+    changed();
   }
 
   function commit(entry: Entry) {
     if (entry.phase !== 'open') return;
     clock.clear(entry.timer);
     entry.phase = 'working';
-    leaveAfter(entry, times.working, () => { entry.quiet = true; changed(); });
-    const work = Promise.resolve().then(() => entry.offer.commit(message => {
+    if (entry.offer.quiet) entry.quiet = true;
+    else leaveAfter(entry, times.working, () => { entry.quiet = true; changed(); });
+    let told = () => {};
+    const telling = new Promise<void>(resolve => {
+      told = () => { running.delete(telling); resolve(); changed(); };
+    });
+    running.add(telling);
+    void Promise.resolve().then(() => entry.offer.commit(message => {
       if (entry.phase !== 'working') return;
       entry.message = message;
       changed();
-    })).then(ended => {
+    }, told)).then(ended => {
+      if (!entries.includes(entry)) return;
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
       Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
-      clock.clear(entry.timer);
+      stay(entry);
       if (!ended.failed) leaveAfter(entry, times.done, () => { drop(entry); changed(); });
-    }, () => drop(entry)).then(() => { running.delete(work); changed(); });
-    running.add(work);
+    }, () => drop(entry)).then(told);
   }
 
   return {
@@ -90,7 +123,9 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       }
       const entry: Entry = { id: ++count, title: offer.title, message: offer.message, phase: 'open', offer, quiet: false, held: false, due: false };
       entries = [...entries, entry];
-      leaveAfter(entry, times.open, () => { if (entry.held) entry.due = true; else { commit(entry); changed(); } });
+      const rest = left(entry);
+      if (rest <= 0) commit(entry);
+      else entry.timer = clock.set(() => expire(entry), Math.min(Math.max(slow, times.open), rest));
       changed();
       return entry.id;
     },
@@ -108,7 +143,9 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       const entry = find(id);
       if (!entry) return;
       entry.held = held;
-      if (!held && entry.due) { entry.due = false; commit(entry); changed(); }
+      if (held) return;
+      if (entry.due) { entry.due = false; commit(entry); changed(); }
+      entry.leave?.();
     },
     /** Swiped away. What could still be undone is settled now. False: it had already gone. */
     dismiss(id: number): boolean {
@@ -134,10 +171,16 @@ export function createUndo(clock: Clock = { set: setTimeout, clear: timer => cle
       changed();
       while (running.size) await Promise.all(running);
     },
+    /** Signed out: nothing of that account is said any more. Whatever has to be told is told before (`flush`). */
+    clear() {
+      entries.forEach(entry => clock.clear(entry.timer));
+      entries = [];
+      changed();
+    },
     /** Something is not settled yet. */
     busy: () => running.size > 0 || entries.some(entry => entry.phase === 'open'),
-    /** A screen reader is on. */
-    setReading(on: boolean) { slow = on; },
+    /** What this person needs at least, for a card to be read and reached: a screen reader (`true`), or the phone's own setting. */
+    setReading(on: boolean | number) { slow = on === true ? reading : Number(on); },
     get: () => shown,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
   };

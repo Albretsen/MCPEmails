@@ -5,6 +5,7 @@ import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract';
 import { activityEntry, canFinishRecovery, offers } from '../settings/recovery';
+import { Exit } from '../ui/Exit';
 import type { RowAction } from '../ui/RowActions';
 import { undo } from '../ui/undo.ts';
 import { after, changes } from './changes.ts';
@@ -96,10 +97,10 @@ export function useManage(props: Manage): { actions: (entry: ActivityEntry) => O
   const { entry, operation } = timing ?? {};
   const known = entry && activityEntry(data, entry);
   const ahead = entry?.sendAt && Date.parse(entry.sendAt) > Date.now();
-  return { actions, error, sheet: entry && operation && <SendTime key={entry.id + entry.version} close={close} action={faces[operation].label}
+  return { actions, error, sheet: <Exit>{entry && operation && <SendTime key={entry.id + entry.version} close={close} action={faces[operation].label}
     email={{ subject: subjectOf(entry), detail: entry.recipients.length ? t('To') + ' ' + entry.recipients.join(', ') : undefined }}
     text={operation === 'renew' ? t('The send time has passed, so choose a new one. Nothing is sent until the email is approved.') : undefined}
     value={ahead ? new Date(entry.sendAt!).toISOString() : tomorrowAtNine()} original={entry.sendAt}
     waiting={stale} gone={known?.version !== entry.version || !offers(data, known).includes(operation)}
-    choose={sendAt => { close(); void start(entry, operation, sendAt); }} /> };
+    choose={sendAt => { close(); void start(entry, operation, sendAt); }} />}</Exit> };
 }
