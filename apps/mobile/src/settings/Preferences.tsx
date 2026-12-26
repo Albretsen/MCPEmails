@@ -128,7 +128,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />}
       <Row title={t('Ask me before sending')} value={askSummary(store)} id="settings-approvals"
         icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={() => open({ name: 'Approvals' })} />
-      {!preview && setup && !data.noDelivery && <Row title={t('Always allowed')} detail={t('Forwards that go out without asking you')} id="settings-allow"
+      {!preview && setup && !data.noDelivery && <Row title={t('Always allowed')} detail={t('Forwards sent without asking')} id="settings-allow"
         icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} />} onPress={() => open({ name: 'No-approval rules' })} />}
     </Section>
     <Section label={t('On this phone')}

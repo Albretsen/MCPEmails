@@ -82,7 +82,7 @@ export function sendMessage(result: Sending | undefined, { open, checked, again 
   if (open) return checked ? stillUnsure(again) : unsure();
   return result ? sendProblem(result) : null;
 }
-export const gone = () => t('This draft is no longer in the inbox. It may have been sent or deleted in another app.');
+export const gone = () => t('This draft is no longer in the inbox. It may have been changed, sent or deleted in another app.');
 export const unsure = () => t('We couldn’t confirm whether this email was sent. Check Sent in your mail app before you send it again.');
 /** What the row says about sends. A first send that may have gone out outweighs a second that certainly didn’t.
  * Amber as in Activity: it may have gone out. Red is for an email that certainly didn’t. */

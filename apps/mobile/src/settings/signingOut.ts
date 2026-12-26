@@ -4,7 +4,7 @@ import type { Undo } from '../ui/undo.ts';
 /** What signing out means, said before it happens. `unsaved`: somebody typed something that is nowhere else yet. */
 export function leavingWords(unsaved: boolean) {
   const words = t('Requests wait until someone signs in again, and notifications stop on this phone.');
-  return unsaved ? words + ' ' + t('Text you haven’t saved will be lost.') : words;
+  return unsaved ? words + ' ' + t('Changes that are only on this phone will be lost.') : words;
 }
 
 /** What was done a moment ago reaches the server before its account or workspace is left. False when some of it
