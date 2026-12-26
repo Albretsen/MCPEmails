@@ -36,7 +36,8 @@ const ratio: Record<string, number> = { h1: 2, h2: 1.5, h3: 1.17, h5: 0.83, h6: 
 const white: Rgb = [255, 255, 255];
 const black: Rgb = [0, 0, 0];
 const blue: Rgb = [0, 0, 238];
-/** Of an email without sizes of its own. The page in the app starts from the same (src/message/document.ts). */
+/** The size of text without one of its own, and what every size is written as a share of: the app's
+ * page starts from the same, times the size of text the person chose (src/message/document.ts). */
 const base = 17;
 const most = { html: 1_000_000, links: 1000, rules: 500, work: 5_000_000 };
 
@@ -189,7 +190,7 @@ function build(html: string, image: string): (Formatted & { real: boolean }) | n
       colors ||= !!background || !!shown;
 
       const css = shapeOf(raw, { size, background: behind ?? white, pre: up.pre, inline: inline.has(tag), cell: tag === 'td' || tag === 'th', empty: !has });
-      if (sizeOf(raw['font-size'], up.size)) css.push('font-size: ' + Math.round(size * 10) / 10 + 'px');
+      if (sizeOf(raw['font-size'], up.size)) css.push('font-size: ' + Math.round(size / base * 1000) / 1000 + 'rem');
       if (shown) css.push('color: ' + rgb(color));
       if (background) css.push('background-color: ' + rgb(background));
       css.push(...widthOf(tag, raw, size));

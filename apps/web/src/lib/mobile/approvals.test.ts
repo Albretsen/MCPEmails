@@ -874,7 +874,7 @@ test('nothing that a style hides from the reader is hidden from the person who a
   for (const style of ['position:absolute;left:-9999px', 'max-height:0;overflow:hidden', 'height:0;width:0', 'line-height:0', 'margin-top:-500px', 'letter-spacing:-1em',
     'transform:scale(0)', 'clip-path:inset(100%)', 'filter:opacity(0)', 'color:transparent', 'z-index:-1', 'text-shadow:0 0 9px', 'font-family:Wingdings'])
     assert.match(look(`<p style="${style}">secret</p>`), /<p(?: style="(?:margin-top: 0px|font-family: sans-serif)")?>secret<\/p>/, style);
-  assert.match(look('<p style="font-size:2px">secret</p>'), /font-size: 11px/);
+  assert.match(look('<p style="font-size:2px">secret</p>'), /font-size: 0\.647rem/);
   assert.match(look('<br>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<br>){4}<p>secret/);
   assert.match(look('<p>&nbsp;</p>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<p>\u00a0<\/p>){4}<p>secret/);
   assert.match(look('<details><summary>More</summary>secret</details>'), /<div><div>More<\/div>secret<\/div>/);
