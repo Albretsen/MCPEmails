@@ -99,16 +99,18 @@ export function keyIdForCode(code: string, clientId: string, challenge: string):
 
 /**
  * End a grant: its access token and every live refresh token. False when
- * there was nothing left to end.
+ * there was nothing left to end, or the access token could not be ended.
  */
 export async function endGrant(service: Service, keyId: string): Promise<boolean> {
   const now = new Date().toISOString();
-  const ended = await Promise.all([
+  const [key, chain] = await Promise.all([
     service.from('api_keys').update({ deleted_at: now }).eq('id', keyId).is('deleted_at', null).select('id'),
     service.from('oauth_refresh_tokens').update({ revoked_at: now }).eq('api_key_id', keyId).is('revoked_at', null).select('id'),
   ]);
-  for (const { error } of ended) if (error) console.error('inbox_end_grant_error', error.message);
-  return ended.some(({ data }) => !!data?.length);
+  for (const { error } of [key, chain]) if (error) console.error('inbox_end_grant_error', error.message);
+  // With only the chain ended, the access token still works until it expires.
+  if (key.error) return false;
+  return key.data.length > 0 || !!chain.data?.length;
 }
 
 export interface Grant { id: string; workspaceId: string; app: string; inboxIds: string[]; lastUsed: string | null }
