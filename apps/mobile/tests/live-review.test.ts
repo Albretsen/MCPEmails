@@ -76,8 +76,8 @@ test('files with rows of their own are not named in the text as well', () => {
   // An email without words can be approved, and so has some to show.
   assert.equal(shown(listed(line)), line);
   // A file can be called like the address for replies. That address stays.
-  const replies = 'Replies go to: desk@example.org', called = 'Attachments: desk@example.org';
-  assert.equal(shown({ ...listed(replies + '\n' + called + '\n\nHello', [replies, called]), files: [{ name: 'desk@example.org', bytes: 9 }] }), replies + '\n\nHello');
+  const replies = 'Replies go to: desk@example.com', called = 'Attachments: desk@example.com';
+  assert.equal(shown({ ...listed(replies + '\n' + called + '\n\nHello', [replies, called]), files: [{ name: 'desk@example.com', bytes: 9 }] }), replies + '\n\nHello');
   // The names stay where nothing else shows them, and where they are the sender's own words.
   assert.equal(shown({ ...listed(line + '\n\nHello'), files: undefined }), line + '\n\nHello');
   assert.equal(shown(listed(line + '\n\nHello', [])), line + '\n\nHello');

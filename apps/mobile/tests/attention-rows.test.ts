@@ -37,7 +37,7 @@ test('with a warning about the sender it can only be opened, or rejected', () =>
 
 test('with another sender or another address for replies it can only be opened, or rejected, and the row says which', () => {
   const says = (item: AttentionItem) => rowSays(item, data([item])).check;
-  const sender = 'Sent from: press@example.com', replies = 'Replies go to: desk@example.org, kim@example.org';
+  const sender = 'Sent from: press@example.com', replies = 'Replies go to: desk@example.com, kim@example.com';
   for (const notes of [[sender], [replies], [sender, replies]]) {
     const item = request(1, { notes });
     assert.deepEqual(acts(item), { lead: 'open', trail: 'reject', menu: ['open', 'edit', 'select', 'reject'] });
@@ -47,7 +47,7 @@ test('with another sender or another address for replies it can only be opened, 
   assert.equal(says(request(1)), '');
   // An assistant may spell out the inbox itself. That is no other address, unless it isn't alone.
   assert.equal(acts(request(1, { notes: ['Sent from: Me@Example.com'] })).lead, 'approve');
-  assert.equal(acts(request(1, { notes: ['Replies go to: desk@example.org, me@example.com'] })).lead, 'open');
+  assert.equal(acts(request(1, { notes: ['Replies go to: desk@example.com, me@example.com'] })).lead, 'open');
 });
 
 test('a row counts every file that goes along, also those the draft has no place for', () => {
@@ -63,11 +63,11 @@ test('a row counts every file that goes along, also those the draft has no place
   // How the text of a forward begins is on the row already.
   const forward = 'Forwards the original message and its attachments.';
   assert.deepEqual(row({ forward: true, notes: [forward] }), [{ files: undefined, check: '' }, 'approve']);
-  assert.deepEqual(row({ forward: true, notes: ['Replies go to: desk@example.org', forward] }), [{ files: undefined, check: 'Replies go to: desk@example.org' }, 'open']);
+  assert.deepEqual(row({ forward: true, notes: ['Replies go to: desk@example.com', forward] }), [{ files: undefined, check: 'Replies go to: desk@example.com' }, 'open']);
   // A file can be called like an address. It doesn't take the place of what is said about that address.
-  const named = [{ name: 'desk@example.org', bytes: 9 }];
-  assert.deepEqual(row({ files: named, notes: ['Replies go to: desk@example.org', 'Attachments: desk@example.org'] }),
-    [{ files: 1, check: 'Replies go to: desk@example.org' }, 'open']);
+  const named = [{ name: 'desk@example.com', bytes: 9 }];
+  assert.deepEqual(row({ files: named, notes: ['Replies go to: desk@example.com', 'Attachments: desk@example.com'] }),
+    [{ files: 1, check: 'Replies go to: desk@example.com' }, 'open']);
 });
 
 test('one this person can’t decide has nothing to swipe', () => {

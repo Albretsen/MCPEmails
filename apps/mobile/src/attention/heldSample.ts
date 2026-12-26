@@ -99,7 +99,7 @@ function longList(): AttentionItem[] {
       recipients: ['maya@example.com', 'sam@example.com'], cc: ['lina@example.com'], attachments: [file(1, 'Offer.pdf'), file(2, 'Sizes.pdf')] }),
     ask(2, 'Invitation to the opening night', 'You are invited to the opening on Friday.', { sendAt: later(1500), mailboxId: others[0].id }),
     ask(3, 'Sent from an address that can’t be checked', 'The invoice is attached.', { senderWarning: 'sender_unverified', attachments: [file(3, 'Invoice.pdf')] }),
-    ask(32, 'Replies go to another address', 'Can you send me the list of guests?', { createdAt: ago(100), notes: ['Replies go to: studio@example.org'] }),
+    ask(32, 'Replies go to another address', 'Can you send me the list of guests?', { createdAt: ago(100), notes: ['Replies go to: guests@example.com'] }),
     attach(ask(33, 'With a web page', 'The page for the opening is attached.', { createdAt: ago(120) }), ['Opening.html', 'Map.pdf']),
     ask(4, 'Someone else has to decide this one', 'We accept the offer.', { canDecide: false }),
     ask(5, 'A subject that is far too long for one line and goes on about frames, paper, delivery and the price of glass', 'The price of glass went up.',

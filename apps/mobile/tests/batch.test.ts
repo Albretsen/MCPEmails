@@ -60,7 +60,7 @@ test('a sender to check is left out of approving many, never out of rejecting or
 test('approving many leaves out what their rows can’t show, and says why before the tap', () => {
   const now = Date.parse('2026-12-21T12:00:00Z');
   const warned = { ...item, id: 'warned', senderWarning: 'sender_failed' };
-  const replies = { ...item, id: 'replies', notes: ['Replies go to: desk@example.org'] };
+  const replies = { ...item, id: 'replies', notes: ['Replies go to: desk@example.com'] };
   const alias = { ...item, id: 'alias', notes: ['Sent from: press@example.invalid'] };
   const late = { ...item, id: 'late', draft: { ...item.draft!, sendAt: '2026-12-21T11:00:00Z' } };
   // Somebody is still writing in this one. What they typed isn't in it, wherever it is approved from.
