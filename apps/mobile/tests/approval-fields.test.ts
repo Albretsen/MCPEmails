@@ -5,6 +5,7 @@ import { validateDraft } from '../src/approval/fixture.ts';
 import { languages, translate } from '../src/i18n/index.ts';
 import { finished, keepLines, linesOf, addresses, addressInput, editLine, examples, labelColumn, leaveLine, limitProblem, lineOf, normalizeRecipients, rawOf, recipientError, removeFrom, suggestions, validEmail } from '../src/approval/addressUtils.ts';
 import { formatSchedule, scheduleError, tomorrowAtNine } from '../src/approval/scheduleUtils.ts';
+import { clock } from '../src/i18n/dates.ts';
 
 test('pasted lists support separators, display names, plus addresses and quoted names', () => {
   const list = 'Maya Chen <maya@example.com>; "Martin, Theo" <theo@example.com>,\n sam+studio@example.com\tlia@example.org, ';
@@ -43,7 +44,9 @@ test('Now is explicit. Malformed, impossible, elapsed and exactly current instan
   const future = new Date(now + 1).toISOString();
   assert.equal(scheduleError(future, now), null);
   assert.ok(scheduleError(future, now + 2));
-  assert.match(formatSchedule(future), /2026/);
+  // Written like every other time in the app, without a zone or its name.
+  assert.equal(formatSchedule(future, new Date(now)), 'Today, ' + clock(future));
+  assert.equal(formatSchedule('someday'), 'Invalid schedule');
 });
 
 test('fixture is nine local time across month, year and daylight-saving boundaries', () => {

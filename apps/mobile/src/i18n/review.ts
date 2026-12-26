@@ -121,7 +121,6 @@ export default {
   "Read-only access": ["Skrivebeskyttet tilgang","Acceso de solo lectura","Accès en lecture seule","只读访问","Nur-Lese-Zugriff","Acesso somente leitura","読み取り専用アクセス","Accesso in sola lettura","읽기 전용 접근"],
   "Edited": ["Redigert","Editado","Modifié","已编辑","Bearbeitet","Editado","編集済み","Modificato","수정됨"],
   "Now": ["Nå","Ahora","Maintenant","现在","Jetzt","Agora","今すぐ","Ora","지금"],
-  "Later": ["Senere","Más tarde","Plus tard","稍后","Später","Depois","後で","Più tardi","나중에"],
   "Send date": ["Sendedato","Fecha de envío","Date d’envoi","发送日期","Sendedatum","Data de envio","送信日","Data di invio","전송 날짜"],
   "Send time": ["Sendetid","Hora de envío","Heure d’envoi","发送时间","Sendezeit","Hora de envio","送信時刻","Ora di invio","전송 시간"],
   "Save": ["Lagre","Guardar","Enregistrer","保存","Speichern","Salvar","保存","Salva","저장"],
