@@ -8,7 +8,8 @@ import { Chevron, glide, gliding, rowStyles } from './JoinedCard';
 import { useReducedMotion } from './Motion';
 import { shortTo } from './recipients.ts';
 import { useRowActions } from './RowActions';
-import { iconScale, LARGE } from './scale.ts';
+import { PAGE } from './bars.ts';
+import { breakable, growth, iconScale, LARGE } from './scale.ts';
 import { Check } from './Selection';
 import { SymbolView } from './Symbol';
 import { Touch, space } from './Touch';
@@ -57,12 +58,14 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const air = useAttention();
   const calm = useReducedMotion();
   const actions = useRowActions();
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
   const large = fontScale > LARGE;
   const lines = large ? undefined : 1;
   const choosing = checked !== undefined;
   // The margins, the icon, and a check in front or an arrow at the end.
   const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (choosing ? 52 : 36);
+  // A row can be taller than the screen then, and its check stays with the subject.
+  const beforeSubject = Math.max(0, (Math.min(60, 17 * fontScale) * 1.2 - 25 * iconScale(fontScale)) / 2);
   const moves = calm ? undefined : move;
   const small = [s.small, { color: air.muted }];
   const { first, more } = shortTo(to ?? []);
@@ -73,7 +76,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const facts: { text: string; look?: StyleProp<TextStyle> }[] = [];
   if (goes) facts.push({ text: goes, look: { color: air.body } });
   if (expires) facts.push({ text: expires.text, look: expires.soon && [s.strong, { color: air.amber }] });
-  for (const text of [source, to && inbox]) if (text) facts.push({ text });
+  for (const text of [source, to && inbox]) if (text) facts.push({ text: breakable(text) });
   // Read as sentences, with a word for what is only a number or an icon on screen.
   const label = [subject, status?.text, place, more > 0 && (more === 1 ? t('{count} more recipient', { count: more }) : t('{count} more recipients', { count: more })),
     files > 0 && (files === 1 ? t('{count} attachment', { count: files }) : t('{count} attachments', { count: files })),
@@ -83,7 +86,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
     {...actions} disabled={disabled} onPress={() => { feedback(); press(); }}>
     <Animated.View style={[rowStyles.row, { opacity: disabled ? .45 : 1 }, moves?.row]}>
       <LayoutAnimationConfig skipEntering>
-        {choosing && <Animated.View {...moves?.check}><Check checked={checked} /></Animated.View>}
+        {choosing && <Animated.View {...moves?.check} style={large && { alignSelf: 'flex-start', marginTop: beforeSubject }}><Check checked={checked} /></Animated.View>}
         {icon}
         <Animated.View {...moves?.text} style={rowStyles.copy}>
           <View style={s.line}>
@@ -102,7 +105,7 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
           {!!preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{preview}</Text>}
           {facts.length > 0 && <View style={s.fact}>
             {!!goes && <SymbolView name={{ ios: 'clock', android: 'schedule' }} size={14} tintColor={air.body} />}
-            <Text numberOfLines={lines} style={[small, s.shrink]}>
+            <Text numberOfLines={lines} maxFontSizeMultiplier={growth(facts.map(({ text }) => text).join(' '), 14, Math.min(width, PAGE) - beside)} style={[small, s.shrink]}>
               {facts.map(({ text, look }, i) => <Fragment key={i}>{i > 0 && ' · '}<Text style={look}>{text}</Text></Fragment>)}
             </Text>
           </View>}

@@ -28,7 +28,7 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   const stacked = stackAddresses(width, fontScale);
   return <View style={s.heading}>
     <View style={stacked ? s.stack : s.line}>
-      <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
+      <Text style={[s.author, !stacked && s.half, { color: air.blue }]}>{assistant}</Text>
       {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
         {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
       </Text>
@@ -116,7 +116,8 @@ const s = StyleSheet.create({
   stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
   // An automation can have a long name. The time beside it keeps its room.
-  author: { flexShrink: 1, maxWidth: '50%', fontSize: 15, fontWeight: '600' },
+  author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  half: { maxWidth: '50%' },
   caption: { fontSize: 15 },
   addresses: { paddingHorizontal: space[16], paddingVertical: space[8] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },

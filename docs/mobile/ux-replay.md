@@ -331,16 +331,16 @@ Use a staging account, or `preview/attention/held-activity` for every state at o
 
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
-| K1 Open without a connection | Look at every tab and open two drafts. Close, airplane mode, open. Repeat with app lock on. | After the lock every tab has its content at once, and so do those two drafts. Nobody is signed out. Back online it is up to date without a jump. |
-| K2 Half an edit | Request → Edit → change text, recipients and time, add a photo and a file. Close without saving. Open. | The same sheet with everything in it, also the files. Repeat with a draft and with a message under Help. |
-| K3 Save in airplane mode | Edit a request, Save. Close, open, airplane mode off. | The sheet closes at once and the page has the new text, also after the restart. The server gets it once, as one new version. |
-| K4 Approve what was just saved | Airplane mode: edit, Save, Approve & send. Airplane mode off within ten minutes. | First the edit, then the approval of that version. |
-| K5 Changed elsewhere | Airplane mode: edit and Save. Change the same request on the web. Airplane mode off. | The sheet opens again, or a card leads to it. Every word is there, and nothing on the web was overwritten. |
-| K6 A decision is not kept | Airplane mode: approve, then close at once. Open. | The request waits as before. Nothing was sent. |
-| K7 Switches | Airplane mode: quiet hours, message details, a sender name and an automation. Close, open, airplane mode off. | All of it stays as it was chosen and is on the web afterwards. |
-| K8 A sending rule | Airplane mode: turn on Ask me before sending. | It goes back and a card says that it wasn't saved. |
-| K9 Where somebody was | Open a request, close, open within half an hour. Again after an hour. Again by tapping a notification. | The same page. Then Attention. Then the request from the notification. |
-| K10 Somebody else | Type half an edit and save another one in airplane mode. Sign out, sign in as another person, then as the first one. | The question before signing out mentions it. Neither account finds any of it. In a development build `Documents/kept` has nothing of the first one. |
+| W1 Open without a connection | Look at every tab and open two drafts. Close, airplane mode, open. Repeat with app lock on. | After the lock every tab has its content at once, and so do those two drafts. Nobody is signed out. Back online it is up to date without a jump. |
+| W2 Half an edit | Request → Edit → change text, recipients and time, add a photo and a file. Close without saving. Open. | The same sheet with everything in it, also the files. Repeat with a draft and with a message under Help. |
+| W3 Save in airplane mode | Edit a request, Save. Close, open, airplane mode off. | The sheet closes at once and the page has the new text, also after the restart. The server gets it once, as one new version. |
+| W4 Approve what was just saved | Airplane mode: edit, Save, Approve & send. Airplane mode off within ten minutes. | First the edit, then the approval of that version. |
+| W5 Changed elsewhere | Airplane mode: edit and Save. Change the same request on the web. Airplane mode off. | The sheet opens again, or a card leads to it. Every word is there, and nothing on the web was overwritten. |
+| W6 A decision is not kept | Airplane mode: approve, then close at once. Open. | The request waits as before. Nothing was sent. |
+| W7 Switches | Airplane mode: quiet hours, message details, a sender name and an automation. Close, open, airplane mode off. | All of it stays as it was chosen and is on the web afterwards. |
+| W8 A sending rule | Airplane mode: turn on Ask me before sending. | It goes back and a card says that it wasn't saved. |
+| W9 Where somebody was | Open a request, close, open within half an hour. Again after an hour. Again by tapping a notification. | The same page. Then Attention. Then the request from the notification. |
+| W10 Somebody else | Type half an edit and save another one in airplane mode. Sign out, sign in as another person, then as the first one. | The question before signing out mentions it. Neither account finds any of it. In a development build `Documents/kept` has nothing of the first one. |
 
 ## Release matrix
 
@@ -354,7 +354,7 @@ Use every lane for a full review. Log the outcome of each variant separately. Re
 | Assistant user | Deny consent → retry with minimum scope → complete PKCE → repeat a read → revoke → retry. Check both hosted setup guides. Test each sending rule on isolated test state and restore it. |
 | Approver | Run A1–A10, U1–U10 and B4. Compare unchanged, edited, scheduled and rejected decisions. Include attachment preview and removal, peer edits and duplicate decisions. Check the original thread and recipient mailbox separately. |
 | Away from desk | Run the [physical suite](../../apps/mobile/device-tests/README.md). Repeat when notifications are off, when a peer handled the request, after switching account and on locked hardware. Check notification content, long press, protected review, biometric cancellation, retry and privacy in app switcher. |
-| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run K1–K10. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
+| Interrupted user | Flip preferences quickly → Back → cold launch. Repeat offline, on reconnect and during a competing change, and run W1–W10. Verify no silent loss or stale overwrite. Repeat with failed rule writes. |
 | Scheduler | Try invalid time, reschedule, cancel, peer change and delivery at the new time. Force disconnected mailbox at dispatch. Verify retry unavailable until repaired. Distinguish failed, retrying, uncertain and already sent. Check destination after the due time and count copies. |
 | Leaving user | Switch account, sign out, reopen, attempt stale deep link. Check prior data is hidden. For a disposable user only, try deletion cancellation and completion, then verify access is gone. |
 | Accessibility | Repeat dense screens in dark and light mode, compact width, large text, reduced motion, screen reader and keyboard visible. Check focus order, truncation, tappable controls and error recovery. |

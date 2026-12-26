@@ -4,6 +4,7 @@ import { SymbolView } from '../ui/Symbol';
 import { useEffect, useState } from 'react';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Modal } from '../ui/Modal';
+import { breakable } from '../ui/scale.ts';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -80,7 +81,7 @@ export function Notification({ item, simulation, onDecision, onReview, onDismiss
             </View>
             <View style={s.message}>
               <Text accessibilityRole="header" style={[s.heading, { color: air.ink }]}>{draft.title}</Text>
-              <Text style={[s.body, { color: air.body }]}>{t('From')} {draft.mailbox}</Text>
+              <Text style={[s.body, { color: air.body }]}>{breakable(t('From') + ' ' + draft.mailbox)}</Text>
               <Text style={[s.body, { color: air.body }]}>{t('To')} {draft.recipient}</Text>
               {!!draft.cc && <Text style={[s.body, { color: air.body }]}>{t('Cc')} {draft.cc}</Text>}
               {!!draft.bcc && <Text style={[s.body, { color: air.body }]}>{t('Bcc')} {draft.bcc}</Text>}

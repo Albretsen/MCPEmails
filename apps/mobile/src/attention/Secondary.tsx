@@ -12,6 +12,7 @@ import type { useAuth } from '../auth/useAuth';
 import { Action, ErrorText } from '../ui/Air';
 import { margin } from '../ui/bars.ts';
 import { Words } from '../ui/Words';
+import { breakable } from '../ui/scale.ts';
 import type { Activity, AttentionItem, Scenario } from './model';
 import { feedback, panel, success, useAttention } from './theme';
 
@@ -147,7 +148,7 @@ export function Recent({ recent }: { recent: Activity[] }) {
                   <Text style={[s.caption, { color: air.body }]}>{time}</Text>
                 </View>
                 <Text style={[s.control, { color: air.ink }]}>{title}</Text>
-                <Text style={[s.caption, { color: air.body }]}>{mailbox}</Text>
+                <Text style={[s.caption, { color: air.body }]}>{breakable(mailbox)}</Text>
                 {draft?.recipient && <Text style={[s.caption, { color: air.body }]}>{t('To')} {draft.recipient}</Text>}
                 {draft?.scheduled && <Text style={[s.caption, { color: air.blue }]}>{formatSchedule(draft.scheduled)}</Text>}
                 {draft && <Text style={[s.explanation, { color: air.ink }]}>{draft.summary}</Text>}
