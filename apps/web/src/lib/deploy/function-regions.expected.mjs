@@ -390,6 +390,7 @@ export const ROUTES = [
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],
   ['app/delete-account/page.js', 'arn1', '1', 'Verify current browser session'],
   ['app/data/guides/[lang]/[file]/route.js', 'arn1', '0', '-'],
+  ['app/data/pages/[...path]/route.js', 'arn1', '0', 'our own HTML page, once an hour per page (CDN)'],
   ['app/data/imap-providers.csv/route.ts', 'arn1', '0', '-'],
   ['app/data/imap-providers.json/route.ts', 'arn1', '0', '-'],
   ['app/inbox-host/[[...path]]/route.ts', 'arn1', '0-12, by path', 'provider token endpoints, IMAP, Resend, CIMD fetch'],

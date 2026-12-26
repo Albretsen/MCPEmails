@@ -133,10 +133,11 @@ export function translationUses(source) {
  * `t.raw('key')` and `t.markup('key')` calls that use it; a call is attributed
  * to the nearest binding of that name above it in the file. Keys built at
  * runtime (template literals, variables) are not literals and are skipped.
+ * `useClosedGaps(...)` around the call (components/i18n) hands the same reader on.
  */
 export function literalKeys(source) {
   const bindings = [];
-  for (const match of source.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*useTranslations\s*\(\s*(['"])([A-Za-z0-9_.]+)\2\s*\)/g)) {
+  for (const match of source.matchAll(/\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:useClosedGaps\s*\(\s*)?useTranslations\s*\(\s*(['"])([A-Za-z0-9_.]+)\2\s*\)/g)) {
     bindings.push({ name: match[1], prefix: match[3], index: match.index });
   }
   const keys = [];

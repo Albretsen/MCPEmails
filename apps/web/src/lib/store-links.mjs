@@ -2,6 +2,14 @@
 export const APP_STORE_URL = 'https://apps.apple.com/app/id6849039821';
 export const GOOGLE_PLAY_URL = 'https://play.google.com/store/apps/details?id=com.mcpemails.mobile';
 
+/**
+ * Whether the stores can give a visitor in `country` the app. In mainland China
+ * neither can: Google Play does not load, and Apple's lookup of our app returned
+ * nothing for the Chinese store on 2026-12-26 (Hong Kong, Taiwan and Singapore
+ * had it). `country` is two letters from countryFromHeaders, or null.
+ */
+export const storesReach = (country) => country !== 'CN';
+
 /** Link labels per locale: [App Store, Google Play]. */
 export const storeLabels = {
   en: ["Download on the App Store", "Get it on Google Play"],

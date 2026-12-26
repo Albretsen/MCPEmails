@@ -362,6 +362,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Esta página está disponível em português.",
+    "action": "Ler em português",
+    "close": "Fechar"
+  },
   "preview": {
     "eyebrow": "Prévia do produto",
     "title": "Veja toda a sua operação MCP de relance.",

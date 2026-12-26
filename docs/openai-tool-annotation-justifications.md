@@ -15,7 +15,9 @@ described here.
 **Calendar and contact tools have no block here.** An OpenAI OAuth key with
 calendars or address books is also listed `calendar_*`, `address_book_list` and
 `contact_*` tools. Their hints are set in `calendar/model.ts`,
-`contacts/service.ts` and `contacts/writes.ts`.
+`contacts/service.ts` and `contacts/writes.ts`, by the same rule as below: a
+read stays inside the person's own account (openWorld false), a change can reach
+other people (openWorld true).
 
 **Three automation tools are not on that listing.** The rescan of 2026-10-13
 passed 52 of the 55 per-operation tools and flagged `automation_create`,
