@@ -22,14 +22,15 @@ function setup(first = account([request()])) {
   const store = createStore();
   const shelf = () => store.shelf('staging:casey', 'w');
   const server = {
-    /** What the account really is. The app reads it when it is told to. */
+    /** What the account really is. */
     truth: first,
-    seen: first as AppData | undefined, fresh: true, online: true, refuse: undefined as { status: number; reason?: string } | undefined,
+    /** What the app last read, and whether it reads again when it is asked to. */
+    seen: first as AppData | undefined, reads: true,
+    online: true, refuse: undefined as { status: number; reason?: string } | undefined,
     /** Holds every change until the test lets it go. */
     hold: undefined as Promise<void> | undefined, lost: false, asked: [] as ApprovalChange[],
   };
-  let refusal: { status: number; reason?: string } | undefined;
-  const reload = async () => { if (server.online) server.seen = server.truth; return server.online; };
+  const reload = async () => { if (server.online && server.reads) server.seen = server.truth; };
   /** What the server does with an edit. */
   function write(change: ApprovalChange) {
     const { attachments, ...draft } = change.draft!;
@@ -39,18 +40,21 @@ function setup(first = account([request()])) {
       recipients: draft.to, ...(item.edit ? { edit: { ...item.edit, body: draft.body } } : {}),
       draft: { ...item.draft!, ...draft, body: item.edit ? item.draft!.body.replace(item.edit.body, draft.body) : draft.body, attachments: files ?? item.draft!.attachments } }) };
   }
-  async function edit(change: ApprovalChange) {
-    refusal = undefined;
+  const refused = (answer: { status: number; reason?: string }) => Object.assign(new Error('Refused'), answer);
+  async function load() {
+    if (!server.online) throw new Error('No connection');
+    return server.truth;
+  }
+  async function change(change: ApprovalChange) {
     assert.equal(Number.isInteger(change.revision), true, 'the server knows whole numbers only');
-    if (!server.online || !server.fresh) return false;
+    await load();
     server.asked.push(change);
     await server.hold;
-    if (server.refuse) { refusal = server.refuse; return false; }
-    if (server.truth.attention.find(item => item.id === change.id)?.revision !== change.revision) { refusal = { status: 409 }; return false; }
+    if (server.refuse) throw refused(server.refuse);
+    if (server.truth.attention.find(item => item.id === change.id)?.revision !== change.revision) throw refused({ status: 409 });
     write(change);
-    if (server.lost) { server.lost = false; return false; }
-    server.seen = server.truth;
-    return true;
+    if (server.lost) { server.lost = false; throw new Error('No connection'); }
+    return server.truth;
   }
   let files = 0;
   return {
@@ -61,8 +65,7 @@ function setup(first = account([request()])) {
       const timers = new Map<number, () => void>();
       let next = 0;
       const outbox = createOutbox(shelf(), { clock: { set: run => { timers.set(++next, run); return next; }, clear: timer => { timers.delete(timer as number); } } });
-      const edits = createEdits({ shelf: shelf(), outbox, name: () => 'n' + ++files,
-        server: () => ({ data: server.seen, fresh: server.fresh, edit, refusal: () => refusal, reload }) });
+      const edits = createEdits({ shelf: shelf(), outbox, name: () => 'n' + ++files, data: () => server.seen, refresh: reload, load, change });
       const stop = edits.start();
       const shown = () => edits.view(server.seen!).attention.find(item => item.id === 'r');
       return { ...edits, outbox, stop, shown,
@@ -187,14 +190,50 @@ test('every refusal has its reason, and text typed meanwhile is what comes back'
   assert.equal(gone.typed()!.why, 'gone');
 });
 
-test('nothing is asked and nothing is refused from an account that may be out of date', async () => {
+test('nobody gets a text back because the app knew something old', async () => {
+  // The phone thinks that the request has gone. Only the server can say so.
   const phone = setup();
-  phone.server.fresh = false;
+  phone.server.online = false;
   const app = phone.start();
   await app.save({ summary: 'Mine' });
   phone.server.seen = account([]);
+  phone.server.reads = false;
   await app.tick();
   assert.deepEqual([phone.server.asked.length, app.returned(), app.outbox.snapshot().length], [0, [], 1]);
+  phone.server.online = true;
+  await app.tick();
+  assert.deepEqual([text(phone.server.truth.attention[0]), app.returned()], ['Mine', []]);
+
+  // Saved in an earlier run that never heard about it, and the app opens with what it had before that.
+  const again = setup();
+  const closed = again.start();
+  again.server.lost = true;
+  await closed.save({ summary: 'Once' });
+  await settle();
+  closed.stop();
+  again.server.reads = false;
+  const reopened = again.start();
+  await settle();
+  assert.deepEqual([reopened.outbox.snapshot(), reopened.returned()], [[], []]);
+  assert.equal(again.server.truth.attention[0].revision, 6);
+});
+
+test('a page never goes back to the words from before the save, whenever the app reads again', async () => {
+  const phone = setup();
+  phone.server.reads = false;
+  const app = phone.start();
+  await app.save({ summary: 'One' });
+  await settle();
+  assert.deepEqual([app.outbox.snapshot(), text(phone.server.seen!.attention[0])], [[], 'See you at ten.']);
+  assert.equal(text(app.shown()), 'One');
+  // And the next save is about the version that is there now.
+  await app.save({ summary: 'Two' });
+  await settle();
+  assert.deepEqual(phone.server.asked.map(({ revision }) => revision), [5, 6]);
+  assert.deepEqual([text(app.shown()), app.returned()], ['Two', []]);
+  phone.server.reads = true;
+  await phone.reload();
+  assert.deepEqual([text(app.shown()), app.known(app.shown()!).revision], ['Two', 7]);
 });
 
 test('no answer means later, and a server in trouble gives the text back only after a while', async () => {
@@ -326,6 +365,19 @@ test('a file that is gone from the phone is said to be, and the rest comes back'
   // Also what came back is still needed.
   await app.tidy(phone.server.seen!, () => false);
   assert.ok(await app.file(b));
+});
+
+test('whoever has been told finds the text in its form, without hearing it again', async () => {
+  const phone = setup();
+  phone.server.refuse = { status: 400 };
+  const app = phone.start();
+  await app.save({ summary: 'Mine' });
+  await settle();
+  const before = app.version();
+  app.told(request());
+  assert.deepEqual([app.returned(), phone.typed()!.next.summary, app.version()], [[], 'Mine', before + 1]);
+  app.told(request());
+  assert.equal(app.version(), before + 1);
 });
 
 test('typed text stays as long as there is something to save it to, or somebody to tell', () => {

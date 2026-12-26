@@ -4,8 +4,9 @@ import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import type { Shelf } from '../storage/store.ts';
+import { AccountAccessLost, hasStatus } from '../auth/accountTransport.ts';
 import type { ApprovalKey } from './allow.ts';
-import { canAct, requestKey, reviewDraft, sameRequest, saveEdit, type Unsaved } from './approval.ts';
+import { canAct, confirmed, requestKey, reviewDraft, sameRequest, saveEdit, type Unsaved } from './approval.ts';
 import type { AppData, ApprovalChange, AttentionItem, DraftFields, HeldEdit, Mailbox } from './contract.ts';
 import { activityEntry } from './recovery.ts';
 
@@ -26,17 +27,20 @@ type Edit = { box: Mailbox;
 type Refused = { why: Unsaved; base: AttentionItem;
   /** Files that are no longer on this phone. */
   lost?: AttachmentInfo[] };
-/** The number of a version here and on the server. */
-type Landed = Record<string, { shown: number; real: number } | undefined>;
+/** The last edit from this phone that the server took: its number here, and the request as it was then. */
+type Landed = Record<string, { shown: number; now: AttentionItem } | undefined>;
 
-type Server = {
-  /** Exactly as it was last read, also with what has just been decided. */
-  data?: AppData;
-  /** Nothing says that it is out of date. */
-  fresh: boolean;
-  edit: (change: ApprovalChange) => Promise<boolean>;
-  refusal: () => { status: number; reason?: string } | undefined;
-  reload: () => Promise<unknown>;
+type Ports = {
+  shelf: Shelf; outbox: Outbox;
+  /** One that nothing else has. */
+  name: () => string;
+  /** The account as the app last read it, also with what has just been decided. */
+  data: () => AppData | undefined;
+  /** Has the app read it again. */
+  refresh: () => Promise<unknown>;
+  /** Both ask the server and give the whole account. They still can right after the app was left. */
+  load: () => Promise<AppData>;
+  change: (change: ApprovalChange) => Promise<AppData>;
 };
 export type Edits = ReturnType<typeof createEdits>;
 
@@ -65,11 +69,7 @@ function written(item: AttentionItem, { shown, change: { draft } }: Edit): Atten
  * server refuses a number that isn't whole, so nothing can be decided about it by accident. It stays when the server has
  * given the same words a number of its own: for everybody who looks at it here, nothing happened.
  */
-export function createEdits({ shelf, outbox, server, name }: {
-  shelf: Shelf; outbox: Outbox; server: () => Server;
-  /** One that nothing else has. */
-  name: () => string;
-}) {
+export function createEdits({ shelf, outbox, name, data, refresh, load, change: tell }: Ports) {
   const typed = within(shelf, 'typed/');
   const listeners = new Set<() => void>();
   let version = 0;
@@ -78,11 +78,20 @@ export function createEdits({ shelf, outbox, server, name }: {
 
   const pending = (key: Name) => outbox.find<Edit>(kind, requestKey(key));
   const landed = (key: Name) => shelf.get<Landed>(numbers)?.[requestKey(key)];
+  /** The request in this answer, which can be from before an edit that the server has taken since. */
+  function newest(item: AttentionItem) {
+    const own = landed(item);
+    return own && own.now.revision > item.revision ? own.now : item;
+  }
+  function find(data: AppData | undefined, key: Name) {
+    const item = data?.attention.find(row => sameRequest(row, key) && row.draft);
+    return item && newest(item);
+  }
   /** This version by the number the server has for it. For an edit it doesn’t have: the version that was made from. */
   function known<Key extends ApprovalKey>(key: Key): Key {
     const edit = pending(key);
     const own = landed(key);
-    return edit?.shown === key.revision ? { ...key, revision: edit.item.revision } : own?.shown === key.revision ? { ...key, revision: own.real } : key;
+    return edit?.shown === key.revision ? { ...key, revision: edit.item.revision } : own?.shown === key.revision ? { ...key, revision: own.now.revision } : key;
   }
 
   function tidyFiles() {
@@ -97,29 +106,47 @@ export function createEdits({ shelf, outbox, server, name }: {
 
   const courier: Courier<Edit, AttentionItem, Refused> = {
     async deliver({ item, shown, box, change }) {
-      const { data, fresh } = server();
-      if (!data || !fresh) return 'later';
       const { attachments } = change.draft;
       const files = attachments && await Promise.all(attachments.map(async (file): Promise<EditAttachment | undefined> => fileKey(file) ? contents(file) : file));
       const lost = attachments?.filter((_, i) => !files![i]);
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
-      let locked = false;
-      const result = await saveEdit({ opened: item, base: item }, reviewDraft(change.draft, box.email), files as EditAttachment[] | undefined, {
-        now: () => server().data?.attention.find(row => sameRequest(row, item)),
+      const latest = data();
+      if (!latest) return 'later';
+      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined };
+      const read = () => load().then(latest => { Object.assign(server, { latest, fresh: true }); });
+      const now = () => find(server.latest, item);
+      const attempt = () => saveEdit({ opened: item, base: item }, reviewDraft(change.draft, box.email), files as EditAttachment[] | undefined, {
+        now,
         async act(next) {
-          const { data, edit } = server();
+          server.refusal = undefined;
           // No longer theirs to change.
-          if (data && !canAct(data, next)) { locked = true; return false; }
-          return edit(next);
+          if (!canAct({ ...server.latest, attention: [now()!] }, next)) { server.refusal = { status: 403 }; return false; }
+          try {
+            server.latest = await tell(next);
+            return confirmed(server.latest, next);
+          } catch (error) {
+            if (hasStatus(error) && !(error instanceof AccountAccessLost)) server.refusal = error;
+            return false;
+          }
         },
-        refusal: () => locked ? { status: 403 } : server().refusal(),
-        reload: () => server().reload(),
+        refusal: () => server.refusal,
+        reload: () => read().catch(() => {}),
       });
+      let result = await attempt();
+      // What the app knew can be old, and what looks like somebody else’s words can be these, from a try that got no
+      // answer. So nobody gets a text back before a fresh answer says the same.
+      if ('why' in result && result.why !== 'unknown') {
+        if (!server.fresh && !await read().then(() => true, () => false)) return 'later';
+        result = await attempt();
+      }
       if ('saved' in result) {
-        shelf.set(numbers, { ...shelf.get<Landed>(numbers), [requestKey(item)]: { shown, real: result.saved.revision } } satisfies Landed);
+        shelf.set(numbers, { ...shelf.get<Landed>(numbers), [requestKey(item)]: { shown, now: result.saved } } satisfies Landed);
+        void refresh();
         return { done: result.saved };
       }
-      return result.why !== 'unknown' ? { refused: result } : server().refusal() ? 'failed' : 'later';
+      if (result.why === 'unknown') return server.refusal ? 'failed' : 'later';
+      await refresh();
+      return { refused: result };
     },
     merge: (first, second) => ({ ...second, item: first.item }),
     after: (edit, done) => {
@@ -161,11 +188,12 @@ export function createEdits({ shelf, outbox, server, name }: {
       let same = true;
       const attention = data.attention.map(item => {
         if (item.kind !== 'approval' || !item.draft) return item;
+        const now = newest(item);
         const edit = pending(item);
         const own = landed(item);
-        if (!edit && own?.real !== item.revision) return item;
+        if (!edit && own?.now.revision !== now.revision) return item;
         same = false;
-        return edit ? written(item, edit) : { ...item, revision: own!.shown };
+        return edit ? written(now, edit) : { ...now, revision: own!.shown };
       });
       const view = same ? data : { ...data, attention };
       views.set(data, { version, view });
@@ -176,7 +204,7 @@ export function createEdits({ shelf, outbox, server, name }: {
       const edit = pending(key);
       const own = landed(key);
       const { revision } = key;
-      return { ...key, revision: edit?.item.revision === revision ? edit.shown : own?.real === revision ? own.shown
+      return { ...key, revision: edit?.item.revision === revision ? edit.shown : own?.now.revision === revision ? own.shown
         // An edit that the server didn’t take has no number any more. Its page shows what it was made from.
         : edit?.shown === revision || own?.shown === revision ? revision : Math.floor(revision) };
     },
@@ -194,10 +222,10 @@ export function createEdits({ shelf, outbox, server, name }: {
 
     /** Saves an edit of what is on screen. False: it can’t be changed any more. */
     save(change: ApprovalChange): boolean {
-      const { data } = server();
-      const item = data?.attention.find(row => sameRequest(row, change));
-      const box = data?.mailboxes.find(row => row.id === change.mailboxId);
-      if (!data || !item || !box || !change.draft || !canAct(data, { ...change, revision: item.revision })) return false;
+      const latest = data();
+      const item = find(latest, change);
+      const box = latest?.mailboxes.find(row => row.id === change.mailboxId);
+      if (!latest || !item || !box || !change.draft || !canAct({ ...latest, attention: [item] }, { ...change, revision: item.revision })) return false;
       const { attachments, ...draft } = change.draft;
       const files = attachments?.map((file): AttachmentInfo => {
         if ('id' in file) return file;
@@ -217,6 +245,13 @@ export function createEdits({ shelf, outbox, server, name }: {
 
     /** Text that came back, and nobody has been told yet. */
     returned: () => typed.all<RequestTyping>('request/').filter(({ why }) => why),
+    /** Somebody has. The text waits in its form, for as long as there is something to save it to. */
+    told(key: Name) {
+      const { why, ...typing } = typed.get<RequestTyping>(requestKey(key)) ?? {};
+      if (!why) return;
+      typed.set(requestKey(key), typing);
+      changed();
+    },
     /**
      * With each answer of the server. Typed text goes along to the request that replaced its own, and is dropped once
      * nothing is left that it could be saved to: not while somebody has its page `open`, or still has to hear about it.

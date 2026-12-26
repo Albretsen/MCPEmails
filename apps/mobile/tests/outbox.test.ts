@@ -207,6 +207,31 @@ test('a change waits for somebody who can bring it, and says so to nobody', asyn
   assert.deepEqual(app.pauses(), []);
 });
 
+test('what is being delivered when the screens go away still arrives, and then nothing leaves any more', async () => {
+  const device = phone();
+  const app = device.start();
+  const { asked, courier } = server();
+  const gone = app.courier('draft', courier);
+  app.put('draft', 'a', { text: 'One', from: 1 });
+  app.put('draft', 'b', { text: 'Two', from: 1 });
+  await settle();
+  gone();
+  // Whoever holds the last seconds for it knows when that is.
+  let ended = false;
+  void app.poke().then(() => { ended = true; });
+  await asked[0].answer({ done: 2 });
+  assert.deepEqual([asked[1].value.text, ended], ['Two', false]);
+  await asked[1].answer({ done: 2 });
+  assert.deepEqual([app.snapshot(), ended], [[], true]);
+  app.put('draft', 'a', { text: 'Three', from: 2 });
+  await settle();
+  assert.equal(asked.length, 2);
+  // The next screens take it from there, also while the ones before them still had something to finish.
+  app.courier('draft', courier);
+  await settle();
+  assert.equal(asked[2].value.text, 'Three');
+});
+
 test('whoever shows a change hears about every step of it', async () => {
   const app = phone().start();
   const { asked, courier } = server();

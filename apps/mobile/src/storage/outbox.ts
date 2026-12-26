@@ -79,15 +79,15 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     }
   }
 
-  function go() {
+  function go(): Promise<void> {
     clock.clear(timer);
     timer = undefined;
-    if (walk) { again = true; return; }
+    if (walk) { again = true; return walk; }
     resting = false;
-    walk = deliver().finally(() => {
+    return walk = deliver().finally(() => {
       walk = undefined;
-      if (again) { again = false; go(); }
-      else if (entries.some(({ kind }) => couriers.has(kind)))
+      if (again) { again = false; return go(); }
+      if (entries.some(({ kind }) => couriers.has(kind)))
         timer = clock.set(go, pauses[Math.min(quiet++, pauses.length - 1)]);
     });
   }
@@ -104,8 +104,10 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
     /** Nothing brings a kind of change anywhere until somebody can. */
     courier<Value, Done, Why>(kind: string, courier: Courier<Value, Done, Why>) {
       couriers.set(kind, courier);
-      go();
-      return () => { if (couriers.get(kind) === courier) couriers.delete(kind); };
+      void go();
+      const leave = () => { if (couriers.get(kind) === courier) couriers.delete(kind); };
+      // The app can be locked while it is delivering. That is finished first.
+      return () => { if (walk) void walk.finally(leave); else leave(); };
     },
     put(kind: string, target: string, value: unknown) {
       const last = find(kind, target);
@@ -114,13 +116,13 @@ export function createOutbox(memory: Memory, { pauses = [2000, 5000, 15_000, 30_
         change(entries.map(entry => entry === last ? { kind, target, value: courier.merge(entry.value, value) } : entry));
       } else change([...entries, { kind, target, value }]);
       quiet = 0;
-      go();
+      void go();
     },
-    /** There may be a connection again. */
-    poke() {
-      if (resting || !entries.length) return;
+    /** There may be a connection again, or not much time left. Ends when there is nothing more to try right now. */
+    poke(): Promise<void> {
+      if (resting || !entries.length) return Promise.resolve(walk);
       quiet = 0;
-      go();
+      return go();
     },
   };
 }
