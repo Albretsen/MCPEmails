@@ -13,6 +13,7 @@ import { installedVersion } from '../settings/version.ts';
 import { Action, ErrorOutline, ErrorText } from '../ui/Air';
 import { margin } from '../ui/bars.ts';
 import { Field } from '../ui/Field';
+import { Leaves } from '../ui/JoinedCard';
 import { Touch, space } from '../ui/Touch';
 import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles.ts';
 import { deviceDetails, messageLimit, supportForm, topics, type FormError, type Send, type Topic } from './form.ts';
@@ -34,7 +35,7 @@ function WebHelp({ note }: { note?: string }) {
   const [failed, setFailed] = useState(false);
   return <Section note={note}>
     <Row id="help-web" title={t('Open the full help center')} detail={t('More guides, in your browser')}
-      icon={<Mark name={{ ios: 'arrow.up.right', android: 'open_in_new' }} />}
+      icon={<Mark name={{ ios: 'globe', android: 'language' }} />} end={<Leaves />}
       onPress={() => {
         setFailed(false);
         void present(helpCenter, 'external').catch(() => setFailed(true));
@@ -191,9 +192,9 @@ export function ContactForm({ email, request, topic, done }: {
         <ErrorText field message={state.error === 'topic' ? errors.topic : null} />
       </Group>
       <View onLayout={event => setMessageTop(event.nativeEvent.layout.y)}>
-        <Group label={t('Message')}>
+        <Group label={t('Your message')}>
           <View onLayout={event => setFieldTop(event.nativeEvent.layout.y)} style={[panel, { backgroundColor: air.paper, borderWidth: 1, borderColor: focused ? air.blue : air.paper }]}>
-            <Field testID="help-message" accessibilityLabel={t('Message')} multiline value={state.message}
+            <Field testID="help-message" accessibilityLabel={t('Your message')} multiline value={state.message}
               maxLength={messageLimit} editable={!sending} selectionColor={air.blue} textAlignVertical="top"
               placeholder={t('What happened, and what did you expect?')} placeholderTextColor={air.muted}
               autoCapitalize="sentences" onChangeText={message => form.edit({ message })}

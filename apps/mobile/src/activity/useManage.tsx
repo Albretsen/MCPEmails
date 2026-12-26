@@ -26,15 +26,15 @@ export type Offered = RowAction & { operation: Operation; /** Under a swiped row
 
 const again = { ios: 'arrow.clockwise', android: 'refresh' } as const;
 const faces: Record<Operation, Pick<Offered, 'label' | 'short' | 'icon' | 'kind'>> = {
-  renew: { label: t('Request approval again'), short: t('Ask again'), icon: again, kind: 'main' },
+  renew: { label: t('Ask for approval again'), short: t('Ask again'), icon: again, kind: 'main' },
   retry: { label: t('Try again'), icon: again, kind: 'main' },
   reschedule: { label: t('Change time'), icon: { ios: 'calendar', android: 'calendar_today' } },
-  cancel: { label: t('Cancel send'), icon: { ios: 'xmark.circle', android: 'cancel' }, kind: 'destructive' },
+  cancel: { label: t('Cancel send'), icon: { ios: 'calendar.badge.minus', android: 'event_busy' }, kind: 'destructive' },
 };
 /** What the card says: at once, when it wasn't possible any more, and when nobody answered. */
 function words({ action, sendAt }: ActivityCommand) {
   switch (action) {
-    case 'cancel': return [t('Send cancelled'), t('Couldn’t cancel the send. Open it to see where it is now.'),
+    case 'cancel': return [t('Send canceled'), t('Couldn’t cancel the send. Open it to see where it is now.'),
       t('Couldn’t cancel the send. Check your connection and try again.')];
     case 'reschedule': return [t('Scheduled for {time}', { time: moment(sendAt!, new Date(), true) }), t('Couldn’t change the time. Open it to see when it goes out.'),
       t('Couldn’t change the time. Check your connection and try again.')];
@@ -51,11 +51,8 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
   const { data } = props;
   const here = useRef(false);
   useFocusEffect(useCallback(() => { here.current = own; return () => { here.current = false; }; }, [own]));
-  const { verify, error } = useVerification({ id: 'activity', revision: 0, simulation: false }, {
-    incomplete: t('Verification incomplete. Nothing was changed.'),
-    interrupted: t('Verification interrupted. Nothing was changed.'),
-    failed: t('This email just changed. Look at it again first.'),
-  });
+  const { verify, error } = useVerification({ id: 'activity', revision: 0, simulation: false },
+    t('This email just changed. Look at it again first.'));
   const latest = useRef({ ...props, verify });
   useLayoutEffect(() => { latest.current = { ...props, verify }; });
   const [timing, setTiming] = useState<{ entry: ActivityEntry; operation: 'renew' | 'reschedule' }>();

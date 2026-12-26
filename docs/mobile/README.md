@@ -36,7 +36,7 @@ Rebuild both development clients before testing. The file preview module, the da
 
 - Add several photos from the library and several files, preview each in Edit and Review, remove one and verify the saved attachment list. On a phone, take one with the camera too. The sample keeps copies on the device and discards them when leaving review. Actual mail attachment uploads remain separate from this exercise.
 - Paste several email addresses into To, Cc or Bcc. Check suggestion selection, and changing and removing an address. Guests use fictional contacts. In a signed-in edit the button in the field opens the phone's own list, without asking for access. Do not share contacts on the owner's behalf.
-- Under **Send**, select **Now**, one of the quick choices and **Pick a date and time**. Verify a future time on the native calendar and clock, then check it in Review and Recent activity. An elapsed time should prevent confirmation.
+- Under **Send**, select **Now**, one of the quick choices and **Choose a date and time**. Verify a future time on the native calendar and clock, then check it in Review and Recent activity. An elapsed time should prevent confirmation.
 - What was just done is said [at the bottom](attention.md#the-card), with Undo. Swipe one away, let one leave by itself, and open the request from a failure. Check Reduce Motion. News, such as a new request, drops in from the top.
 
 ## Checkpoint 3 · Real-time Attention
@@ -55,7 +55,7 @@ Run `apps/mobile/scripts/preview-attention-ios.sh welcome` to inspect the welcom
 
 New accounts get an optional guide to connecting a real mailbox, setting up an assistant and reviewing phone approval availability. Signing in with Google does not authorize Gmail. Tapping a provider starts the staging browser handoff. Skipping an individual step moves forward. Leaving the guide early keeps progress accessible through Settings. Use the assistant’s platform label before choosing a guide. The system share sheet can transfer public setup instructions to a computer. A user can then ask the assistant which inboxes it sees before relying on the connection. Only server-confirmed activity can establish whether an inbox is connected or the account is all clear. Never substitute sample records for a missing or failed response.
 
-The last step has one main button and three rows: whether the inboxes ask first, whether an assistant is connected, and notifications on this phone. The button offers a practice request, or a question to ask when an assistant already works. Somebody who finished the guide finds the same things under [Approval setup](settings.md#approval-setup-030) in Settings.
+The last step has one main button and three rows: whether the inboxes ask first, whether an assistant is connected, and notifications on this phone. The button offers a practice request, or a question to ask when an assistant already works. Somebody who finished the guide finds the same things under [Set up approvals](settings.md#set-up-approvals-030) in Settings.
 
 Practice is the same page before and after sign-in (`PracticeReview.tsx`), made of the parts of a real request: `DraftHeading`, `DraftCard` and `ReviewControls`. Change those and practice follows. One quiet line says that no email will be sent. Both answers lead on, with the card a real decision gets and Undo, which opens the request again. `practice.ts` holds the draft and the card. The card’s `commit` does nothing, so practice sends no request, never enters the store and never counts towards the rating prompt.
 

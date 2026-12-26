@@ -32,7 +32,7 @@ type Props = {
 export function Credentials({ auth, ...props }: Omit<Props, 'auth'> & { auth: Props['auth'] | null }) {
   if (!auth) return (
     <Page form environment="sample">
-      <Heading title={t("Preview only")} detail={t("Password entry is unavailable in the sample.")} />
+      <Heading title={t("Preview only")} detail={t("You can’t enter a password in this preview.")} />
       {props.onSignIn && <Action testID="register-sign-in" label={t("Back to sign in")} onPress={props.onSignIn} />}
     </Page>
   );
@@ -224,7 +224,7 @@ function CredentialsForm({
               }} />
           )}
           {afterBrowserSignup && openRegistration && !auth.automatic && (
-            <Action testID="resume-email-signup" label={t("Resume signup in browser")} secondary disabled={busy} busy={opening}
+            <Action testID="resume-email-signup" label={t("Continue in your browser")} secondary disabled={busy} busy={opening}
               onPress={resumeSignup} />
           )}
           {afterBrowserSignup && onSignIn && (

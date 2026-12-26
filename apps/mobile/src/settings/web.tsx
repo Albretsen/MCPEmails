@@ -7,7 +7,7 @@ import { production } from '../auth/deployment';
 import type { useAuth } from '../auth/useAuth';
 import { openSetupPage } from '../onboarding/services';
 import { useBrowserLifetime } from '../onboarding/useBrowserLifetime';
-import { SymbolView } from '../ui/Symbol';
+import { Leaves } from '../ui/JoinedCard';
 import { Row, RowError } from './Rows';
 
 type Target = 'security' | 'mailbox' | 'keys' | 'members' | 'automations' | 'privacy' | 'deleteAccount';
@@ -68,7 +68,7 @@ export function WebRow({ web: { open, opening, failed }, target, id, mailboxId, 
   return <>
     <Row {...row} id={id} onPress={() => void open(target, id, { mailboxId })}
       end={opening === id ? <ActivityIndicator accessibilityLabel={t('Opening…')} color={air.blue} />
-        : leaves(target) ? <SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={16} tintColor={air.muted} /> : undefined} />
+        : leaves(target) ? <Leaves /> : undefined} />
     {failed === id && <RowError message={t('Couldn’t open this page. Check your connection and try again.')} />}
     {/* The way that always works. Deleting an account must never depend on the page inside the app. */}
     {failed === id && !leaves(target) && <Row id="web-retry" title={t('Open in your browser')} tone="blue"

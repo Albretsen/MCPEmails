@@ -39,7 +39,7 @@ export function Expired({ renew, known }: { renew?: () => Promise<boolean>; know
     fail(true);
   }
   return <Animated.View testID="request-expired" entering={reduced ? undefined : FadeIn.duration(240)}>
-    <ReviewControls approval={t('Request approval again')} busy={busy} spinning={busy}
+    <ReviewControls approval={t('Ask for approval again')} busy={busy} spinning={busy}
       ids={{ primary: 'request-renew', secondary: 'request-expired-close' }} actions={{ primary: renew && press }}>
       <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ color: air.body, fontSize: 16, lineHeight: 22, textAlign: 'center' }}>
         {known && !renew ? t('This request expired. Ask your assistant to write the email again.') : t('This request expired')}

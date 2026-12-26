@@ -34,16 +34,16 @@ The dedicated account has no mail credentials. It accepts only synthetic recipie
 
 What a person looks for most comes first: the account and workspace, their email, this phone, help, what opens on the web, signing out, and the version. The routes in the code keep their old names (`Mailboxes`, `Approvals`, `No-approval rules`, `New mail`). `pageTitle` in `presentation.ts` has what people read, and that is the text of the row that led there.
 
-- **What an inbox needs** comes from `inboxState` and `inboxesState` in `feedState.ts`, for Settings, the page of an inbox, Approval setup and Activity. Only what Attention lists “needs attention”. An inbox whose setup was never finished is “not finished”, and a tap goes on with it in the browser.
+- **What an inbox needs** comes from `inboxState` and `inboxesState` in `feedState.ts`, for Settings, the page of an inbox, Set up approvals and Activity. Only what Attention lists “needs a fix”. An inbox whose setup was never finished is “not finished”, and a tap goes on with it in the browser.
 - **A single inbox** has its switches right on “Ask me before sending” and “Notifications”. With several, each has a row.
 - **Quiet hours** are under Notifications, one switch for all inboxes as long as they have the same hours. They hold back the phone and the browser, and requests wait in Attention. The hours belong to the time zone of the phone that set them. On a phone where it is another time, the page says which city's time they are.
 - **Saving.** A switch moves at once and says nothing more. What is changed about an inbox's notifications, and its sender name, reaches the server afterwards, also when there is no connection for a while or the app was closed (`inboxChanges.ts`, [saving later](storage.md#saving-later)). Only the fields somebody changed are written over what the inbox has by then. If the same field was changed elsewhere, that stays and a card says so. A sending rule is the exception (`ruleWriter.ts`): it is so when the server has it, and never sent a second time by itself. Without an answer it goes back and a card says so. Only the sender's name has a Save button, and “Saved” (`src/ui/Saved.tsx`) after it, because nothing else on the page shows that. A name the server didn't take is back in its field.
 - **Nothing important ends with a single tap.** What can be taken back has Undo, everything else asks. Turning off a check always asks, or wants the phone's own check.
-- **Signing out asks** (`SignOut.tsx`), in Settings and on the page that shows when the account can't be loaded. The question says that requests wait and notifications stop, and that typed text is lost only when there is some. [Saves that still wait](storage.md#when-it-goes) go to the server before it comes, and the row is busy meanwhile. What was done a moment ago reaches the server after the answer (`settle` in `signingOut.ts`), so Cancel leaves the time for Undo as it was. Each takes 8 seconds at most. When some of it did not work, the card is shown and the person stays signed in. Choosing another workspace settles it too.
+- **Signing out asks** (`SignOut.tsx`), in Settings and on the page that shows when the account can't be loaded. The question says that requests wait and notifications stop, and that changes that are only on this phone are lost, when there are some. [Saves that still wait](storage.md#when-it-goes) go to the server before it comes, and the row is busy meanwhile. What was done a moment ago reaches the server after the answer (`settle` in `signingOut.ts`), so Cancel leaves the time for Undo as it was. Each takes 8 seconds at most. When some of it did not work, the card is shown and the person stays signed in. Choosing another workspace settles it too.
 
-### Approval setup (0.3.0)
+### Set up approvals (0.3.0)
 
-**Settings → Approval setup** (`apps/mobile/src/onboarding/ApprovalSetup.tsx`) shows how approvals are set up now. Each row opens the place that changes it: every inbox and whether it asks first, the connected assistants, notifications on this phone, and practice. The first-time guide opens for a new account, from Attention, and from **Resume setup** when it was left early.
+**Settings → Set up approvals** (`apps/mobile/src/onboarding/ApprovalSetup.tsx`) shows how approvals are set up now. Each row opens the place that changes it: every inbox and whether it asks first, the connected assistants, notifications on this phone, and practice. The first-time guide opens for a new account, from Attention, and from **Resume setup** when it was left early.
 
 What the app says about an assistant comes from `assistantState` in `assistantStatus.ts`. It never says more than the server knows:
 
@@ -52,7 +52,7 @@ What the app says about an assistant comes from `assistantState` in `assistantSt
 | Access, and MCPEmails has answered a request from it (`verifiedAt`) | Connected · Used today, Used yesterday, or Last used with a date |
 | Access, no request yet | Connected · Not used yet |
 | A working credential without a profile of its own | Connected to MCPEmails |
-| Its access was removed | Disconnected |
+| Its access was removed | No longer connected |
 | Nothing | No line. It can still be connected under another name. |
 
 Each assistant’s page has one main button, from `nextStep`: connect it, share the install link or the setup, or try a question in a new chat. Once it has been used there is none, and setting it up again is behind a quiet button. The page checks by itself every few seconds and when the app comes back from the browser.

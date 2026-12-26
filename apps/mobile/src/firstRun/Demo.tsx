@@ -76,7 +76,7 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
         contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
         {choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
           : <Choices choose={item => onChoose(item.id)} />}
-        <Text style={[s.disclaimer, { color: air.muted }]}>{t("Example only · No email will be sent")}</Text>
+        <Text style={[s.disclaimer, { color: air.muted }]}>{t("Practice only · No email will be sent")}</Text>
       </ScrollView>
     </View>
   );

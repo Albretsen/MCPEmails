@@ -295,7 +295,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   if (!item && !stale && route.params.id === route.params.mailboxId &&
       data.mailboxes.some(m => m.id === route.params.mailboxId && m.status === 'active')) {
     return <Page>
-      <Section><Row title={t('Mailbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
+      <Section><Row title={t('Inbox reconnected')} icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} tone="green" />} /></Section>
       <Action testID="request-close" label={t('Done')} onPress={navigation.goBack} />
     </Page>;
   }
@@ -306,11 +306,11 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
     {item && box ? <>
       <Section label={item.kind === 'approval' ? t('Waiting for approval') : t('Needs a fix')}>
         <Row title={attentionSubject(item)} icon={<ItemIcon kind={item.kind} subject={item.subject} />} detail={moment(item.createdAt)} />
-        <Row title={t('Mailbox')} detail={box.email} />
+        <Row title={t('Inbox')} detail={box.email} />
         {!!item.recipients.length && <Row title={t('To')} detail={item.recipients.join(', ')} />}
       </Section>
       {item.kind === 'approval' ? <Text style={[s.caption, { color: air.body }]}>{t('This request is read-only.')}</Text>
-        : <Action label={t('Mailbox settings')} testID="request-mailbox"
+        : <Action label={t('Open inbox settings')} testID="request-mailbox"
           onPress={() => navigation.navigate('Settings', { name: 'Mailbox', mailboxId: box.id })} />}
     </> : stale ? <LoadProblem id="request-retry" title={t('Couldn’t open this request')} retry={refresh} />
       : <Centered alert icon={{ ios: 'envelope', android: 'mail' }} title={entry?.status === 'expired' ? t('This request expired')

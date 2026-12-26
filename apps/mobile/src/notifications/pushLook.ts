@@ -4,8 +4,8 @@ import type { PushState } from './pushController.ts';
 /** What the switch for notifications shows. It moves at once: `wants` is what the last tap asked for. */
 export function pushLook(state: PushState, wants: boolean) {
   const on = state === 'busy' ? wants : state === 'on' || state === 'waiting' || state === 'retryOff';
-  const detail = state === 'denied' ? t('Allow notifications in device settings')
-    : state === 'waiting' ? t('Waiting for notification setup')
+  const detail = state === 'denied' ? t('Allow notifications in your phone’s settings')
+    : state === 'waiting' ? t('Turning on…')
     : state === 'unavailable' ? t('Notifications aren’t available on this phone.') : undefined;
   return {
     on,

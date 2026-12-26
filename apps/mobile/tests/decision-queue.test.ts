@@ -372,7 +372,7 @@ test('several without a connection arrive in order when it is back', async () =>
 test('the server refuses: the row comes back, the card says why, and a tap opens it', async () => {
   for (const [reason, text] of [
     ['changed', 'Changed since you looked'], ['mailbox', 'Inbox disconnected'], ['usage_limit', 'Plan limit reached'],
-    ['late', 'Scheduled time passed'], ['not_sendable', 'Not yours to decide'], ['paused', 'Sending is paused'],
+    ['late', 'Send time passed'], ['not_sendable', 'Not yours to decide'], ['paused', 'Sending is paused'],
   ]) {
     const a = item(1);
     const p = phone([a]);
@@ -717,7 +717,7 @@ test('the email had already failed when a lost answer was looked up: one card, a
 });
 
 test('what the inbox itself showed ends an approval before the server is asked, and a rejection doesn’t wait for it', async () => {
-  for (const [found, text] of [['gone', 'The draft is no longer in the inbox'], ['blocked', 'The draft changed in the inbox']] as const) {
+  for (const [found, text] of [['gone', 'The email is no longer in the inbox'], ['blocked', 'The email changed in the inbox']] as const) {
     const a = item(1);
     const p = phone([a]);
     let answer!: (check: DraftCheck) => void;
@@ -751,7 +751,7 @@ test('what belongs to an approval happens after the yes, before the app may be s
   const p = phone([a, b]);
   const order: string[] = [];
   let finish!: () => void;
-  p.decide('approve', [a], { then: () => { order.push('then ' + p.server.asked.length); return new Promise<Ended>(resolve => { finish = () => resolve({ message: 'Rule saved' }); }); } });
+  p.decide('approve', [a], { then: () => { order.push('then ' + p.server.asked.length); return new Promise<Ended>(resolve => { finish = () => resolve({ message: 'Always allowed' }); }); } });
   let left = false;
   void p.undo.flush().then(() => { left = true; });
   await settle();
@@ -764,19 +764,19 @@ test('what belongs to an approval happens after the yes, before the app may be s
   p.server.send(a, 'sent');
   p.seen();
   await settle();
-  assert.equal(p.card(), 'Sent · Rule saved');
+  assert.equal(p.card(), 'Sent · Always allowed');
   // Never after a refusal.
   p.server.attention = [{ ...b, revision: 2 }];
-  p.decide('approve', [b], { then: async () => { order.push('never'); return { message: 'Rule saved' }; } });
+  p.decide('approve', [b], { then: async () => { order.push('never'); return { message: 'Always allowed' }; } });
   await p.pass(times.open);
   assert.deepEqual(order, ['then 1']);
   // One that didn't work is said instead of "Sent". The approval still counts.
   const c = item(3);
   const q = phone([c]);
   const open = () => {};
-  q.decide('approve', [c], { then: async () => ({ message: 'Couldn’t add the rule\nThe email was approved.', failed: true, open }) });
+  q.decide('approve', [c], { then: async () => ({ message: 'Couldn’t add it to Always allowed\nThe email was approved.', failed: true, open }) });
   await q.pass(times.open);
-  assert.equal(q.card(), 'Couldn’t add the rule\nThe email was approved.');
+  assert.equal(q.card(), 'Couldn’t add it to Always allowed\nThe email was approved.');
   assert.equal(q.phase(), 'failed');
   assert.equal(q.undo.get()?.title, 'Email 3');
   assert.equal(q.undo.get()?.open, open);

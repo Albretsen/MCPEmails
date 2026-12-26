@@ -18,15 +18,15 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, refre
   const pull = { refresh, refreshing, failed: stale };
   const connection = connectionOf(box);
   if (connection?.state === 'unavailable') return <Page {...pull}>
-    <Section label={t('Mailbox unavailable')}>
+    <Section label={t('Inbox unavailable')}>
       <Row title={box.email} icon={<Mark tone="amber" name={{ ios: 'exclamationmark.triangle', android: 'warning' }} />}
-        detail={t('Microsoft accepted the sign-in, but there is no mailbox behind this account. Reconnecting won’t change that. If your mail is hosted elsewhere, remove this mailbox and connect it with IMAP.')} />
+        detail={t('Microsoft accepted the sign-in, but this account has no email. Reconnecting won’t change that. If your email is somewhere else, remove this inbox and connect it with IMAP.')} />
     </Section>
     <Action secondary label={t('Go back')} testID="request-close" onPress={back} />
   </Page>;
   if (!data.noDelivery && (data.canManageInboxes !== true || connection?.canReconnect === false)) return <Page {...pull}>
-    <Section label={t('Mailbox disconnected')}>
-      <Row title={box.email} detail={t('Ask a workspace owner to reconnect this mailbox.')} />
+    <Section label={t('Inbox disconnected')}>
+      <Row title={box.email} detail={t('Ask a workspace owner or admin to reconnect this inbox.')} />
     </Section>
     <Action secondary label={t('Go back')} testID="request-close" onPress={back} />
   </Page>;
@@ -40,18 +40,18 @@ export function Reconnect({ auth, box, item, data, stale, saving, refresh, refre
   }
   const waiting = onHold(connection);
   return <Page {...pull}>
-    <Section label={t('Mailbox disconnected')} note={data.noDelivery
-      ? t('Restore this test mailbox without connecting a real email account.')
-      : t('Check the address in your browser and select Reconnect. Close the browser when you’re done.')}>
+    <Section label={t('Inbox disconnected')} note={data.noDelivery
+      ? t('Restore this test inbox without connecting a real email account.')
+      : t('Check the address in your browser and tap Reconnect. Come back here when you’re done.')}>
       <Row title={box.email} icon={<Unlinked />}
-        detail={t('MCPEmails can’t sign in to this mailbox. Your assistant can’t read or send from it.')} />
+        detail={t('MCPEmails can’t sign in to this inbox. Your assistant can’t read or send from it.')} />
     </Section>
     {!!waiting.length && <Section label={t('Waiting for you to reconnect')}>
       {waiting.map(row => <Row key={row.title} {...row} />)}
     </Section>}
-    <ErrorText message={failed ? t('Couldn’t reconnect. Check the mailbox and try again.')
+    <ErrorText message={failed ? t('Couldn’t reconnect. Check the inbox and try again.')
       : web.failed ? t('Couldn’t open this page. Check your connection and try again.') : null} />
-    <Action testID="reconnect-mailbox" label={data.noDelivery ? t('Reconnect mailbox') : t('Open mailbox')}
+    <Action testID="reconnect-mailbox" label={data.noDelivery ? t('Reconnect inbox') : t('Reconnect')}
       busy={busy || saving || !!web.opening}
       onPress={data.noDelivery ? restore : () => web.open('mailbox', 'reconnect-mailbox', { mailboxId: box.id })} />
     <Action secondary label={t('Go back')} testID="request-close" onPress={back} />

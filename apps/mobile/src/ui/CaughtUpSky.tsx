@@ -7,7 +7,7 @@ import { Flight } from './Flight';
 import { useReducedMotion } from './Motion';
 import { Stars } from './Stars';
 
-/** The plane and clouds above "You're all caught up". As wide as the window. */
+/** The plane and clouds above "All caught up". As wide as the window. */
 export function CaughtUpSky() {
   const air = useAttention();
   const { width, height } = useWindowDimensions();

@@ -10,7 +10,7 @@ import { showAlert } from '../ui/alert';
 import { ErrorText } from '../ui/Air';
 import { PAGE } from '../ui/bars.ts';
 import { SymbolView } from '../ui/Symbol';
-import { Touch, space } from '../ui/Touch';
+import { dimmed, Touch, space } from '../ui/Touch';
 import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
 import type { Draft, DraftProblem } from './fixture';
 import type { NoEdit } from './noEdit.ts';
@@ -34,9 +34,9 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
         {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
       </Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
-      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit draft')}
+      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit email')}
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
-        style={[s.edit, busy && { opacity: 0.45 }, !edit && !busy && { opacity: 0 }]} onPress={edit}>
+        style={[s.edit, busy && dimmed, !edit && !busy && { opacity: 0 }]} onPress={edit}>
         <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
         <Text style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
       </Touch>}

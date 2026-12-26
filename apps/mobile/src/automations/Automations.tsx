@@ -14,7 +14,7 @@ import { ErrorText } from '../ui/Air';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { useRetry } from '../ui/useRetry';
 import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
-import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
+import { Chevron, JoinedCard, Leaves, rowStyles } from '../ui/JoinedCard';
 import { breakable, iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo.ts';
@@ -117,7 +117,7 @@ export function Automations({ open, header }: {
     ListEmptyComponent={!automations ? stale
       ? <LoadProblem id="automations-retry" title={t('Couldn’t load your automations')} busy={state.refreshing} retry={refresh} /> : <Loading />
       : <Centered icon={icons.unknown} title={t('No automations yet')}
-        detail={t('An automation checks an inbox for the mail you choose, then moves, labels or forwards it, marks it read, or drafts a reply.') + ' ' + (canManage
+        detail={t('An automation checks an inbox for the emails you choose, then moves, labels or forwards them, marks them as read, or drafts a reply.') + ' ' + (canManage
           ? t('Ask your assistant to set one up, or create one on the web.') : t('Ask a workspace owner or admin to create one.'))}
         problem={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : undefined}
         action={canManage ? { id: 'automations-create', label: t('Create on the web'), busy: web.opening, press: () => void web.open() } : undefined} />}
@@ -145,7 +145,7 @@ function Facts({ row, canManage }: { row: Detail; canManage: boolean }) {
   const facts = [
     [t('Inbox'), row.mailbox.email], [t('Finds'), finds(row.filter)], [t('Then'), then(row)],
     [t('Approval'), row.action !== 'forward' || row.withoutApproval === null ? '' : row.withoutApproval
-      ? t('Sends without approval') : canManage ? t('You approve each forward') : t('An owner or admin approves each forward')],
+      ? t('Sends without asking') : canManage ? t('You approve each forward') : t('An owner or admin approves each forward')],
     [t('Checks'), checks(row.intervalMinutes)],
   ];
   const column = labelColumn(facts.map(([label]) => label), rowStyles.detail.fontSize, fontScale);
@@ -161,11 +161,11 @@ function Fix({ row, canManage, reconnect, web }: { row: Detail; canManage: boole
   const need = remedy(row);
   const blocked = need === 'reconnect' || need === 'ask' || row.mailbox.state === 'unavailable';
   const { email } = row.mailbox;
-  const first = need === 'reconnect' ? <Row id="automation-reconnect" title={t('Reconnect the inbox')} tone="blue" onPress={reconnect}
+  const first = need === 'reconnect' ? <Row id="automation-reconnect" title={t('Reconnect inbox')} tone="blue" onPress={reconnect}
     detail={t('Sign in to {email} again', { email })} icon={<Step value={1} />} />
-    : need === 'ask' ? <Row title={t('Reconnect the inbox')} detail={t('Ask a workspace owner to reconnect this mailbox.')} icon={<Step value={1} />} />
-      : need === 'reconnected' ? <Row title={t('Inbox connected again')} detail={email} icon={<Step value={1} done />} />
-        : need === 'web' ? <Row id="automation-fix-web" title={t('Edit on the web')} tone="blue" disabled={web.opening} onPress={() => void web.open()}
+    : need === 'ask' ? <Row title={t('Reconnect inbox')} detail={t('Ask a workspace owner or admin to reconnect this inbox.')} icon={<Step value={1} />} />
+      : need === 'reconnected' ? <Row title={t('Inbox reconnected')} detail={email} icon={<Step value={1} done />} />
+        : need === 'web' ? <Row id="automation-fix-web" title={t('Edit on the web')} tone="blue" disabled={web.opening} end={<Leaves />} onPress={() => void web.open()}
           detail={canManage ? t('Change it, then come back here') : t('Ask a workspace owner or admin to change it.')} icon={<Step value={1} />} /> : null;
   const second = row.state === 'stopped' && <Row id="automation-turn-on" title={t('Turn the automation on')} icon={<Step value={first ? 2 : 1} />}
     disabled={blocked || !canManage}
@@ -187,9 +187,9 @@ function History({ id, page, openRun }: { id: string; page: Opened; openRun: (ru
   const { store } = useAutomations();
   const { runs, next, loadingMore, moreFailed } = page;
   const groups = useMemo(() => groupRuns(runs), [runs]);
-  return <Section label={t('Run history')} note={groups.length ? t('Checks that found no mail aren’t listed.') : undefined}>
+  return <Section label={t('Run history')} note={groups.length ? t('Checks that found no emails aren’t listed.') : undefined}>
     {groups.length ? groups.map(group => <Row key={group.id} id={'automation-run-' + group.id} title={group.title} detail={group.time}
-      onPress={() => openRun(group.id)} />) : <Row title={t('No runs yet')} detail={t('Runs appear here once it finds mail.')} />}
+      onPress={() => openRun(group.id)} />) : <Row title={t('No runs yet')} detail={t('Runs show up here once it finds emails.')} />}
     {next && <Row id="automation-runs-more" tone="blue" title={t('Show older runs')} disabled={loadingMore} end={false}
       detail={loadingMore ? t('Loading') : moreFailed ? t('Couldn’t load more. Tap to try again.') : undefined} onPress={() => void store.more(id)} />}
   </Section>;
@@ -232,7 +232,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back, 
     {row.state !== 'stopped' && <Section note={!canManage ? t('Only workspace owners and admins can turn automations on or off.')
       : row.paused ? row.paused.reason === 'parked' ? t('Your plan doesn’t include this inbox right now. It starts again by itself when the inbox is back.')
         : t('It starts again by itself.') : !on ? catchUp(row) : undefined}>
-      <Row title={on ? t('On') : t('Paused')} detail={broken ? undefined : stateDetail(row)}
+      <Row title={on ? t('On') : t('Off')} detail={broken ? undefined : stateDetail(row)}
         end={canManage ? <Toggle row={row} /> : undefined} />
     </Section>}
     {row.failing && !broken && <Section>
@@ -245,7 +245,7 @@ export function AutomationDetail({ id, openRun, openAttention, reconnect, back, 
     <Section label={t('What it does')}>
       <Facts row={row} canManage={canManage} />
       <Row id="automation-web" title={canManage ? t('Edit on the web') : t('See it on the web')} tone="blue" disabled={web.opening}
-        end={<SymbolView name={{ ios: 'arrow.up.right', android: 'open_in_new' }} size={17} tintColor={air.blue} />} onPress={() => void web.open()} />
+        end={<Leaves />} onPress={() => void web.open()} />
     </Section>
     <ErrorText message={web.failed ? t('Couldn’t open this page. Check your connection and try again.') : null} />
     <History id={id} page={page} openRun={openRun} />

@@ -177,7 +177,7 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
         const sent = ends.filter(({ result }) => result.status === 'sent').length;
         return {
           troubles: [...reasons].map(([why, about]) => trouble(about.map(({ piece }) => piece), why, about[0].result.status !== 'gone')),
-          done: [sent && (count > 1 ? t('{count} sent', { count: sent }) : t('Sent')), asked && t('Approval requested. Not sent yet.')].filter(Boolean).join('\n'),
+          done: [sent && (count > 1 ? t('{count} sent', { count: sent }) : t('Sent')), asked && t('Asked for approval. Not sent yet.')].filter(Boolean).join('\n'),
         };
       });
     },

@@ -251,7 +251,7 @@ test('PKCE accepts only an exact callback, a single code and an inert fragment',
     assert.throws(() => callbackCode(prefix + suffix), AuthError);
   }
   assert.throws(() => callbackCode(callback + '?error_code=signup_disabled&error=access_denied#sb='), /declined/);
-  assert.throws(() => callbackCode(callback + '/?code=' + value), /unexpected destination/);
+  assert.throws(() => callbackCode(callback + '/?code=' + value), /^Error: Couldn’t sign in\. Try again\.$/);
 });
 
 test('Apple signup refusals explain the invitation and where to find the shared email without assuming an alias', async () => {
@@ -321,7 +321,7 @@ test('native signup never accepts confirmation-only replies or echoes raw auth e
       ? Response.json({ external: { email: true }, disable_signup: false, mailer_autoconfirm: true })
       : Response.json({ id: 'account', message: 'sensitive' }, { status }));
     await assert.rejects(api.authenticate(true, 'test@example.com', 'example-password'), status === 200
-      ? /confirmation link/ : status === 429 ? /Wait a moment/ : /Couldn’t create your account/);
+      ? /Open the link in the email/ : status === 429 ? /Wait a moment/ : /Couldn’t create your account/);
   }
 });
 

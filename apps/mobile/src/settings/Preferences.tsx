@@ -105,7 +105,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
   const labels = accountLabels(data);
   const { state, text } = inboxesState(data);
   const live = !preview && auth;
-  const method = auth?.biometric ?? t('device security');
+  const method = auth?.biometric ?? t('your screen lock');
   return <Page id="settings-home">
     <Section>
       <Row icon={<Mark name={{ ios: 'person.crop.circle', android: 'account_circle' }} />}
@@ -128,7 +128,7 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
         icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />} onPress={setup.assistant} />}
       <Row title={t('Ask me before sending')} value={askSummary(store)} id="settings-approvals"
         icon={<Mark name={{ ios: 'checkmark.seal', android: 'verified' }} />} onPress={() => open({ name: 'Approvals' })} />
-      {!preview && setup && !data.noDelivery && <Row title={t('Always allowed')} detail={t('Forwards that go out without asking you')} id="settings-allow"
+      {!preview && setup && !data.noDelivery && <Row title={t('Always allowed')} detail={t('Forwards sent without asking')} id="settings-allow"
         icon={<Mark name={{ ios: 'arrowshape.turn.up.right', android: 'forward' }} />} onPress={() => open({ name: 'No-approval rules' })} />}
     </Section>
     <Section label={t('On this phone')}
@@ -146,14 +146,14 @@ function SettingsRoot({ store, open, onExit, scenarios, auth, setup, switchAccou
     {live && <ErrorText message={auth.error} />}
     <Section>
       <HelpRow open={open} />
-      {setup && !setup.resumed && <Row id="settings-practice" title={t('Approval setup')} detail={t('Inboxes, assistants and notifications')} onPress={setup.practice}
+      {setup && !setup.resumed && <Row id="settings-practice" title={t('Set up approvals')} detail={t('Inboxes, assistants and notifications')} onPress={setup.practice}
         icon={<Mark name={{ ios: 'checkmark.circle', android: 'check_circle' }} />} />}
     </Section>
     {live && setup && <WebSettings auth={auth} workspaceId={data.workspaceId} refresh={retry} />}
     {live && !auth.automatic && <JourneyChoice settings />}
     {live && switchAccount && <Section>
       <Row id="switch-account" title={auth.automatic ? t('Switch to real sign-in') : t('Switch to test account')}
-        detail={t('Signs out of this account on this device')} onPress={switchAccount}
+        detail={t('Signs out of this account on this phone')} onPress={switchAccount}
         icon={<Mark name={{ ios: 'arrow.left.arrow.right', android: 'swap_horiz' }} />} />
     </Section>}
     {scenarios && <Section><Row id="preview-scenarios" title={t('Preview scenarios')}
@@ -210,7 +210,7 @@ function Notifications({ store, open }: Pick<Props, 'store' | 'open'>) {
     {!store.preview && <PushPreference several={workspaceOptions(store.data).length > 1} />}
     {mailboxes.length > 0 && <QuietHours boxes={mailboxes} store={store} open={box => each(box.id)} />}
     {mailboxes.length === 1 ? <BrowserSwitches box={mailboxes[0]} store={store} /> : mailboxes.length > 1 &&
-      <Section label={t('New mail in your browser')} note={t('Shown in browsers where you turned on notifications.')}>
+      <Section label={t('New emails in your browser')} note={t('Shown in browsers where you turned on notifications.')}>
         {mailboxes.map((box, index) => <Row key={box.id} id={'settings-mailbox-' + index} title={box.email} icon={<SetupMark name={providerOf(box)} />}
           value={box.notifications.enabled ? t('On') : t('Off')} onPress={() => each(box.id)} />)}
       </Section>}

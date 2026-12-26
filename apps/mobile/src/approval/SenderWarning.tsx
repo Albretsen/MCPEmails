@@ -16,8 +16,8 @@ export function SenderWarning({ reason }: { reason?: string }) {
     <View style={{ flex: 1, gap: 4 }}>
       <Words beside={120} style={{ color: air.amber, fontSize: 17, fontWeight: '600' }}>{t('Check the sender before you approve')}</Words>
       <Text style={{ color: air.ink, fontSize: 16, lineHeight: 22 }}>{reason === 'sender_failed'
-        ? t('The sender failed DKIM or DMARC, so this mail may not be from who it says. Check it carefully before you approve.')
-        : t('The sender could not be verified, so this mail may not be from who it says. Check it before you approve.')}</Text>
+        ? t('This email failed the checks that show who sent it, so it may not be from who it says. Check it carefully before you approve.')
+        : t('The sender couldn’t be verified, so this email may not be from who it says. Check it before you approve.')}</Text>
     </View>
   </View>;
 }

@@ -45,7 +45,7 @@ function AssistantSkeleton() {
     const timer = setTimeout(() => show(true), 200);
     return () => clearTimeout(timer);
   }, []);
-  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking assistant connection')}
+  return <View accessible accessibilityRole="progressbar" accessibilityLabel={t('Checking your assistants…')}
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
@@ -134,9 +134,9 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
       <Words beside={40} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Words>
       {!empty.connected && access === 'restricted' &&
-        <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
+        <Text style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
       {!empty.connected && access === 'unknown' &&
-        <Action secondary label={t('Check inbox access')} testID="retry-inbox-access" onPress={refresh} />}
+        <Action secondary label={t('Check again')} testID="retry-inbox-access" onPress={refresh} />}
       {!empty.connected && connect && <>
         <Text style={[s.help, { color: air.body }]}>{t('Review emails from your assistant here before they’re sent.')}</Text>
         <Action label={t('Connect an inbox')} testID="connect-inbox" busy={opening} onPress={connect} />
@@ -159,7 +159,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
       refresh={() => { assistant.retry(); refresh(); }} refreshing={refreshing} failed={stale} paused={selection.active}
       ListHeaderComponent={<TabHeader data={data} title={t('Attention')} settings={settings} />}
       ListEmptyComponent={unsure ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
-      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('For approval')} action={selection.control} />
+      renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('Waiting for approval')} action={selection.control} />
         : <SectionHeading apart title={t('Needs a fix')} />}
       renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index} data={data} now={now}
         first={!index} last={index === section.data.length - 1} selecting={selection.active} checked={selection.selected.includes(item)}

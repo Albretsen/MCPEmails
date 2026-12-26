@@ -6,7 +6,7 @@ The standalone developer preview uses four fictional items and local recent acti
 
 On the prepared Mac, run `apps/mobile/scripts/preview-attention-ios.sh` from the checkout root. It verifies the staging development project, reuses or starts its local Metro server, and opens the installed simulator app. Use `SIMULATOR_UDID` to target another simulator with the same build. A new installation first needs the development build connected to this checkout as described in [native setup](native.md). No account is required to view the examples.
 
-From the sign-in screen choose **Preview with sample data**. Open a failed send or disconnected mailbox and choose **Simulate resolution**. Approval rows now open the [Checkpoint 3 review](README.md#checkpoint-3--approval-walkthrough). It moves into **Recent activity**. Resolve all four to reach **You’re all caught up**. Pull to refresh preserves local changes. Choose **Preview → Needs attention** to start over. Nothing sends email, reconnects a mailbox or records a real decision.
+From the sign-in screen choose **Preview with sample data**. Open a failed send or disconnected mailbox and choose **Simulate resolution**. Approval rows now open the [Checkpoint 3 review](README.md#checkpoint-3--approval-walkthrough). It moves into **Recent activity**. Resolve all four to reach **All caught up**. Pull to refresh preserves local changes. Choose **Preview → Requests** to start over. Nothing sends email, reconnects a mailbox or records a real decision.
 
 The launcher takes an optional scenario argument. Development builds accept the same names as exact URL suffixes.
 
@@ -37,7 +37,7 @@ iOS uses `com.mcpemails.staging://preview/attention`. Android uses `mcpemails-de
 
 ## The list
 
-`src/settings/Feed.tsx` draws requests under **For approval** and everything else under **Needs a fix**. The newest is first, always, so a request that Undo brings back is where it was. `src/settings/attentionRows.ts` holds the order and what each row can do, as plain functions with tests.
+`src/settings/Feed.tsx` draws requests under **Waiting for approval** and everything else under **Needs a fix**. The newest is first, always, so a request that Undo brings back is where it was. `src/settings/attentionRows.ts` holds the order and what each row can do, as plain functions with tests.
 
 **A row** is `src/ui/MailRow.tsx`, the same one for every email in the app:
 
@@ -69,7 +69,7 @@ An address is shortened at its end and never broken inside a word. At the larges
 
 **Selecting** starts from **Select** in the heading or in the menu. The checks slide in and the text makes room. Rows that can't be selected fade and do nothing until it is over.
 
-**Nothing waiting.** The same list draws **You're all caught up**, so pulling to refresh works the same. The sky fades in after the last row has left. A look that fails [doesn't change it](storage.md#without-a-connection) for a minute.
+**Nothing waiting.** The same list draws **All caught up**, so pulling to refresh works the same. The sky fades in after the last row has left. A look that fails [doesn't change it](storage.md#without-a-connection) for a minute.
 
 To check on a phone, open `held-list`: swipe a row slowly past the middle and back, let go early, let go late, hold one and pick each choice, hold and lift without choosing (the request must not open), swipe one while another is open, scroll with a row open, and leave the first request until it says Expired. Repeat with Reduce Motion, the largest text, VoiceOver and TalkBack.
 
@@ -107,8 +107,8 @@ Approve and Reject happen at the tap. Nobody is asked “Approve?” and nobody 
 ### When a request runs out
 
 - The heading says **Expires in 3 h** beside the time, amber in the last hour.
-- At the end the buttons give way to a note and **Request approval again** (`src/approval/Expired.tsx`). The same page then shows the new request, ready to approve. A send time that has passed becomes tomorrow at 09:00, and the page says so.
-- Somebody who is editing keeps the sheet and every word. **Save** puts the request back up and saves the changes to it, as one step, and the page shows it with its buttons. If that fails, the text is still there, and the sheet says why with **Request approval again** under it.
+- At the end the buttons give way to a note and **Ask for approval again** (`src/approval/Expired.tsx`). The same page then shows the new request, ready to approve. A send time that has passed becomes tomorrow at 09:00, and the page says so.
+- Somebody who is editing keeps the sheet and every word. **Save** puts the request back up and saves the changes to it, as one step, and the page shows it with its buttons. If that fails, the text is still there, and the sheet says why with **Ask for approval again** under it.
 - An expired request is never approved: there is no button and no swipe for it, and the server refuses it.
 
 ### Several at once

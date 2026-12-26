@@ -8,13 +8,13 @@ export function tomorrowAtNine(now = new Date()) {
 export function scheduleError(value: string | null, now = Date.now()) {
   if (value === null) return null;
   const time = Date.parse(value);
-  if (!Number.isFinite(time) || new Date(time).toISOString() !== value) return t('Choose a valid date and time.');
-  return time <= now ? t('Choose a future date and time.') : null;
+  if (!Number.isFinite(time) || new Date(time).toISOString() !== value) return t('Choose a different date or time.');
+  return time <= now ? t('Choose a time at least one minute from now.') : null;
 }
 
 export function formatSchedule(value: string | null, now?: Date) {
   if (value === null) return t('Now');
-  if (scheduleError(value, -Infinity)) return t('Invalid schedule');
+  if (scheduleError(value, -Infinity)) return t('Unknown time');
   return moment(value, now);
 }
 
