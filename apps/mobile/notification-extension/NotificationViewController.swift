@@ -128,6 +128,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     view.setNeedsLayout()
   }
 
+  /// A decision that didn't go through. The person may be looking away already. Review stays, and opens the app.
+  private func refused(_ text: String) {
+    message(text)
+    UINotificationFeedbackGenerator().notificationOccurred(.error)
+  }
+
   private func label(_ text: String, style: UIFont.TextStyle, color: UIColor = .label) -> UILabel {
     let label = UILabel()
     label.font = .preferredFont(forTextStyle: style)
@@ -282,7 +288,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
           let approve = state.decision(action: action, request: requestID, ref: reference),
           authorized(state) else {
       reset()
-      message(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
+      refused(NSLocalizedString("Open MCPEmails to check the latest status.", comment: ""))
       completion(.doNotDismiss)
       return
     }
@@ -296,7 +302,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       guard let self, self.generation == ticket else { return }
       guard self.authorized(state) else {
         self.reset()
-        self.message(NSLocalizedString("Unlock and open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Unlock and open MCPEmails to check the latest status.", comment: ""))
         return
       }
       do {
@@ -306,7 +312,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
       } catch {
         guard ticket == self.generation else { return }
         self.extensionContext?.notificationActions = [self.review]
-        self.message(NSLocalizedString("Couldn’t confirm. Open MCPEmails to check the latest status.", comment: ""))
+        self.refused(NSLocalizedString("Couldn’t confirm. Open MCPEmails to check the latest status.", comment: ""))
       }
     }
   }

@@ -26,13 +26,15 @@ Use sandbox APNs and test FCM builds with authorized fictional data and outbound
 
 ### In the app
 
-Open Attention on a signed-in device and use [Trigger approval](https://staging.mcpemails.com/admin/growth/test-account) from the operator account on a computer. The panel inserts a pending approval. The same authorized snapshot and revision checks drive every foreground alert, independent of phone notification permission. First load, resume, backfilled history, resets and edits are silent. A repeated trigger replaces the request with a new creation timestamp. Each new incarnation can alert once. Multiple arrivals in one snapshot show one banner for the newest actionable request.
+Open Attention on a signed-in device and use [Trigger approval](https://staging.mcpemails.com/admin/growth/test-account) from the operator account on a computer. The panel inserts a pending approval. The same authorized snapshot and revision checks drive every foreground alert, independent of phone notification permission. First load, resume, backfilled history, resets and edits are silent. A repeated trigger replaces the request with a new creation timestamp. Each new incarnation can alert once.
 
-Tap to open the draft. Hold to review in a sheet, with the same confirmation and authorization checks as the full screen. Dismiss with the close button or wait for the banner to leave. The subject is shown only when the mailbox preference allows rich content. The list remains authoritative.
+A card at the top (`foregroundBanner.tsx`) shows who asks and the subject, and the inbox when the person has more than one. A tap opens the request, with the same confirmation and authorization checks as from the list. A request that comes in while the card is there joins it: "3 new requests", and a tap opens Attention. The card follows the finger, leaves with a swipe up or to the side or with the close button, and otherwise after 6.5 seconds, later with a screen reader. That time stands still while it is touched.
+
+It never lies over something a person is using. While a form, a question, the keyboard or a selection is open it waits, also when it was there already, and comes afterwards. A request that was opened as a sheet shows the card itself. It is never shown under the app lock, and leaving the app ends it. The list remains authoritative.
 
 ### Outside the app
 
-Settings → Notifications → Approval requests controls registration for the current account and workspace. Browser new mail settings are independent. The device only requests permission during opt-in. Device registration uses the authenticated staging API. The server stores encrypted tokens bound to a session and installation. Token renewal, opt-out and sign-out use the same credentials. An unavailable provider never reports a successful setup.
+The switch **Notify me on this phone** in Settings → Notifications controls registration for the current account and workspace. It moves at once, and goes back with one line that says why when that fails (`pushLook.ts`). When the phone's own settings block notifications it is off and a line leads there: a person who allows them finds the switch on when they come back. Browser new mail settings are independent. The device only requests permission during opt-in. Device registration uses the authenticated staging API. The server stores encrypted tokens bound to a session and installation. Token renewal, opt-out and sign-out use the same credentials. An unavailable provider never reports a successful setup.
 
 Sign-out unregisters the phone and removes the device token locally. With a bearer, the app also requests removal from the server before revocation. Locked sign-out with no bearer performs local cleanup only. A device-only fingerprint of the last opted-in account and workspace lets the same reviewer register a fresh token on their next sign-in if OS permission still allows it. A different account or workspace needs its own opt-in. Explicit opt-out and denied OS permission clear that preference. Earlier builds that already erased registration on sign-out need a new opt-in.
 
@@ -71,13 +73,49 @@ Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/sr
 
 **Before a request expires.** One reminder per request and phone. A request held for 2 days or longer: 24 hours before. Shorter: 2 hours before, or a quarter of the time when that is less. Never in the first hour (or first half of a shorter window), and never for a window under 20 minutes. Quiet hours move it to when they end if 15 minutes remain, otherwise to 10 minutes before they start. Requests due within the same hour share one push. It opens the first to expire that this person can still decide. The existing `*-mobile-push-retry` cron plans it once a minute, and the existing signed wake delivers it.
 
-**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. The app sets it from each verified snapshot and clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers the number of the approval notification still on screen. Opening the app with nothing to decide removes that notification.
+**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. The app sets it from each verified snapshot and clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers how many notifications are on the screen, which is one for each request.
 
 **Notices.** `public.enqueue_mobile_notice('connection', user, workspace, inbox, dedupe)`, service role only. True means queued on at least one phone. The same dedupe value for the same person is refused for 180 days. The worker drops the notice if the mailbox no longer needs reconnecting. Quiet hours postpone it, but it is dropped 10 hours after it was queued. Right before delivery `connection_notice_clear()` (`20261223110000`) runs again: no notice when an alert email is on record or close, or when the person now belongs to the running `inbox_broken_alert` experiment. A tap opens Settings, that mailbox.
 
 **Quiet hours.** Every phone push follows the quiet hours the person saved for that mailbox (`push_preferences`, one setting for browsers and phones), through `mobile_push_private.quiet_at()`. This works for every build, and hours saved before this change count too. They apply even when "Web notifications" is off. A new request in quiet hours makes no sound then or later: it waits in Attention and the iPhone icon count still updates. A reminder or notice moves as described above. When several mailboxes share a reminder, the quiet ones are left out and get their own later. Web push is unchanged.
 
 Apply `20261223090000` before `20261223110000`. In the other order nothing breaks, but no notice is sent until both are in.
+
+## Show the subject, on the phone (0.3.0)
+
+Settings → Notifications → **Show the subject** is for this phone alone and off until somebody turns it on. Then a notification says "Claude wants to send an email", the subject, who gets it and, for a scheduled email, when. What the server does and the format are under [The subject in a notification](#the-subject-in-a-notification-030).
+
+**The key** (`previewChoice.ts`) is made on the phone when the switch is turned on and registered with this account only, for every workspace that sends notifications here. Native code finds it in `SharedState`: a Keychain group that the app shares with its extensions on iPhone, storage sealed by the Android Keystore on Android. It is deleted at once, before anything is waited for, when the switch or notifications are turned off, at sign-out, also when the server ended the session, and when another account opens the app. After sign-out a hash of the account is left, so the same person gets the choice back, with a new key. When the phone's settings block notifications the choice goes too.
+
+- **An older server** answers 400 to a field it doesn't know. The app registers without the key, leaves the switch on and asks again an hour later.
+- **An older app** doesn't have the switch. The iPhone app states `preview` and `widget` only when `MCPEmailsNotify.appex` is inside it.
+- **Anything unexpected** leaves "An approval is ready for review." as it came: no key, another key, a preview for another request or version, a missing field, a line break, a control character or a mark that turns the text around. Nothing is logged.
+
+**iPhone.** `notify-extension/NotifyService.swift` runs before iOS shows the alert. It changes the title and the text, and groups requests and inboxes apart. Category and `userInfo` stay, so holding the notification, Approve and Reject work as before. When the alert has a count it also puts that in the widget. The silent count push does the same in `ReviewNotificationSubscriber`, without a screen (`UIBackgroundModes` in `app.json` lets it through). iOS may start the app in the background for it: nobody is signed in again until the app comes to the front (`useAuth.ts`), because the phone can be locked and the app can be stopped halfway through.
+
+**Android.** `SealedEmail.kt` has the same rules. The lock screen shows the generic text unless the person lets it show private notifications.
+
+**Handled requests.** A notification disappears when its request was decided, changed or expired, or when its inbox works again. The app compares them with every verified snapshot (`delivered.ts`, `keepNotifications`). While the app is closed, a silent count of 0 clears the requests of the workspace that was open last. With a higher count nobody can say which one was handled, so they stay until the app is opened. Android has one notification for each request, in one stack.
+
+**Trying it.** The rules have tests that need no phone:
+
+```sh
+cd apps/mobile
+swiftc -swift-version 5 -parse-as-library notify-extension/NotifyService.swift modules/air-preview/ios/SharedState.swift tests/NotifyServiceTests.swift -o /tmp/notify-tests
+/tmp/notify-tests
+```
+
+`tests/push-sealed.test.ts` has a sealed subject with key, nonce, additional data and text written out, for every side to test against. On a simulator:
+
+1. Turn on **Notify me on this phone** and **Show the subject** in a build for staging, close the app and make a request. Staging sends to simulators too, through Apple's sandbox, when the Mac has Apple silicon.
+2. Without the server: start Metro with `EXPO_PUBLIC_PREVIEW_KEY=AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8`, so that a development build that signs in to staging uses the key of the script (a release ignores it). Turn **Show the subject** off and on, close the app, then run
+
+```sh
+node scripts/preview-push.mjs --subject 'Invoice for October' --to anna@example.com --others 2 --assistant Claude --badge 1 > /tmp/push.json
+xcrun simctl push booted com.mcpemails.staging /tmp/push.json
+```
+
+`--review` takes the five fields of a real request, to open it from the notification. `--count 0` makes the silent push. A push from `simctl` may be shown without running the service, depending on the Xcode version. Then the generic text is right, and only the first way shows the subject.
 
 ## Several workspaces (0.3.0)
 
