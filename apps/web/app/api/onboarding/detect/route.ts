@@ -6,7 +6,7 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { logAutofillLookup } from '@/lib/email-providers/autofill-log';
 import { isPublicMailDomain, normalizeDomain, type MxRecord, type SrvRecord } from '@/lib/email-providers/autodiscover';
-import { findServersWithin } from '@/lib/email-providers/server-finder-node';
+import { serverFinderFor } from '@/lib/email-providers/server-finder-request';
 import { detectInboxDomain } from '@/lib/onboarding/inbox-detect-server';
 import type { InboxDetection } from '@/lib/onboarding/inbox-detect';
 
@@ -29,8 +29,6 @@ export const runtime = 'nodejs';
 
 const DNS_TIMEOUT_MS = 2000;
 const ISPDB_TIMEOUT_MS = 2500;
-/** Asking the domain's own servers, which only runs when nothing else answered. */
-const FINDER_TIMEOUT_MS = 5000;
 const TOTAL_TIMEOUT_MS = 7500;
 const ISPDB_PREFIX = 'https://autoconfig.thunderbird.net/v1.1/';
 
@@ -131,10 +129,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         if (!response.ok) return null;
         return await response.text();
       },
-      // Every search connects to machines the caller named, so it has a
-      // smaller limit of its own. Past it the form asks for the servers.
-      findServers: async (name, mx) =>
-        (await checkRateLimit(`server-finder:${user.id}`, 20, 10 * 60 * 1000)) ? null : findServersWithin(FINDER_TIMEOUT_MS, name, mx),
+      findServers: serverFinderFor(user.id, started + TOTAL_TIMEOUT_MS),
     }),
     TOTAL_TIMEOUT_MS,
     fallback,

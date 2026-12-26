@@ -14,7 +14,11 @@
  *     hosting answers `mail.example.com` with a certificate for its own
  *     `s28.host.net`; that name is used when it is the same machine
  *     (cert-host-alias.ts).
- *  3. `imap.` and `mail.` under the MX host's own domain, with the same proof.
+ *  3. `imap.` and `mail.` under the domain the MX host's owner registered, with
+ *     the same proof.
+ *
+ * No name is ever built outside the user's domain or the MX owner's: anyone can
+ * register `mail.co.il` and get a valid certificate for it.
  *
  * Measured on 371 domains the lookup had missed, 299 of which someone had
  * connected by typing the servers (2026-12-26):
@@ -30,9 +34,10 @@
  *
  * Everything that touches the network is injected (server-finder-node.ts).
  */
+import { getDomain } from 'tldts';
 import { findCertHostAlias, type CertAliasDeps, type CertNameSource } from '../email/cert-host-alias.ts';
-import { isPublicMailDomain, mxBaseDomain, normalizeDomain, type MxRecord } from './autodiscover.ts';
-import { findMailHostPreset } from './host-presets.ts';
+import { isPublicMailDomain, normalizeDomain, type MxRecord } from './autodiscover.ts';
+import { findMailHostPreset, MAIL_HOST_PRESETS } from './host-presets.ts';
 import type { SmtpSecurity as MailSecurity } from './imap-presets.ts';
 import { mxHintFromRecords } from './mx-hints.ts';
 
@@ -81,25 +86,37 @@ const CLOUDFLARE_ORIGIN = /^_dc-mx\.[0-9a-f]+\./;
 /** How long a better candidate may still take once a worse one has answered. */
 const SETTLE_MS = 1000;
 
+/** The domain someone registered: `host.co.il` for `mx.host.co.il`, null for `co.il`. */
+const ownerDomain = (host: string) => getDomain(host, { allowPrivateDomains: true });
+
 const BIG_MAIL_NAMES = ['gmail', 'googlemail', 'hotmail', 'outlook', 'yahoo', 'icloud'];
+const MAILBOX_DOMAINS = [
+  ...MAIL_HOST_PRESETS.flatMap((preset) => preset.domains ?? []),
+  'live.com', 'msn.com', 'proton.me', 'protonmail.com', 'comcast.net',
+];
+
+/** One letter wrong, extra, missing, or swapped with the next. */
+function oneSlip(typed: string, real: string): boolean {
+  let i = 0;
+  while (i < typed.length && typed[i] === real[i]) i += 1;
+  const a = typed.slice(i);
+  const b = real.slice(i);
+  return a.slice(1) === b.slice(1) || a.slice(1) === b || a === b.slice(1)
+    || (a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2));
+}
 
 /**
- * True for `gmial.com`, `hotmal.com` and `gmail.co`: one slip from a mailbox
- * millions have. Whoever registered it can run a mail server with a valid
- * certificate, and would be sent a real Gmail password.
+ * True one slip away from a mailbox domain we know (`gmial.com`, `aoll.com`),
+ * and for the biggest names on any ending (`hotmal.fr`, `gmail.co`). Whoever
+ * registered it can run a mail server with a valid certificate, and would be
+ * sent a real password. A real domain caught here just gets the empty form.
  */
-export function isLookalikeDomain(domain: string): boolean {
-  const name = normalizeDomain(domain).split('.')[0];
-  return BIG_MAIL_NAMES.some((real) => {
-    if (name === real) return true;
-    let i = 0;
-    while (i < name.length && name[i] === real[i]) i += 1;
-    const a = name.slice(i);
-    const b = real.slice(i);
-    if (a.length > 1 && a[0] === b[1] && a[1] === b[0] && a.slice(2) === b.slice(2)) return true;
-    // Not the first letter: mail.com, email.com and cloud.com are real.
-    return i > 0 && (a.slice(1) === b.slice(1) || a.slice(1) === b || a === b.slice(1));
-  });
+export function isLookalikeDomain(rawDomain: string): boolean {
+  const domain = normalizeDomain(rawDomain);
+  const name = domain.split('.')[0];
+  return MAILBOX_DOMAINS.some((real) => oneSlip(domain, real))
+    // On another ending not the first letter: mail.bg and email.it are real.
+    || BIG_MAIL_NAMES.some((real) => name.includes(real) || (name[0] === real[0] && oneSlip(name, real)));
 }
 
 /** The provider the domain's own DNS names, or null. */
@@ -159,7 +176,9 @@ async function serverAt(
 
 /** The outgoing server that goes with an incoming one. */
 async function outgoingFor(imapHost: string, domain: string, deps: ServerFinderDeps, settleMs: number): Promise<FoundServer | null> {
-  const names = [...new Set([imapHost.replace(/^imap/, 'smtp'), imapHost, `smtp.${domain}`])];
+  const sibling = imapHost.replace(/^imap/, 'smtp');
+  // Not from `imapserver.com` to a stranger's `smtpserver.com`.
+  const names = [...new Set([...(ownerDomain(sibling) === ownerDomain(imapHost) ? [sibling] : []), imapHost, `smtp.${domain}`])];
   const asked = new Set<string>();
   for (const name of names) {
     const address = await deps.address(name);
@@ -181,13 +200,13 @@ export async function findMailServers(
   const domain = normalizeDomain(rawDomain);
   const exchanges = [...mx].sort((a, b) => a.priority - b.priority).map((record) => normalizeDomain(record.exchange)).filter((host) => /[a-z]/.test(host));
   // No MX (or the "." that means "no mail here"): half typed, parked, not set up.
-  if (!isPublicMailDomain(domain) || exchanges.length === 0 || isLookalikeDomain(domain)) return null;
+  if (!isPublicMailDomain(domain) || !ownerDomain(domain) || exchanges.length === 0 || isLookalikeDomain(domain)) return null;
 
   // A security gateway only passes mail on: its machines hold no mailboxes.
   const gateway = mxHintFromRecords(mx) !== null;
   const mxHosts = gateway ? [] : exchanges.filter((host) => isPublicMailDomain(host) || CLOUDFLARE_ORIGIN.test(host)).slice(0, 2);
   const names = [`mail.${domain}`, `imap.${domain}`, ...mxHosts];
-  const base = mxHosts[0] ? mxBaseDomain(mxHosts[0]) : null;
+  const base = mxHosts[0] ? ownerDomain(mxHosts[0]) : null;
   const hostNames = base && base !== domain ? [`imap.${base}`, `mail.${base}`] : [];
   const everyName = [...names, domain, ...hostNames];
 
