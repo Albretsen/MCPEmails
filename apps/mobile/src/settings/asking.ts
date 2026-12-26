@@ -1,3 +1,5 @@
+import { t } from '../i18n/index.ts';
+import type { createPushController } from '../notifications/pushController.ts';
 import type { AppData, Mailbox, Policy } from './contract.ts';
 import { canSelect } from './presentation.ts';
 
@@ -10,6 +12,14 @@ export function asks(policy: Policy, chatEnabled: boolean) {
 // A mailbox that isn't connected can't send. It has its own row when it needs a fix.
 export const sendable = (data: AppData) => data.mailboxes.filter(box => box.status === 'active');
 export const canAsk = (data: AppData, box: Mailbox) => canSelect(data, box, 'dashboard');
+
+type PushState = ReturnType<ReturnType<typeof createPushController>['snapshot']>;
+/** Under “Notify me on this phone”. Only a phone that is set up to get them says On, and nothing here says one was shown. */
+export const notifyText = {
+  on: t('On'), off: t('So you don’t have to check'), denied: t('Allow notifications in device settings'),
+  busy: t('Updating…'), waiting: t('Waiting for notification setup'), unavailable: t('Not available on this phone'),
+  error: t('Off'), retryOff: t('On'),
+} satisfies Record<PushState, string>;
 
 export type AskCardState = {
   boxes: Mailbox[];

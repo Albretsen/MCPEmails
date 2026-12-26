@@ -44,7 +44,7 @@ export default {
   "All automations": ["Alle automatiseringer","Todas las automatizaciones","Toutes les automatisations","所有自动化","Alle Automatisierungen","Todas as automações","すべての自動化","Tutte le automazioni","모든 자동화"],
   "changed, so it waits for approval": ["endret, så den venter på godkjenning","cambió, así que espera aprobación","modifiée, elle attend donc une approbation","已更改，因此等待审批","geändert, wartet deshalb auf Freigabe","alterada, então aguarda aprovação","変更されたため、承認待ちになります","modificata, quindi attende l’approvazione","변경되어 승인 대기"],
   "Chosen automations": ["Valgte automatiseringer","Automatizaciones elegidas","Automatisations choisies","选定的自动化","Ausgewählte Automatisierungen","Automações escolhidas","選択した自動化","Automazioni scelte","선택한 자동화"],
-  "Inboxes": ["Innbokser","Bandejas","Boîtes","收件箱","Postfächer","Caixas de entrada","受信トレイ","Caselle","메일함"],
+  "Inboxes": ["Innbokser","Buzones","Boîtes mail","邮箱","Postfächer","Caixas de entrada","受信トレイ","Caselle","메일함"],
   "{count} you can’t see": ["{count} du ikke kan se","{count} que no puedes ver","{count} que vous ne voyez pas","另有 {count} 个你无权查看","{count}, die du nicht sehen kannst","{count} que você não pode ver","表示できないもの {count} 件","{count} che non puoi vedere","볼 수 없는 항목 {count}개"],
   "Senders": ["Avsendere","Remitentes","Expéditeurs","发件人","Absender","Remetentes","送信者","Mittenti","발신자"],
   "Verified senders only": ["Bare verifiserte avsendere","Solo remitentes verificados","Expéditeurs vérifiés uniquement","仅限已验证的发件人","Nur verifizierte Absender","Só remetentes verificados","検証済みの送信者のみ","Solo mittenti verificati","확인된 발신자만"],

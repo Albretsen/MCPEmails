@@ -111,9 +111,13 @@ test('a refused edit keeps the session and carries the reason, from the real ser
     Object.defineProperty(reply, 'url', { value: String(url) });
     return reply;
   };
-  const run = () => hosted(transport, 'person', 'test', () => true, '/settings/approval', { method: 'PATCH', body: {} }, () => { lost++; });
-  await assert.rejects(run(), { status: 409, reason: 'locked' });
-  marked = false;
-  await assert.rejects(run(), error => !('status' in (error as object)));
+  // The second path is where an expired request is put back up for the edit.
+  for (const path of ['/settings/approval', '/settings']) {
+    const run = () => hosted(transport, 'person', 'test', () => true, path, { method: 'PATCH', body: {} }, () => { lost++; });
+    marked = true;
+    await assert.rejects(run(), { status: 409, reason: 'locked' });
+    marked = false;
+    await assert.rejects(run(), error => !('status' in (error as object)));
+  }
   assert.equal(lost, 0);
 });
