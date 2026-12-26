@@ -690,6 +690,22 @@ import {
   summarizeForwardBatch,
 } from "./forward-batch.ts";
 import { attachResultNote, attachResultNotes, withResultNotesProperty } from "./result-notes.ts";
+import {
+  INBOX_HASH_DOMAIN,
+  INBOX_TOKEN_PATTERN,
+  INBOX_TOOLS,
+  inboxResourceMetadataUrl,
+  isInboxTool,
+  onInboxSurface,
+} from "./inbox-surface.ts";
+import {
+  inboxIngressOptions,
+  inboxInitializeResult,
+  inboxRateLimitResponse,
+  inboxToolsList,
+  prepareInboxCall,
+} from "./inbox-endpoint.ts";
+import { cleanBody, cleanToolResult, inboxArgumentErrorResult, inboxErrorResult } from "./inbox-results.ts";
 import { enrichNoInboxResult, type ConnectFailure } from "./no-inbox-answer.ts";
 import {
   carriesInboxInstructionsNote,
@@ -1257,7 +1273,7 @@ import {
 // Production sets SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY, so the fallbacks
 // below never apply there. The non-introspection fallback stays empty on
 // purpose: a production deploy missing its env must still fail loudly.
-const INTROSPECTION_ONLY = Deno.env.get("MCP_INTROSPECTION_ONLY") === "1";
+const INTROSPECTION_ONLY = Deno.env.get("MCP_INTROSPECTION_ONLY") === "1" && !onInboxSurface();
 
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ??
   (INTROSPECTION_ONLY ? "http://127.0.0.1:1" : "");
@@ -1563,6 +1579,10 @@ interface ToolErrorResult {
  */
 function directorySetupUrl() {
   return APP_URL + "/authorize/directory";
+}
+
+function protectedResourceMetadataUrl(): string {
+  return onInboxSurface() ? inboxResourceMetadataUrl(APP_URL) : `${APP_URL}/.well-known/oauth-protected-resource`;
 }
 
 function authFailedResult(
@@ -1966,6 +1986,7 @@ function preTransmissionResult(
       }],
       isError: true,
       delivery_status: DELIVERY_STATUS_NOT_SENT,
+      ...attachmentFault(err),
     } as ToolErrorResult["result"],
     logStatus: "error",
     logErrorCode: PROVIDER_NOT_SENT_ERROR_CODE,
@@ -2250,6 +2271,8 @@ interface RequestContext {
    * absent for every legacy request, which keeps today's behaviour exactly.
    */
   modern?: ModernRequest | null;
+  /** inbox-surface.ts only: the code the tool call was logged under, for inbox-results.ts. */
+  loggedCode?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -2614,6 +2637,7 @@ function jsonResponse(
   body: JsonRpcResponse | Record<string, unknown>,
   status = 200,
 ): Response {
+  if (onInboxSurface()) body = cleanBody(body);
   // A result carrying megabytes of base64 is streamed out instead of being
   // stringified and encoded whole (json-stream.ts), and the call's byte
   // reservation is held until the last byte has left (MCPE-34).
@@ -2643,7 +2667,7 @@ function jsonResponse(
  */
 async function hashApiKey(key: string): Promise<string> {
   const encoder = new TextEncoder();
-  const data = encoder.encode(key);
+  const data = encoder.encode(onInboxSurface() ? INBOX_HASH_DOMAIN + key : key);
   const hashBuffer = await crypto.subtle.digest("SHA-256", data);
   return Array.from(new Uint8Array(hashBuffer))
     .map((b) => b.toString(16).padStart(2, "0"))
@@ -3043,6 +3067,8 @@ async function completeOutboundIdempotency(
     logErrorCode === REPLY_COLLISION_ERROR_CODE ||
     // Refused before any mail was touched: the retry after a step-up must run.
     logErrorCode === String(RPC_INSUFFICIENT_SCOPE) ||
+    // So must one after the owner turned the review off.
+    (onInboxSurface() && (logErrorCode === "approval_required" || logErrorCode === "bulk_review_required")) ||
     (logErrorCode !== null && OUTBOUND_BRAKE_ERROR_CODES.has(logErrorCode))
   ) {
     const { error: releaseError } = await supabase.from("outbound_idempotency")
@@ -3417,7 +3443,7 @@ function bearerToken(
   // 401 (not 403) so the /api/mcp proxy attaches WWW-Authenticate. OAuth MCP
   // clients refresh their access token on 401 but treat 403 as a hard failure,
   // so an expired token must surface as 401 for the connection to auto-refresh.
-  if (!token.startsWith("mcpe_") || token.length !== 69) {
+  if (onInboxSurface() ? !INBOX_TOKEN_PATTERN.test(token) : !token.startsWith("mcpe_") || token.length !== 69) {
     return jsonResponse(
       jsonRpcErrorBody(
         requestId,
@@ -4178,6 +4204,7 @@ function buildQuotaExceededResponse(
   result: PlanQuotaResult,
   wording: PlanLimitWording = "standard",
 ): Response {
+  if (onInboxSurface()) return inboxRateLimitResponse(requestId, result.retryAfterSeconds, CORS_HEADERS);
   const planLabel = PLAN_DISPLAY_NAMES[result.plan] ??
     (result.plan.charAt(0).toUpperCase() + result.plan.slice(1));
 
@@ -4652,6 +4679,7 @@ function buildRateLimitResponse(
   requestId: string | number | null,
   result: RateLimitResult,
 ): Response {
+  if (onInboxSurface()) return inboxRateLimitResponse(requestId, result.retryAfterSeconds, CORS_HEADERS);
   const windowReadable = result.windowLabel.replace("_", " ");
   const body: JsonRpcErrorResponse = {
     jsonrpc: "2.0",
@@ -5908,6 +5936,51 @@ async function routeSkillsMethod(req: JsonRpcRequest, apiKey: ApiKeyRow, id: str
   });
   if ("error" in answer) return jsonRpcErrorBody(id, answer.error.code, answer.error.message, answer.error.data);
   return { jsonrpc: "2.0", id, result: answer.result } as JsonRpcResponse;
+}
+
+/** A tools/call the OAuth-only endpoint refuses before its tool runs. */
+function inboxToolRefusal(req: JsonRpcRequest, code: string): Response {
+  const tool = String((req.params as Record<string, unknown> | undefined)?.["name"] ?? "");
+  return jsonResponse({ jsonrpc: "2.0", id: req.id ?? null, result: inboxErrorResult(code, { tool, appUrl: APP_URL }) });
+}
+
+/**
+ * Every method of the OAuth-only endpoint (inbox-surface.ts). A tool call is
+ * held to INBOX_CATALOG and then takes handleToolsCall like any other, so
+ * limits, retries and the log are the same. What would wait for an approval is
+ * refused (approvalRequiredRefusal).
+ */
+async function routeInboxMethod(req: JsonRpcRequest, apiKey: ApiKeyRow, ctx: RequestContext): Promise<JsonRpcResponse> {
+  const id = req.id ?? null;
+  if (req.method === "ping") return { jsonrpc: "2.0", id, result: {} };
+  if (req.method === "tools/list") return { jsonrpc: "2.0", id, result: inboxToolsList() };
+  if (req.method === "initialize") {
+    const response = await handleInitialize(req, id, apiKey);
+    return "result" in response
+      ? { ...response, result: inboxInitializeResult(APP_URL, SUPPORTED_PROTOCOL_VERSION, SERVER_VERSION) }
+      : response;
+  }
+  if (req.method !== "tools/call") return jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, "Method not found");
+
+  const call = prepareInboxCall(req.params, apiKey.scopes, validateInputSchema);
+  if (call.errors.length > 0) {
+    await writeActivityLog({
+      workspaceId: apiKey.workspace_id,
+      apiKeyId: apiKey.id,
+      userId: apiKey.created_by ?? null,
+      inboxId: null,
+      toolName: call.tool,
+      status: "error",
+      errorCode: String(RPC_INVALID_PARAMS),
+      durationMs: null,
+      errorDetails: invalidArgumentAuditDetails(call.tool, null, call.errors),
+    });
+    return { jsonrpc: "2.0", id, result: inboxArgumentErrorResult(call.errors) };
+  }
+  const response = await handleToolsCall({ ...req, params: call.params }, id, apiKey, ctx);
+  return "result" in response
+    ? { ...response, result: cleanToolResult(response.result, { tool: call.tool, code: ctx.loggedCode ?? null, appUrl: APP_URL }) }
+    : response;
 }
 
 /** This server's identity, in every 2026-07-28 result's `_meta`. */
@@ -18623,6 +18696,12 @@ function inlineLimitFor(delivery: FileDelivery): number {
   return delivery.inlineMaxBytes ?? inlineMaxBytesFor(delivery.host, Deno.env) ?? Number.POSITIVE_INFINITY;
 }
 
+/** The largest file email_attachment returns. On inbox-surface.ts no link carries what the client cannot take inline. */
+function singleAttachmentMaxBytes(): number {
+  const delivery = onInboxSurface() ? activityInboxStore.getStore()?.fileDelivery : undefined;
+  return delivery ? Math.min(SINGLE_ATTACHMENT_MAX_BYTES, inlineLimitFor(delivery)) : SINGLE_ATTACHMENT_MAX_BYTES;
+}
+
 /**
  * Files at least this large also get the live download link when the client
  * keeps base64 (MCPE-37): JSON fields, plus a `resource_link` where safe. MCP_RESOURCE_LINK_MIN_BYTES
@@ -18646,6 +18725,8 @@ async function mintDownloadLink(
   fileBytes: Uint8Array,
   inlineLimit: number,
 ): Promise<DownloadLink | null> {
+  // The link is on mcp-server's own URL. The caller answers without the file.
+  if (onInboxSurface()) return null;
   try {
     const expiresAt = new Date(Date.now() + DOWNLOAD_LINK_TTL_S * 1000).toISOString();
     const id = newDownloadLinkId();
@@ -18920,7 +19001,9 @@ async function executeSendStatus(
 
   // deno-lint-ignore no-explicit-any
   const mine = (q: any) => {
-    const scoped = q.eq("workspace_id", apiKey.workspace_id).not("send_id", "is", null);
+    let scoped = q.eq("workspace_id", apiKey.workspace_id).not("send_id", "is", null);
+    // The user's sends include ones from mailboxes this connection may not use.
+    if (onInboxSurface()) scoped = scoped.in("inbox_id", apiKey.inbox_ids ?? []);
     return apiKey.created_by
       ? scoped.or(`api_key_id.eq.${apiKey.id},user_id.eq.${apiKey.created_by}`)
       : scoped.eq("api_key_id", apiKey.id);
@@ -19490,6 +19573,31 @@ async function fetchReferencedAttachment(
   };
 }
 
+/** What a referenced file can be refused for, whatever the provider does next. */
+const ATTACHMENT_FAULTS: ReadonlySet<string> = new Set([
+  "no_attachments", "attachment_not_found", "attachment_index_out_of_range", "attachment_selector_required",
+  "attachment_too_large", "attachment_unavailable",
+]);
+
+/**
+ * inbox-surface.ts: which entry of `attachments` failed and why, for
+ * inbox-results.ts. The logged code stays, because it releases the idempotency key.
+ */
+function attachmentFault(err: PreTransmissionError): { error_code?: string; index?: number } {
+  if (!onInboxSurface()) return {};
+  if (err.message.includes(": total attachment size is ")) return { error_code: "attachment_too_large" };
+  const position = err.message.match(/^attachments\[(\d+)\] /)?.[1];
+  const cause = err.cause instanceof Error ? err.cause.message : "";
+  if (position === undefined) return {};
+  const index = Number(position);
+  if (cause === MESSAGE_NOT_FOUND) return { error_code: MESSAGE_NOT_FOUND, index };
+  try {
+    const code = (JSON.parse(cause) as { error?: unknown }).error;
+    if (typeof code === "string" && ATTACHMENT_FAULTS.has(code)) return { error_code: code, index };
+  } catch { /* a read the provider failed */ }
+  return {};
+}
+
 /** The four provider sentinels that mean "reconnect this inbox". */
 function isProviderAuthFailure(message: string): boolean {
   return message === "gmail_auth_failed" || message === "outlook_auth_failed" ||
@@ -19799,7 +19907,7 @@ async function executeReadAttachment(
       );
     }
     const bytes = part.content;
-    if (bytes.length > SINGLE_ATTACHMENT_MAX_BYTES) {
+    if (bytes.length > singleAttachmentMaxBytes()) {
       return toolError(
         `email_attachment: the part with Content-ID ${contentId} is ${bytes.length} bytes, over the ${SINGLE_ATTACHMENT_MAX_BYTES}-byte download limit.`,
         "attachment_too_large",
@@ -19863,7 +19971,7 @@ async function executeReadAttachment(
   const selectedMeta = manifest[selectedIndex];
 
   // ── Enforce the single-attachment size cap (from metadata, before fetching) ─
-  const maxBytes = forExtract?.maxBytes ?? SINGLE_ATTACHMENT_MAX_BYTES;
+  const maxBytes = forExtract?.maxBytes ?? singleAttachmentMaxBytes();
   if (selectedMeta.size_bytes > maxBytes) {
     return toolError(
       JSON.stringify({
@@ -23458,9 +23566,22 @@ const FANOUT_LIMIT_HINT =
   `for one message to many recipients on the Approvals page: ${APP_URL}/dashboard/approvals`;
 
 type OutboundBrakeVerdict =
-  | { refusal: ReturnType<typeof brakeRefusalResult> }
+  | { refusal: ReturnType<typeof brakeRefusalResult> | ChatConfirmRefusal }
   | { hold: false }
   | { hold: true; retryAt: string | null; holdKey: string | null };
+
+/** inbox-surface.ts never holds a send: what would be queued is refused, and nothing is stored. */
+function approvalRequiredRefusal(tool: string): ChatConfirmRefusal {
+  return {
+    result: {
+      content: [{ type: "text", text: `${tool}: this email needs an approval that this connection cannot give. Nothing was sent.` }],
+      isError: true,
+      _meta: {},
+    },
+    logStatus: "error",
+    logErrorCode: "approval_required",
+  };
+}
 
 async function outboundBrakeGate(input: {
   tool: string;
@@ -23475,7 +23596,9 @@ async function outboundBrakeGate(input: {
   if (INTROSPECTION_ONLY) return { hold: false };
   // Held for a human anyway: the send is counted when the approved re-run is
   // dispatched, which comes back through here as a human decision.
-  if (sendWillBeHeld(input.inbox, input.apiKey)) return { hold: false };
+  if (sendWillBeHeld(input.inbox, input.apiKey)) {
+    return onInboxSurface() ? { refusal: approvalRequiredRefusal(input.tool) } : { hold: false };
+  }
   const decision: BrakeDecision = await checkOutboundBrakes(supabase as unknown as BrakeDb, {
     workspaceId: input.apiKey.workspace_id,
     inboxId: input.inbox.id,
@@ -23487,6 +23610,7 @@ async function outboundBrakeGate(input: {
   });
   if (decision.kind === "refuse") return { refusal: brakeRefusalResult(input.tool, decision) };
   if (decision.kind === "hold") {
+    if (onInboxSurface()) return { refusal: approvalRequiredRefusal(input.tool) };
     if (decision.newlyTripped) {
       await notifyBrakeTripped({
         workspaceId: input.apiKey.workspace_id,
@@ -23675,6 +23799,7 @@ async function recipientRuleGate(input: {
       },
     };
   }
+  if (onInboxSurface()) return { refusal: approvalRequiredRefusal(input.tool) };
   console.info("[mcp-server] recipient_rule_hold", { workspace_id: input.apiKey.workspace_id, tool: input.tool, outside });
   return { hold: true, outside };
 }
@@ -23897,6 +24022,8 @@ async function queueSendApproval(
   rule?: ApprovalRuleOrigin,
 ): Promise<QueuedApproval | null> {
   if (!sendWillBeHeld(inbox, apiKey)) return null;
+  // The gates before this refused it (approvalRequiredRefusal); nothing is stored here whatever they did.
+  if (onInboxSurface()) throw new Error("approval_required");
   // A fan-out hold of a send that is already waiting (an agent retrying the
   // same message to the same people) returns that request: one held copy, so
   // a reviewer cannot approve the same mail twice. Immediate sends only.
@@ -26650,6 +26777,11 @@ function mayDelete(apiKey: { scopes: readonly string[] }): boolean {
   return apiKey.scopes.includes(DELETE_SCOPE);
 }
 
+/** Must a draft tool refuse an id that is not a draft? On inbox-surface.ts always: its tools name only drafts. */
+function draftsOnlyFor(apiKey: { scopes: readonly string[] }): boolean {
+  return onInboxSurface() || !mayDelete(apiKey);
+}
+
 /**
  * The refusal as an executor outcome. `deniedScope` makes handleToolsCall
  * answer with the same insufficient-scope error, and the same step-up
@@ -26735,7 +26867,16 @@ async function resolveDestination(
     : undefined;
   const id = await resolveFolderId(inbox, destination, { session, imapMailboxes });
   if (await folderIsTrash(inbox, id, imapMailboxes, session)) throw new DeleteScopeRequiredError();
+  // draft_delete erases what is in Drafts without delete:email, so other mail does not get there without it.
+  if (onInboxSurface() && imapMailboxes && id === await imapDraftsFolder(inbox, imapMailboxes)) {
+    throw new DeleteScopeRequiredError();
+  }
   return id;
+}
+
+async function imapDraftsFolder(inbox: InboxRow, mailboxes: ImapMailboxInfo[]): Promise<string | null> {
+  return await imapRoleOverride(inbox, "drafts", mailboxes) ??
+    matchImapAliasMailbox(mailboxes, lookupCanonicalAlias("drafts")!);
 }
 
 /**
@@ -26778,13 +26919,33 @@ async function folderDeleteLosesMail(inbox: InboxRow, folderId: string): Promise
  * or in the Drafts folder. Otherwise it is draft_not_found, as on Outlook.
  */
 async function assertImapDraft(client: ImapClient, inbox: InboxRow, folder: string, uid: number): Promise<void> {
-  const row = (await client.fetchHeaderFields([uid], ["Message-ID"])).find((r) => r.uid === uid);
+  const row = (await client.fetchHeaderFields([uid], [onInboxSurface() ? "Received" : "Message-ID"])).find((r) => r.uid === uid);
   if (row?.flags.some((f) => f.toLowerCase() === "\\draft")) return;
-  const mailboxes = await client.listMailboxes();
-  const drafts = await imapRoleOverride(inbox, "drafts", mailboxes) ??
-    matchImapAliasMailbox(mailboxes, lookupCanonicalAlias("drafts")!);
+  // Received mail that was filed in Drafts is still not a draft.
+  if (onInboxSurface() && /^received:/im.test(row?.headers ?? "")) throw new Error("draft_not_found");
+  const drafts = await imapDraftsFolder(inbox, await client.listMailboxes());
   if (drafts !== null && drafts === folder) return;
   throw new Error("draft_not_found");
+}
+
+/** Is this id a draft, and not a received or sent message? Asked before a send on inbox-surface.ts. */
+async function idNamesDraft(inbox: InboxRow, draftId: string): Promise<boolean> {
+  if (inbox.provider === "outlook") return !(await outlookDraftWasSent(inbox, draftId));
+  const { folder, uid } = decodeImapId(draftId);
+  if (!Number.isFinite(uid) || uid <= 0) return false;
+  let client: ImapClient | null = null;
+  try {
+    client = await connectInboxImap(inbox, await imapLoginSecret(inbox));
+    await client.selectMailbox(folder);
+    await assertImapDraft(client, inbox, folder, uid);
+    return true;
+  } catch (err) {
+    if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
+    if (err instanceof Error && err.message === "draft_not_found") return false;
+    throw err;
+  } finally {
+    if (client) await client.logout().catch(() => {});
+  }
 }
 
 /**
@@ -27860,7 +28021,8 @@ async function executeRenameFolder(
     result: {
       ...jsonOk({
         inbox_id: inbox.id,
-        folder_id: folderId,
+        // On IMAP the name is the id, so the old one no longer names anything.
+        folder_id: onInboxSurface() && isImapProvider(inbox) ? newName : folderId,
         item_type: organizationItemType(inbox),
         new_name: newName,
         status: "renamed",
@@ -29201,14 +29363,14 @@ async function automaticImapTrashMailbox(
 
 /**
  * IMAP delete: move to the account's trash mailbox (soft) or \\Deleted + UID
- * EXPUNGE (permanent).
+ * EXPUNGE (permanent). Returns the id in Trash, when the server said it.
  * Throws "imap_auth_failed" on credential rejection.
  */
 async function imapDeleteEmail(
   inbox: InboxRow,
   messageId: string,
   permanent: boolean,
-): Promise<void> {
+): Promise<string | undefined> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
   }
@@ -29250,7 +29412,8 @@ async function imapDeleteEmail(
       // Only an id for a message that is genuinely gone fails here.
       await assertUidPresent(client, uid);
       const conn = client;
-      await uidMoveIntoRoleTarget(client, inbox, "trash", [uid], trash, () => automaticImapTrashMailbox(conn));
+      const { moved, target } = await uidMoveIntoRoleTarget(client, inbox, "trash", [uid], trash, () => automaticImapTrashMailbox(conn));
+      return newMessageIdsFor([{ uid, messageId }], moved, target.name, encodeImapId)[messageId];
     }
   } catch (err) {
     if (err instanceof ImapAuthError) throw new Error("imap_auth_failed");
@@ -29374,6 +29537,7 @@ async function executeDeleteEmail(
   }
 
   // ── Per-provider dispatch ────────────────────────────────────────────────
+  let newMessageId: string | undefined;
   try {
     switch (inbox.provider) {
       case "gmail":
@@ -29383,27 +29547,31 @@ async function executeDeleteEmail(
         await outlookDeleteEmail(inbox, messageId, permanent);
         break;
       default: // imap and all IMAP service variants
-        await imapDeleteEmail(inbox, messageId, permanent);
+        newMessageId = await imapDeleteEmail(inbox, messageId, permanent);
         break;
     }
   } catch (err) {
     return handleFlagError(err, "email_delete", inbox.id, inbox.provider, messageId);
   }
 
-  return {
+  const tellNewId = onInboxSurface() && isImapProvider(inbox) && !permanent;
+  const deleted = {
     result: {
       ...jsonOk({
         success: true,
         message_id: messageId,
+        ...(tellNewId && newMessageId ? { new_message_id: newMessageId } : {}),
         operation: "email_delete",
         inbox_id: inbox.id,
         permanent,
       }),
       isError: false,
     },
-    logStatus: "success",
+    logStatus: "success" as const,
     logErrorCode: null,
   };
+  if (tellNewId && !newMessageId) attachResultNote(deleted, unknownNewIdNote("Trash"));
+  return deleted;
 }
 
 // ---------------------------------------------------------------------------
@@ -30522,6 +30690,18 @@ async function shouldPlanBulkOperation(inbox: InboxRow): Promise<boolean> {
   return shouldPlanForMode(await readBulkReviewMode(inbox.id));
 }
 
+/** inbox-surface.ts has no card that could run a plan, so it makes none. */
+function bulkReviewRefusal(tool: string) {
+  return {
+    result: {
+      content: [{ type: "text", text: `${tool}: this inbox reviews bulk changes first. Nothing was changed.` }],
+      isError: true,
+    },
+    logStatus: "error" as const,
+    logErrorCode: "bulk_review_required",
+  };
+}
+
 /**
  * Which card-bearing tools this key's `tools/list` stamps with `_meta.ui`.
  *
@@ -30996,6 +31176,7 @@ async function executeBulkMove(
   // acted on — a plan built any earlier would be a plan for an operation that
   // might still have been rejected.
   if (await shouldPlanBulkOperation(inbox)) {
+    if (onInboxSurface()) return bulkReviewRefusal("email_move_batch");
     return await createBulkPlan(bulkDepsFor(apiKey), bulkCallerFor(apiKey), {
       action: "move_batch",
       inbox: { id: inbox.id, email_address: inbox.email_address, provider: inbox.provider },
@@ -31233,6 +31414,7 @@ async function executeBulkDelete(
   // MCP Apps: plan instead of execute. See the matching comment in
   // executeBulkMove for why this sits immediately before the provider call.
   if (await shouldPlanBulkOperation(inbox)) {
+    if (onInboxSurface()) return bulkReviewRefusal("email_delete_batch");
     return await createBulkPlan(bulkDepsFor(apiKey), bulkCallerFor(apiKey), {
       action: "delete_batch",
       inbox: { id: inbox.id, email_address: inbox.email_address, provider: inbox.provider },
@@ -33674,6 +33856,8 @@ async function outlookUpdateDraft(
   draftId: string,
   params: DraftParams,
 ): Promise<DraftUpdateResult> {
+  // Graph rewrites a received message just as readily as a draft.
+  if (onInboxSurface() && await outlookDraftWasSent(inbox, draftId)) throw new Error("draft_not_found");
   const token = await withFreshOutlookToken(inbox);
   const mapRecip = (e: string) => {
     const p = parseEmailAddress(e);
@@ -33832,6 +34016,7 @@ async function workspaceDraftEditorGate(
   // Fails closed in BOTH fields. `rolledOut: false` is the pre-feature
   // behaviour, not a degraded mode. `hidden: true` only ever withholds a card.
   const closed = { rolledOut: false, hidden: true };
+  if (onInboxSurface()) return closed;
   // Same guard as `keyReviewCardGates`: only the DEFAULT client is the one
   // introspection mode leaves pointing at nothing.
   if (INTROSPECTION_ONLY && db === supabase) return closed;
@@ -34613,7 +34798,7 @@ function draftEditorDepsFor(apiKey: ApiKeyRow): DraftEditorDeps {
         : { ok: false as const, reason: String((resolved as { reason?: unknown }).reason ?? "") };
     },
     getDraft: getDraftForEditor,
-    updateDraft: (inbox, draftId, params) => updateDraftForEditor(inbox, draftId, params, !mayDelete(apiKey)),
+    updateDraft: (inbox, draftId, params) => updateDraftForEditor(inbox, draftId, params, draftsOnlyFor(apiKey)),
     isValidEmailAddress,
     lineage: {
       resolve: (inbox, draftId) => resolveDraftLine(apiKey, inbox.id, draftId),
@@ -34996,13 +35181,11 @@ async function resolveNewDraftAttachments(
     if (err instanceof PreTransmissionError) {
       // The resolver's wording is a send's ("nothing was sent"); for a draft the
       // fact is the same, said once more in a draft's terms.
-      return {
-        ok: false,
-        failure: draftToolFailure(
-          `${tool}: ${err.message} The draft was not saved.`,
-          err instanceof MessageBuildError ? "attachment_too_large" : "attachment_unavailable",
-        ),
-      };
+      const failure = draftToolFailure(
+        `${tool}: ${err.message} The draft was not saved.`,
+        err instanceof MessageBuildError ? "attachment_too_large" : "attachment_unavailable",
+      );
+      return { ok: false, failure: { ...failure, result: { ...failure.result, ...attachmentFault(err) } } };
     }
     throw err;
   }
@@ -35808,7 +35991,7 @@ async function executeUpdateDraft(
     switch (inbox.provider) {
       case "gmail":    updateResult = await gmailUpdateDraft(inbox, draftId, draftParams);    break;
       case "outlook":  updateResult = await outlookUpdateDraft(inbox, draftId, draftParams);  break;
-      default:         updateResult = await imapUpdateDraft(inbox, draftId, draftParams, !mayDelete(apiKey));     break;
+      default:         updateResult = await imapUpdateDraft(inbox, draftId, draftParams, draftsOnlyFor(apiKey));     break;
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -36257,6 +36440,36 @@ async function executeSendDraft(
   }
   let draftLine = plan.line;
   draftId = plan.draftId;
+
+  // Before the recipients below are written: a received message must be neither
+  // changed, sent on, nor removed as a sent draft.
+  if (onInboxSurface()) {
+    try {
+      if (!(await idNamesDraft(inbox, draftId))) {
+        return {
+          result: { content: [{ type: "text", text: draftNotFoundMessage(inbox.provider, draftId, "send") }], isError: true },
+          logStatus: "error", logErrorCode: "draft_not_found",
+        };
+      }
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      if (message === "outlook_auth_failed" || message === "imap_auth_failed") {
+        return authFailedResult(inbox.provider, inbox.id, "access");
+      }
+      return providerFailure({
+        tool: "draft_send",
+        provider: inbox.provider,
+        inboxId: inbox.id,
+        error: err,
+        boundary: "ledger",
+        fallbackCode: PROVIDER_NOT_SENT_ERROR_CODE,
+        text: `draft_send: could not read draft ${draftId}. Nothing was sent; retry shortly.`,
+        logContext: { phase: "preflight" },
+        resultExtra: { delivery_status: DELIVERY_STATUS_NOT_SENT },
+      });
+    }
+    if (sendWillBeHeld(inbox, apiKey)) return approvalRequiredRefusal("draft_send");
+  }
 
   // ── Recipients set at send time (2026-09-23) ─────────────────────────────
   // to / cc / bcc given here replace the draft's stored lists BEFORE anything
@@ -36820,7 +37033,7 @@ async function executeDeleteDraft(
     switch (inbox.provider) {
       case "gmail":    deleteResult = await gmailDeleteDraft(inbox, draftId);    break;
       case "outlook":  deleteResult = await outlookDeleteDraft(inbox, draftId);  break;
-      default:         deleteResult = await imapDeleteDraft(inbox, draftId, !mayDelete(apiKey));     break;
+      default:         deleteResult = await imapDeleteDraft(inbox, draftId, draftsOnlyFor(apiKey));     break;
     }
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
@@ -39629,6 +39842,7 @@ async function handleToolsCall(
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
     (calendarAccessEnabled(apiKey) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
+  if (onInboxSurface() && !isInboxTool(toolName)) tool = undefined;
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -39722,7 +39936,7 @@ async function handleToolsCall(
         // That includes the subscription rollout filter: a workspace without
         // subscription_cleanup_enabled is never told those tools exist. The
         // same goes for Pro tools before they are visible (pro-features.ts).
-        available_tools: await (async () => {
+        available_tools: onInboxSurface() ? [...INBOX_TOOLS] : await (async () => {
           const listed = subscriptionToolsVisible(
             toolsForListing(apiKey, await isOpenAiClientKey(apiKey)),
             await workspaceSubscriptionCleanupEnabled(apiKey.workspace_id, apiKey),
@@ -40404,7 +40618,7 @@ async function handleToolsCall(
     logCtx.fileDelivery = await fileDeliveryForCall(apiKey, params?.["_meta"], ctx.protocolHeader, ctx.sessionClientName);
   }
   const idempotencyClaim = await claimOutboundIdempotency(dispatchName, rawArgs, apiKey);
-  const selector = contextSelector(dispatchName, rawArgs);
+  const selector = onInboxSurface() ? undefined : contextSelector(dispatchName, rawArgs);
   const readingContext = selector === undefined ? null : personalContext(apiKey, selector, false, logCtx);
 
   // The replay, processing and conflict branches below are shared by both
@@ -40668,7 +40882,7 @@ async function handleToolsCall(
   // successful draft create/reply or email_compose result only. HERE, on the
   // MCP path, not in dispatchExecutor: the web client's executors are for a
   // human, not a model.
-  await attachInboxInstructionsNote(toolResult, dispatchName, apiKey, logCtx.inboxId ?? null);
+  if (!onInboxSurface()) await attachInboxInstructionsNote(toolResult, dispatchName, apiKey, logCtx.inboxId ?? null);
 
   // ChatGPT calling a consolidated card tool works from a tool list it cached
   // before the per-operation listing, so the card cannot mount. Say so, but
@@ -40871,6 +41085,12 @@ async function handleToolsCall(
     ...callMetrics,
     ...(imapTimingStore.getStore()?.logFields() ?? {}),
   });
+
+  // What follows are notices about the account and data for the chat cards.
+  if (onInboxSurface()) {
+    ctx.loggedCode = logErrorCode;
+    return toolResult;
+  }
 
   // The once-a-day billing notice, while the owner's renewal payment is
   // failing (payment-notice.ts). Successful results only, at most once per
@@ -46291,8 +46511,9 @@ function handleRequest(req: Request): Promise<Response> {
   // /mcp-server/web; that path keeps the old proxy route's contract (auth
   // discovery, ?key=, CORS, SSE for calls past Vercel's 120 s). web-ingress.ts.
   if (isWebIngress(req)) {
-    return handleWebIngress(req, serveMetered, { appUrl: APP_URL });
+    return handleWebIngress(req, serveMetered, { appUrl: APP_URL, ...(onInboxSurface() ? inboxIngressOptions(APP_URL) : {}) });
   }
+  if (onInboxSurface()) return Promise.resolve(new Response(null, { status: 404 }));
   return serveMetered(req);
 }
 
@@ -46550,6 +46771,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     }
     rawBody = JSON.parse(text);
   } catch {
+    if (onInboxSurface()) return jsonResponse(jsonRpcErrorBody(null, RPC_PARSE_ERROR, "Parse error"), 400);
     return new Response(
       JSON.stringify({ error: "Request body is not valid JSON" }),
       {
@@ -46602,7 +46824,8 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     params: rpcRequest.params,
     header: (name) => req.headers.get(name),
     userAgent: ctx.userAgent,
-    flag: parseModernFlag(Deno.env.get("MCP_MODERN")),
+    // Off on inbox-surface.ts: its answers (discovery, skills, cards) are the main server's.
+    flag: parseModernFlag(onInboxSurface() ? "" : Deno.env.get("MCP_MODERN")),
   });
   if (era.era === "refused") {
     // An OAuth client must see the 401 to refresh its token; a 400 it cannot
@@ -46775,10 +46998,16 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       needsFrankfurt(apiKey.workspace_id, Deno.env.get("MCP_FRANKFURT_WORKSPACES"), Deno.env.get("SB_REGION"))) {
       // The destination takes its own reservation. Free ours before it checks quota.
       await releaseGateReservation(gateReservationStore.getStore(), "region_handoff");
+      // The hop goes to mcp-server, which must not see this endpoint's credentials.
+      if (onInboxSurface()) return inboxToolRefusal(rpcRequest, "region_unavailable");
       return await dispatchFrankfurt(supabaseUrl, req.headers, text);
     }
     preloaded = authResult.preloaded ?? null;
     if (preloaded?.cardDiagnostics !== undefined) ctx.cardDiagnostics = preloaded.cardDiagnostics;
+    // Every key of the OAuth-only endpoint has a grant. For a tools/call it is read with the scope, below.
+    if (onInboxSurface() && rpcRequest.method !== "tools/call" && !apiKey.directory_grant) {
+      return jsonResponse(jsonRpcErrorBody(requestId, RPC_INVALID_API_KEY, "Unauthorized"), 401);
+    }
   }
 
   // ── Cheap-method rate limit ───────────────────────────────────────────────
@@ -47060,13 +47289,18 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   if (!INTROSPECTION_ONLY && rpcRequest.method === "tools/call") {
     const answer = credentialScopePending === null ? null : await credentialScopePending;
     const scope = scopeForKey(answer, apiKey.id);
+    let scopeRead = scope !== null;
     apiKey = await directoryScope({
       ...apiKey,
       directory_grant: scope ? answer?.directory_grant : undefined,
       credentialScopeUnavailable: !scope,
       inbox_ids: effectiveInboxIds(apiKey.inbox_ids, scope),
       send_inbox_ids: effectiveSendInboxIds(scope),
-    }, supabase);
+    }, supabase, onInboxSurface() ? { failed: () => scopeRead = false } : undefined);
+    if (onInboxSurface() && !scopeRead) return inboxToolRefusal(rpcRequest, "scope_unavailable");
+    if (onInboxSurface() && !apiKey.directory_grant) {
+      return jsonResponse(jsonRpcErrorBody(requestId, RPC_INVALID_API_KEY, "Unauthorized"), 401);
+    }
   }
 
   // ── Revision 2026-07-28: methods only a modern request has ──────────────
@@ -47082,7 +47316,9 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   }
 
   const response = normalizeResponseContentMeta(
-    modern === null ? await routeMethod(rpcRequest, apiKey, ctx) : await routeModernMethod(rpcRequest, apiKey, ctx, modern),
+    onInboxSurface()
+      ? await routeInboxMethod(rpcRequest, apiKey, ctx)
+      : modern === null ? await routeMethod(rpcRequest, apiKey, ctx) : await routeModernMethod(rpcRequest, apiKey, ctx, modern),
   );
 
   // A successful `initialize` opens a session named after its own clientInfo
@@ -47128,7 +47364,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       });
       const asToolResult = insufficientScopeToolResult(
         response as typeof response & { id?: unknown },
-        `${APP_URL}/.well-known/oauth-protected-resource`,
+        protectedResourceMetadataUrl(),
       );
       return jsonResponse(
         modern === null
@@ -47148,7 +47384,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
         // silently loses the permission the first one gave them. See the long
         // note on buildInsufficientScopeChallenge.
         response.error.data.granted_scopes,
-        `${APP_URL}/.well-known/oauth-protected-resource`,
+        protectedResourceMetadataUrl(),
         undefined,
         // Empty on every denial except an automation missing BOTH its own
         // scope and its rule action's; see the scope gate in handleToolsCall.
@@ -47166,6 +47402,7 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
   // Streamable HTTP lets a stateless server put one on the SSE stream of a POST
   // it is already answering. See card-build-notify.ts for both quotes and for
   // every rule below.
+  if (onInboxSurface()) return withSession(withRateLimitHeaders(jsonResponse(response), response, successRateLimitHeaders));
   const observedBuild = apiKey.card_build_notified ?? null;
   // A modern request never gets notifications/tools/list_changed on its answer
   // (2026-07-28 allows change notifications only on a subscriptions/listen

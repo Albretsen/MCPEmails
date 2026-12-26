@@ -148,6 +148,22 @@ if (!/^https:\/\/[^/]+\/\S*$/.test(MCP_EDGE_URL)) {
 }
 
 // ---------------------------------------------------------------------------
+// inbox.mcpemails.com: the second connector's own host, on this same project
+// ---------------------------------------------------------------------------
+// Every path on that host is served by app/inbox-host, except /mcp, which goes
+// to its own Edge Function. A main-site path does not exist there. The table is
+// the one in supabase/functions/mcp-server/inbox-surface.ts, which this file
+// cannot import; src/lib/inbox-host/hosting.test.ts compares the two.
+const inboxOrigin = {
+  'https://mcpemails.com': 'https://inbox.mcpemails.com',
+  'https://staging.mcpemails.com': 'https://inbox-staging.mcpemails.com',
+}[mailOrigin || ''] || 'http://inbox.localhost:3000';
+/** @type {import('next/dist/lib/load-custom-routes').RouteHas[]} */
+const inboxHost = [{ type: 'host', value: new URL(inboxOrigin).hostname.replaceAll('.', '\\.') }];
+// The only files that host shares with the main site: the icons.
+const inboxPath = '/:path((?!(?:favicon\\.svg|favicon\\.ico|apple-touch-icon\\.png|icon\\.png)$).+)';
+
+// ---------------------------------------------------------------------------
 // Growth cache generation
 // ---------------------------------------------------------------------------
 // The growth board's cached reads are keyed on this, so a deploy that changes
@@ -286,6 +302,11 @@ const nextConfig = {
         headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }],
       },
       {
+        source: '/mcp',
+        has: inboxHost,
+        headers: [{ key: 'x-vercel-enable-rewrite-caching', value: '0' }],
+      },
+      {
         // The Arabic guide is served under the English route, so the root
         // layout's <html lang> says "en" (its nav and footer are English) and
         // the Arabic is marked on <main lang="ar" dir="rtl">. This header is
@@ -335,15 +356,27 @@ const nextConfig = {
   // because the redirect declaring it lived in the same dead repo-root
   // vercel.json as the HSTS value above.
   async rewrites() {
+    /** @type {import('next/dist/lib/load-custom-routes').RouteHas[]} */
+    const unpinned = [
+      { type: 'header', key: 'x-region' },
+      { type: 'query', key: 'forceFunctionRegion' },
+    ];
     return {
-      beforeFiles: [{
-        source: '/api/mcp',
-        ...(euMail ? { missing: [
-          { type: 'header', key: 'x-region' },
-          { type: 'query', key: 'forceFunctionRegion' },
-        ] } : {}),
-        destination: MCP_EDGE_URL,
-      }],
+      beforeFiles: [
+        ...(mailProject ? [
+          {
+            source: '/mcp', has: inboxHost, missing: unpinned,
+            destination: `${mailProject}/functions/v1/mcp-inbox/web?forceFunctionRegion=eu-central-1`,
+          },
+          { source: '/', has: inboxHost, destination: '/inbox-host' },
+          { source: inboxPath, has: inboxHost, destination: '/inbox-host/:path' },
+        ] : []),
+        {
+          source: '/api/mcp',
+          ...(euMail ? { missing: unpinned } : {}),
+          destination: MCP_EDGE_URL,
+        },
+      ],
       afterFiles: [],
       fallback: [],
     };
@@ -351,12 +384,25 @@ const nextConfig = {
 
   async redirects() {
     return [
-      { source: '/home', destination: '/', permanent: true },
+      { source: '/home', missing: inboxHost, destination: '/', permanent: true },
       // /docs/claude covers claude.ai and Claude Desktop on one page, but
       // Google ranks the guessed /docs/claude-desktop URL (a 404) for "MCP
       // servers for Claude Desktop email". Send it, in every locale, there.
-      { source: '/docs/claude-desktop', destination: '/docs/claude', permanent: true },
-      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/docs/claude-desktop', destination: '/:locale/docs/claude', permanent: true },
+      { source: '/docs/claude-desktop', missing: inboxHost, destination: '/docs/claude', permanent: true },
+      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/docs/claude-desktop', missing: inboxHost, destination: '/:locale/docs/claude', permanent: true },
+      // Microsoft, Fastmail and Zoho return to this host's registered callbacks,
+      // and Supabase to /auth/callback. A sign-in that started on the inbox host
+      // goes on there, query and all: its cookies are there. The state has a
+      // shape no other flow makes (src/lib/inbox-host/provider-state.ts).
+      {
+        source: '/auth/:provider(outlook|fastmail|zoho)/callback',
+        has: [{ type: 'query', key: 'state', value: 'inbox-(?:switch-)?[0-9a-f]{64}' }],
+        missing: inboxHost, destination: `${inboxOrigin}/auth/:provider/callback`, permanent: false,
+      },
+      {
+        source: '/auth/callback', has: [{ type: 'query', key: 'inbox', value: '1' }],
+        missing: inboxHost, destination: `${inboxOrigin}/auth/callback`, permanent: false,
+      },
     ];
   },
 };

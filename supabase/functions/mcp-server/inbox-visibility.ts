@@ -320,14 +320,21 @@ type Key = { workspace_id: string; inbox_ids: string[] | null; directory_grant?:
 export async function directoryScope<K extends Key>(
   key: K,
   db: Db,
+  /**
+   * inbox-surface.ts only: keep mailboxes in 'error' too, so a call on one can
+   * say it needs a new sign-in, and report a failed read instead of hiding it.
+   */
+  surface?: { failed: () => void },
 ): Promise<K> {
   if (key.directory_grant == null) return key;
   const ids = key.inbox_ids?.filter(id => key.directory_grant?.includes(id)) ?? [];
   if (ids.length) {
-    const { data, error } = await db.from("inboxes")
+    const rows = db.from("inboxes")
       .select("id, provider, imap_host, imap_password, oauth_refresh_token")
-      .eq("workspace_id", key.workspace_id).eq("status", "active")
+      .eq("workspace_id", key.workspace_id);
+    const { data, error } = await (surface ? rows.in("status", ["active", "error"]) : rows.eq("status", "active"))
       .is("deleted_at", null).is("parked_at", null).in("id", ids);
+    if (error) surface?.failed();
     if (!error && data) {
       const eligible = data.filter(directoryInbox).map((row: { id: string }) => row.id);
       const allowed = ids.filter(id => eligible.includes(id));

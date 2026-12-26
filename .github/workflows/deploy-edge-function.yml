@@ -33,6 +33,9 @@ on:
         type: choice
         options:
           - mcp-server
+          # The OAuth-only endpoint. It bundles mcp-server's code, so a fix there
+          # reaches it only with its own deploy.
+          - mcp-inbox
           - client-api
           - system-notify
           - synthetic-monitor
