@@ -141,7 +141,10 @@ test('UOL Host is labelled as UOL Host, on the hosts that actually listen', () =
 });
 
 test('Yahoo country domains are Yahoo; Yahoo! JAPAN is its own provider with no app password', () => {
-  for (const domain of ['yahoo.com.br', 'yahoo.com.ar', 'yahoo.com.mx', 'yahoo.es', 'yahoo.it', 'yahoo.ca']) {
+  for (const domain of [
+    'yahoo.com.br', 'yahoo.com.ar', 'yahoo.com.mx', 'yahoo.es', 'yahoo.it', 'yahoo.ca',
+    'yahoo.com.tw', 'kimo.com', 'yahoo.com.hk', 'yahoo.com.sg', 'yahoo.com.my', 'yahoo.co.in', 'yahoo.com.au',
+  ]) {
     const preset = findMailHostPreset({ email: `a@${domain}` });
     assert.equal(preset?.id, 'yahoo', domain);
     assert.equal(preset?.requiresAppPassword, true, domain);
@@ -500,6 +503,8 @@ test('MX names for Yahoo, AOL and Infomaniak custom domains find their provider'
   assert.equal(findMailHostPresetByMx('mx-biz.mail.am0.yahoodns.net')?.id, 'yahoo');
   assert.equal(findMailHostPresetByMx('mx-aol.mail.gm0.yahoodns.net')?.id, 'aol');
   assert.equal(findMailHostPresetByMx('mx-eu.mail.am0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-tw.mail.gm0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-apac.mail.gm0.yahoodns.net')?.id, 'yahoo');
   // AT&T and Rogers are hosted on Yahoo's platform under am0 but are not Yahoo.
   assert.equal(findMailHostPresetByMx('mx-att.mail.am0.yahoodns.net')?.id, 'att');
   assert.equal(findMailHostPresetByMx('mx-rogers.mail.am0.yahoodns.net'), null);
