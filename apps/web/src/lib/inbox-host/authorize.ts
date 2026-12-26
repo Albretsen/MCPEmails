@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { credentialHash, origin, resource } from '@/lib/inbox-host/config';
 import { clientIp, findClient, logEvent } from '@/lib/inbox-host/grants';
 import { type Html, html, page } from '@/lib/inbox-host/html';
-import { listMailboxes, type Mailbox, providerButtons } from '@/lib/inbox-host/mailboxes';
+import { listMailboxes, type Mailbox, otherMailboxes, providerButtons } from '@/lib/inbox-host/mailboxes';
 import { failure } from '@/lib/inbox-host/pages';
 import { currentUser, type SignedInUser, signInUrl } from '@/lib/inbox-host/signin';
 import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
@@ -188,7 +188,7 @@ async function consent(
 
   const connect = workspace && !workspace.canConnect
     ? html`<p class="soft">Your role in ${workspace.name} does not let you connect a mailbox. Ask an owner or admin of it.</p>`
-    : providerButtons(here);
+    : html`${providerButtons(here)}${otherMailboxes}`;
 
   if (usable && ask.state) await storeStateNonce(user.id, ask.state);
   const fields = hidden({ ...ask.params, ...(workspace ? { workspace: workspace.id } : {}), ...(usable ? { csrf: await issueCsrfToken(user.id) } : {}) });

@@ -4,6 +4,17 @@
  */
 export const NEVER_ASKS = 'MCPEmails Mailboxes never asks for a mailbox password.';
 
+/**
+ * For someone whose mailbox cannot be connected here. Only the two signed-in
+ * pages with the provider buttons carry it; the public pages describe this
+ * connector alone, and the pages test holds them to that.
+ */
+export const OTHER_MAILBOXES = {
+  text: 'Mailbox somewhere else? MCPEmails has a separate connector for other mailboxes that use IMAP/SMTP, including Gmail, Yahoo and iCloud. A mailbox added there will not appear here.',
+  link: 'Set it up at mcpemails.com',
+  href: 'https://mcpemails.com/onboarding',
+} as const;
+
 export const SUPPORT_EMAIL = 'support@mcpemails.com';
 export const PRIVACY_EMAIL = 'privacy@mcpemails.com';
 export const SECURITY_EMAIL = 'security@mcpemails.com';
