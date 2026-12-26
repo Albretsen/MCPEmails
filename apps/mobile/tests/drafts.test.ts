@@ -20,18 +20,19 @@ const opened = (more: Partial<Opened> = {}): Opened => ({ id: 'd1', mailboxId: '
   canEdit: true, canDiscard: true, canSend: true, held: false, unconfirmed: false, again: null, earlier: false, ...more });
 function setup(answer: (body: Body, call: number) => unknown, now?: () => number, more: Parameters<typeof createDrafts>[3] = {}, ahead = false) {
   const asked: Body[] = [];
+  /** Who each request was for, when the store knows. */
+  const named: [string, string | undefined][] = [];
   const request: Request = async (path, options) => {
     assert.equal(path, '/drafts');
     const body = options!.body as Body;
     // Most tests are about one request, and talk to a server that reads nothing ahead.
     if (body.op === 'open' && !ahead) throw failure(400);
-    // Whoever did it is named, so it can still go out right after the app was left.
-    assert.equal(options!.decidedBy, ['save', 'send', 'discard'].includes(body.op) ? more.person : undefined);
     asked.push(body);
+    if (more.person) named.push([body.op, options!.decidedBy]);
     const value = await answer(body, asked.length);
     return value instanceof Object ? { workspaceId: 'w', ...value } : value;
   };
-  return { asked, store: createDrafts(request, 'w', now, { pauses: [], ...more }) };
+  return { asked, named, store: createDrafts(request, 'w', now, { pauses: [], ...more }) };
 }
 const page = (drafts: Listed[], cursor: string | null = null, failed: object[] = []) => ({ drafts, cursor, failed });
 const failure = (status: number) => Object.assign(new Error('x'), { status });
@@ -243,7 +244,7 @@ test('a confirmation is used up by an unclear answer only, and what certainly ha
 
 test('a send without an answer when the app locks is looked up once it can be, and is never asked again', async () => {
   let answered = false;
-  const { store, asked } = setup(body => {
+  const { store, asked, named } = setup(body => {
     if (body.op === 'send') throw new Error('Session changed');
     if (body.op === 'list') return page([row(1)]);
     // Behind the lock nothing is read.
@@ -259,6 +260,8 @@ test('a send without an answer when the app locks is looked up once it can be, a
   store.start();
   assert.deepEqual(await sent, { status: 'sent' });
   assert.deepEqual(asked.map(body => body.op), ['list', 'send', 'read', 'read']);
+  // What a person did names them, so it can still go out right after the app was left. What a screen reads doesn't.
+  assert.deepEqual(named, [['list', undefined], ['send', 'me'], ['read', 'me'], ['read', 'me']]);
 });
 
 test('a discard names what was on screen, and a draft that changed stays', async () => {
