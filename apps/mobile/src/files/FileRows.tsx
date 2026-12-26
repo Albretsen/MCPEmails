@@ -80,7 +80,7 @@ function FileRow({ file, id, open, from, remove, wrong }: RowProps) {
     </View>
     {opens && !remove && <Chevron />}
   </>;
-  const row = opens ? <Touch testID={id} accessibilityRole="button" accessibilityLabel={[t('View attachment,') + ' ' + file.name, trouble ?? detail].filter(Boolean).join(', ')}
+  const row = opens ? <Touch testID={id} accessibilityRole="button" accessibilityLabel={[t('Open {name}', { name: file.name }), trouble ?? detail].filter(Boolean).join(', ')}
     accessibilityState={{ busy: !!loading }} accessibilityValue={part === undefined ? undefined : { min: 0, max: 100, now: Math.round(part * 100) }}
     onPress={open} style={[fileRow, !!remove && s.grow]}>{content}</Touch>
     : <View testID={id} accessible style={[fileRow, !!remove && s.grow]}>{content}</View>;

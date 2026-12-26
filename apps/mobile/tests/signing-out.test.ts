@@ -7,9 +7,9 @@ import { createUndo, type Ended } from '../src/ui/undo.ts';
 
 const plain = 'Requests wait until someone signs in again, and notifications stop on this phone.';
 
-test('signing out says what it means, and that typed text is lost only when there is some', () => {
+test('signing out says what it means, and that changes are lost only when there are some', () => {
   assert.equal(leavingWords(false), plain);
-  assert.equal(leavingWords(true), plain + ' Text you haven’t saved will be lost.');
+  assert.equal(leavingWords(true), plain + ' Changes that are only on this phone will be lost.');
 });
 
 test('typed text is found in every workspace, and nothing else counts as text', async () => {

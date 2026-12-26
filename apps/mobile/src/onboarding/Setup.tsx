@@ -116,12 +116,12 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const check = assistantCheck(progress.status, progress.unavailable || progress.mismatch);
   const suggestion = inboxes && check.action === 'open' ? chosenPrompt() : undefined;
   const connect = canConnect && browser ? () => browser.start('inbox') : undefined;
-  const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect your inbox')
+  const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect an inbox')
     : step === 'assistant' ? !live ? t('Choose your assistant') : connected ? t('Assistant connected') : t('Connect an assistant')
     : suggestion ? t('Ask your assistant') : t('You decide what goes out');
   const description = step === 'mailbox'
     ? connected ? t('MCPEmails found a connected inbox on your account.')
-      : t('Signing in doesn’t give access to email. Connect an inbox so your assistant can find messages and draft replies.')
+      : t('Signing in doesn’t give access to email. Connect an inbox so your assistant can find emails and draft replies.')
     : step === 'assistant' ? !live ? t('Where do you want to use MCPEmails?') :
       connected ? t('Ask your assistant which inboxes it can access.') :
       t('Choose your assistant and review access in your browser. Return here when you’re done.')
@@ -141,7 +141,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
         {live && step === 'mailbox' && !connected && !canConnect &&
-          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner to connect an inbox.')}</Text>}
+          <Text style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Text>}
         {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
               <SetupMark name={provider} />
@@ -166,12 +166,12 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
           {suggestion ? <Action label={t('Share prompt')} testID="setup-share-goal" onPress={() => void share(suggestion)} />
             : practice && !practice.answer ? <Action label={t('Try a practice request')} testID="setup-practice" onPress={practice.open} />
               : <Action label={leave} testID="setup-finish" onPress={finish} />}
-          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.hint, { color: air.body }]}>{t('Select the prompt above to copy it.')}</Text>}
+          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.hint, { color: air.body }]}>{t('Hold the prompt to copy it.')}</Text>}
           <Section>
             {inboxes && openSettings
               ? <Row id="setup-inboxes" title={inboxes.title} detail={inboxes.text} onPress={() => openSettings(inboxes.page)}
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} tone={inboxes.asks ? 'blue' : 'amber'} />} />
-              : <Row id="setup-inboxes" title={connect ? t('Connect an inbox') : t('Ask a workspace owner to connect an inbox')} onPress={connect}
+              : <Row id="setup-inboxes" title={connect ? t('Connect an inbox') : t('No inboxes')} detail={connect ? undefined : t('Ask a workspace owner or admin to connect an inbox.')} onPress={connect}
                   icon={<Mark name={{ ios: 'envelope', android: 'mail' }} />} disabled={!!browser?.pending} />}
             <Row id="setup-check-assistant" title={check.title} detail={check.text} icon={<Mark name={{ ios: 'sparkles', android: 'auto_awesome' }} />}
               onPress={check.action === 'retry' ? () => void progress.retry() : check.action === 'connect' && browser ? () => browser.start('assistant')
@@ -182,15 +182,15 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
         {step === 'approvals' && !current && assistant && <View style={[panel, s.card, { backgroundColor: air.paper }]}>
           <Words beside={88} page={540} style={[s.label, { color: air.ink }]}>{t('Check assistant access')}</Words>
           <Text style={[s.instruction, { color: air.body }]}>{t('Ask {name} after connecting your inbox.', { name: assistant === 'Other' ? t('your assistant') : assistant })}</Text>
-          <Text selectable style={[s.instruction, { color: air.ink }]}>“{testPrompt}”</Text>
-          <TextButton testID="setup-share-prompt" label={t('Copy or share prompt')} onPress={() => void share(testPrompt)} />
-          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Touch and hold the prompt to copy it.')}</Text>}
+          <Text selectable style={[s.instruction, { color: air.ink }]}>{t('“{value}”', { value: testPrompt })}</Text>
+          <TextButton testID="setup-share-prompt" label={t('Share prompt')} onPress={() => void share(testPrompt)} />
+          {!!failed && <Text accessibilityLiveRegion="polite" style={[s.instruction, { color: air.body }]}>{t('Hold the prompt to copy it.')}</Text>}
         </View>}
         <View style={s.actions}>
           {live && step !== 'approvals' && <>
             {connected ? <Action label={t('Continue')} testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
               <>
-                {step === 'mailbox' && status === 'error' && <ErrorText message={t('Couldn’t check your inboxes.')} />}
+                {step === 'mailbox' && status === 'error' && <ErrorText message={t('Couldn’t check your inboxes. Try again.')} />}
                 {step === 'mailbox' && (status === 'error' || status === 'unknown') ?
                   <Action label={t('Try again')} testID="setup-retry" onPress={retry} /> :
                   (canConnect || step === 'assistant') && browser &&

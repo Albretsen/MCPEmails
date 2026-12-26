@@ -168,7 +168,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
     setVerifyDecisions: session.setVerifyDecisions,
     /** What this person has on the phone. */
     kept: local ? passing : kept,
-    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t(biometric) : biometric,
+    request: local?.request ?? regularRequest, methods, biometric: biometric === 'Biometrics' ? t('fingerprint or face') : biometric,
     retryMethods() { setMethods(undefined); retryMethods(n => n + 1); },
     signedOut: () => session.snapshot().status === 'signedOut',
     signInDevelopment: local?.controller.signInDevelopment,

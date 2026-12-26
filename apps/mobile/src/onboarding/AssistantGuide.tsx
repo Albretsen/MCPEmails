@@ -91,7 +91,7 @@ export function AssistantGuide({ assistant, next }: { assistant: Assistant; next
               {(direct || attempted) && <TextButton label={t('Share desktop instructions')} testID="setup-share" onPress={shareAll} />}
             </View>}
           </View>
-          <ErrorText message={failed && t('Touch and hold the instructions to copy them.')} />
+          <ErrorText message={failed && t('Hold the instructions to copy them.')} />
           <View style={s.footer}>
             {attempted ? <Action testID="setup-next" label={t('Continue')} onPress={next} /> : <>
               {direct ? <Action testID="setup-open-assistant" label={t('Preview setup')} onPress={() => { setAttempted(true); setDetails(true); }} />

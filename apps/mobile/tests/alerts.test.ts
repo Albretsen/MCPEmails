@@ -30,7 +30,7 @@ test('no question survives leaving the app, and pressing it afterwards does noth
 
 test('a message stays through a glance at Control Center, and is gone once the app is left', () => {
   const { alerts, app } = open();
-  alerts.show('Check your draft', 'Add a recipient.');
+  alerts.show('Check the email', 'Add a recipient.');
   alerts.left('inactive');
   assert.ok(alerts.shown(app));
   alerts.left('active');

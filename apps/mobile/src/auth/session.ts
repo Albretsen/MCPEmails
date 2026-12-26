@@ -40,9 +40,9 @@ function storageError(error: unknown) {
   // repair signing errors. Never show the raw exception or keychain values.
   if (error instanceof Error && 'code' in error && error.code === 'ERR_KEY_CHAIN' &&
       /entitlement|-34018/i.test(error.message)) {
-    return 'This version of MCPEmails can’t access secure storage. Update the app or contact support.';
+    return 'MCPEmails can’t keep you signed in on this phone. Update the app or contact support.';
   }
-  return 'Secure storage is unavailable. Unlock your device and try again.';
+  return 'Unlock your phone and try again.';
 }
 
 export function createSession(api: typeof localAuth, device: Device, read?: ReadSummary, bootstrap?: () => Promise<Session>) {
@@ -130,7 +130,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       if (request.access) await api.revoke(request.access);
     } catch (error) {
       message = !removed ? storageError(error) : error instanceof InvalidSession ? error.message :
-        'We couldn’t confirm sign-out with the server. Check your active sessions in Security.';
+        'You’re signed out on this phone, but we couldn’t confirm it everywhere. Check Security on the web.';
     } finally {
       logout = null;
       busy = false;
@@ -192,7 +192,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
         await persist(await bootstrap(), false);
       } catch {
         active = null;
-        update('offline', 'Couldn’t open the account. Check your connection and try again.');
+        update('offline', 'Check your connection and try again.');
       }
       return;
     }
@@ -219,7 +219,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
   async function ask({ id, refresh }: Session): Promise<{ session: Session } | { refused: string } | undefined> {
     try {
       const session = await api.refresh(refresh);
-      return session.id === id ? { session } : { refused: 'Account changed. Please sign in again.' };
+      return session.id === id ? { session } : { refused: 'Your account changed. Sign in again.' };
     } catch (error) {
       return error instanceof InvalidSession ? { refused: error.message } : undefined;
     }
@@ -255,7 +255,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     let session: Session;
     try {
       session = await api.refresh(saved.refresh);
-      if (session.id !== saved.id) throw new InvalidSession('Account changed. Please sign in again.');
+      if (session.id !== saved.id) throw new InvalidSession('Your account changed. Sign in again.');
     } catch (error) {
       active = null;
       if (error instanceof InvalidSession) {
@@ -360,7 +360,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     setVerifyDecisions: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || requireVerification === enabled || backgroundAt !== null) return;
       const { id } = active;
-      if (!await device.verify()) return update(state.status, 'Device authentication was canceled or unavailable.');
+      if (!await device.verify()) return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
       if (logout || backgroundAt !== null || active?.id !== id || state.status !== 'signedIn') return;
       requireVerification = enabled;
       await resave(active, state.lockEnabled);
@@ -368,7 +368,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     setLockEnabled: (enabled: boolean) => run(async () => {
       if (state.status !== 'signedIn' || !active || state.lockEnabled === enabled) return;
       if (!await device.verify()) {
-        return update(state.status, 'Device authentication was canceled or unavailable.');
+        return update(state.status, 'Couldn’t confirm it’s you. Nothing was changed.');
       }
       if (!active || state.status !== 'signedIn') return;
       await resave(active, enabled);

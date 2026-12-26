@@ -6,7 +6,7 @@
     <string name="widget_many">%1$d e-mails aguardando</string>
     <string name="widget_clear">Tudo em dia</string>
     <string name="widget_sign_in">Abra o MCPEmails para entrar</string>
-    <string name="widget_open">Abra e decida o que enviar</string>
+    <string name="widget_open">Abra para decidir o que será enviado</string>
     <string name="widget_ends_now">Expira em menos de um minuto</string>
     <string name="widget_ends_minutes">Expira em %1$d min</string>
     <string name="widget_ends_hours">Expira em %1$d h</string>
