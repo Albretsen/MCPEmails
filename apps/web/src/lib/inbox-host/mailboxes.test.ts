@@ -157,7 +157,7 @@ test('the mailbox page names the account, escapes what it prints and asks for no
   db.seed('inboxes', [inbox('a', { email_address: '<b>"x"@example.com' }), inbox('b', { status: 'error' })]);
   const response = await connectPage(get(`/connect?next=${encodeURIComponent(CONSENT)}`));
   const page = await response.clone().text();
-  assert.doesNotMatch(page, /<b>|<script|<input type="(?!hidden)/);
+  assert.doesNotMatch(page, /<b>|<script|<input type="(?!hidden)/i);
   assert.match(page, /href="\/auth\/outlook\?next=[^"]+&#38;mailbox=b"/);
   const words = await text(response);
   assert.match(words, /Signed in as person@example.com/);

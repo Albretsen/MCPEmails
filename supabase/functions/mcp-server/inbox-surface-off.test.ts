@@ -13,7 +13,7 @@ Deno.test("this endpoint's token is refused by mcp-server before any lookup", as
     for (const url of [undefined, WEB]) {
       const out = await run(world(), rpc(method, { name: "inbox_list", arguments: {} }, { token: "mcpi_" + "a".repeat(64), url }));
       assertEquals([out.status, out.calls.length], [401, 0]);
-      assert(!out.text.includes("inbox.mcpemails.com") && !(out.headers["www-authenticate"] ?? "").includes("inbox"));
+      assert(!/inbox[.]mcpemails/.test(out.text) && !(out.headers["www-authenticate"] ?? "").includes("inbox"));
     }
   }
 });

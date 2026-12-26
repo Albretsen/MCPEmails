@@ -160,7 +160,7 @@ test('the sign-in page offers a code and Google, and nothing to type but an addr
   const page = await (await signin.signInPage(get(signin.signInUrl(CONSENT)))).text();
   assert.deepEqual([...page.matchAll(/<input[^>]*name="(\w+)"/g)].map((m) => m[1]), ['next', 'email']);
   assert.doesNotMatch(page, /type="password"|<script/);
-  assert.match(page, new RegExp(`/signin/google\\?next=${encodeURIComponent(CONSENT)}`.replace(/[.?*+()]/g, '\\$&').replace(/\\\\/g, '\\')));
+  assert.ok(page.includes(`/signin/google?next=${encodeURIComponent(CONSENT)}`));
   account();
   session = accounts[0];
   assert.equal((await signin.signInPage(get(signin.signInUrl(CONSENT)))).headers.get('location'), ORIGIN + CONSENT);
