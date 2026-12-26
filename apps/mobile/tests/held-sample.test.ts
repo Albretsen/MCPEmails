@@ -3,7 +3,6 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { heldRequest, holds, sampleUser, workspacesRequest } from '../src/attention/heldSample.ts';
 import { heldSamples } from '../src/attention/model.ts';
-import { previewMatches } from '../src/approval/attachmentProtocol.ts';
 import { approvalEdit, canAct, checkDraft, confirmed, requestShown, reviewDraft, sameEdit, saveEdit, unsaved, type Editing } from '../src/settings/approval.ts';
 import { attentionGroups, rowActs } from '../src/settings/attentionRows.ts';
 import { batchChange } from '../src/settings/batch.ts';
@@ -165,14 +164,18 @@ test('a held sample with files can lose one, get another and show it again', asy
   const client = createSettingsClient(request);
   const data = await client.load();
   const item = data.attention.find(row => row.draft?.attachments)!;
-  const photo = { name: 'Photo.jpg', mime: 'image/jpeg', base64: 'AAECAw==' };
+  const photo = { name: 'Photo.jpg', mime: 'image/jpeg', bytes: Uint8Array.of(0, 1, 2, 3) };
   const change = approvalEdit(item, reviewDraft(item.draft!, 'alex@example.com'), [...item.draft!.attachments!, photo]);
   const saved = await client.changeApproval(change);
   assert.ok(confirmed(saved, change));
   const [plan, added] = saved.attention.find(row => row.id === item.id)!.draft!.attachments!;
-  const open = (attachmentId: string) => request('/settings/attachment', { method: 'POST', body: { attachmentId } });
-  assert.ok(previewMatches(plan, await open(plan.id)));
-  assert.deepEqual(await open(added.id), photo);
+  const open = async (attachmentId: string) => {
+    const got: Uint8Array[] = [];
+    await request('/settings/attachment', { method: 'POST', body: { attachmentId }, onBytes: piece => { got.push(piece); } });
+    return got;
+  };
+  assert.equal(new TextDecoder().decode((await open(plan.id))[0]), 'Prints on Thursday');
+  assert.deepEqual(await open(added.id), [photo.bytes]);
   stop();
 });
 

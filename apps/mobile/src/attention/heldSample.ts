@@ -1,4 +1,4 @@
-import { encodedSize, type Upload, validFiles } from '../approval/attachmentProtocol.ts';
+import { type AttachmentInfo, validFiles } from '../approval/attachmentProtocol.ts';
 import { WorkspaceUnavailable } from '../auth/accountTransport.ts';
 import type { AppData, ApprovalChange, ActivityCommand, AttentionItem, ActivityEntry, NotificationPreferences } from '../settings/contract.ts';
 import { sampleRequest } from '../drafts/sample.ts';
@@ -109,10 +109,10 @@ function longList(): AttentionItem[] {
   ];
 }
 
-const plan: Upload = { name: 'Plan.txt', mime: 'text/plain', base64: 'UHJpbnRzIG9uIFRodXJzZGF5' };
+const plan = new TextEncoder().encode('Prints on Thursday');
 /** One whose files can be opened, taken out and added. */
 const withFiles = (item: AttentionItem): AttentionItem =>
-  ({ ...item, draft: { ...item.draft!, attachments: [{ id: 'plan', name: plan.name, mime: plan.mime, size: encodedSize(plan.base64) }] } });
+  ({ ...item, draft: { ...item.draft!, attachments: [{ id: 'plan', name: 'Plan.txt', mime: 'text/plain', size: plan.length }] } });
 const saved = (body: string) => ({ saved: true, edit: { body } });
 /** With files of these names, listed the way the server does. Those a draft can't hold are named in the text as well, for older builds. */
 function attach(item: AttentionItem, names: string[]): AttentionItem {
@@ -226,7 +226,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     changed();
   }, holds);
 
-  const uploads = new Map([['plan', plan]]);
+  const uploads = new Map<string, Uint8Array>([['plan', plan]]);
   // Queued first and sent a little later, as by the server.
   const sending = new Set<ReturnType<typeof setTimeout>>();
   function deliver({ id, subject, recipients, draft }: AttentionItem) {
@@ -245,7 +245,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     }, 5000));
   }
 
-  function decide({ id, action, draft, revision }: ApprovalChange) {
+  function decide({ id, action, draft, revision }: ApprovalChange, added: readonly Uint8Array[] = []) {
     const item = data.attention.find(row => row.id === id);
     if (!item || item.revision !== revision) throw Object.assign(new Error('Sample'), { status: 409 });
     if (/fails$/.test(item.subject)) throw Object.assign(new Error('Sample'), { status: 503 });
@@ -258,11 +258,12 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       return;
     }
     const { attachments, body, ...fields } = draft;
-    const files = attachments && { attachments: attachments.map(file => {
+    const contents = added.values();
+    const files = attachments && { attachments: attachments.map((file): AttachmentInfo => {
       if ('id' in file) return file;
-      const id = 'file-' + uploads.size;
-      uploads.set(id, file);
-      return { id, name: file.name, mime: file.mime, size: encodedSize(file.base64) };
+      const id = 'file-' + uploads.size, bytes = contents.next().value!;
+      uploads.set(id, bytes);
+      return { id, name: file.name, mime: file.mime, size: bytes.length };
     }) };
     const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields, ...files } }, body);
     data.attention = data.attention.map(row => row === item ? next : row);
@@ -317,7 +318,7 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       return { user: data.user, workspaceId, original: several ? { ...forwarded, attachments: everyKind.map(sampleFile).map(({ name, bytes }) => ({ filename: name, size_bytes: bytes })) } : forwarded };
     }
     if (path === '/formatted') return { user: data.user, workspaceId, formatted: await lookOf(data.attention.find(row => row.id === (body as { id: string }).id)!, delay * 12) };
-    if (path === '/settings/approval') { decide(body as ApprovalChange); changed(); }
+    if (path === '/settings/approval') { decide(body as ApprovalChange, options.files); changed(); }
     else if (path === '/settings/approvals') {
       const { action, items } = body as BatchChange;
       const results = items.map(key => {
@@ -335,7 +336,8 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
     } else if (path === '/settings/attachment') {
       const { id, attachmentId = '', name } = body as { id: string; attachmentId?: string; name?: string };
       const listed = data.attention.find(row => row.id === id)?.draft?.attachments?.find(file => file.id === attachmentId);
-      return uploads.get(attachmentId) ?? sendSample(name ?? listed!.name, options);
+      const added = uploads.get(attachmentId);
+      return added ? options.onBytes?.(added, added.length) : sendSample(name ?? listed!.name, options);
     }
     else if (path !== '/settings') throw Object.assign(new Error('Not in the sample'), { status: 503 });
     return structuredClone(data);

@@ -37,7 +37,7 @@ function setup(first = account([request()])) {
   function write(change: ApprovalChange) {
     const { attachments, ...draft } = change.draft!;
     const files = attachments?.map((file: EditAttachment, i) => 'id' in file ? file
-      : { id: 'server-' + i, name: file.name, mime: file.mime, size: Buffer.from(file.base64, 'base64').length });
+      : { id: 'server-' + i, name: file.name, mime: file.mime, size: file.bytes.length });
     server.truth = { ...server.truth, attention: server.truth.attention.map(item => item.id !== change.id ? item : { ...item, revision: item.revision + 1, subject: draft.subject,
       recipients: draft.to, ...(item.edit ? { edit: { ...item.edit, body: draft.body } } : {}),
       draft: { ...item.draft!, ...draft, body: item.edit ? item.draft!.body.replace(item.edit.body, draft.body) : draft.body, attachments: files ?? item.draft!.attachments } }) };
@@ -331,14 +331,14 @@ test('files that were added stay on the phone until the server has them', async 
   const phone = setup();
   phone.server.online = false;
   const app = phone.start();
-  const upload = { name: 'notes.txt', mime: 'text/plain', base64: Buffer.from('Some notes').toString('base64') };
+  const upload = { name: 'notes.txt', mime: 'text/plain', bytes: bytes('Some notes') };
   await app.save({ attachments: ['notes.txt'] }, [upload]);
   const [file] = app.shown()!.draft!.attachments!;
   assert.deepEqual({ ...file, id: '' }, { id: '', name: 'notes.txt', mime: 'text/plain', size: 10 });
   assert.deepEqual(await app.file(file), bytes('Some notes'));
   assert.equal(app.file({ ...file, id: 'server-1' }), undefined);
   // What is queued names the file only.
-  assert.ok(!JSON.stringify(app.outbox.snapshot()).includes(upload.base64));
+  assert.deepEqual(app.outbox.snapshot().map(({ value }) => (value as { change: ApprovalChange }).change.draft!.attachments), [[file]]);
   await app.tidy(phone.server.seen!);
   // An edit of the edit keeps it, without picking it again.
   await app.save({ summary: 'With notes' }, [file]);
@@ -355,7 +355,7 @@ test('a second edit names a file as the server does, once it has it', async () =
   const app = phone.start();
   let go = () => {};
   phone.server.hold = new Promise(resolve => { go = resolve; });
-  await app.save({ attachments: ['notes.txt'] }, [{ name: 'notes.txt', mime: 'text/plain', base64: 'AAAA' }]);
+  await app.save({ attachments: ['notes.txt'] }, [{ name: 'notes.txt', mime: 'text/plain', bytes: bytes('abc') }]);
   await settle();
   await app.save({ summary: 'More' }, app.shown()!.draft!.attachments);
   go();
@@ -367,7 +367,7 @@ test('a file that is gone from the phone is said to be, and the rest comes back'
   const phone = setup();
   phone.server.online = false;
   const app = phone.start();
-  await app.save({ summary: 'Both', attachments: ['a.txt', 'b.txt'] }, ['a.txt', 'b.txt'].map(name => ({ name, mime: 'text/plain', base64: 'AAAA' })));
+  await app.save({ summary: 'Both', attachments: ['a.txt', 'b.txt'] }, ['a.txt', 'b.txt'].map(name => ({ name, mime: 'text/plain', bytes: bytes(name) })));
   const [a, b] = app.shown()!.draft!.attachments!;
   await phone.shelf().onlyFiles(['file/' + b.id.slice('local:'.length)]);
   phone.server.online = true;
@@ -540,7 +540,7 @@ test('typed text keeps why it came back until somebody has been told, whatever i
   const phone = setup();
   phone.server.refuse = { status: 400 };
   const app = phone.start();
-  await app.save({ summary: 'Mine', attachments: ['notes.txt'] }, [{ name: 'notes.txt', mime: 'text/plain', base64: 'AAAA' }]);
+  await app.save({ summary: 'Mine', attachments: ['notes.txt'] }, [{ name: 'notes.txt', mime: 'text/plain', bytes: bytes('abc') }]);
   await settle();
   const { files } = phone.typed()!;
   assert.equal(files!.length, 1);

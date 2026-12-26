@@ -1,4 +1,3 @@
-import { fromByteArray, toByteArray } from 'base64-js';
 import type { AttachmentInfo, EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
 import { within } from '../approval/memory.ts';
@@ -132,7 +131,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         const key = fileKey(file);
         if (!key) return file;
         const bytes = await shelf.file(key);
-        return bytes && { name: file.name, mime: file.mime, base64: fromByteArray(bytes) };
+        return bytes && { name: file.name, mime: file.mime, bytes };
       }));
       const lost = attachments?.filter((_, i) => !files![i]);
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
@@ -256,9 +255,8 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       const files = attachments?.map((file): AttachmentInfo => {
         if ('id' in file) return file;
         const id = name();
-        const bytes = toByteArray(file.base64);
-        void shelf.putFile('file/' + id, bytes);
-        return { id: onPhone + id, name: file.name, mime: file.mime, size: bytes.length };
+        void shelf.putFile('file/' + id, file.bytes);
+        return { id: onPhone + id, name: file.name, mime: file.mime, size: file.bytes.length };
       });
       outbox.put(kind, requestKey(item), { item, box,
         // Other words, another number.

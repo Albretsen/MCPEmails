@@ -2,6 +2,7 @@ import { production, productionProject } from './deployment.ts';
 import { consumeEvents } from './events.ts';
 import { locale } from '../i18n/index.ts';
 import type { Options } from './fixtureClient.ts';
+import { packed, packedType } from './packed.ts';
 export const paths = new Set(['GET /settings', 'PATCH /settings/policy', 'PATCH /settings/notifications', 'PATCH /settings/approval',
   'PATCH /settings/approvals']);
 
@@ -129,12 +130,13 @@ export async function hosted<T>(transport: typeof fetch, id: string, token: stri
   if (!await prepareAccount(transport)) throw new NotAsked('Account unavailable', silent.has(transport));
   if (!valid()) throw new NotAsked('Account unavailable');
   const url = base + path;
+  const files = options?.files?.length ? options.files : undefined;
   const response = await transport(url, {
     ...secure, signal, method,
     // The server words some review text. Android sends no language by itself.
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', 'Accept-Language': locale,
+    headers: { Authorization: 'Bearer ' + token, 'Content-Type': files ? packedType : 'application/json', 'Accept-Language': locale,
       ...(workspaceId ? { 'X-MCPEmails-Workspace': workspaceId } : {}), ...(file ? { Accept: binary } : {}) },
-    body: method !== 'GET' ? JSON.stringify(options?.body) : undefined,
+    body: files ? packed(options?.body, files) : method !== 'GET' ? JSON.stringify(options?.body) : undefined,
   });
   if (stream && options?.onEvent && valid() && response.ok && response.url === url &&
       !response.redirected && response.headers.get('x-mcpemails-mobile') === 'settings-v1' &&

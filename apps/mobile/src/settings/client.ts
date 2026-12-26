@@ -4,14 +4,16 @@ import { groups, readResults, type BatchChange, type Results } from './batch.ts'
 import { isAppData, type RecoveryCommand, type AppData, type ApprovalChange, type NotificationPreferences, type Policy } from './contract.ts';
 
 type Request = <T>(path: string, options?: {
-  method?: 'GET' | 'PATCH'; body?: unknown; signal?: AbortSignal;
+  method?: 'GET' | 'PATCH'; body?: unknown; signal?: AbortSignal; files?: readonly Uint8Array[];
 }) => Promise<T>;
 
 export function createSettingsClient(request: Request) {
   let user: string | undefined;
   let workspace: string | undefined;
-  async function read(path: string, signal?: AbortSignal, body?: unknown, report?: (results: Results) => void): Promise<AppData> {
-    const answer = await request<unknown>(path, { signal, method: body ? 'PATCH' : 'GET', body });
+  async function read(path: string, signal?: AbortSignal, body?: unknown, { report, files }: {
+    report?: (results: Results) => void; files?: readonly Uint8Array[];
+  } = {}): Promise<AppData> {
+    const answer = await request<unknown>(path, { signal, method: body ? 'PATCH' : 'GET', body, ...(files?.length ? { files } : {}) });
     if (signal?.aborted || !isAppData(answer)) throw new Error('Settings unavailable');
     const result = { ...answer, attention: answer.attention.map(namedOnce) };
     if (user && user !== result.user.id) throw new AccountAccessLost();
@@ -30,12 +32,21 @@ export function createSettingsClient(request: Request) {
   return {
     load: (signal?: AbortSignal) => read('/settings', signal),
     recover: (command: RecoveryCommand, signal?: AbortSignal) => read('/settings', signal, command),
-    changeApproval: (change: ApprovalChange, signal?: AbortSignal) =>
-      read('/settings/approval', signal, change),
+    changeApproval(change: ApprovalChange, signal?: AbortSignal) {
+      // What is in new files goes beside the change, which only says how large they are.
+      const files: Uint8Array[] = [];
+      const attachments = change.draft?.attachments?.map(file => {
+        if ('id' in file) return file;
+        const { bytes, ...named } = file;
+        files.push(bytes);
+        return { ...named, size: bytes.length };
+      });
+      return read('/settings/approval', signal, attachments ? { ...change, draft: { ...change.draft, attachments } } : change, { files });
+    },
     // Reports each group as it lands, so a later lost answer can't hide an earlier one.
     async decideAll(change: BatchChange, report: (results: Results) => void, signal?: AbortSignal) {
       let data: AppData | undefined;
-      for (const group of groups(change)) data = await read('/settings/approvals', signal, group, report);
+      for (const group of groups(change)) data = await read('/settings/approvals', signal, group, { report });
       if (!data) throw new Error('Nothing selected');
       return data;
     },
