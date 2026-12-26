@@ -195,9 +195,9 @@ export async function resolveAnnualSwitch(
   }
 }
 
-/** The real thing, wired to Stripe. Server only. */
-export async function getAnnualSwitch(input: AnnualSwitchInput): Promise<AnnualSwitch | null> {
-  return resolveAnnualSwitch(input, {
+/** The Stripe reads behind resolveAnnualSwitch(). Server only. */
+export function stripeAnnualSwitchDeps(): AnnualSwitchDeps {
+  return {
     retrieveSubscription: async (id) => {
       const { stripe } = await import('@/lib/stripe/client');
       return (await stripe.subscriptions.retrieve(id)) as unknown as AnnualSwitchSubscriptionFacts;
@@ -207,7 +207,7 @@ export async function getAnnualSwitch(input: AnnualSwitchInput): Promise<AnnualS
       const list = await stripe.invoices.list({ subscription: id, status: 'paid', limit: MIN_PAID_INVOICES + 1 });
       return list.data as unknown as AnnualSwitchInvoiceFacts[];
     },
-  });
+  };
 }
 
 // ---------------------------------------------------------------------------

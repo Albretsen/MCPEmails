@@ -52,6 +52,13 @@ export const ENTRIES = [
   {
     date: '2026-12-26',
     kind: 'improved',
+    title: 'The dashboard opens faster',
+    body:
+      'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
     title: "Sign-up, sign-in and approval pages open in your browser's language",
     body:
       "The sign-up, sign-in and assistant approval pages and the first setup screens now open in your browser's language from the first moment, and the home, terms and privacy links on the sign-up page follow it too. Before, a browser set to Chinese, German or Japanese, for example, showed the English page first and switched after a moment.",
