@@ -33,6 +33,7 @@ function item(payload: Record<string, unknown>, operation = 'email_send', reason
 
 const cases: [string, ReturnType<typeof item>, boolean][] = [
   ['plain', item(base), true],
+  ['with a file', item({ ...base, attachments: [{ filename: 'plan.pdf', mime_type: 'application/pdf', data: 'SGVsbG8=' }] }), true],
   ['signed', item({ ...base, html_body: 'Hello\n<div class="mcpemails-signature"><p>Ann</p></div>' }), true],
   ['HTML with controls', item({ ...base, html_body: '<p>\u0000\u202aHi&#0;&#8203;</p><hr><img src=x>' }), true],
   ['reply-to and alias', item({ ...base, reply_to: 'b@example.org', from: 'c@example.org' }), true],
