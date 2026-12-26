@@ -4,8 +4,8 @@ Every file of an email opens in the app: in a request, in its edit form (also on
 
 ## The row
 
-- What kind of file it is, its name shortened in the middle so that the ending stays, and its type and size (`PDF · 240 KB`, from `fileDetail` in `size.ts`). A picture that is on the phone shows itself.
-- **The first tap fetches it.** The mark at the start of the row shows that it is on its way, and from 1 MB on also how far. A second tap waits for the first. Leaving the page stops it. The next time it opens at once.
+- What kind of file it is, its name shortened in the middle so that the ending stays, and its type and size (`PDF · 246 KB`, from `fileDetail` in `size.ts`). Sizes count in thousands like the phone's own lists: 1 MB is 1,000,000 bytes. A picture that is on the phone shows itself.
+- **The first tap fetches it.** The mark at the start of the row shows that it is on its way, and from 1 MB on also how far. A second tap waits for the first. Leaving the page stops it. The next time it opens at once. One file is open at a time, and a double tap is one tap (`taps.ts`).
 - **When it fails** the row says so, and another tap tries again. When the email changed meanwhile, the page reads it again.
 - A file with nothing to fetch is only listed, without an arrow. That is the case in Activity once the email is no longer kept, and with a server from before 0.3.0.
 
@@ -52,8 +52,9 @@ Files are in `Attachments` in the cache folder, each in a folder of its own so t
 - The same people can read a file as the email it is in: the role, the workspace and the inbox are checked each time, and the version must be the one on screen. `position` only counts together with the name that was shown there.
 - The answer is the file itself with `no-store`, as `application/octet-stream` and never as a page. It is streamed, because Vercel refuses other answers over 4.5 MB. Anything else is JSON with a `status`, such as `changed` or `too_large`. Files from a mailbox can be 25 MB.
 - `open: true` on a file in Activity says that it is still kept.
+- **New files of an edit** go to `PATCH /settings/approval` as they are, with the type `application/vnd.mcpemails.edit`: the length of the JSON in four bytes, the JSON with `{ name, mime, size }` for each new file, and then what is in them, in the same order (`packed.ts` in the app, `edit-body.ts` on the server). Vercel refuses a request of 4.5 MB, which was 3.3 MB of files in base64. So all files of an email can be 4 MB together once one of them is new. What the assistant put in can be 5 MB and goes along with an edit of the text. An edit without new files is JSON, and builds 11 and 14 send all of theirs that way.
 - **What builds 11 and 14 refuse.** Their list takes ten files, 5 MB together, and no web pages or programs. One more, and they refuse the whole answer. A request with such files has an empty `draft.attachments`, the names in the first lines of its text for those builds, and all of them in `files`. An edit can change its text. The files go along as they are (`fixed: ['attachments']`).
-- `client-api` and `mcp-server` go out before the web app.
+- `client-api` and `mcp-server` go out before the web app, and the web app before a build that sends new files as they are. An older server refuses them.
 
 ## Trying it
 

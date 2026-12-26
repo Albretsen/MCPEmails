@@ -226,7 +226,7 @@ Use `preview/attention/held` → Re: Delivery date → Edit, or a request on a s
 | ID and goal | Steps | Expected result |
 | --- | --- | --- |
 | K1 Photos | Add files → Photo library → choose three → Save at once. | No question about access. Each row shows its picture, and its size once it is ready. Save waits and all three are there. |
-| K2 Too much | Add more than 10 files, then more than 5 MB. | The form says which file doesn't fit and how much is left, before Save. Taking it out is enough. |
+| K2 Too much | Add more than 10 files, then more than 4 MB. | The form says which file doesn't fit and how much is left, before Save. Taking it out is enough. |
 | K3 Camera | Add files → Take photo → do not allow it. Choose Take photo again. | The phone asks once. After that the app says how to turn it on and opens the phone's settings. The form is as it was on the way back. |
 | K4 Nothing extra | Send a photo that was taken with location on, a HEIC photo and a screenshot. Look at the received files on a computer. | Two upright JPEGs without a place, a time or the name of the phone, and a sharp PNG. |
 | K5 Contacts | New install → the button in To → someone with two addresses. Repeat with one address, and leave without choosing. | The phone never asks for access. It asks which address. The keyboard and the rest of the form are as they were. |
@@ -236,6 +236,7 @@ Use `preview/attention/held` → Re: Delivery date → Edit, or a request on a s
 | K9 Own time | Pick a date and time → today, an hour ago → Save. | The reason is right below, and nothing is saved. In 12 and 24 hours the times follow the phone. |
 | K10 Lock in between | Android with the app lock on: go to photos, the camera, contacts and Files, and come back. | After the unlock the same form has everything that was typed, and what was chosen. |
 | K11 Keyboard | Largest text, and sideways: type in every field with Return. | The line being typed in and the people suggested for it are above the keyboard. Cancel and Save stay in sight. |
+| K12 Nearly 4 MB | On a slow connection (Network Link Conditioner, Edge): add files that are 3.9 MB together → Save → Approve & send at once. | The request has them right away. The email goes out a few minutes later with all of them, and nothing comes back. |
 
 ### Files
 
@@ -251,6 +252,7 @@ Use `preview/attention/held-files`, then repeat P1 to P4 with an email on a stag
 | P6 Changed | Staging: open a saved draft, change it on the web, then tap a file. | No file of the new version opens beside the old text. The page reads the draft again. |
 | P7 Lock | App lock on: open a PDF, go to the home screen, look at the app switcher and come back. Repeat with the share sheet. | The app switcher shows nothing of the file. It is closed when the app comes back, and nothing lies above the lock. |
 | P8 Nothing left | Open some files and sign out. Look in the app's cache folder in a development build. | `Attachments` is gone. |
+| P9 Double tap | Tap a file that was open before twice, quickly. Repeat with the one file of a forward's original message, and on Android with a Word file. | It opens once, and no message says that it can't be shown. |
 
 ### Store rating
 
