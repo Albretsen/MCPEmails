@@ -86,14 +86,14 @@
     {
       "id": "gmx-web-de-enable-imap",
       "title": "GMX 和 WEB.DE：开启 POP3/IMAP 访问",
-      "summary": "两者默认关闭 IMAP，需要先在邮件设置中允许。在此之前，即使密码正确，登录也会被拒绝。",
+      "summary": "两者默认关闭 IMAP，需要先在邮件设置中允许。在此之前，即使密码正确，登录也会被拒绝。如果之后密码仍被拒绝，请使用 App-Passwort。",
       "keywords": "gmx web.de webde pop3 imap 访问 开启 启用 abruf zugriff erlauben 密码被拒绝 登录失败 app-passwort 应用密码 两步验证 2fa gmx.net gmx.com",
       "steps": [
         "在浏览器中登录 GMX 或 WEB.DE，点击带有你姓名首字母的圆形图标。",
         "打开 E-Mail-Einstellungen，在 E-Mail empfangen 下选择 POP3/IMAP。",
         "把滑块拨到 POP3- und IMAP-Zugriff erlauben，并完成拼图验证。",
         "在 MCPEmails 中依次选择“连接收件箱”、“IMAP / SMTP”，输入你的地址和密码。",
-        "如果开启了双重验证登录，请在 Account verwalten、Login & Sicherheit 下创建一个 App-Passwort，并粘贴它。"
+        "如果密码被拒绝，或开启了双重验证登录，请在 Account verwalten、Login & Sicherheit、App-Passwörter (für externe Apps) 下创建一个 App-Passwort，并改为粘贴它。"
       ],
       "body": [
         "在 gmx.com 上，路径是 Email 标签页、Settings、POP3 & IMAP，然后勾选 Enable access to this account via POP3 and IMAP，再点 Save。",

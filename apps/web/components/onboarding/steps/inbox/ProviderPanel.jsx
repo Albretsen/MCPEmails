@@ -94,7 +94,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, f
       <div className="onb-provider" data-kind={kind}>
         <ol className="onb-checklist">
           <li><strong>{t('gmx.step1Title', { provider })}</strong> {t('gmx.step1Body')} {ext('imap_setting', links.imap_setting, t('gmx.step1Link'))}</li>
-          <li><strong>{t('gmx.step2Title')}</strong> {t('gmx.step2Body', { provider })}</li>
+          <li><strong>{t('gmx.step2Title')}</strong> {t('gmx.step2Body', { provider })} {ext('app_passwords', links.app_passwords, t('gmx.step2Link'))}</li>
           <li><strong>{t('gmx.step3Title')}</strong></li>
         </ol>
         <p className="onb-note"><strong>{t('gmx.missingTitle')}</strong> {t('gmx.missingBody', { provider })}</p>

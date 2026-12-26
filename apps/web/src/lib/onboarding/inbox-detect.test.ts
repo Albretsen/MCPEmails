@@ -177,6 +177,8 @@ test('Google links pick the right account with authuser', () => {
   assert.equal(panelLinks('icloud', 'a@icloud.com').app_passwords, 'https://account.apple.com/account/manage');
   assert.equal(panelLinks('aol', 'a@aol.com').app_passwords, 'https://login.aol.com/myaccount/security/app-password');
   assert.ok(panelLinks('gmx', 'a@gmx.de').imap_setting);
+  assert.ok(panelLinks('gmx', 'a@gmx.de').app_passwords);
+  assert.ok(panelLinks('web_de', 'a@web.de').app_passwords);
   assert.deepEqual(panelLinks('outlook', 'a@outlook.com'), {});
 });
 

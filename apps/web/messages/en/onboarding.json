@@ -97,8 +97,9 @@
         "step1Title": "Turn on IMAP in {provider}.",
         "step1Body": "In webmail, open E-Mail-Einstellungen, then POP3/IMAP, and switch on POP3- und IMAP-Zugriff erlauben (allow POP3 and IMAP access).",
         "step1Link": "How to turn on IMAP",
-        "step2Title": "Two-factor authentication on?",
-        "step2Body": "Create an application-specific password under Sicherheit (security). It is shown once. If two-factor authentication is off, use your normal {provider} password.",
+        "step2Title": "Password refused, or two-factor on?",
+        "step2Body": "Create an app password under Account verwalten, then Login & Sicherheit (login and security), then App-Passwörter (für externe Apps). It is shown once. Otherwise use your normal {provider} password.",
+        "step2Link": "How to create an app password",
         "step3Title": "Paste it below.",
         "missingTitle": "Worked before and stopped?",
         "missingBody": "{provider} can switch IMAP off again. Check step 1."

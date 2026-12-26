@@ -137,7 +137,7 @@
         },
         {
           "h": "Add the mailbox in MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your full GMX address and your GMX password here. Keep the password out of chat. If two-factor sign-in is on at GMX, enter a GMX app password instead. Select <b>Connect inbox</b>."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your full GMX address and your GMX password here. Keep the password out of chat. If GMX refuses the password, or two-factor sign-in is on, create a GMX App-Passwort under Account verwalten, Login & Sicherheit, and enter that instead. Select <b>Connect inbox</b>."
         }
       ],
       "short": "GMX"
@@ -535,7 +535,7 @@
           },
           {
             "q": "Do I need a GMX app password?",
-            "a": "Only when two-factor sign-in is on. Then create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once. Without two-factor sign-in, your normal GMX password is the right one."
+            "a": "With two-factor sign-in on, yes. With it off, try your normal GMX password first. If access for mail apps is on and the password is still refused, create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once."
           },
           {
             "q": "Why did my GMX connection stop working?",
@@ -561,7 +561,7 @@
           },
           {
             "q": "Do I need a GMX app password?",
-            "a": "Only when two-factor sign-in is on. Then create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once. Without two-factor sign-in, your normal GMX password is the right one."
+            "a": "With two-factor sign-in on, yes. With it off, try your normal GMX password first. If access for mail apps is on and the password is still refused, create an App-Passwort in a browser under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and enter it in MCPEmails instead of your GMX password. GMX shows it only once."
           },
           {
             "q": "Why did my GMX connection stop working?",

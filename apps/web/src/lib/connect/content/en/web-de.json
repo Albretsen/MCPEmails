@@ -9,7 +9,7 @@
   ],
   "auth": {
     "method": "account-password",
-    "label": "WEB.DE password, or an app password with 2FA",
+    "label": "WEB.DE password, or an app password",
     "helpUrl": "https://hilfe.web.de/pop-imap/einschalten.html",
     "usernameForm": "Your full WEB.DE address, including the domain: name@web.de.",
     "status": "active"
@@ -22,15 +22,15 @@
     "eyebrow": "WEB.DE + AI",
     "titleLine1": "Connect WEB.DE to Claude,",
     "titleLine2": "and Cursor, ChatGPT, any MCP client",
-    "lead": "Give your AI agent a real WEB.DE inbox in minutes. Read, search, send, reply, schedule and organize mail with IMAP and your account password, and use the same inbox in every MCP client, not just one.",
+    "lead": "Give your AI agent a real WEB.DE inbox in minutes. Read, search, send, reply, schedule and organize mail with IMAP and your account password or an app password, and use the same inbox in every MCP client, not just one.",
     "meta0": "1 inbox free, forever",
-    "meta1": "Your account password, no OAuth setup",
+    "meta1": "Account or app password, no OAuth setup",
     "meta2": "Email fetched live, never stored",
-    "answer": "Claude cannot reach WEB.DE on its own. MCPEmails is a hosted MCP server that connects it over IMAP using your account password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Setup takes a couple of minutes and one inbox is free."
+    "answer": "Claude cannot reach WEB.DE on its own. MCPEmails is a hosted MCP server that connects it over IMAP using your account password or an app password, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Setup takes a couple of minutes and one inbox is free."
   },
   "method": {
-    "title": "How WEB.DE connects: IMAP and your account password",
-    "body": "WEB.DE connects over IMAP/SMTP, but <b>POP3 and IMAP access is switched off by default</b>. Turn it on in WEB.DE under E-Mail-Einstellungen (email settings), E-Mail empfangen, POP3/IMAP, then connect with your WEB.DE address and password. WEB.DE answers on both standard outgoing transports, implicit TLS on port 465 and STARTTLS on port 587, so the port is almost never the reason a send fails. MCPEmails uses the 465 pair below and falls back to the other on its own."
+    "title": "How WEB.DE connects: IMAP and your account or app password",
+    "body": "WEB.DE connects over IMAP/SMTP, but <b>POP3 and IMAP access is switched off by default</b>. Turn it on in WEB.DE under E-Mail-Einstellungen (email settings), E-Mail empfangen, POP3/IMAP, then connect with your WEB.DE address and password, or with an App-Passwort if WEB.DE refuses the password. WEB.DE answers on both standard outgoing transports, implicit TLS on port 465 and STARTTLS on port 587, so the port is almost never the reason a send fails. MCPEmails uses the 465 pair below and falls back to the other on its own."
   },
   "setup": [
     {
@@ -43,7 +43,7 @@
     },
     {
       "h": "Add the mailbox in MCPEmails",
-      "p": "Choose IMAP / SMTP, add your WEB.DE address, the hosts above and the password to connect the inbox securely."
+      "p": "Choose IMAP / SMTP, add your WEB.DE address, the hosts above and your password. If WEB.DE refuses it, or two-factor authentication is on, create an App-Passwort under Account verwalten, Login & Sicherheit, and use that instead."
     },
     {
       "h": "Test one inbox",
@@ -60,8 +60,8 @@
       "p": "This one catches people months later. WEB.DE documents that if you do not use the program or app for an extended period, retrieval over POP3 and IMAP is automatically switched off again. So a connection that worked perfectly all year can start failing after a quiet spell, with no notification and no change at your end. If an inbox that used to work suddenly stops, check the slider before you touch the password. An agent that reads the mailbox regularly keeps the access alive on its own."
     },
     {
-      "h": "Turning on two-factor authentication retires your password for mail clients",
-      "p": "WEB.DE files its app password under two-factor authentication and describes it as the password for external mail programs over POP3 and IMAP. Once 2FA protects your account, create one in a browser: click your initials, then <b>Account verwalten</b>, then <b>Login & Sicherheit</b>, then <b>App-Passwörter (für externe Apps)</b>, then <b>Neues App-Passwort erstellen</b>. Name it, for example MCPEmails, and copy it at once, because WEB.DE shows it only once. Paste it into MCPEmails instead of your normal password, and keep the normal password for the website. Without 2FA, the account password is the right credential."
+      "h": "If WEB.DE refuses your password, try an App-Passwort",
+      "p": "WEB.DE files its app password under two-factor authentication and describes it as the password for external mail programs over POP3 and IMAP. With 2FA on it is required. With 2FA off, try your normal password first. If retrieval is on and the password is still refused, create one in a browser: click your initials, then <b>Account verwalten</b>, then <b>Login & Sicherheit</b>, then <b>App-Passwörter (für externe Apps)</b>, then <b>Neues App-Passwort erstellen</b>. Name it, for example MCPEmails, and copy it at once, because WEB.DE shows it only once. Paste it into MCPEmails instead of your normal password, and keep the normal password for the website."
     },
     {
       "h": "Both SMTP ports work, so a send failure is rarely the port",
@@ -88,11 +88,11 @@
     },
     {
       "q": "Why is my WEB.DE password rejected?",
-      "a": "Almost always one of two things. Either POP3 and IMAP retrieval is switched off in your WEB.DE settings, which produces a plain authentication failure with no hint of the real cause, or you have two-factor authentication enabled and need an application-specific password instead of your account password. Check the slider first, because it is the more common of the two."
+      "a": "Almost always one of two things. Either POP3 and IMAP retrieval is switched off in your WEB.DE settings, which produces a plain authentication failure with no hint of the real cause, or you have two-factor authentication enabled and need an App-Passwort instead of your account password. Check the slider first. If it is on and the password is still refused, create an App-Passwort, even if two-factor is off."
     },
     {
       "q": "Does WEB.DE need an app password?",
-      "a": "Only if you have two-factor authentication turned on. With 2FA off, your normal WEB.DE password authenticates mail clients once retrieval is enabled. With 2FA on, create an App-Passwort under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and use that in MCPEmails. WEB.DE shows it only once; if you lose it, delete it and create a new one."
+      "a": "With two-factor authentication on, yes. With 2FA off, try your normal WEB.DE password first. If retrieval is enabled and the password is still refused, create an App-Passwort under Account verwalten, Login & Sicherheit, App-Passwörter (für externe Apps), and use that in MCPEmails. WEB.DE shows it only once; if you lose it, delete it and create a new one."
     },
     {
       "q": "Is my WEB.DE mail stored on your servers?",

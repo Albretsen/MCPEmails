@@ -55,6 +55,8 @@ const TWO_STEP = 'connect.step0.twoStep';
 const IMAP_ON = 'connect.step0.imap';
 const APP_PASSWORD = 'connect.step0.appPassword';
 const APP_PASSWORD_IF_TWO_STEP = 'connect.step0.appPasswordIfTwoStep';
+// GMX and WEB.DE do not say when a normal password is refused, so this line does not depend on two-factor.
+const APP_PASSWORD_IF_REFUSED = 'connect.step0.appPasswordIfRefused';
 const AUTH_CODE = 'connect.step0.code';
 
 export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
@@ -137,14 +139,14 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
     id: 'gmx',
     label: 'GMX',
     presetIds: ['gmx', 'gmx-com'],
-    steps: [IMAP_ON, APP_PASSWORD_IF_TWO_STEP],
+    steps: [IMAP_ON, APP_PASSWORD_IF_REFUSED],
     url: 'https://hilfe.gmx.net/pop-imap/einschalten.html',
   },
   {
     id: 'web_de',
     label: 'WEB.DE',
     presetIds: ['web-de'],
-    steps: [IMAP_ON, APP_PASSWORD_IF_TWO_STEP],
+    steps: [IMAP_ON, APP_PASSWORD_IF_REFUSED],
     url: 'https://hilfe.web.de/pop-imap/einschalten.html',
   },
   {
