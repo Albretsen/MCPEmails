@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">メールボックスの再接続が必要です</string>
     <string name="mcp_reconnect_open">MCPEmailsを開いて再接続してください。</string>
     <string name="mcp_mailboxes">メールボックスの接続</string>
+    <string name="mcp_asks">%1$s がメールの送信を求めています</string>
+    <string name="mcp_new">新しい依頼</string>
+    <string name="mcp_expires">まもなく期限切れ</string>
+    <string name="mcp_no_subject">件名なし</string>
+    <string name="mcp_to">宛先：%1$s</string>
+    <string name="mcp_to_more">宛先：%1$s、ほか%2$d名</string>
 </resources>

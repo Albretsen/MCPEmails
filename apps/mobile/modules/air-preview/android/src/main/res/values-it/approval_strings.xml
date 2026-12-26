@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">Casella da ricollegare</string>
     <string name="mcp_reconnect_open">Apri MCPEmails per ricollegarla.</string>
     <string name="mcp_mailboxes">Connessione della casella</string>
+    <string name="mcp_asks">%1$s vuole inviare un’email</string>
+    <string name="mcp_new">Nuova richiesta</string>
+    <string name="mcp_expires">Scade tra poco</string>
+    <string name="mcp_no_subject">Senza oggetto</string>
+    <string name="mcp_to">A %1$s</string>
+    <string name="mcp_to_more">A %1$s e %2$d in più</string>
 </resources>

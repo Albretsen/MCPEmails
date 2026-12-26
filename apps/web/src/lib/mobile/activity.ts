@@ -7,6 +7,8 @@ import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/deliv
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import { BATCH_MAX } from './approvals.ts';
+import type { Askers } from './assistants.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { connectionStatus } from './connection.ts';
 import { fileRef } from './files.ts';
@@ -144,7 +146,7 @@ export function activityTarget(input: unknown): ActivityTarget {
   return { id, mailboxId, createdAt, kind };
 }
 
-export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget, contents = false) {
+export async function readActivity(ctx: MobileContext, boxes: Box[], target?: ActivityTarget, askers?: Askers, contents = false) {
   boxes = boxes.filter(box => {
     const access = approvalAccess(ctx.role, ctx.userId, box, null, ctx.inboxIds.includes(box.id));
     return ctx.inboxIds.includes(box.id) && !access.hidden && !access.redacted;
@@ -156,11 +158,15 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
   const sends = () => ctx.db.from('scheduled_sends').select('workspace_id,id,inbox_id,created_at,updated_at,status,payload,payload_encrypted,created_by,send_at,sent_at,retry_after,error_detail')
     .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
   const [recent, lapsed, history, active] = await Promise.all([
+    // As many as one batch decides: the send of each is found through its approval below.
     approvals().in('status', ['approved', 'rejected', 'expired', 'cancelled'])
-      .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(40),
+      .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(BATCH_MAX),
     // Retired up to two days after the deadline. Undated until then, so on its own:
     // sorted with the rest it would fall behind 40 decisions, while it can be renewed.
-    approvals().eq('status', 'pending').lte('expires_at', 'now').order('expires_at', { ascending: false }).limit(40),
+    // By this server's clock, as Attention is, and a little ahead: one that runs out
+    // while this is read is then in this answer. The status below decides.
+    approvals().eq('status', 'pending').lte('expires_at', new Date(Date.now() + 5000).toISOString())
+      .order('expires_at', { ascending: false }).limit(40),
     sends().in('status', ['sent', 'cancelled']).order('updated_at', { ascending: false }).limit(40),
     sends().in('status', ['pending', 'sending', 'error']).order('updated_at', { ascending: false }).limit(100),
   ]);
@@ -217,6 +223,7 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
       for (const user of profiles.data) actors.set(user.id, line(user.display_name) || 'Workspace member');
     }
   }
+  for (const row of decisionsById.values()) askers?.set(row.id, row);
   const { offered, renewed } = await renewals(ctx, boxes, [...decisionsById.values()]);
   const decisionsList = [...decisionsById.values()].flatMap(a => {
     const expired = a.status === 'expired' || (a.status === 'pending' && a.expires_at && Date.parse(a.expires_at) <= Date.now());
@@ -231,9 +238,12 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     if (!box || row.workspace_id !== ctx.workspaceId) return [];
     const a = decisionsById.get(linked(ctx, row) ?? '');
     const approval = a?.inbox_id === row.inbox_id && a.status === 'approved' ? a : undefined;
+    // A due send that a limit or a pause holds back goes out at a later time than its own.
+    const now = Date.now();
+    const held = row.status === 'pending' && Date.parse(row.send_at) <= now && Date.parse(row.retry_after ?? '') > now;
     return [{ id: row.id, mailboxId: row.inbox_id, kind: 'send', createdAt: row.created_at,
       approvalId: approval?.id, approvalCreatedAt: approval?.created_at,
-      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : row.send_at,
+      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : held ? row.retry_after! : row.send_at,
       // Every build reads `actor` as who scheduled it.
       [phoneSend(row) ? 'sentBy' : 'actor']: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
       ...details(ctx, contents, approval, row) }];
@@ -252,7 +262,7 @@ export async function activityFile(ctx: MobileContext, input: Record<string, unk
   const { data: box, error } = await ctx.db.from('inboxes').select('id,status,visibility,owner_user_id')
     .eq('workspace_id', ctx.workspaceId).eq('id', target.mailboxId).is('parked_at', null).is('deleted_at', null).maybeSingle();
   if (error) throw new MobileError(503);
-  const entries = box ? await readActivity(ctx, [box], target, true) : [];
+  const entries = box ? await readActivity(ctx, [box], target, undefined, true) : [];
   const file = entries.find(entry => entry.id === target.id && entry.kind === target.kind && entry.createdAt === target.createdAt)
     ?.contents?.[wanted.position];
   if (file?.name !== wanted.name || !file.base64) throw new MobileError(404);

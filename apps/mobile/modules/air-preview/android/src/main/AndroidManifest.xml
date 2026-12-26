@@ -11,6 +11,16 @@
     <activity android:name=".ApprovalReviewActivity"
       android:exported="false" android:noHistory="true"
       android:theme="@android:style/Theme.NoDisplay" />
+    <activity android:name=".OpenActivity"
+      android:exported="false" android:noHistory="true"
+      android:theme="@android:style/Theme.NoDisplay" />
+    <receiver android:name=".WaitingWidget" android:exported="false" android:label="@string/widget_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.LOCALE_CHANGED" />
+      </intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/waiting_widget" />
+    </receiver>
     <provider
       android:name="expo.modules.airpreview.PreviewProvider"
       android:authorities="${applicationId}.airpreview"

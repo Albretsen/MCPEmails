@@ -22,6 +22,7 @@ badging=$("${signer%/*}/aapt" dump badging "$apk")
 if grep -q '^application-debuggable' <<< "$badging"; then exit 1; fi
 manifest=$("${signer%/*}/aapt" dump xmltree "$apk" AndroidManifest.xml)
 grep -Eq 'android:scheme\([^)]*\)="mcpemails-dev"' <<< "$manifest" || exit 1
+grep -Eq 'android:name\([^)]*\)="expo\.modules\.airpreview\.WaitingWidget"' <<< "$manifest" || exit 1
 if grep -Eq 'expo\.modules\.(devlauncher|devmenu)\.|android:testOnly\(' <<< "$manifest"; then
   echo 'Unexpected development component in signed APK' >&2
   exit 1

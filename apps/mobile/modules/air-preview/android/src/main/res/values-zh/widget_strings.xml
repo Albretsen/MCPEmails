@@ -1,0 +1,15 @@
+<resources>
+    <string name="widget_label">待办</string>
+    <string name="widget_description">等待你决定的邮件数量。</string>
+    <string name="widget_waiting">待处理</string>
+    <string name="widget_one">1 封邮件待处理</string>
+    <string name="widget_many">%1$d 封邮件待处理</string>
+    <string name="widget_clear">已全部处理</string>
+    <string name="widget_sign_in">打开 MCPEmails 登录</string>
+    <string name="widget_open">打开应用，决定发送什么</string>
+    <string name="widget_ends_now">不到一分钟后过期</string>
+    <string name="widget_ends_minutes">%1$d 分钟后过期</string>
+    <string name="widget_ends_hours">%1$d 小时后过期</string>
+    <string name="widget_ends_day">1 天后过期</string>
+    <string name="widget_ends_days">%1$d 天后过期</string>
+</resources>

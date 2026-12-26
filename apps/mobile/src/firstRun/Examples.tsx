@@ -7,9 +7,10 @@ import { Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native
 import { showAlert } from '../ui/alert';
 import { writePreviewCopy } from '../approval/previewCopy';
 import { previewFile } from '../approval/localFiles';
-import { feedback, panel, useAttention } from '../attention/theme';
+import { panel, useAttention } from '../attention/theme';
 import { Action } from '../ui/Air';
 import { BrandMark } from '../ui/Brand';
+import { haptic } from '../ui/haptics';
 import { Touch, space } from '../ui/Touch';
 import { SetupMark } from '../onboarding/SetupMark';
 import { invoicePdf, scenarios, type Scenario } from './scenarios';
@@ -38,13 +39,13 @@ export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   return <>
     {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
-      <Text accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What would you like your AI to do?")}</Text>
-      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick a sample. No inbox needed.")}</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Text>
+      <Text style={[styles.explanation, { color: air.body }]}>{t("Pick an example. No inbox needed.")}</Text>
     </View>
     <View style={styles.options}>
       {scenarios.map(item => (
         <Touch key={item.id} testID={'demo-' + item.id} accessibilityRole="button"
-          onPress={() => { feedback(); choose(item); }}
+          onPress={() => { haptic.select(); choose(item); }}
           style={[panel, styles.row, { backgroundColor: air.paper }]}>
           <SymbolView name={symbols[item.id]} size={24} tintColor={air.blue} weight="regular" />
           <View style={{ flex: 1, gap: 4 }}>
@@ -71,7 +72,7 @@ function Invoice() {
     };
   }, []);
   function unavailable() {
-    if (mounted.current) showAlert(t("Couldn’t open the sample invoice"), t("Try opening the PDF again."), [
+    if (mounted.current) showAlert(t("Couldn’t open the example invoice"), t("Try opening the PDF again."), [
       { text: t("Back"), style: 'cancel' }, { text: t("Try again"), onPress: open },
     ]);
   }
@@ -106,7 +107,7 @@ function Invoice() {
 
 const phoneCopy = {
   summary: t("Connect your inbox here. Ask your assistant to sort mail by priority."),
-  invoice: t("Connect your inbox here. Find attachments in your usual AI app."),
+  invoice: t("Connect your inbox here. Ask your assistant to find attachments."),
   followup: t("Connect your inbox here. Ask your assistant to draft a follow-up."),
   reply: t("Maya Chen · Friday’s design review"),
 };
@@ -132,7 +133,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
         <SetupMark name="ChatGPT" />
         <Text style={[styles.contextLabel, { color: air.body }]}>{t("In Claude or ChatGPT")}</Text>
       </View>
-      <Text accessibilityRole="header" style={[styles.question, { color: air.ink }]}>“{t(scenario.question)}”</Text>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={[styles.question, { color: air.ink }]}>“{t(scenario.question)}”</Text>
       <View style={[styles.response, { borderColor: air.line }]}>
         {scenario.id === 'invoice' ? <Invoice /> : reply ? (
           <Text style={[styles.result, { color: air.ink }]}>{t("Your reply is ready. Review it on your phone.")}</Text>
@@ -157,7 +158,7 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
       </View>
       <Text style={[styles.phoneText, { color: air.body }]}>{phoneCopy[scenario.id]}</Text>
       {reply
-        ? <Action testID="demo-review" label={t("Review sample draft")} onPress={() => { feedback(); onReview(); }} />
+        ? <Action testID="demo-review" label={t("Review request")} onPress={onReview} />
         : <Action testID="demo-register" label={t("Create account")} onPress={onRegister} />}
     </View>
   </>;

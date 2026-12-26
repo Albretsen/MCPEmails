@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">邮箱需要重新连接</string>
     <string name="mcp_reconnect_open">打开 MCPEmails 以重新连接。</string>
     <string name="mcp_mailboxes">邮箱连接</string>
+    <string name="mcp_asks">%1$s 想发送一封邮件</string>
+    <string name="mcp_new">新请求</string>
+    <string name="mcp_expires">即将过期</string>
+    <string name="mcp_no_subject">无主题</string>
+    <string name="mcp_to">收件人：%1$s</string>
+    <string name="mcp_to_more">收件人：%1$s 和另外 %2$d 人</string>
 </resources>

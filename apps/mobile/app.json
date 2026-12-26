@@ -7,12 +7,18 @@
     "version": "0.3.0",
     "userInterfaceStyle": "automatic",
     "ios": {
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
       "usesAppleSignIn": true,
-      "bundleIdentifier": "com.mcpemails.staging"
+      "bundleIdentifier": "com.mcpemails.staging",
+      "infoPlist": { "UIBackgroundModes": ["remote-notification"] }
     },
     "android": {
       "package": "com.mcpemails.mobile.dev",
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-foreground.png", "backgroundColor": "#2547E5" },
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-foreground.png",
+        "monochromeImage": "./assets/adaptive-monochrome.png",
+        "backgroundColor": "#2547E5"
+      },
       "allowBackup": false,
       "blockedPermissions": ["android.permission.WRITE_CONTACTS"]
     },
@@ -20,6 +26,7 @@
       "./plugins/withPrivateRecents",
       "./plugins/withAndroidLocales",
       "./plugins/withConnectionCheck",
+      "./plugins/withLaunchScreen",
       [
         "expo-dev-client",
         {

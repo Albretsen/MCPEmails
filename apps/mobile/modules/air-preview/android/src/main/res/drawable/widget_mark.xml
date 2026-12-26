@@ -1,0 +1,10 @@
+<!-- The mark of assets/icon.svg. The gap around the dot is cut out, so it is right on any background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="27dp" android:height="23dp"
+    android:viewportWidth="686" android:viewportHeight="576">
+    <group android:translateX="-176" android:translateY="-198">
+        <path android:pathData="M628,295C628,316.2 632.8,336.2 641.5,354L288.7,354L502.1,509.8C509.9,515.4 514.1,515.4 521.9,509.8L675.2,398.3C692.7,413.7 714.2,424.6 737.9,429.3L558.2,560.1C558.2,560.1 558.1,560.2 558,560.2C528.6,581.3 495.4,581.3 466,560.2C465.9,560.2 465.8,560.1 465.7,560L238.7,394.3C238.2,396.8 238,399.4 238,402L238,664C238,690.5 259.5,712 286,712L738,712C764.5,712 786,690.5 786,664L786,430.2C809.1,426.8 830.3,417.5 848,403.8L848,664C848,724.8 798.8,774 738,774L286,774C225.2,774 176,724.8 176,664L176,402C176,341.2 225.2,292 286,292L628.2,292Z"
+            android:fillColor="@color/widget_mark" />
+        <path android:pathData="M862,295A97,97 0,1 1,668 295A97,97 0,1 1,862 295Z" android:fillColor="#1FCB8B" />
+    </group>
+</vector>

@@ -48,5 +48,11 @@ export function tabBadges(data: AppData, stopped: number) {
 // when another tab or a page inside Attention was open before.
 export const attentionHome = { screen: 'Attention', params: { screen: 'Feed', pop: true } } as const;
 
+const roots = { Attention: 'Feed', Drafts: 'DraftList', Automations: 'AutomationList', Activity: 'Timeline' } as const satisfies {
+  Attention: keyof AttentionRoutes; Drafts: keyof DraftRoutes; Automations: keyof AutomationRoutes; Activity: keyof ActivityRoutes;
+};
+/** The same for any tab. */
+export const tabHome = (tab: keyof TabRoutes) => ({ screen: tab, params: { screen: roots[tab], pop: true } });
+
 /** Material’s 12, in a size that the phone multiplies with its text size. Never more than 1.3 times as large. */
 export const labelSize = (fontScale: number) => 12 * Math.min(1, 1.3 / fontScale);

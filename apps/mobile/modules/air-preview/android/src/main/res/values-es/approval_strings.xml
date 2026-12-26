@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">Hay que volver a conectar un buzón</string>
     <string name="mcp_reconnect_open">Abre MCPEmails para volver a conectarlo.</string>
     <string name="mcp_mailboxes">Conexión del buzón</string>
+    <string name="mcp_asks">%1$s quiere enviar un correo</string>
+    <string name="mcp_new">Nueva solicitud</string>
+    <string name="mcp_expires">Caduca pronto</string>
+    <string name="mcp_no_subject">Sin asunto</string>
+    <string name="mcp_to">Para %1$s</string>
+    <string name="mcp_to_more">Para %1$s y %2$d más</string>
 </resources>

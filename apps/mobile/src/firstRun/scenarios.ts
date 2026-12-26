@@ -1,7 +1,7 @@
 export const scenarios = [
-  { id: 'reply', title: 'Reply for me', hint: 'Approve or reject a draft', question: 'Tell Maya that Friday at 10 works for me.' },
+  { id: 'reply', title: 'Reply for me', hint: 'Approve or reject a request', question: 'Tell Maya that Friday at 10 works for me.' },
   { id: 'summary', title: 'Tidy my inbox', hint: 'Spot what can wait', question: 'What needs me today? What could I archive?' },
-  { id: 'invoice', title: 'Find an invoice', hint: 'Open a sample PDF', question: 'Find my latest invoice from Adobe.' },
+  { id: 'invoice', title: 'Find an invoice', hint: 'Open an example PDF', question: 'Find my latest invoice from Adobe.' },
   { id: 'followup', title: 'Who needs a reply?', hint: 'Find overdue replies', question: 'Who’s waiting for a reply?' },
 ] as const;
 

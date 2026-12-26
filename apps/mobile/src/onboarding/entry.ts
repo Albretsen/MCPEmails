@@ -32,6 +32,13 @@ export function signInTransition(history: readonly string[]) {
   return history.at(-1) === 'Credentials' ? 'replace' : 'push';
 }
 
+// Whether nothing lies under a page. canGoBack() also turns true when another
+// page is pushed on top, and nothing draws the covered page again once that is
+// gone: what it left out in the meantime stayed away.
+export function bottomPage(routes: readonly { key: string }[], key: string) {
+  return routes[0]?.key === key;
+}
+
 export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
   if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
     return 'welcome';

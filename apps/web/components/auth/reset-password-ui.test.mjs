@@ -1,7 +1,7 @@
 // node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/auth/reset-password-ui.test.mjs
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { createElement } from 'react';
+import { createElement, useEffect } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
 const window = installDom();
@@ -96,4 +96,100 @@ test('phone recovery submits in the browser and never sends a mailbox or session
   assert.deepEqual(calls, [['test@example.com', { redirectTo: window.location.origin + '/auth/callback?next=/reset-password&mobile=1' }]]);
   assert.ok(view.container.textContent.includes(auth.mobileRecovery.sameBrowser));
   assert.equal(view.container.querySelector('.auth-footer a').getAttribute('href'), appReturn);
+});
+
+async function forgot(t, { hash = '', props = { appReturn }, answer = async () => ({ error: null }), wrap = page => page } = {}) {
+  const { ForgotPasswordApp } = await import('./ForgotPasswordApp.jsx');
+  const calls = [];
+  client = { async resetPasswordForEmail(email) { calls.push(email); return answer(); } };
+  window.location.hash = hash;
+  const view = await mount(wrap(createElement(NextIntlClientProvider, { locale: 'en', messages: { auth } },
+    createElement(ForgotPasswordApp, props))));
+  t.after(() => { view.unmount(); window.location.hash = ''; });
+  const field = () => view.container.querySelector('#forgot-email');
+  return {
+    calls, field, container: view.container,
+    title: () => view.container.querySelector('h1')?.textContent,
+    type: value => flush(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(field(), value);
+      field().dispatchEvent(new window.Event('input', { bubbles: true }));
+    }),
+    send: () => flush(() => view.container.querySelector('.auth-submit').click()),
+    back: () => flush(() => view.container.querySelector('.auth-check-email button').click()),
+  };
+}
+
+test('the address typed in the phone app is filled in, leaves the address bar and is not sent by itself', async (t) => {
+  const page = await forgot(t, { hash: '#email=a%2Bb%40example.com' });
+  assert.equal(page.field().value, 'a+b@example.com');
+  assert.equal(window.location.href.includes('example.com'), false);
+  assert.deepEqual(page.calls, []);
+  await page.send();
+  assert.deepEqual(page.calls, ['a+b@example.com']);
+  assert.equal(page.title(), auth.shared.checkYourEmail);
+});
+
+test('Next forgets the address as well, before anything that loads later can read it', async (t) => {
+  // Next's router wraps the page, takes over replaceState in its own effect and
+  // writes the last URL it was told about back on its next change.
+  const own = window.history.replaceState;
+  const told = [];
+  function Router({ children }) {
+    useEffect(() => {
+      window.history.replaceState = (state, unused, url) => { told.push(url); own.call(window.history, state, unused, url); };
+      return () => { window.history.replaceState = own; };
+    }, []);
+    return children;
+  }
+  function Statistics() {
+    useEffect(() => { setTimeout(() => told.push(window.location.href)); }, []);
+    return null;
+  }
+  const page = await forgot(t, { hash: '#email=test%40example.com',
+    wrap: children => createElement(Router, null, children, createElement(Statistics)) });
+  await new Promise(resolve => setTimeout(resolve, 5));
+  const clean = window.location.pathname + window.location.search;
+  assert.deepEqual(told, [clean, window.location.origin + clean]);
+  assert.equal(page.field().value, 'test@example.com');
+});
+
+test('only an address from the phone app is taken over', async (t) => {
+  const odd = await forgot(t, { hash: '#email=not%20an%20address' });
+  assert.equal(odd.field().value, '');
+  assert.equal(window.location.hash, '');
+  const website = await forgot(t, { hash: '#email=a%40example.com', props: {} });
+  assert.equal(website.field().value, '');
+});
+
+test('asking again right away gives the same answer and leaves the first link alone, later it sends a new one', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const page = await forgot(t);
+  await page.type('test@example.com');
+  await page.send();
+  const first = page.container.textContent;
+  await page.back();
+  assert.equal(page.field().value, 'test@example.com');
+  await page.send();
+  assert.deepEqual(page.calls, ['test@example.com']);
+  assert.equal(page.container.textContent, first);
+  await page.back();
+  await page.type('other@example.com');
+  await page.send();
+  assert.deepEqual(page.calls, ['test@example.com', 'other@example.com']);
+  t.mock.timers.tick(60_000);
+  await page.back();
+  await page.send();
+  assert.deepEqual(page.calls, ['test@example.com', 'other@example.com', 'other@example.com']);
+});
+
+test('a request that comes too soon never says that there is an account', async (t) => {
+  const page = await forgot(t, { answer: async () => ({ error: { status: 429, code: 'over_email_send_rate_limit',
+    message: 'For security purposes, you can only request this after 41 seconds.' } }) });
+  await page.type('test@example.com');
+  await page.send();
+  assert.equal(page.container.querySelector('[role=alert]').textContent, auth.forgot.errorWait);
+  assert.equal(page.field().value, 'test@example.com');
+  // Nothing was sent, so the next click asks again.
+  await page.send();
+  assert.equal(page.calls.length, 2);
 });

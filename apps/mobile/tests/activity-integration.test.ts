@@ -22,7 +22,8 @@ test('activity accepts the previous server and rejects corrupt, duplicate or inv
   assert.ok(isAppData({ ...data, canManageInboxes: false }));
   assert.equal(isAppData({ ...data, canManageInboxes: 'true' }), false);
   assert.ok(isAppData({ ...data, activity: undefined }));
-  for (const activity of [[entry, entry], [{ ...entry, mailboxId: id }], [{ ...entry, status: 'unknown' }],
+  assert.ok(isAppData({ ...data, activity: [{ ...entry, assistant: 'Claude' }] }));
+  for (const activity of [[{ ...entry, assistant: 'Two\nlines' }], [{ ...entry, assistant: ' ' }], [entry, entry], [{ ...entry, mailboxId: id }], [{ ...entry, status: 'unknown' }],
     [{ ...entry, actor: 1 }], [{ ...entry, canRetry: 'true' }], [{ ...entry, updatedAt: 'now' }]]) {
     assert.equal(isAppData({ ...data, activity }), false);
   }

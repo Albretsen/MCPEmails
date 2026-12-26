@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">Mailbox needs to be reconnected</string>
     <string name="mcp_reconnect_open">Open MCPEmails to reconnect it.</string>
     <string name="mcp_mailboxes">Mailbox connection</string>
+    <string name="mcp_asks">%1$s wants to send an email</string>
+    <string name="mcp_new">New request</string>
+    <string name="mcp_expires">Expires soon</string>
+    <string name="mcp_no_subject">No subject</string>
+    <string name="mcp_to">To %1$s</string>
+    <string name="mcp_to_more">To %1$s and %2$d more</string>
 </resources>

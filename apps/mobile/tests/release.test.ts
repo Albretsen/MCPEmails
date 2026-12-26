@@ -60,24 +60,45 @@ test('managed staging is an explicit, independently pinned profile', () => {
 
 const { verifyApple, verifyFirebase } = load('../scripts/signed-config.cjs');
 
-test('signed staging identities isolate the extension from the host session', () => {
+test('signed staging identities isolate each extension from the host session', () => {
   const team = 'ABCDEFGHIJ';
   const host = team + '.com.mcpemails.staging';
   const review = host + '.review';
+  const shared = host + '.shared';
   const extension = {
     'com.apple.developer.team-identifier': team,
     'application-identifier': review,
     'keychain-access-groups': [review],
   };
   const app = { ...extension, 'application-identifier': host,
-    'aps-environment': 'development', 'keychain-access-groups': [host, review] };
+    'aps-environment': 'development', 'keychain-access-groups': [host, review, shared] };
   verifyApple(app, team, 'app');
   verifyApple(extension, team, 'review');
   assert.throws(() => verifyApple(app, 'OTHERTEAM1', 'app'));
   assert.throws(() => verifyApple({ ...app, 'aps-environment': 'production' }, team, 'app'));
-  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [review, host] }, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [review, host, shared] }, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [host, review] }, team, 'app'));
+  assert.throws(() => verifyApple({ ...app, 'keychain-access-groups': [host, review, shared, host + '.other'] }, team, 'app'));
   assert.throws(() => verifyApple({ ...extension, 'keychain-access-groups': [review, host] }, team, 'review'));
   assert.throws(() => verifyApple({ ...extension, 'application-identifier': host }, team, 'review'));
+  // What the app shares with the other two stays out of the review, and the approval grant out of them.
+  assert.throws(() => verifyApple({ ...extension, 'keychain-access-groups': [review, shared] }, team, 'review'));
+  for (const name of ['notify', 'widget']) {
+    const signed = { ...extension, 'application-identifier': host + '.' + name, 'keychain-access-groups': [shared] };
+    verifyApple(signed, team, name);
+    assert.throws(() => verifyApple({ ...signed, 'application-identifier': review }, team, name));
+    for (const group of [host, review]) {
+      assert.throws(() => verifyApple({ ...signed, 'keychain-access-groups': [shared, group] }, team, name));
+    }
+    assert.throws(() => verifyApple({ ...signed, 'keychain-access-groups': [team + '.com.mcpemails.mobile.shared'] }, team, name));
+    assert.throws(() => verifyApple({ ...signed, 'aps-environment': 'development' }, team, name));
+  }
+  assert.throws(() => verifyApple({ ...extension, 'application-identifier': host + '.other' }, team, 'other'));
+});
+
+test('iOS starts the app in the background for the silent count and for nothing else', () => {
+  const { ios } = load('../app.config.js')({ config: structuredClone(config) });
+  assert.deepEqual(ios.infoPlist.UIBackgroundModes, ['remote-notification']);
 });
 
 test('compiled Firebase resources reject lookalike apps and configuration overrides', () => {
@@ -92,7 +113,7 @@ test('compiled Firebase resources reject lookalike apps and configuration overri
   assert.throws(() => verifyFirebase(dump + '\n' + dump), /variant/);
 });
 
-test('production signing requires the production topic, distribution entitlements and isolated group', () => {
+test('production signing requires the production topic, distribution entitlements and isolated groups', () => {
   const team = 'ABCDEFGHIJ';
   const host = team + '.com.mcpemails.mobile';
   const review = host + '.review';
@@ -104,9 +125,10 @@ test('production signing requires the production topic, distribution entitlement
   };
   const app = { ...extension, 'application-identifier': host,
     'aps-environment': 'production', 'com.apple.developer.applesignin': ['Default'],
-    'keychain-access-groups': [host, review] };
+    'keychain-access-groups': [host, review, host + '.shared'] };
   verifyApple(app, team, 'app', true);
   verifyApple(extension, team, 'review', true);
+  verifyApple({ ...extension, 'application-identifier': host + '.widget', 'keychain-access-groups': [host + '.shared'] }, team, 'widget', true);
   assert.throws(() => verifyApple(app, team, 'app'));
   assert.throws(() => verifyApple({ ...app, 'aps-environment': 'development' }, team, 'app', true));
   assert.throws(() => verifyApple({ ...extension, 'get-task-allow': true }, team, 'review', true));

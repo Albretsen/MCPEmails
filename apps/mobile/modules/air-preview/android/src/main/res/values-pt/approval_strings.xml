@@ -10,4 +10,10 @@
     <string name="mcp_reconnect">Caixa de e-mail precisa ser reconectada</string>
     <string name="mcp_reconnect_open">Abra o MCPEmails para reconectá-la.</string>
     <string name="mcp_mailboxes">Conexão da caixa de e-mail</string>
+    <string name="mcp_asks">%1$s quer enviar um e-mail</string>
+    <string name="mcp_new">Novo pedido</string>
+    <string name="mcp_expires">Expira em breve</string>
+    <string name="mcp_no_subject">Sem assunto</string>
+    <string name="mcp_to">Para %1$s</string>
+    <string name="mcp_to_more">Para %1$s e mais %2$d</string>
 </resources>

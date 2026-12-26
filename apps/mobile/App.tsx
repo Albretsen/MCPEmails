@@ -2,6 +2,7 @@ import { clearJourney } from './src/journey/events';
 import { rating } from './src/rating/rating';
 import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
+import * as SystemUI from 'expo-system-ui';
 import * as Capture from 'expo-screen-capture';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
@@ -30,6 +31,7 @@ import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLin
 import { decisionForeground } from './src/approval/foreground';
 import { typed } from './src/approval/unsaved';
 import { glance, places } from './src/navigation/place';
+import { clearLaunch } from './src/launch/useLaunch';
 import { createSession } from './src/auth/session';
 import { connectedAssistant, connectionLabel } from './src/onboarding/assistantStatus';
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
@@ -399,7 +401,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     }
   }, [auth.status]);
   useEffect(() => {
-    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
+    if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); clearLaunch(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
@@ -470,6 +472,10 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
   // What one account's screens asked goes with them.
   useEffect(() => alerts.clear, [target]);
+  // Android opens with a sky behind everything (plugins/withLaunchScreen.js). From here on that is the page's own color.
+  useEffect(() => {
+    if (Platform.OS === 'android' && !covered) void SystemUI.setBackgroundColorAsync(air.page).catch(() => {});
+  }, [covered, air.page]);
   const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
   return (
     <Breeze.Provider value={wind}>
