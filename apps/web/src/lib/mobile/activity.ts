@@ -7,6 +7,7 @@ import { deliveryReasonFromDetail, provablyNotSent } from '@/lib/approvals/deliv
 import { draftSnapshotFrom, readPayload, readSummary } from '@/lib/approvals/payload';
 import { neutralizeText } from '@/lib/textSafety';
 import type { Database } from '@/types/database.types';
+import { BATCH_MAX } from './approvals.ts';
 import type { Askers } from './assistants.ts';
 import { MobileError, type MobileContext } from './auth.ts';
 import { connectionStatus } from './connection.ts';
@@ -147,8 +148,9 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
   const sends = () => ctx.db.from('scheduled_sends').select('workspace_id,id,inbox_id,created_at,updated_at,status,payload,payload_encrypted,created_by,send_at,sent_at,retry_after,error_detail')
     .eq('workspace_id', ctx.workspaceId).in('inbox_id', ids);
   const [recent, lapsed, history, active] = await Promise.all([
+    // As many as one batch decides: the send of each is found through its approval below.
     approvals().in('status', ['approved', 'rejected', 'expired', 'cancelled'])
-      .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(40),
+      .order('decided_at', { ascending: false, nullsFirst: false }).order('created_at', { ascending: false }).limit(BATCH_MAX),
     // Retired up to two days after the deadline. Undated until then, so on its own:
     // sorted with the rest it would fall behind 40 decisions, while it can be renewed.
     // By this server's clock, as Attention is, and a little ahead: one that runs out
@@ -226,9 +228,12 @@ export async function readActivity(ctx: MobileContext, boxes: Box[], target?: Ac
     if (!box || row.workspace_id !== ctx.workspaceId) return [];
     const a = decisionsById.get(linked(ctx, row) ?? '');
     const approval = a?.inbox_id === row.inbox_id && a.status === 'approved' ? a : undefined;
+    // A due send that a limit or a pause holds back goes out at a later time than its own.
+    const now = Date.now();
+    const held = row.status === 'pending' && Date.parse(row.send_at) <= now && Date.parse(row.retry_after ?? '') > now;
     return [{ id: row.id, mailboxId: row.inbox_id, kind: 'send', createdAt: row.created_at,
       approvalId: approval?.id, approvalCreatedAt: approval?.created_at,
-      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : row.send_at,
+      updatedAt: row.sent_at ?? row.updated_at, version: row.updated_at, sendAt: phoneSend(row) ? undefined : held ? row.retry_after! : row.send_at,
       // Every build reads `actor` as who scheduled it.
       [phoneSend(row) ? 'sentBy' : 'actor']: actors.get(approval?.decided_by ?? row.created_by ?? ''), ...sendState(ctx, box, row),
       ...details(ctx, approval, row) }];

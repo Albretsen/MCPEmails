@@ -1,15 +1,18 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import test, { type TestContext } from 'node:test';
 import { encryptToken } from '@/lib/crypto';
+import { approveAndQueueFake } from '@/lib/approvals/queue.fake';
+import { BATCH_MAX } from './approvals.ts';
 import { mobileContext, reviewerContext, MobileError } from './auth.ts';
-import { watchMobile } from './events.ts';
+import { approvalVersion, watchMobile } from './events.ts';
 import { recipient } from './notices.ts';
 import { workspaceHeader, workspaceUnavailable } from './workspace.ts';
 import { GET as events } from '../../../app/api/mobile/events/route.ts';
 import { GET as settings, PATCH as change } from '../../../app/api/mobile/settings/route.ts';
 import { PATCH as policy } from '../../../app/api/mobile/settings/policy/route.ts';
 import { PATCH as approval } from '../../../app/api/mobile/settings/approval/route.ts';
+import { PATCH as batch } from '../../../app/api/mobile/settings/approvals/route.ts';
 import { DELETE as leave, POST as register } from '../../../app/api/mobile/devices/route.ts';
 import { POST as support } from '../../../app/api/mobile/support/route.ts';
 
@@ -47,7 +50,7 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
       { workspace_id: foreign, user_id: foreign, role: 'owner', joined_at: '2025-01-01' },
     ],
     inboxes: [box(boxA, oldest), box(boxB, second)],
-    push_preferences: [], scheduled_sends: [], send_approvals: [], api_keys: [],
+    push_preferences: [], scheduled_sends: [], send_approvals: [], api_keys: [], inbox_send_brakes: [], outbound_send_events: [],
   };
   change(tables);
   const calls: { name: string; body: Row }[] = [];
@@ -65,8 +68,17 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
     if (init?.method === 'POST' || init?.method === 'PATCH') {
       const body = JSON.parse(String(init.body));
       calls.push({ name, body });
-      return Response.json(name !== 'mobile_assistants' ||
-        tables.api_keys.filter(row => row.workspace_id === body.p_workspace && body.p_keys.includes(row.id)));
+      if (name === 'mobile_assistants')
+        return Response.json(tables.api_keys.filter(row => row.workspace_id === body.p_workspace && body.p_keys.includes(row.id)));
+      if (name === 'workspace_action_allowance') return Response.json({ exempt: true });
+      if (name === 'approve_and_queue_send') {
+        const queued: Row[] = [];
+        const done = approveAndQueueFake(tables.send_approvals, queued, body);
+        const at = new Date().toISOString();
+        tables.scheduled_sends.push(...queued.map(row => ({ ...row, id: randomUUID(), created_at: at, updated_at: at, sent_at: null, retry_after: null, error_detail: null })));
+        return Response.json(done);
+      }
+      return Response.json(true);
     }
     let rows = tables[name];
     assert.ok(rows, 'unexpected ' + name);
@@ -82,8 +94,16 @@ function backend(t: TestContext, change: (tables: Record<string, Row[]>) => void
       else if (column === 'expires_at' && filter.startsWith('lte.'))
         rows = rows.filter(row => Date.parse(String(row.expires_at)) <= instant(filter.slice(4)));
       else if (/^[a-z_]+$/.test(column) && filter === 'is.null') rows = rows.filter(row => row[column] == null);
+      else if (column === 'payload->>approval_id') rows = rows.filter(row => filter.includes(String((row.payload as Row).approval_id)));
     }
-    if (u.searchParams.has('order')) rows = [...rows].sort((a, b) => String(a.created_at ?? a.joined_at).localeCompare(String(b.created_at ?? b.joined_at)));
+    const order = (u.searchParams.get('order') ?? '').split(',').map(part => part.split('.'));
+    rows = rows.toSorted((a, b) => {
+      for (const [column, way, nulls] of order) {
+        const [x, y] = [a, b].map(row => String(row[column] ?? (nulls === 'nullslast' && way === 'desc' ? '' : '~')));
+        if (x !== y) return (x < y) === (way === 'desc') ? 1 : -1;
+      }
+      return 0;
+    }).slice(0, Number(u.searchParams.get('limit') ?? rows.length));
     const single = new Headers(init?.headers).get('accept')?.includes('object');
     if (single && !rows.length) return Response.json({ code: 'PGRST116', details: 'The result contains 0 rows' }, { status: 406 });
     return new Response(init?.method === 'HEAD' ? null : JSON.stringify(single ? rows[0] : rows),
@@ -296,4 +316,93 @@ test('a request that runs out while the app is open moves to Activity at the nex
     t.mock.timers.reset();
     t.mock.restoreAll();
   }
+});
+
+const decide = (row: Row) => ({ id: row.id, mailboxId: boxA, createdAt: row.created_at, revision: 1 });
+const sendOf = (answer: { activity: Row[] }, approvalId: unknown) => answer.activity.filter(entry => entry.kind === 'send' && entry.approvalId === approvalId);
+
+test('the send of an approved request is in that answer and every later one, whatever was asked for', async t => {
+  const snapshot = { v: 1, subject: 'Letter', body_text: 'Hello', body_html: null, body_truncated: false, to: message.to, cc: [], bcc: [], reply_to: [], attachments: [] };
+  const later = '2099-02-01T12:00:00+00:00';
+  const requests = () => [
+    {}, { send_at: later },
+    { operation: 'email_reply', payload: seal({ inbox_id: boxA, message_id: 'source', body: 'Thanks' }) },
+    { operation: 'email_forward', triage_rule_name: 'Receipts', payload: seal({ inbox_id: boxA, message_id: 'source', to: message.to }) },
+    { operation: 'draft_send', payload: seal({ inbox_id: boxA, draft_id: 'draft', draft_digest: 'a'.repeat(64), draft_snapshot: snapshot }) },
+  ].map((patch, n) => ({ ...held, send_at: null, ...patch, id: id(n + 1) }));
+  const ends = [
+    [{ status: 'sent', sent_at: '2026-12-16T12:00:03Z' }, 'sent', undefined],
+    [{ status: 'error', error_detail: 'SMTP RCPT TO <a@example.com> failed: 550 no such user' }, 'failed', 'A recipient was refused. No email was sent.'],
+    [{ status: 'error', error_detail: 'delivery_uncertain' }, 'failed', 'Delivery could not be confirmed. Check Sent before trying again.'],
+  ] as const;
+  for (const [end, last, reason] of ends) {
+    let tables!: Record<string, Row[]>;
+    backend(t, all => { tables = all; all.send_approvals = requests(); });
+    const ctx = await mobileContext(request());
+    for (const row of tables.send_approvals) {
+      // What the stream compares. It says `changed` when this differs (events.test.ts).
+      let version = await approvalVersion(ctx);
+      const moved = async () => assert.notEqual(version, version = await approvalVersion(ctx), String(row.operation));
+      const response = await approval(request(undefined, '/settings/approval', { ...decide(row), action: 'approve' }));
+      assert.equal(response.status, 200);
+      const answer = await response.json();
+      await moved();
+      assert.ok(!answer.attention.some((item: Row) => item.id === row.id));
+      const [queued, ...others] = sendOf(answer, row.id);
+      assert.deepEqual([queued.status, others.length], ['scheduled', 0]);
+      // Still to be picked up: a time that is not ahead. The app calls that sending.
+      assert.equal(Date.parse(String(queued.sendAt)) <= Date.now(), row.send_at === null);
+
+      const send = tables.scheduled_sends.at(-1)!;
+      for (const [patch, status, why] of [[{ status: 'sending' }, 'sending', undefined], [end, last, reason]] as const) {
+        Object.assign(send, patch, { updated_at: new Date(Date.parse(String(send.updated_at)) + 1).toISOString() });
+        await moved();
+        const [entry] = sendOf(await (await settings(request())).json(), row.id);
+        assert.deepEqual([entry.id, entry.status, entry.reason], [send.id, status, why]);
+      }
+    }
+    t.mock.restoreAll();
+  }
+});
+
+test('an approved email that a sending limit holds back says when it is tried next', async t => {
+  let tables!: Record<string, Row[]>;
+  backend(t, all => { tables = all; all.send_approvals = [{ ...held, send_at: null }]; });
+  await approval(request(undefined, '/settings/approval', { ...decide(held), action: 'approve' }));
+  const retry = new Date(Date.now() + 3600000).toISOString();
+  const read = async () => { const [{ status, sendAt }] = sendOf(await (await settings(request())).json(), held.id); return [status, sendAt]; };
+  const [send] = tables.scheduled_sends;
+  Object.assign(send, { error_detail: 'deferred, nothing was sent: send limit', retry_after: retry });
+  assert.deepEqual(await read(), ['scheduled', retry]);
+  send.retry_after = send.send_at;
+  assert.deepEqual(await read(), ['scheduled', send.send_at]);
+});
+
+test('a full batch says what happened to each request, and keeps every send it queued until the end', async t => {
+  let tables!: Record<string, Row[]>;
+  backend(t, all => {
+    tables = all;
+    all.send_approvals = Array.from({ length: BATCH_MAX }, (_, n) => ({ ...held, send_at: null, id: id(1).slice(0, -2) + String(n).padStart(2, '0') }));
+    all.send_approvals[3].revision = 2;
+    all.send_approvals[4].expires_at = '2026-12-14T12:00:00+00:00';
+    all.send_approvals[5].send_at = '2026-12-14T12:00:00+00:00';
+  });
+  const requests = [...tables.send_approvals];
+  const response = await batch(request(undefined, '/settings/approvals', { action: 'approve', items: requests.map(decide) }));
+  assert.equal(response.status, 200);
+  const answer = await response.json();
+  const refusals: Record<number, string> = { 3: 'changed', 4: 'expired', 5: 'late' };
+  assert.deepEqual(answer.results, requests.map((row, n) => ({ id: row.id, outcome: refusals[n] ?? 'done' })));
+  // Edited or out of time: still there to look at. Run out: in Activity.
+  assert.deepEqual(answer.attention.map((item: Row) => item.id).sort(), [requests[3].id, requests[5].id]);
+  assert.equal(answer.activity.find((entry: Row) => entry.id === requests[4].id).status, 'expired');
+  const approved = requests.filter((_, n) => !refusals[n]);
+  const states = (data: typeof answer) => approved.map(row => sendOf(data, row.id).map(entry => entry.status).join());
+  assert.deepEqual(states(answer), approved.map(() => 'scheduled'));
+
+  // One after another, as they are decided and sent.
+  const at = (n: number) => new Date(Date.now() + n).toISOString();
+  approved.forEach((row, n) => { row.decided_at = at(n); });
+  tables.scheduled_sends.forEach((send, n) => Object.assign(send, { status: 'sent', sent_at: at(n), updated_at: at(n) }));
+  assert.deepEqual(states(await (await settings(request())).json()), approved.map(() => 'sent'));
 });
