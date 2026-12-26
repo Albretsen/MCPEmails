@@ -112,7 +112,8 @@ const post = (path: string, fields: Record<string, string>) =>
 const goesTo = (response: Response) => response.headers.get('location')?.replace(ORIGIN, '');
 async function text(response: Response): Promise<string> {
   const words = (await response.text()).replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
-  assert.doesNotMatch(words.replace(NEVER_ASKS, ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
+  // Two results name how another MCPEmails product connected the mailbox; no page asks for one.
+  assert.doesNotMatch(words.replace(NEVER_ASKS, '').replaceAll('with an app password', ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
   return words;
 }
 
@@ -175,7 +176,14 @@ test('every result has its own words, and an unknown code cannot put text on the
     assert.ok(words.includes(FAILURES[code]), code);
     assert.equal(words.includes('Switch it to Zoho sign-in'), code === 'inbox_exists_other_login', code);
   }
-  assert.match(FAILURES.inbox_limit_reached, /already has the number of mailboxes it includes.*One has to be removed/);
+  assert.match(FAILURES.inbox_limit_reached, /already has the number of mailboxes it includes\. A free account includes one mailbox, and paid plans include more\..*One has to be removed/);
+  assert.match(FAILURES.inbox_limit_reached, /Every mailbox on the account counts/);
+  // Only this one is known to be an app password. The other can be a sign-in at a different provider.
+  assert.match(FAILURES.inbox_exists_other_login, /with an app password, in another MCPEmails product/);
+  assert.match(FAILURES.inbox_exists_other_provider, /through a different provider or another MCPEmails product/);
+  for (const code of ['inbox_limit_reached', 'inbox_exists_other_provider', 'inbox_exists_other_login']) {
+    assert.doesNotMatch(FAILURES[code], /in another way|\d/, code);
+  }
   assert.match(await text(await connectPage(get('/connect?failed=inbox_limit_reached'))), /support@mcpemails\.com/);
   for (const code of ['constructor', '__proto__', 'Your account is blocked']) {
     assert.ok((await text(await connectPage(get(`/connect?failed=${encodeURIComponent(code)}&provider=constructor`)))).includes(FAILURES.other));

@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { INBOX_CATALOG } from '../../../../../supabase/functions/mcp-server/inbox-catalog.ts';
 import { INBOX_SCOPES, INBOX_TOOLS } from '../../../../../supabase/functions/mcp-server/inbox-surface.ts';
+import { APP_PASSWORD_MAILBOXES } from './content/docs.ts';
 import { NEVER_ASKS } from './content/shared.ts';
 import { toolKind, toolsOfKind } from './content/tools.ts';
 import * as pages from './pages.ts';
@@ -12,6 +13,9 @@ const PAGES = {
 } as const;
 /** The pages that may carry the one sentence about a mailbox password. */
 const MAY_SAY_IT = new Set(['/', '/docs', '/privacy']);
+/** /docs also says, once in full, how other MCPEmails products connect a mailbox, and refers back to it by this phrase. */
+const OTHER_PRODUCTS = [APP_PASSWORD_MAILBOXES, 'with an app password'];
+const PRICING = 'https://mcpemails.com/pricing';
 const BANNED = /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2|gmail|icloud|yahoo/i;
 
 // router.ts imports the whole host; the route table is read from its source.
@@ -54,14 +58,18 @@ test('a tool is called read-only exactly when its annotation says so, and every 
 
 test('banned words appear only in the one allowed sentence', () => {
   for (const [path, document] of rendered) {
-    const text = MAY_SAY_IT.has(path) ? visible(document).split(NEVER_ASKS).join(' ') : visible(document);
+    let text = MAY_SAY_IT.has(path) ? visible(document).split(NEVER_ASKS).join(' ') : visible(document);
+    if (path === '/docs') for (const allowed of OTHER_PRODUCTS) text = text.split(allowed).join(' ');
     assert.equal(text.match(BANNED)?.[0], undefined, `${path}: ${text.match(BANNED)?.[0]}`);
     assert.equal(/<script|<form|<input/i.test(document), false, `${path} markup`);
   }
   for (const path of MAY_SAY_IT) assert.ok(visible(rendered.get(path)!).includes(NEVER_ASKS), path);
+  // Said in full exactly once, and it promises no field for one.
+  assert.equal(visible(rendered.get('/docs')!).split(APP_PASSWORD_MAILBOXES).length, 2);
+  assert.match(APP_PASSWORD_MAILBOXES, /never available on this connector, and this site has no field for a mailbox password/);
 });
 
-test('links: internal ones are routes, and none goes to the main site', () => {
+test('links: internal ones are routes, and only the pricing page goes to the main site', () => {
   for (const [path, document] of rendered) {
     for (const [, href] of document.matchAll(/(?:href|src)="([^"]+)"/g)) {
       if (href.startsWith('mailto:')) assert.match(href, /^mailto:(support|privacy|security)@mcpemails\.com$/);
@@ -72,7 +80,7 @@ test('links: internal ones are routes, and none goes to the main site', () => {
           assert.ok(rendered.get(target)!.includes(`id="${anchor}"`), `${path} links ${href}`);
         }
       } else if (href.startsWith('#')) assert.ok(document.includes(`id="${href.slice(1)}"`), `${path} links ${href}`);
-      else assert.match(href, /^https:\/\/(account\.live\.com\/|myapps\.microsoft\.com(\/|$)|claude\.ai\/customize\/connectors(\/yours)?$)/, `${path} links ${href}`);
+      else if (href !== PRICING) assert.match(href, /^https:\/\/(account\.live\.com\/|myapps\.microsoft\.com(\/|$)|claude\.ai\/customize\/connectors(\/yours)?$)/, `${path} links ${href}`);
     }
     // Written out as text, a main-site address is still a pointer to it.
     assert.equal(visible(document).match(/https?:\/\/(?!inbox\.)[a-z.-]*mcpemails\.com\S*/)?.[0], undefined, path);
@@ -137,6 +145,32 @@ test('what the pages say matches the sign-in, consent and send code', () => {
   assert.equal(/<tr id="tool-email_attachment">[\s\S]*?<\/tr>/.exec(rendered.get('/docs')!)![0].includes('25 MB'), false);
   // Removing a mailbox is account-wide.
   for (const text of [docs, privacy]) assert.match(text, /removes the mailbox from your whole MCPEmails account/);
+});
+
+test('a free account is one mailbox and a monthly usage allowance, and plans are on the pricing page', () => {
+  const [home, docs, terms] = ['/', '/docs', '/terms'].map((path) => visible(rendered.get(path)!).replace(/\s+/g, ' '));
+  assert.match(home, /A free MCPEmails account includes one mailbox and a monthly usage allowance\./);
+  assert.match(docs, /A free MCPEmails account includes one mailbox\./);
+  assert.match(docs, /A free account includes a monthly usage allowance\. When it is used up, listing, searching, reading, organizing, drafting and sending are refused until it resets at the start of the next month, and Claude says when that is\. A new account is not counted for its first days\./);
+  assert.match(terms, /A free MCPEmails account includes one mailbox and a monthly usage allowance\./);
+  for (const [path, text] of [['/', home], ['/docs', docs], ['/terms', terms]]) {
+    assert.match(text, /Paid plans include more mailboxes and use/, path);
+    assert.ok(rendered.get(path)!.includes(`<a href="${PRICING}">MCPEmails pricing page</a>`), path);
+    // The pricing page has the figures; these pages print none.
+    assert.equal(text.match(/\b\d+ (actions|tool calls|mailboxes)\b|[$\u20ac]\s?\d/)?.[0], undefined, path);
+  }
+  assert.equal(/several mailboxes|well above ordinary use/.test(home + terms), false);
+  assert.match(terms, /Separate technical limits protect the service\./);
+  // The two rows of the troubleshooting table.
+  assert.match(docs, /already has the number of mailboxes it includes\. A free account includes one mailbox\./);
+  assert.match(docs, /Claude says the usage allowance for this account is used up\. Nothing was done\./);
+  // A refused bulk change is not worked around one message at a time.
+  assert.equal(/one at a time/.test(docs), false);
+  assert.equal(docs.split('the connector cannot give that review. Make the change in your mail app, or have the mailbox owner change the setting in MCPEmails.').length
+    + docs.split('The connector cannot give that review. Make the change in your mail app, or have the mailbox owner change the setting in MCPEmails.').length, 4);
+  // Trash needs Delete mail for a copy as well as a move.
+  assert.match(docs, /Moving or copying a message to Trash with email_move ?, email_move_batch or email_copy also needs the Delete mail permission\./);
+  assert.equal(/in (another|any other) way/.test(docs), false);
 });
 
 test('/terms is the whole agreement and points nowhere else', () => {
