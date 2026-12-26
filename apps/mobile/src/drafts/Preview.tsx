@@ -2,6 +2,7 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useState } from 'react';
 import { typed, UnsavedProvider } from '../approval/unsaved';
+import { UndoCard } from '../attention/DecisionToast';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
@@ -42,7 +43,7 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
           {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
             <Tab.Screen name="Attention">{() => empty('Attention')}</Tab.Screen>
             <Tab.Screen name="Drafts">
-              {() => <TabPane toast={!selecting && <DraftNotice open={ref => navigation.navigate('Draft', ref)} />}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
+              {() => <TabPane toast={<><UndoCard />{!selecting && <DraftNotice open={ref => navigation.navigate('Draft', ref)} />}</>}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
                 reconnect={() => false} open={ref => navigation.navigate('Draft', ref)} /></TabPane>}
             </Tab.Screen>
             <Tab.Screen name="Automations">{() => empty('Automations')}</Tab.Screen>

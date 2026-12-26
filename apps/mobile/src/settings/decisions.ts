@@ -1,7 +1,6 @@
 import { requireOptionalNativeModule } from 'expo';
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, AppState, Platform } from 'react-native';
-import { draftProblem } from '../approval/fixture';
 import { approvalLabel } from '../approval/ReviewControls';
 import { useVerification } from '../approval/useVerification';
 import type { Access } from '../auth/Account';
@@ -11,7 +10,7 @@ import { rating, testing } from '../rating/rating';
 import { haptic } from '../ui/haptics';
 import { reading, times, undo } from '../ui/undo.ts';
 import { reviewDraft, type DraftCheck } from './approval';
-import { eligible, selectionKey, type Decision } from './batch';
+import { approvable, eligible, selectionKey, type Decision } from './batch';
 import type { AppData, AttentionItem } from './contract';
 import { createDecisions, type Order, type Target } from './decisionQueue.ts';
 
@@ -99,11 +98,11 @@ export function useDecisions(signed: Signed): Decide {
       const waiting = new Set(data ? eligible(data).map(selectionKey) : []);
       return items.filter(item => waiting.has(selectionKey(item)));
     }
-    const closer = (item: AttentionItem) => approve && !opened && (!!item.senderWarning || !!draftProblem(reviewDraft(item.draft!, '')));
-    const chosen = current().filter(item => !closer(item));
+    const waiting = current();
+    const chosen = approve && !opened ? approvable(waiting) : waiting;
     if (!chosen.length) {
       // It says there what has to be looked at first.
-      if (items.length === 1 && current().length) now.current.open({ item: items[0] });
+      if (items.length === 1 && waiting.length) now.current.open({ item: items[0] });
       return false;
     }
     function run() {

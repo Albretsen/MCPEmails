@@ -27,9 +27,10 @@ export function eligible(data: AppData, now = Date.now()) {
     (item.canDecide ?? data.noDelivery) && data.mailboxes.some(box => box.id === item.mailboxId));
 }
 
-// Someone has to open these one by one, and the server refuses them in a batch.
-// They can still be selected and rejected together, and they count on the icon.
-export const approvable = (items: AttentionItem[]) => items.filter(item => !item.senderWarning);
+// The others have to be opened first: to check the sender, or to choose a new send time because this one has passed.
+// The server refuses them too. They can still be selected and rejected together, and they count on the icon.
+export const approvable = (items: AttentionItem[], now = Date.now()) => items.filter(({ senderWarning, draft }) =>
+  !senderWarning && !(draft?.sendAt && Date.parse(draft.sendAt) <= now));
 
 export function batchChange(items: BatchKey[], action: Decision): BatchChange {
   return { action, items: items.map(({ id, mailboxId, createdAt, revision }) => ({ id, mailboxId, createdAt, revision })) };

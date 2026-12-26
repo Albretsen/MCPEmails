@@ -21,8 +21,10 @@ import {
   currentItem, reduceAttention, sample, type AttentionAction, type AttentionItem, type AttentionState, type Scenario,
 } from './model';
 import { Detail, Recent, Scenarios, Settings } from './Secondary';
-import { DecisionToast } from './DecisionToast';
-import { success, useAttention } from './theme';
+import { UndoCard } from './DecisionToast';
+import { useAttention } from './theme';
+import { haptic } from '../ui/haptics';
+import { undo } from '../ui/undo.ts';
 import { AskCard, AskSheet, askSheetOptions, useAskFirst, type AskStore } from '../settings/AskFirst';
 import { askSample, type AskSample } from '../settings/askSample';
 
@@ -50,7 +52,7 @@ type Props =
   | { auth: null; startMailbox?: false; onTestComplete?: never; guide?: never; scenario: Scenario; exitPreview: () => void }
   | { auth: ReturnType<typeof useAuth>; guide: Guide; startMailbox?: never; onTestComplete?: never; scenario?: never; exitPreview?: never };
 
-type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => Promise<boolean>;
+type Decide = (item: AttentionItem, decision: 'approved' | 'rejected', draft?: Draft) => boolean;
 
 // Answers after a moment, like the account does. `ask-fail` never confirms.
 function useAskStore(sample: AskSample | undefined, generation: number): AskStore | undefined {
@@ -91,7 +93,7 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
   }
   return (
     <>
-      <Home state={state} openItem={openItem} decide={decide}
+      <Home state={state} openItem={openItem} decide={async (item, decision) => decide(item, decision)}
         openRecent={() => navigation.navigate('Recent')}
         openSettings={() => navigation.navigate('Settings')}
         openScenarios={() => navigation.navigate('Scenarios')}
@@ -102,12 +104,9 @@ function Inbox({ state, navigation, dispatch, decide, simulation, ask }: {
         <Notification key={notice.revision} item={notice} simulation={simulation}
           onDismiss={() => dispatch({ type: 'dismiss', revision: notice.revision })}
           onReview={() => openItem(notice)}
-          onDecision={decision => navigation.isFocused() ? decide(notice, decision) : Promise.resolve(false)} />
+          onDecision={async decision => navigation.isFocused() && decide(notice, decision)} />
       )}
-      {focused && state.receipt && !notice && (
-        <DecisionToast key={state.generation + '-' + state.recent.length}
-          message={state.receipt} activity={state.recent[0]} dispatch={dispatch} />
-      )}
+      <UndoCard />
     </>
   );
 }
@@ -145,12 +144,11 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
   const ask = useAskStore(state.ask, generation);
   const window = useWindowDimensions();
   const simulation = true;
-  const latest = useRef<AttentionState | null>(state);
-  const pending = useRef(new Set<number>());
-  useLayoutEffect(() => {
-    latest.current = state;
-    return () => { latest.current = null; };
-  }, [state]);
+  const latest = useRef(state);
+  const card = useRef(0);
+  useLayoutEffect(() => { latest.current = state; }, [state]);
+  // It belongs to the examples, so it leaves with them.
+  useEffect(() => () => { undo.dismiss(card.current); }, []);
   useEffect(() => {
     if (!state.refreshing && state.scenario !== 'loading') return;
     const timer = setTimeout(() => dispatch({ type: 'ready' }), state.refreshing ? 650 : 2100);
@@ -168,12 +166,14 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       (eventId, decision) => dispatch({ type: 'peer', eventId, decision, generation }),
     );
   }, [simulation, desktop, generation]);
+  const { receipt } = state;
+  useEffect(() => { if (receipt) card.current = undo.tell(receipt); }, [receipt]);
 
-  // Recheck the captured revision after device verification and after a
-  // computer acknowledgement. Only opaque fixture IDs and outcomes leave here.
-  const decide: Decide = async (target, choice, edited) => {
-    const item = latest.current && currentItem(latest.current, target);
-    if (!item || item.kind !== 'approval' || pending.current.has(item.revision)) return false;
+  // As with a real request: it leaves at once and can be taken back, and the sample computer is told after that.
+  // Only opaque fixture IDs and outcomes leave here.
+  const decide: Decide = (target, choice, edited) => {
+    const before = latest.current, item = currentItem(before, target);
+    if (item?.kind !== 'approval') return false;
     const draft = choice === 'approved' ? edited ?? draftFor(item) : undefined;
     if (draft) {
       const issue = senders.includes(draft.mailbox) ? validateDraft(draft) : t('Choose an available sender.');
@@ -183,23 +183,23 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
       }
     }
     const decision = draft?.scheduled ? 'scheduled' : choice;
-    pending.current.add(item.revision);
-    try {
-      if (item.eventId) {
-        if (!simulation || !await publishPreviewDecision(item.eventId, decision)) return false;
-      }
-      if (!latest.current || !currentItem(latest.current, item)) return false;
-      dispatch({ type: 'decide', target: item, decision, edited: draft });
-      success();
-      return true;
-    } catch {
-      if (latest.current && currentItem(latest.current, item)) {
-        showAlert(t('Decision not confirmed'), t('Check the connection to the sample computer and try again.'));
-      }
-      return false;
-    } finally {
-      pending.current.delete(item.revision);
-    }
+    const done: AttentionAction = { type: 'decide', target: item, decision, edited: draft };
+    latest.current = reduceAttention(before, done);
+    dispatch(done);
+    const back = () => dispatch({ type: 'undo', item, before });
+    card.current = undo.offer({
+      title: draft?.title ?? item.title, message: choice === 'approved' ? t('Approved') : t('Rejected'), undo: back,
+      async commit() {
+        if (!item.eventId || await publishPreviewDecision(item.eventId, decision).catch(() => false)) {
+          if (choice === 'approved') haptic.success();
+          return { message: t('Preview only · No email will be sent') };
+        }
+        back();
+        haptic.error();
+        return { failed: true, message: t('Decision not confirmed') + '\n' + t('Check the connection to the sample computer and try again.') };
+      },
+    });
+    return true;
   };
 
   return (
@@ -222,11 +222,10 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
             const item = currentItem(state, route.params.item);
             if (!item) return <Handled close={navigation.goBack} />;
             if (item.kind === 'approval') return (
-              <Review item={item} simulation={simulation} onDecision={async (decision, draft) => {
-                if (!navigation.isFocused()) return false;
-                const accepted = await decide(item, decision, draft);
-                if (accepted && navigation.isFocused()) navigation.goBack();
-                return accepted;
+              <Review item={item} onDecision={async (decision, draft) => {
+                if (!navigation.isFocused() || !decide(item, decision, draft)) return false;
+                navigation.goBack();
+                return true;
               }} />
             );
             return <Detail item={item} resolve={() => {
@@ -237,7 +236,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
           }}
         </Stack.Screen>
         <Stack.Screen name="Recent" options={{ title: t('Recent activity') }}>
-          {() => <Recent recent={state.recent} />}
+          {() => <><Recent recent={state.recent} /><UndoCard /></>}
         </Stack.Screen>
         <Stack.Screen name="Settings" options={({ route }) => ({ title: t(route.params?.name ?? 'Settings') })}>
           {({ navigation, route }) => (

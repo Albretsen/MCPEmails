@@ -24,8 +24,8 @@ export const closing = (items: readonly AttentionItem[], now = Date.now()) => it
 export function rowActs(item: AttentionItem, data: AppData, now = Date.now()): { lead?: Act; trail?: Act; menu: Act[] } {
   if (item.kind === 'disconnected') return { menu: [inboxAccess(data) === 'restricted' ? 'open' : 'reconnect'] };
   if (!eligible({ ...data, attention: [item] }, now).length) return { menu: ['open'] };
-  // With a warning about the sender someone has to open it first.
-  const lead = approvable([item]).length ? 'approve' : 'open';
+  // With a warning about the sender, or a send time that has passed, someone has to open it first.
+  const lead = approvable([item], now).length ? 'approve' : 'open';
   const edit = !!item.edit || (item.draft!.editable ?? data.noDelivery);
   return { lead, trail: 'reject', menu: [lead, ...(edit ? ['edit' as const] : []), 'select', 'reject'] };
 }

@@ -2,9 +2,11 @@ import { StyleSheet } from 'react-native';
 import type { EdgeInsets } from 'react-native-safe-area-context';
 import type { useAttention } from '../attention/theme';
 
-/** Where what drops from the top lies (attention/DecisionToast.tsx, notifications/foregroundBanner.tsx). */
+/** Where what drops from the top lies (notifications/foregroundBanner.tsx). */
 export const topCardPlace = (inset: EdgeInsets) => [topCard.place, { top: inset.top + 8, paddingHorizontal: Math.max(inset.left, inset.right, 12) }];
-export const topCardSurface = (air: ReturnType<typeof useAttention>) => [topCard.surface, { backgroundColor: air.paper, borderColor: air.line }];
+/** The panel that floats over a page, at the top and at the bottom (attention/DecisionToast.tsx). In the dark only a deeper shadow can be seen. */
+export const topCardSurface = (air: ReturnType<typeof useAttention>) => [topCard.surface, { backgroundColor: air.paper, borderColor: air.line },
+  air.dark && { boxShadow: '0 8px 30px rgba(0, 0, 0, 0.5)' }];
 
 /** `content` lies on the surface, or is the part of it that opens something. */
 export const topCard = StyleSheet.create({

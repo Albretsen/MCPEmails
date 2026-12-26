@@ -18,7 +18,6 @@ import { entryStore, FirstRun } from './src/onboarding/FirstRun';
 import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
-import { ResultToast } from './src/attention/DecisionToast';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -35,10 +34,12 @@ import { connectedAssistant, connectionLabel } from './src/onboarding/assistantS
 import { assistantHints, createAssistantCache } from './src/onboarding/assistantCache';
 import { AssistantCache } from './src/onboarding/useAssistantStatus';
 import { Dashboard } from './src/settings/Dashboard';
+import { decisions } from './src/settings/decisions';
 import { automaticOnLaunch, developmentAvailable, useAuth } from './src/auth/useAuth';
 import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
 import { developmentEntry } from './src/ui/registration';
+import { undo } from './src/ui/undo';
 import { Opening, OpeningClock } from './src/ui/Opening';
 import { Session } from './src/ui/Session';
 
@@ -235,39 +236,39 @@ const workspaces = workspaceChoice({
 });
 
 function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCache> }) {
-  const [label, show] = useState<string>();
   useEffect(() => {
     let current = true;
     let timer: ReturnType<typeof setTimeout>;
+    let said: { card: number; label: string } | undefined;
+    const drop = () => { if (said) undo.dismiss(said.card); said = undefined; };
     function present() {
       const snapshot = cache.snapshot();
       const live = connectedAssistant(snapshot.status);
       // Drop even a visible label when the workspace or active proof clears.
       if (!snapshot.workspaceId || !live || !snapshot.milestone?.completed) {
         clearTimeout(timer);
-        show(undefined);
+        drop();
         return;
       }
-      show(previous => previous === connectionLabel(live) ? previous : undefined);
+      if (said?.label !== connectionLabel(live)) drop();
       // The native sheet begins dismissing before its promise resolves.
       // Wait until it clears and verify the app is actually foregrounded.
       clearTimeout(timer);
       timer = setTimeout(async () => {
         if (!await decisionForeground(() => current).catch(() => false) || !current) return;
         const name = cache.takeSuccess();
-        if (name) show(connectionLabel(name));
+        if (name) said = { label: connectionLabel(name), card: undo.tell({ message: connectionLabel(name) }) };
       }, 450);
     }
     const unsubscribe = cache.subscribe(present);
     const subscription = AppState.addEventListener('change', state => {
       if (state === 'active') present();
-      if (state === 'background') { clearTimeout(timer); show(undefined); }
+      if (state === 'background') { clearTimeout(timer); drop(); }
     });
     present();
-    return () => { current = false; clearTimeout(timer); unsubscribe(); subscription.remove(); };
+    return () => { current = false; clearTimeout(timer); drop(); unsubscribe(); subscription.remove(); };
   }, [cache]);
-  const dismiss = useCallback(() => show(undefined), []);
-  return label ? <ResultToast id="assistant-connected" message={label} dismiss={dismiss} /> : null;
+  return null;
 }
 
 type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void };
@@ -400,6 +401,10 @@ function AppContent({ preview, exit, mode, changeMode }: {
   }, [auth.status]);
   useEffect(() => {
     if (auth.status === 'signingOut' || auth.status === 'signedOut') { void hints.clear(); typed.clear(); places.clear(); }
+  }, [auth.status]);
+  // Nothing of the account that was left is said or decided any more. What was done just before is told first (settings/leaving.ts).
+  useEffect(() => {
+    if (auth.status === 'signedOut') { decisions.clear(); undo.clear(); }
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
   const switching = useRef(false);
