@@ -8,27 +8,7 @@ import { sendCard } from '../src/approval/sendSummary.ts';
 import type { Detail, Refusal } from '../src/drafts/contract.ts';
 import { refusedRecipient } from '../src/drafts/words.ts';
 import { isOffline } from '../src/ui/offline.ts';
-import { createTopPlace, titleAndReason } from '../src/ui/topPlace.ts';
-
-test('one message at the top at a time, and an approval request goes before the rest', () => {
-  const place = createTopPlace();
-  const [a, b, request] = [Symbol(), Symbol(), Symbol()];
-  let changes = 0;
-  const stop = place.subscribe(() => { changes++; });
-  const leaveA = place.join(a);
-  const leaveB = place.join(b);
-  assert.deepEqual([place.has(a), place.has(b)], [true, false]);
-  const leave = place.join(request, true);
-  assert.deepEqual([place.has(a), place.has(request)], [false, true]);
-  leave();
-  assert.ok(place.has(a));
-  leaveA();
-  assert.ok(place.has(b));
-  leaveB();
-  assert.ok(!place.has(b));
-  assert.equal(changes, 6);
-  stop();
-});
+import { titleAndReason } from '../src/ui/undo.ts';
 
 test('a message is a title, and what follows the first sentence is the reason', () => {
   assert.deepEqual(titleAndReason('Not sent. The limit is reached. Try later.'), ['Not sent', 'The limit is reached. Try later.']);
@@ -36,6 +16,9 @@ test('a message is a title, and what follows the first sentence is the reason', 
   assert.deepEqual(titleAndReason('Draft rejected.'), ['Draft rejected']);
   assert.deepEqual(titleAndReason('未发送。请重试。'), ['未发送', '请重试。']);
   assert.deepEqual(titleAndReason('Waiting...'), ['Waiting...']);
+  // A line of its own is a title as well, and what follows keeps its lines.
+  assert.deepEqual(titleAndReason('3 not approved\nChanged since you looked\n2 approved'), ['3 not approved', 'Changed since you looked\n2 approved']);
+  assert.deepEqual(titleAndReason('Sending…'), ['Sending…']);
 });
 
 test('the phone is offline only when nothing answers, never when it is slow or the server fails', async () => {

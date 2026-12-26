@@ -1,3 +1,4 @@
+import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { AllowOption, useAllowOffer, type LoadOffer } from './Allow';
 import { allowSummary, type Offer } from '../settings/allow';
@@ -8,23 +9,25 @@ import { SenderWarning } from './SenderWarning';
 import { DraftCard, DraftHeading, reading, reviewPage } from './DraftCard';
 import { approvalLabel, DeliveryNote, ReviewControls, useInlineControls } from './ReviewControls';
 import { DecisionPrompt } from './DecisionPrompt';
-import { decisionProtection } from './decisionProtection';
+import { mustVerify } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
+import { Expired, useExpiry } from './Expired';
 import { Touch, space } from '../ui/Touch';
 import { useIsFocused } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { type ScrollView, StyleSheet, Text, View } from 'react-native';
-import { showAlert } from '../ui/alert';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
-import { feedback, panel, success, useAttention } from '../attention/theme';
+import { feedback, panel, useAttention } from '../attention/theme';
 import { ErrorText } from '../ui/Air';
+import { haptic } from '../ui/haptics';
+import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
 import { Waiting } from '../ui/Waiting';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
-import { unsavedMessage, type DraftCheck, type Unsaved } from '../settings/approval';
+import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 import type { FileItem } from '../files/loader.ts';
 import { sendCard } from './sendSummary';
@@ -40,8 +43,6 @@ type Live = {
   draft: Draft;
   verifyDecisions: boolean;
   fromNotification: boolean;
-  edited: boolean;
-  revalidating: boolean;
   saving: boolean;
   stale: boolean;
   noDelivery: boolean;
@@ -59,12 +60,20 @@ type Live = {
   noEdit?: NoEdit;
   allow?: LoadOffer;
   original?: LoadOriginal;
+  /** When the request stops waiting. */
+  expiresAt?: string;
+  /** It ran out, says the account. `renew` puts it back up for approval, when that is possible. */
+  expired?: { renew?: () => Promise<boolean> };
+  /** Its send time had passed when it was put back up, so it got another one. */
+  retimed?: boolean;
   /** What is shown was just saved here. */
   justSaved?: boolean;
   /** The draft is a newer version than the one this screen opened with. */
   changed?: boolean;
-  /** Compares a saved draft with the mailbox. */
-  check?: (signal: AbortSignal) => Promise<DraftCheck>;
+  /** Opened to be changed. `edited` says that the editor is open now. */
+  edit?: { edited: () => void };
+  /** Compares a saved draft with the inbox. */
+  check?: () => Promise<DraftCheck>;
   /** Keeps this screen on the request while its version changes, until the returned call. */
   hold: () => () => void;
   /** Names the editor of this request, in every version of it. */
@@ -73,14 +82,14 @@ type Live = {
   typed?: Typed;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
   keep?: (next: Draft | undefined) => void;
-  /** Says why, when the text was not saved. */
-  save: (next: Draft, files?: EditAttachment[]) => Promise<Unsaved | undefined>;
+  /** Says why, when the text was not saved. With `renew` an expired request is put back up first. */
+  save: (next: Draft, files?: EditAttachment[], renew?: boolean) => Promise<Unsaved | undefined>;
 };
 type Props = {
   live?: Live;
   item: AttentionItem | (Pick<AttentionItem, 'id' | 'revision' | 'time'> & { assistant: string });
   choice?: 'APPROVE' | 'REJECT';
-  simulation: boolean;
+  /** False: it wasn’t decided, and nothing changed. */
   onDecision: (decision: Decision, edited?: Draft, allow?: Offer) => Promise<boolean>;
 };
 
@@ -116,122 +125,143 @@ function Conversation({ item }: { item: AttentionItem }) {
   );
 }
 
-export function Review(props: Props) {
-  return <Versions key={props.item.id} {...props} />;
-}
-
 // A new version starts afresh, so a choice or a file never moves on to other
-// words. Only an open editor stays, with everything typed in it.
-function Versions(props: Props) {
+// words. Only an open editor stays, with everything typed in it: also when the
+// request expired in the meantime and was put up again under another id.
+export function Review(props: Props) {
   const { id, revision } = props.item;
+  const version = id + '-' + revision;
   const live = useRef(props.live);
   useLayoutEffect(() => { live.current = props.live; });
-  const [editing, setEditing] = useState(props.live?.typed ? revision : undefined);
+  const [editing, setEditing] = useState(props.live?.typed ? version : undefined);
   // Only for the editor that opens with it. The next one starts from what was saved.
   const [typed, setTyped] = useState(props.live?.typed);
   const open = editing !== undefined;
   useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
-  // Once, when the review opens. Until then nobody can approve words that the
-  // mailbox no longer holds. A check that fails is no answer: the send compares again.
-  const [check, setCheck] = useState<'busy' | 'gone' | 'blocked' | undefined>(props.live?.check && 'busy');
+  // Once per request, when it opens. Nobody waits for it: an approval in the meantime is told to the
+  // server after it (settings/decisionQueue.ts). A check that fails is no answer: the send compares again.
+  const [check, setCheck] = useState<'gone' | 'blocked'>();
   useEffect(() => {
-    const controller = new AbortController();
-    void live.current?.check?.(controller.signal).catch(() => undefined).then(status => {
-      if (!controller.signal.aborted) setCheck(status === 'gone' || status === 'blocked' ? status : undefined);
+    let current = true;
+    setCheck(undefined);
+    void live.current?.check?.().catch(() => undefined).then(status => {
+      if (current) setCheck(status === 'gone' || status === 'blocked' ? status : undefined);
     });
-    return () => controller.abort();
-  }, []);
-  return <DraftReview key={id + '-' + (editing ?? revision)} {...props} typed={typed} check={check}
-    editing={open} setEditing={on => { if (!on) setTyped(undefined); setEditing(on ? revision : undefined); }} />;
+    return () => { current = false; };
+  }, [id]);
+  return <DraftReview key={editing ?? version} {...props} typed={typed} check={check} editing={open} setEditing={on => {
+    setEditing(on ? version : undefined);
+    if (!on) setTyped(undefined);
+  }} />;
 }
 
-function DraftReview({ item, simulation, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
-  typed?: Typed;
-  check?: 'busy' | 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
+/** As long as a tap that was meant for the words before them can take. */
+const unread = 1000;
+
+function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed }: Props & {
+  typed?: Typed; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const inline = useInlineControls();
+  const reduced = useReducedMotion();
   const local = useLocalFiles(live?.remote);
   const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
   const draft = live?.draft ?? preview!;
   const [edited, setEdited] = useState(false);
-  const [reopened, reopen] = useState(typed);
-  const { verify, busy: verifying, error } = useVerification({ id: item.id, revision: item.revision, simulation });
+  const { verify, busy, error } = useVerification({ id: item.id, revision: item.revision, simulation: false });
+  const [refused, refuse] = useState(false);
   const focused = useIsFocused();
-  const busy = !!(verifying || live?.saving || live?.stale || live?.revalidating || check === 'busy');
+  const expires = useExpiry(live?.expiresAt);
+  const expired = live?.expired ?? (expires?.over ? {} : undefined);
+  // The words changed while somebody was looking at them.
+  const [fresh, setFresh] = useState(!!live?.changed);
+  useEffect(() => {
+    if (!fresh) return;
+    const timer = setTimeout(() => setFresh(false), unread);
+    return () => clearTimeout(timer);
+  }, [fresh]);
   // Not beside a choice made on a notification: that is for this email only.
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
-  const [prompt, setPrompt] = useState<Decision>();
+  const [asking, ask] = useState(false);
   // Only after a try: until then the draft says nothing is wrong.
   const [tried, setTried] = useState(false);
   const problem = tried ? draftProblem(draft) : null;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const unsendable = check === 'gone' || check === 'blocked' || !!problem;
-  const available = focused && !busy && !live?.readOnly;
-  useLayoutEffect(() => { if (!available) setPrompt(undefined); }, [available]);
+  const unsendable = !!check || !!problem;
+  const available = focused && !busy && !expired && !live?.readOnly;
+  useLayoutEffect(() => { if (!available) ask(false); }, [available]);
   const approval = approvalLabel(draft, live?.noDelivery);
-  const protection = live && decisionProtection(live, !!draft.scheduled);
-  function decide(decision: Decision, confirmed = false) {
-    if (!available) return;
+
+  // It can be opened while the inbox is still being compared, or without a connection: what is typed is kept,
+  // and only saving needs the server.
+  const canEdit = !busy && !live?.saving && !expired && !live?.readOnly && (!unsendable || !!problem) && (!live || live.editable);
+  const wanted = live?.edit;
+  useEffect(() => {
+    if (!wanted || !focused || !canEdit) return;
+    wanted.edited();
+    setEditing(true);
+  }, [!!wanted, focused, canEdit]);
+
+  function decide(decision: Decision, sure = false) {
     const approving = decision === 'approved';
-    if (approving && unsendable) return;
+    if (!available || (approving && (unsendable || fresh))) return;
     if (approving && draftProblem(draft)) {
+      haptic.error();
       setTried(true);
       // The subject and the recipients are at the top.
-      scroll.current?.scrollTo({ y: 0 });
+      scroll.current?.scrollTo({ y: 0, animated: !reduced });
       return;
     }
-    if (live && protection) {
-      const always = approving && allowing ? offer : undefined;
-      if ((protection.confirm || always) && !confirmed && selection !== (approving ? 'APPROVE' : 'REJECT')) {
-        setPrompt(decision);
-        return;
-      }
-      void verify(approving ? approval : t('Reject this draft'), async () => {
-        const done = await onDecision(decision, undefined, always);
-        if (done && approving) success();
-        return done;
-      }, protection.verify, confirmed);
-      return;
+    const always = approving && allowing ? offer : undefined;
+    // The only question left. Undo can’t help with what is let through later.
+    if (always && !sure) {
+      haptic.warning();
+      return ask(true);
     }
-    void verify(approving ? t('Approve this sample draft?') : t('Reject this sample draft?'),
-      () => onDecision(decision, approving ? draft : undefined));
+    haptic.press();
+    refuse(false);
+    const decided = () => onDecision(decision, approving && !live ? draft : undefined, always);
+    if (live && mustVerify(live)) void verify(approving ? approval : t('Reject'), decided, true, sure);
+    else void decided().then(done => { if (!done) refuse(true); });
   }
 
-  function reject() {
-    if (protection) return decide('rejected');
-    showAlert(t('Reject this draft?'), draft.title, [
-      { text: t('Cancel'), style: 'cancel' },
-      { text: t('Reject'), style: 'destructive', onPress: () => decide('rejected') },
-    ]);
+  async function save(next: Draft, files?: EditAttachment[], renew?: boolean): Promise<Problem | undefined> {
+    const why = await live!.save(next, files, renew);
+    if (why) return unsavedMessage(why);
+    live!.keep?.(undefined);
+    setEditing(false);
   }
 
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
-  ) : (
-    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={unsendable && selection !== 'REJECT'}
-      spinning={verifying || live?.saving || check === 'busy'}
-      actions={{ secondary: selection ? () => select(undefined) : reject,
+  ) : expired ? <Expired renew={expired.renew} known={!!live?.expired} /> : (
+    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={(unsendable || fresh) && selection !== 'REJECT'}
+      actions={{ secondary: selection ? () => { feedback(); select(undefined); } : () => decide('rejected'),
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
-      {error && <ErrorText message={error} />}
-      {check === 'gone' && <ErrorText message={t('This draft is no longer in the mailbox, so it can’t be sent. You can still reject this request.')} />}
-      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the mailbox, so it can’t be sent from here. Reject this request and ask your assistant to prepare the email again.')} />}
+      <ErrorText message={error ?? (refused ? t('This request just changed. Look at it again before you decide.') : undefined)} />
+      {check === 'gone' && <ErrorText message={t('This draft is no longer in the inbox, so it can’t be sent. You can still reject this request.')} />}
+      {check === 'blocked' && <ErrorText message={t('This draft’s sender or conversation changed in the inbox, so it can’t be sent from here. Reject this request and ask your assistant to write the email again.')} />}
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
-  const always = offer && !live?.readOnly
+  const always = offer && !expired && !live?.readOnly
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
   return (
     <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
       <Waiting shown={live?.stale} />
       <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
-        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Draft saved.') : item.time} title={draft.title}
-          problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={live?.noEdit} busy={busy} edit={(!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
+        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
+          expires={expired ? { text: t('Expired'), soon: true } : expires}
+          problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
+          edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
         {live?.changed && <Text accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This draft changed. You’re looking at the latest version.')}
+        </Text>}
+        {live?.retimed && draft.scheduled && <Text testID="draft-retimed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
+          {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
         {live?.original && <OriginalMessage load={live.original} />}
@@ -243,21 +273,12 @@ function DraftReview({ item, simulation, onDecision, live, choice, check, editin
         {inline && always}
       </PageScroll>
       {!inline && controls}
-      {available && prompt && <DecisionPrompt destructive={prompt === 'rejected'}
-        title={prompt === 'approved' ? approval + '?' : t('Reject this draft?')}
-        action={prompt === 'approved' ? allowing ? t('Approve & always allow') : approval : t('Reject')}
-        details={prompt === 'approved' && allowing && offer ? allowSummary(offer, draft.mailbox) : undefined}
-        email={prompt === 'rejected' ? { subject: draft.title, detail: t('To') + ' ' + draft.recipient, icon: 'bin' } : sendCard(draft)}
-        cancel={() => setPrompt(undefined)}
-        confirm={() => { setPrompt(undefined); decide(prompt, true); }} />}
-      {editing && <EditDraft draft={reopened?.draft ?? draft} local={local} simulation={simulation}
-        live={live && { ...live, held: reopened ? reopened.held : live.held, typed: reopened?.next, save: async (next, files) => {
-          const why = await live.save(next, files);
-          if (why) return unsavedMessage(why);
-          live.keep?.(undefined);
-          setEditing(false);
-        } }}
-        cancel={() => { live?.keep?.(undefined); reopen(undefined); local.keep(draft.attachments); setEditing(false); }}
+      {available && asking && offer && <DecisionPrompt destructive={false} title={approval + '?'} action={t('Approve & always allow')}
+        details={allowSummary(offer, draft.mailbox)} email={sendCard(draft)}
+        cancel={() => ask(false)} confirm={() => { ask(false); decide('approved', true); }} />}
+      {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
+        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, save }}
+        cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
         save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
     </View>
   );

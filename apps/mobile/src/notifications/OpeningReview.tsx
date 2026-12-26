@@ -84,7 +84,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
         : <Centered alert action={{ label: t('Back to Attention'), id: 'close-opening-review', press: home }} {...status === 'failed' ? {
           icon: { ios: 'exclamationmark.circle', android: 'error' }, title: t('Couldn’t open this request'),
           detail: t('Check your connection and open it again from Attention.'),
-        } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request changed or is no longer waiting.') }} />)}
+        } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request is no longer waiting') }} />)}
       {known && <>
         <DraftHeading assistant={t('Review')} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
           time={moment(known.createdAt)} />

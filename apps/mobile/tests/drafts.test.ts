@@ -463,6 +463,12 @@ test('the samples answer like the server, through the real store', async () => {
   assert.equal((await store.send(doubted)).status, 'uncertain');
   assert.equal((await store.send(doubted, { again: doubted.again })).status, 'sent');
   assert.equal((await find('Still on its way')).again, null);
+  // Opening a file only reads.
+  const [agenda] = store.files(await find('Signature, quote and files'));
+  let bytes = 0;
+  assert.equal(await agenda.load!(piece => { bytes += piece.length; }, new AbortController().signal), undefined);
+  assert(bytes > 0);
+  assert.equal((await find('Signature, quote and files')).attachments.length, 2);
   // A save on top of another version is refused, as on the server.
   const old = await find('Follow-up 1');
   assert.equal((await store.save(old, typed)).status, 'saved');

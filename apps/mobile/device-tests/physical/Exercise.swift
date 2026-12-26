@@ -91,15 +91,10 @@ final class StagingUITests: XCTestCase {
             } else {
                 tap("reject-draft")
             }
-            if item("cancel-decision").waitForExistence(timeout: 2) {
-                tap("cancel-decision")
-            } else {
-                let cancel = app.alerts.buttons["Cancel"]
-                XCTAssertTrue(cancel.waitForExistence(timeout: 5))
-                cancel.tap()
-            }
-            XCTAssertTrue(item("cancel-decision").waitForNonExistence(timeout: 5))
-            XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 5))
+            // Nothing is asked in the app. It was opened from a notification, so the phone asks who it is.
+            let cancel = springboard.buttons["Cancel"]
+            XCTAssertTrue(cancel.waitForExistence(timeout: 20))
+            cancel.tap()
             XCTAssertTrue(item("approve-draft").wait(for: \.isHittable, toEqual: true, timeout: 6))
             print("UX_PASS protected cancellation")
         }

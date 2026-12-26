@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import Constants from 'expo-constants';
 import { randomUUID } from 'expo-crypto';
-import { type ComponentRef, type ReactNode, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { type ComponentRef, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Keyboard, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { feedback, panel, useAttention } from '../attention/theme';
@@ -17,15 +17,15 @@ import { findArticle, helpArticles, helpCenter, type Shortcut } from './articles
 import { deviceDetails, messageLimit, supportForms, topics, type FormError, type Send, type Topic } from './form.ts';
 
 const topicNames: Record<Topic, string> = {
-  connect: t('Connecting a mailbox'), client: t('Setting up an assistant'), billing: t('Billing and plans'),
+  connect: t('Connecting an inbox'), client: t('Setting up an assistant'), billing: t('Billing and plans'),
   bug: t('Something is broken'), feature: t('Feature request'), other: t('Something else'),
 };
 const errors: Record<FormError, string> = {
   topic: t('Choose a topic.'),
   message: t('Write a message.'),
-  offline: t('Couldn’t reach us. Check your connection and try again. Your message is still here.'),
-  limited: t('You’ve sent several messages in a short time. Try again later. Your message is still here.'),
-  failed: t('Couldn’t send your message. Try again in a moment. Your message is still here.'),
+  offline: t('Couldn’t send your message. Check your connection and try again.'),
+  limited: t('You’ve sent several messages in a short time. Try again later.'),
+  failed: t('Couldn’t send your message. Try again in a moment.'),
 };
 const formFor = supportForms(randomUUID);
 const inputHeight = 148;
@@ -45,7 +45,6 @@ function WebHelp({ note }: { note?: string }) {
 
 type HelpProps = {
   article?: string;
-  rule?: string;
   open: (article: string) => void;
   // Missing when nobody is signed in or the screen shows sample data.
   contact?: (topic?: Topic) => void;
@@ -53,9 +52,10 @@ type HelpProps = {
   shortcuts?: Partial<Record<Shortcut, () => void>>;
 };
 
-export function Help({ article: id, rule, open, contact, signedOut, shortcuts }: HelpProps) {
+const groups = helpArticles(Platform.OS === 'ios');
+
+export function Help({ article: id, open, contact, signedOut, shortcuts }: HelpProps) {
   const air = useAttention();
-  const groups = useMemo(() => helpArticles(rule), [rule]);
   const article = id && findArticle(groups, id);
   const write = (topic?: Topic) => contact && <Section label={t('Still need help?')} note={t('We reply by email within one business day.')}>
     <Row id="help-contact" title={t('Send us a message')} tone="blue"
@@ -71,8 +71,8 @@ export function Help({ article: id, rule, open, contact, signedOut, shortcuts }:
   </Page>;
   const go = article.shortcut && shortcuts?.[article.shortcut];
   const names: Record<Shortcut, string> = {
-    Notifications: t('Notifications'), Approvals: t('Approvals'), Mailboxes: t('Mailboxes'),
-    inbox: t('Connect an inbox'), assistant: t('Connect an AI assistant'),
+    Notifications: t('Notifications'), Approvals: t('Ask me before sending'), Mailboxes: t('Inboxes'),
+    inbox: t('Connect an inbox'), assistant: t('Assistants'),
   };
   return <Page id="help-article">
     <View style={s.heading}>
@@ -203,7 +203,7 @@ export function ContactForm({ owner, email, request, topic, done }: {
           <ErrorText field message={state.error === 'message' ? errors.message : null} />
         </Group>
       </View>
-      <Section note={t('We only add your app version, phone type and system version: {details}. Nothing from your mailbox is included.', {
+      <Section note={t('We only add your app version, phone type and system version: {details}. Nothing from your inbox is included.', {
         details: [device.version, device.platform === 'ios' ? 'iOS' : 'Android'].filter(Boolean).join(' · ') + ' ' + device.os,
       })}>
         <Row id="help-email" title={t('We reply to')} detail={email} />

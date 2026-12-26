@@ -16,13 +16,15 @@ The server sends an approval and its send as separate entries, and a new entry f
 
 `useManage` offers what `offers` in `src/settings/recovery.ts` allows: Request approval again, Try again, Change time and Cancel send, on the page and on the row. Nothing asks first. The email looks at once as it will (`src/activity/changes.ts`), and the card at the bottom takes it back. The server can't put a cancelled send back in the queue, so it is told when the time to undo has passed (`src/ui/undo.ts`), or at once when the send is due within a minute. Requesting approval again sends nothing and goes out at once.
 
+A [row](attention.md) is swiped right for what the app suggests (“Ask again” or “Try again”) and left to cancel a send, and holding it shows everything. It stays in the list and says what is true now, unless the chosen filter no longer has it (`leaves`): a cancelled send leaves Scheduled, and Undo brings it back in.
+
 `deliver` tells the server, from whatever page the person is on by then. The command names the version they saw, so trying again never does it twice, and a newer version is left alone. When it didn't go through, the email looks as it did and a card says so. With Verify each decision on, the phone checks who it is before a send is cancelled, moved or tried again, as before.
 
 ## Data contract
 
 The authenticated `GET /api/mobile/settings` snapshot includes visible decisions and delivery records. An approval and its delivery may have the same identifier. Their kind, mailbox, creation time and ID together identify one record. The native navigation stack stores this key and resolves it against current data each render, and any entry of an email opens its page. Approval records and actual sends stay separate in the contract, so an approved draft never implies delivery. This is recent history, bounded to 50 decisions (as many as one batch decides), 40 requests that just expired, 40 terminal deliveries and 100 active or failed sends per response, plus the send of every approval among them. It is unsuitable as a compliance archive.
 
-The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
+The server filters visible mailboxes and excludes hidden and redacted decision content. Fields depend on the retained payload and actor profile. Unavailable information is omitted. `files` has the names and sizes of an email's files and says which of them [can still be opened](files.md#the-server). The server stream sends invalidations, then the client requests a fresh authorized snapshot. Foreground resume and pull to refresh reconcile missed events. A changed or unavailable version cannot authorize a write.
 
 `PATCH /api/mobile/settings` accepts cancel, reschedule and retry commands. Each checks mailbox, send identity, creation time, version, state and eligibility. Rescheduling accepts a UTC timestamp one minute to 365 days ahead. A failure with uncertain provider handoff is never retried from the app. Mailbox recovery for normal accounts opens the staging inbox dashboard for the provider's authentication flow. A fixture-only reconnect changes only an isolated mailbox. See [operations](operations.md) before enabling production.
 
@@ -59,7 +61,7 @@ Deploy the web app before client-api.
 
 ## Renewing an expired request
 
-An expired request can be put back up for approval from its Activity details. `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.
+An expired request can be put back up for approval from its Activity details, or on its own page when it [runs out there](attention.md#when-a-request-runs-out). `PATCH /api/mobile/settings` with `action: 'renew'` and the request's id, mailbox, creation time and revision creates a new pending request with the same encrypted message and a full approval window. Nothing is sent. Someone then reviews and approves it in Attention.
 
 - **How long.** 7 days after the deadline. Retention then empties the message, and Activity stops offering it. A request renewed and expired again starts a new 7 days.
 - **Entry fields.** `canRenew` is true when the phone may offer it. `renewedAs` is the id of the request that replaced it. Builds 11 and 14 ignore both.

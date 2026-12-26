@@ -7,7 +7,6 @@ import { Switch } from '../ui/Switch';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { labelColumn } from '../approval/addressUtils';
-import { ResultToast } from '../attention/DecisionToast';
 import { feedback, useAttention } from '../attention/theme';
 import { Mark, Page, PageTitle, Row, Section, SectionHeading } from '../settings/Rows';
 import { ErrorText } from '../ui/Air';
@@ -17,6 +16,7 @@ import { SymbolView, type SymbolViewProps } from '../ui/Symbol';
 import { Chevron, JoinedCard, rowStyles } from '../ui/JoinedCard';
 import { iconScale, LARGE } from '../ui/scale.ts';
 import { Touch } from '../ui/Touch';
+import { undo } from '../ui/undo.ts';
 import { useFresh } from '../ui/useFresh';
 import { Words } from '../ui/Words';
 import type { Automation, Detail, Item, Run } from './contract.ts';
@@ -60,14 +60,16 @@ function Toggle({ row, onList = false, disabled }: { row: Automation; onList?: b
   return <Switch testID={'automation-switch-' + row.id} accessibilityLabel={row.name} value={value} disabled={disabled} onValueChange={change} />;
 }
 
-/** Shown on every page of the tab, the detail pages included. */
+/** Hands what went wrong to the card at the bottom. Mounted on every page of the tab, the detail pages included. */
 export function AutomationProblem() {
-  const { store, state } = useAutomations();
-  const { problem } = state;
-  const dismiss = useCallback(() => { if (problem) store.dismiss(problem); }, [store, problem]);
-  return problem ? <ResultToast message={problemText(problem)} persistent dismiss={dismiss} /> : null;
+  const { store, state: { problem } } = useAutomations();
+  useEffect(() => {
+    if (!problem) return;
+    undo.tell({ message: problemText(problem), failed: true });
+    store.dismiss(problem);
+  }, [store, problem]);
+  return null;
 }
-
 
 function AutomationRow({ row, first, last, canManage, open }: {
   row: Automation; first: boolean; last: boolean; canManage: boolean; open: () => void;

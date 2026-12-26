@@ -50,6 +50,7 @@ export function ReviewControls({ approval, choice, busy, blocked, spinning, skel
   // On its side a phone has the width for both, and no height for one below the other.
   const stacked = width < 360 || (fontScale > 1.25 && (inline || !low));
   const disabled = !actions || busy;
+  const main = choice === 'REJECT' ? t('Confirm rejection') : approval;
   return (
     <View style={[s.controls, inline ? { paddingHorizontal: 0 } : { borderTopWidth: StyleSheet.hairlineWidth, borderColor: air.line }, low && !inline && { paddingTop: 6 }, { paddingBottom: bottomRoom(inset), backgroundColor: air.page }]}>
       {children}
@@ -63,12 +64,13 @@ export function ReviewControls({ approval, choice, busy, blocked, spinning, skel
             {choice ? t('Cancel') : decline ?? t('Reject')}
           </Text>
         </Touch>}
-        {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityState={{ busy, disabled: disabled || blocked }} disabled={disabled || blocked}
+        {(!actions || actions.primary) && <Touch accessibilityRole="button" accessibilityLabel={main} accessibilityState={{ busy, disabled: disabled || blocked }} disabled={disabled || blocked}
           onPress={actions?.primary} testID={ids ? ids.primary : actions ? (choice ? 'confirm-alert-choice' : 'approve-draft') : undefined}
           style={[s.button, s.approve, blocked && !disabled && { opacity: 0.45 }, { backgroundColor: skeleton ? air.line : choice === 'REJECT' ? fill.danger : fill.solid }]}>
           {!choice && !skeleton && <MainFill />}
-          {spinning && <ActivityIndicator color="#fff" />}
-          <Text style={[s.buttonText, skeleton && { opacity: 0 }]}>{choice === 'REJECT' ? t('Confirm rejection') : approval}</Text>
+          {/* Over the label, which keeps its place: a button is as large while it works. */}
+          {spinning && <ActivityIndicator color="#fff" style={StyleSheet.absoluteFill} />}
+          <Text style={[s.buttonText, (skeleton || spinning) && { opacity: 0 }]}>{main}</Text>
         </Touch>}
       </View>
     </View>

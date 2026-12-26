@@ -17,9 +17,10 @@ import type { NoEdit } from './noEdit.ts';
 import { People } from './PeopleRow';
 import { formatSchedule } from './scheduleUtils';
 
-/** `problem`: what is wrong with the subject. `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
-export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, noEdit }: {
-  problem?: string; noEdit?: NoEdit | true;
+/** `problem`: what is wrong with the subject. `expires`: how long the request still waits, from expiry().
+ * `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
+export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, expires, noEdit }: {
+  problem?: string; expires?: { text: string; soon: boolean }; noEdit?: NoEdit | true;
   assistant: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
 }) {
   const air = useAttention();
@@ -28,7 +29,9 @@ export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, 
   return <View style={s.heading}>
     <View style={stacked ? s.stack : s.line}>
       <Text style={[s.author, { color: air.blue }]}>{assistant}</Text>
-      {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>{time}</Text>
+      {time ? <Text style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
+        {time}{expires && <Text testID="request-expiry" style={expires.soon && { color: air.amber }}>{' · ' + expires.text}</Text>}
+      </Text>
         : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
       {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit draft')}
         disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
@@ -112,7 +115,8 @@ const s = StyleSheet.create({
   // With large text, one below the other. It starts as far down as the words in that line, below the edge of the bar (ui/Header.tsx).
   stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
   edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
-  author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
+  // An automation can have a long name. The time beside it keeps its room.
+  author: { flexShrink: 1, maxWidth: '50%', fontSize: 15, fontWeight: '600' },
   caption: { fontSize: 15 },
   addresses: { paddingHorizontal: space[16], paddingVertical: space[8] },
   address: { flexDirection: 'row', alignItems: 'baseline', gap: space[12] },

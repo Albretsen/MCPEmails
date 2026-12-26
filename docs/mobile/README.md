@@ -2,7 +2,7 @@
 
 Working on the next version while another is in review: [Two app versions at once](releases.md).
 
-[Manual UX replay guide](ux-replay.md) covers core flows and support-driven scenarios.
+[Manual UX replay guide](ux-replay.md) covers core flows and support-driven scenarios. [Files of an email](files.md) covers how they open, what stays on the phone and the routes.
 
 Start with [the product vision](../VISION-mobile.md) and [owner decisions](owner-tasks.md). Default to iPhone. Also verify Android at each checkpoint. This app lets people control what their existing assistant sends. Keep inbox browsing, AI chat, model calls and web client UI out of scope.
 
@@ -22,7 +22,7 @@ For the full launch checklist see [App Store and Google Play readiness](store-re
 
 ## Checkpoint 3 · Approval walkthrough
 
-On the prepared Mac, run `apps/mobile/scripts/preview-attention-ios.sh walkthrough`. To replay it in the guest preview, select **Preview → Approval walkthrough**. Expand the sample banner and choose **Review**. In the editor, change the sending address, recipients, text, sample files or scheduled time, then save and review the changes. **Simulate verification** resolves only the fictional item. Choosing device authentication and canceling leaves the request pending.
+On the prepared Mac, run `apps/mobile/scripts/preview-attention-ios.sh walkthrough`. To replay it in the guest preview, select **Preview → Approval walkthrough**. Expand the sample banner and choose **Review**. In the editor, change the sending address, recipients, text, sample files or scheduled time, then save and review the changes. Approve or reject it, and take that back with **Undo** ([how deciding works](attention.md#deciding)). From the sample banner the preview first asks who you are, as the app does for a notification: **Simulate verification** decides only the fictional item, and canceling the device's own check leaves the request waiting.
 
 See [computer-triggered samples](realtime.md) and the [native notification plan](notifications.md).
 
@@ -37,7 +37,7 @@ Rebuild both development clients before testing. The file preview module, the da
 - Add several photos from the library and several files, preview each in Edit and Review, remove one and verify the saved attachment list. On a phone, take one with the camera too. The sample keeps copies on the device and discards them when leaving review. Actual mail attachment uploads remain separate from this exercise.
 - Paste several email addresses into To, Cc or Bcc. Check suggestion selection, and changing and removing an address. Guests use fictional contacts. In a signed-in edit the button in the field opens the phone's own list, without asking for access. Do not share contacts on the owner's behalf.
 - Under **Send**, select **Now**, one of the quick choices and **Pick a date and time**. Verify a future time on the native calendar and clock, then check it in Review and Recent activity. An elapsed time should prevent confirmation.
-- Results drop in from the top. Swipe one away, let a success disappear by itself, and open the email from a failure. Check Reduce Motion. A dismissal must never clear a newer receipt.
+- What was just done is said [at the bottom](attention.md#the-card), with Undo. Swipe one away, let one leave by itself, and open the request from a failure. Check Reduce Motion. News, such as a new request, drops in from the top.
 
 ## Checkpoint 3 · Real-time Attention
 
