@@ -11,8 +11,9 @@ process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://staging.mcpemails.com';
 process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-test';
 
 const { encryptToken } = await import('@/lib/crypto');
+const { readPayload } = await import('@/lib/approvals/payload');
 const { changeActivity, readActivity } = await import('./activity.ts');
-const { present } = await import('./approvals.ts');
+const { changeApproval, present, readApprovals } = await import('./approvals.ts');
 const { MobileError } = await import('./auth.ts');
 const builds = [await import('./released/build-11/contract.ts'), await import('./released/build-14/contract.ts')];
 
@@ -46,6 +47,10 @@ class Query {
   lte(key: string, value: string) { return this.where(row => row[key] && row[key] <= (value === 'now' ? at(0) : value)); }
   gte(key: string, value: string) { return this.where(row => !row[key] || row[key] >= value); }
   gt(key: string, value: string) { return this.where(row => row[key] > value); }
+  or(filter: string) {
+    assert.equal(filter, 'expires_at.is.null,expires_at.gt.now');
+    return this.where(row => !row.expires_at || row.expires_at > at(0));
+  }
   order() { return this; }
   limit() { return this; }
   range() { return this; }
@@ -66,7 +71,11 @@ class Query {
       return { data: single ? row : [row], error: null };
     }
     const found = rows.filter(row => this.filters.every(filter => filter(row)));
-    if (this.op === 'update') for (const row of found) Object.assign(row, this.value);
+    if (this.op === 'update') for (const row of found) {
+      Object.assign(row, this.value);
+      // send_approvals_bump_revision
+      if ('payload' in this.value) row.revision += 1;
+    }
     const copies = found.map(row => ({ ...row }));
     return { data: single ? copies[0] ?? null : copies, error: null, count: found.length };
   }
@@ -96,7 +105,7 @@ class Db {
 }
 
 const message = { inbox_id: BOX, to: ['a@example.org'], cc: [], bcc: [], subject: 'Letter', body: 'Hello', include_signature: false };
-const draft = { inbox_id: BOX, draft_id: 'd', draft_digest: 'a'.repeat(64), draft_snapshot: { v: 1, to: ['a@example.org'], cc: [], bcc: [],
+const draft = { inbox_id: BOX, draft_id: 'd', draft_digest: 'a'.repeat(64), draft_snapshot: { v: 1, to: ['a@example.org'], cc: [], bcc: [], reply_to: [],
   subject: 'Letter', body_text: 'Hello', body_html: null, body_truncated: false, attachments: [] } };
 
 function setup(over: Row = {}, payload: unknown = message, ctxOver: Row = {}) {
@@ -150,6 +159,65 @@ for (const [name, over, payload] of operations) test('renews ' + name + ' as a n
   assert.equal(after.canRenew, undefined);
   assert.equal(after.renewedAs, next.id);
   assert.ok(present({ ...setup().ctx, db } as any, next as any), 'and it can be reviewed');
+});
+
+// "Request approval again" with what somebody was typing when the time ran out. Two calls, made only
+// from the request on the screen and from the answer to the first one.
+const signed = { ...message, body: 'Hello\n\n-- \nAnn', html_body: 'Hello\n<div class="mcpemails-signature"><p>Ann</p></div>',
+  attachments: [{ filename: 'hello.txt', mime_type: 'text/plain', data: 'SGVsbG8=' }] };
+for (const [name, over, payload] of [...operations, ['signed email_send', {}, signed] as (typeof operations)[number]])
+  test('an expired ' + name + ' goes back up with the text being typed', async t => {
+    const rewrites: Row[] = [];
+    t.mock.method(globalThis, 'fetch', async (input: any, init: any) => {
+      if (String(input).endsWith('/approval-draft-edit')) rewrites.push(JSON.parse(init.body));
+      return Response.json({ status: 'ok' });
+    });
+    const { db, ctx, row } = setup({ ...over, requested_by: ME, status: 'pending', decided_at: null, expires_at: at(HOUR) }, payload);
+    const [open] = await readApprovals(ctx);
+    row.expires_at = at(-1);
+
+    await changeActivity(ctx, { action: 'renew', id: open.id, mailboxId: open.mailboxId, createdAt: open.createdAt, version: String(open.revision) });
+    const { renewedAs } = (await readActivity(ctx, [db.box as any])).find(item => item.id === open.id) as any;
+    const next = (await readApprovals(ctx)).find(item => item.id === renewedAs)!;
+    assert.deepEqual([next.revision, next.canDecide, next.draft, next.edit], [1, true, open.draft, open.edit]);
+    // The original is sent as it is, so there is no text to keep.
+    if (row.operation === 'email_forward') return assert.ok(!open.edit && !open.draft!.editable);
+
+    // The files are named as they were on the expired one.
+    const { subject, to, cc, bcc, sendAt, attachments } = open.draft!;
+    await changeApproval(ctx, { action: 'edit', id: next.id, mailboxId: next.mailboxId, createdAt: next.createdAt, revision: next.revision,
+      draft: { subject, to, cc, bcc, sendAt, body: 'What I typed', attachments }, ...(next.edit ? { keep: true } : {}) });
+    const [saved] = db.created;
+    assert.deepEqual([db.created.length, saved.status, row.status], [1, 'pending', 'expired']);
+    if (row.operation === 'draft_send') {
+      // The words are in the mailbox. mcp-server rewrites them there, for the new request.
+      assert.deepEqual(rewrites.map(sent => [sent.approval_id, sent.created_at, sent.revision, sent.text]), [[next.id, next.createdAt, 1, 'What I typed']]);
+    } else {
+      assert.deepEqual([saved.revision, readPayload(saved)!.body], [2, name.startsWith('signed') ? 'What I typed\n\n-- \nAnn' : 'What I typed']);
+      assert.equal(readPayload(saved)!.message_id, (payload as Row).message_id);
+      assert.deepEqual(readPayload(saved)!.attachments, (payload as Row).attachments ?? []);
+    }
+    assert.equal(db.tables.scheduled_sends.length, 0);
+  });
+
+test('a send time that passed meanwhile is given with the first call, and kept in the second', async () => {
+  const { db, ctx, renew } = setup({ operation: 'schedule_create', requested_by: ME, send_at: at(-HOUR) });
+  const sendAt = at(24 * HOUR);
+  await renew({ sendAt });
+  const [next] = await readApprovals(ctx);
+  const { id, mailboxId, createdAt, revision } = next;
+  const save = (time: string) => changeApproval(ctx, { action: 'edit', id, mailboxId, createdAt, revision,
+    draft: { subject: 'Letter', to: ['a@example.org'], cc: [], bcc: [], body: 'What I typed', sendAt: time } });
+  await assert.rejects(save(at(-HOUR)), { status: 400 });
+  await save(next.draft!.sendAt!);
+  assert.deepEqual([db.created[0].send_at, readPayload(db.created[0])!.body], [sendAt, 'What I typed']);
+});
+
+test('who could not edit the expired request cannot edit the new one either', async () => {
+  const { ctx, renew } = setup();
+  await renew();
+  const [next] = await readApprovals(ctx);
+  assert.deepEqual([next.canDecide, next.draft!.editable, next.edit], [true, false, undefined]);
 });
 
 test('a request that is past its deadline but not retired yet can be renewed, and is closed', async () => {
