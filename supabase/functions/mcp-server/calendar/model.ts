@@ -188,7 +188,10 @@ function tool(
       readOnlyHint: !write,
       destructiveHint: write,
       idempotentHint: !write,
-      openWorldHint: true,
+      // A read stays inside the person's own calendar account. Only a change
+      // can reach other people, through the invitations the provider sends.
+      // Same rule as TOOL_ANNOTATIONS in index.ts.
+      openWorldHint: write,
     },
   };
 }
