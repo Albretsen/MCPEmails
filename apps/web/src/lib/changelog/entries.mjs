@@ -43,6 +43,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Yahoo Mail addresses from Taiwan, Hong Kong and more of Asia are recognised',
+    body:
+      "The email settings lookup now recognises Yahoo Mail addresses from Taiwan, Hong Kong, Singapore and other countries in Asia, shows Yahoo's servers and says that Yahoo needs an app password. Before, it found no settings for an address such as name@yahoo.com.tw.",
+  },
+  {
     date: '2026-12-26',
     kind: 'fixed',
     title: 'Perplexity Enterprise and the GitHub Copilot app can connect',
