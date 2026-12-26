@@ -14,6 +14,7 @@ class SharedStateModule : Module() {
       if (!Regex("[A-Za-z0-9_-]{43}").matches(key)) return@Function false
       SharedState.setPreviewKey(context, Base64.decode(key, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP))
     }
+    Function("hasPreviewKey") { appContext.reactContext?.let { SharedState.previewKey(it) } != null }
     Function("setWidget") { json: String? ->
       appContext.reactContext?.let { SharedState.setWidget(it, json) }
       Unit

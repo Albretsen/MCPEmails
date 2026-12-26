@@ -15,17 +15,26 @@ import javax.crypto.spec.GCMParameterSpec
 object SharedState {
   private const val PREVIEW_KEY = "preview-key-v1"
   private const val WIDGET = "widget-v1"
+  private const val WRITTEN = "widget-v1-written"
   private const val ALIAS = "mcpemails.shared.v1"
 
   /** Opens the subject the server sealed for this phone. Only there while the person has that turned on. */
   fun previewKey(context: Context): ByteArray? = read(context, PREVIEW_KEY)
-  fun setPreviewKey(context: Context, key: ByteArray?): Boolean = write(context, PREVIEW_KEY, key)
+  fun setPreviewKey(context: Context, key: ByteArray?): Boolean {
+    val shown = previewKey(context) != null
+    // The widget shows subjects for as long as there is a key.
+    return write(context, PREVIEW_KEY, key).also { if (shown != (it && key != null)) WaitingWidget.refresh(context) }
+  }
 
   /** What the widget shows. No session, token or message text. Null when nobody is signed in. */
   fun widget(context: Context): String? = read(context, WIDGET)?.decodeToString()
   fun setWidget(context: Context, json: String?) {
     write(context, WIDGET, json?.encodeToByteArray())
+    stored(context).edit().putLong(WRITTEN, System.currentTimeMillis()).commit()
+    WaitingWidget.refresh(context)
   }
+  /** The last time the app or a notification wrote it. */
+  fun widgetWritten(context: Context): Long = stored(context).getLong(WRITTEN, 0)
 
   private fun stored(context: Context) = context.getSharedPreferences("shared-state", Context.MODE_PRIVATE)
 
