@@ -76,3 +76,20 @@ enum SharedState {
     }
   }
 }
+
+extension SharedState {
+  /// A push says how many requests wait, and nothing about which. False when nobody is signed in: there is no value then.
+  static func recount(_ count: Int) -> Bool {
+    guard let stored = widget.read(), let value = recounted(stored, count) else { return false }
+    return widget.write(value)
+  }
+
+  static func recounted(_ stored: Data, _ count: Int) -> Data? {
+    guard var value = try? JSONSerialization.jsonObject(with: stored) as? [String: Any],
+          let before = value["count"] as? Int, count >= 0 else { return nil }
+    // One of the listed requests may be among those that are done. A new one leaves the others as they are.
+    if count < before { value["items"] = nil }
+    value["count"] = count
+    return try? JSONSerialization.data(withJSONObject: value)
+  }
+}
