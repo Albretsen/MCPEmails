@@ -255,6 +255,55 @@ test('an unknown domain asks the server; nothing found shows the provider list',
   assert.equal(q(view, '[data-testid="onb-password"]'), null, 'no password for Microsoft');
 });
 
+/** What the server finder answers for a domain whose provider nobody knows. */
+const FOUND = {
+  kind: 'imap', label: null, source: 'probe', customDomain: true,
+  settings: {
+    provider: 'autodetected', label: '', imapHost: 'mail.small-shop.org', imapPort: 993, imapSecurity: 'tls',
+    smtpHost: 'mail.small-shop.org', smtpPort: 587, smtpSecurity: 'starttls', requiresAppPassword: false, appPasswordHelpUrl: null,
+  },
+};
+
+test('a found server is named, used as it is, and changed under Change > Other (IMAP)', async (t) => {
+  const calls = stubFetch(t, {
+    '/api/onboarding/detect': () => ({ status: 200, json: { detection: FOUND } }),
+    '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', phase: 'authentication' } }),
+  });
+  const view = await render(t);
+  const sent = () => calls.filter((c) => c.path === '/api/inboxes/imap').map((c) => c.body);
+  const connect = async () => {
+    await typeInto(q(view, '[data-testid="onb-password"]'), 'mailbox-secret');
+    await flush(() => q(view, '[data-testid="onb-connect"]').click());
+    await waitFor(() => q(view, '[data-testid="onb-failure"]'), { message: 'refused' });
+  };
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@found-server.org');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  const row = () => q(view, '[data-testid="onb-detected"]').textContent;
+  assert.match(row(), /^mail\.small-shop\.org/);
+  assert.equal(q(view, '[data-testid="onb-manual-servers"]') === null, true, 'nothing to fill in');
+  assert.equal(text(view).split('mail.small-shop.org').length - 1, 1, 'named once');
+  await connect();
+  assert.deepEqual([sent()[0].imapHost, sent()[0].smtpHost, sent()[0].smtpPort, sent()[0].smtpSecurity], ['mail.small-shop.org', 'mail.small-shop.org', 587, 'starttls']);
+
+  await flush(() => q(view, '[data-testid="onb-detected"] button').click());
+  await flush(() => q(view, '[data-testid="onb-chooser"] [data-kind="imap"]').click());
+  const imap = () => q(view, '#onb-imap-host');
+  assert.equal(imap().value, 'mail.small-shop.org', 'open, with what we found');
+  assert.equal(q(view, '#onb-smtp-port').value, '587');
+  await typeInto(imap(), '');
+  assert.equal(imap().value, '', 'an emptied field stays empty');
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'mailbox-secret');
+  assert.equal(q(view, '[data-testid="onb-connect"]').disabled, true);
+  await typeInto(imap(), 'S12.Host-Example.net');
+  await connect();
+  assert.deepEqual([sent()[1].imapHost, sent()[1].imapPort, sent()[1].smtpHost, sent()[1].smtpSecurity], ['s12.host-example.net', 993, 'mail.small-shop.org', 'starttls']);
+
+  // Another address starts from what is found for it.
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'you@found-server.org');
+  await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: 'password field' });
+  assert.match(row(), /^mail\.small-shop\.org/);
+});
+
 test('?provider= preselects a panel before an address is typed', async (t) => {
   stubFetch(t, {});
   const view = await render(t, { provider: 'yahoo' });

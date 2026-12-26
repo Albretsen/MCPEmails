@@ -12,12 +12,13 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * Google" can be told apart from "went and got stuck" (report 33).
  *
  * Props: kind, label (provider name), email, settings (detected servers),
+ * server (the incoming server that will be used, named here unless label is it),
  * guide (the provider's own steps, panelGuide), funnelProvider,
  * onDifferentInbox, outlookError (code from the Microsoft return, or null),
  * appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL: null until they say
  * whether the option is there, then 'yes' or 'no').
  */
-export function ProviderPanel({ onProviderVisit, kind, label, email, settings, guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
+export function ProviderPanel({ onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
   const t = useTranslations('onboarding.steps.inbox');
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
@@ -134,7 +135,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, g
       <ol className="onb-checklist">
         {steps.map(({ text, link }) => <li key={text}>{text} {link}</li>)}
       </ol>
-      {settings?.imapHost && <p className="onb-note">{t('imap.servers', { host: settings.imapHost })}</p>}
+      {settings && server && server !== label && <p className="onb-note">{t('imap.servers', { host: server })}</p>}
     </div>
   );
 }
