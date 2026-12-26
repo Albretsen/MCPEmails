@@ -22,6 +22,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
+import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime.js';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
 installDom();
@@ -93,18 +94,22 @@ async function renderInboxes(t, {
   route = 'inboxes',
   overviewStats = {},
   inboxPatch = null,
+  chinaWallets = undefined,
+  passOffer = {},
+  search = '',
 }) {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     requests.push({ url: String(url), method: init.method ?? 'GET', body: init.body ?? null });
-    return { ok: true, status: 200, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => (String(url) === '/api/billing/pass-offer' ? passOffer : {}) };
   };
 
-  const view = await mount(createElement(AppLocaleProvider, null,
+  const view = await mount(createElement(SearchParamsContext.Provider, { value: new URLSearchParams(search) }, createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       taskView,
       airDashboard,
+      chinaWallets,
       initialRoute: route,
       user: { displayName: 'Ada', email: userEmail, initials: 'A', id: 'u-0001' },
       workspace: {
@@ -131,7 +136,7 @@ async function renderInboxes(t, {
       auditLog: [],
       members: [],
       pendingInvites: [],
-    })));
+    }))));
 
   t.after(async () => {
     await view.unmount();
@@ -140,6 +145,8 @@ async function renderInboxes(t, {
 
   return {
     ...view,
+    /** The raw bodies of the pass questions the page asked the server. */
+    passQuestions: () => requests.filter(r => r.url === '/api/billing/pass-offer').map(r => r.body),
     beacons: () => requests.filter(r => r.url === '/api/analytics/paywall'),
     promptBeacons: () => requests
       .filter(r => r.url === '/api/analytics/multi-inbox-prompt')
@@ -733,4 +740,127 @@ test('handoff offers mobile setup and keeps advanced connect below the cap', asy
   await click(buttonIn(view.container, dashboard.inboxes.advancedConnect));
   assert.ok(modalOf(view), 'advanced setup should open the connect modal');
   assert.deepEqual(buyButtons(view.container), []);
+});
+
+// ===========================================================================
+// Mainland China: the 3-month pass with Alipay and WeChat Pay, below the
+// subscriptions (src/lib/stripe/china-wallets.ts, PersonalPass.jsx)
+// ===========================================================================
+
+const WALLET_OFFER = { show: true, arm: 'china', endsAt: '2027-03-26T12:00:00.000Z', wallets: 'cny' };
+const walletHref = surface => `/api/stripe/checkout/start?product=personal_pass_3m&arm=china&from=${surface}&tz=Asia%2FShanghai`;
+const passLine = (root, surface) => root.querySelector(`[data-pass-offer="${surface}"]`);
+const question = (surface, extra = {}) => JSON.stringify({ surface, workspaceId: WORKSPACE_ID, ...extra });
+
+function inZone(t, zone) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  t.after(() => {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  });
+}
+
+test('China, switch off: a browser in Shanghai asks nothing at the inbox cap and is shown nothing', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const view = await renderInboxes(t, { addresses: ['ada@gmail.com'], passOffer: WALLET_OFFER });
+  await openConnectModal(view);
+  assert.deepEqual(view.passQuestions(), []);
+  assert.equal(view.container.querySelector('[data-pass-offer]') === null, true);
+});
+
+test('China, switch on: the notice and the dialog offer the pass, after the subscriptions', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  for (const address of ['ada@gmail.com', 'info@acme.example']) {
+    const view = await renderInboxes(t, {
+      addresses: [address], chinaWallets: { mode: 'cny', mainland: false }, passOffer: WALLET_OFFER,
+    });
+    // One question, and it already says where the browser is.
+    assert.deepEqual(view.passQuestions(), [question('inbox_cap', { timeZone: 'Asia/Shanghai' })]);
+    const offers = buyButtons(view.container);
+    const onPage = passLine(view.container, 'inbox_cap');
+    assert.ok(onPage !== null);
+    const lastButton = [...view.container.querySelectorAll('a[data-cap-offer-plan]')].at(-1);
+    assert.equal(Boolean(lastButton.compareDocumentPosition(onPage) & 4), true, 'below the buy buttons');
+
+    await openConnectModal(view);
+    const inModal = passLine(modalOf(view), 'inbox_cap');
+    for (const line of [onPage, inModal]) {
+      assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOfferCny.replace('{price}', 'CN¥199')), line.textContent);
+      assert.equal(line.querySelector('a').getAttribute('href'), walletHref('inbox_cap'));
+      assert.equal(line.textContent.includes('$'), false);
+    }
+    // The subscriptions are what they are for everyone.
+    assert.deepEqual(buyButtons(modalOf(view)).map(b => b.href), offers.map(b => b.href));
+  }
+});
+
+test('China, switch on: Billing shows the pass under the plan cards, at no cap at all', async (t) => {
+  inZone(t, 'Asia/Urumqi');
+  const view = await renderInboxes(t, {
+    addresses: [], route: 'settings', chinaWallets: { mode: 'usd', mainland: false }, passOffer: { ...WALLET_OFFER, wallets: 'usd' },
+  });
+  assert.deepEqual(view.passQuestions(), [question('cap_banner', { timeZone: 'Asia/Urumqi' })]);
+  const line = passLine(view.container, 'cap_banner');
+  assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOffer.replace('{price}', '$29')), line.textContent);
+  assert.equal(line.querySelector('a').getAttribute('href'), walletHref('cap_banner'));
+  const cards = [...view.container.querySelectorAll('.billing-plan')];
+  assert.ok(cards.length > 1);
+  assert.equal(cards.every(card => Boolean(card.compareDocumentPosition(line) & 4)), true, 'below every plan');
+});
+
+test('China, wechat: every offer says WeChat Pay and CN¥199, and nothing on the page says Alipay', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const wechat = { chinaWallets: { mode: 'wechat', mainland: false }, passOffer: { ...WALLET_OFFER, wallets: 'wechat' } };
+  const inboxes = await renderInboxes(t, { addresses: ['ada@gmail.com'], ...wechat });
+  await openConnectModal(inboxes);
+  const billing = await renderInboxes(t, { addresses: [], route: 'settings', ...wechat });
+  const returned = await renderInboxes(t, {
+    addresses: ['ada@gmail.com'], route: 'overview', search: 'checkout=cancelled&plan=solo', ...wechat,
+  });
+  for (const [root, surface] of [
+    [inboxes.container, 'inbox_cap'],
+    [modalOf(inboxes), 'inbox_cap'],
+    [billing.container, 'cap_banner'],
+    [returned.container, 'checkout_return'],
+  ]) {
+    const line = passLine(root, surface);
+    assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOfferWechat.replace('{price}', 'CN¥199')), line.textContent);
+    assert.equal(line.querySelector('a').textContent, dashboard.billing.pass.offerCta.replace('{price}', 'CN¥199'));
+    assert.equal(line.querySelector('a').getAttribute('href'), walletHref(surface));
+    assert.equal(/alipay/i.test(root.textContent), false, surface);
+  }
+});
+
+test('China, switch on: only mainland visitors are asked about, and only at the Free cap', async (t) => {
+  const on = { mode: 'cny', mainland: false };
+  inZone(t, 'Asia/Taipei');
+  const elsewhere = await renderInboxes(t, { addresses: ['ada@gmail.com'], chinaWallets: on, passOffer: WALLET_OFFER });
+  await openConnectModal(elsewhere);
+  assert.deepEqual(elsewhere.passQuestions(), []);
+
+  // The country alone is enough, and then there is no zone to send.
+  const byCountry = await renderInboxes(t, { addresses: ['ada@gmail.com'], chinaWallets: { ...on, mainland: true }, passOffer: WALLET_OFFER });
+  assert.deepEqual(byCountry.passQuestions(), [question('inbox_cap')]);
+  assert.ok(passLine(byCountry.container, 'inbox_cap') !== null);
+
+  const personal = await renderInboxes(t, {
+    addresses: ['info@acme.example', 'sales@acme.example', 'billing@acme.example'],
+    maxInboxes: 3, plan: 'personal', chinaWallets: { ...on, mainland: true }, passOffer: WALLET_OFFER,
+  });
+  await openConnectModal(personal);
+  assert.deepEqual(personal.passQuestions(), []);
+});
+
+test('China: any abandoned plan checkout brings the pass; elsewhere only Personal, asked as before', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const back = (plan, chinaWallets) =>
+    renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'overview', search: `checkout=cancelled&plan=${plan}`, chinaWallets, passOffer: WALLET_OFFER });
+
+  const wallet = await back('solo', { mode: 'cny', mainland: false });
+  assert.deepEqual(wallet.passQuestions(), [question('checkout_return', { timeZone: 'Asia/Shanghai' })]);
+  assert.equal(passLine(wallet.container, 'checkout_return').querySelector('a').getAttribute('href'), walletHref('checkout_return'));
+
+  assert.deepEqual((await back('solo')).passQuestions(), []);
+  assert.deepEqual((await back('personal')).passQuestions(), [question('checkout_return')]);
 });

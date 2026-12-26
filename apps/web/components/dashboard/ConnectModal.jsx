@@ -18,6 +18,7 @@ import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
 import { CheckoutReassurance } from '../CheckoutReassurance';
+import { InboxCapPassLine } from './PersonalPass';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import UpgradeIntervalChoice, {
   annualOfferForPlan,
@@ -771,6 +772,7 @@ function YahooMissing({ kind, provider, onDifferentInbox }) {
 
 function ConnectAttempt({
   taskView = false,
+  workspaceId = null,
   onDifferentInbox,
   onClose,
   onConnect,
@@ -3847,6 +3849,7 @@ function ConnectAttempt({
                   align={upgradeCopy.dual ? 'center' : 'left'}
                 />
               )}
+              {limitIsNewPurchase && <InboxCapPassLine workspaceId={workspaceId} />}
             </div>
           )}
 

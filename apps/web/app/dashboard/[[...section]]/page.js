@@ -44,7 +44,7 @@ import {
   withFounderSubscriberPrices,
 } from '../../../src/lib/stripe/founder-display';
 import { withBusinessSeatPrices } from '../../../src/lib/stripe/business-seat-display';
-import { loadPassBillingState } from '@/lib/billing/pass-offer';
+import { chinaWalletsForPage, loadPassBillingState } from '@/lib/billing/pass-offer';
 import { inboxAlertMode } from '@/lib/retention/inbox-alert';
 import { loadInboxAlertArm } from '@/lib/retention/inbox-alert-store';
 import { clientOnboardingVariant, getOnboardingVariant, onboardingSubject } from '@/lib/onboarding/variant';
@@ -1360,6 +1360,13 @@ export default async function DashboardPage({ params, searchParams }) {
     workspace?.owner_id === user.id,
   );
 
+  // Mainland China (src/lib/stripe/china-wallets.ts): the pass with Alipay and
+  // WeChat Pay. Null while STRIPE_CHINA_WALLETS is off, which is the default.
+  // A pass paid in CNY is renewed there too, wherever its holder is now.
+  const chinaWallets = await chinaWalletsForPage(
+    passState?.paidInCny ? 'CN' : countryFromHeaders(await headers()),
+  );
+
   // The monthly-to-annual card (billing page) and notice (Overview), or null.
   // Behind ANNUAL_SWITCH_CARD_ENABLED; reads Stripe only for an owner on a
   // monthly-shaped live plan that passed every cheap check, and never during
@@ -1494,6 +1501,7 @@ export default async function DashboardPage({ params, searchParams }) {
       inboxesGrandfathered={inboxesGrandfathered}
       stripePrices={stripePrices}
       passState={passState}
+      chinaWallets={chinaWallets}
       overviewStats={overviewStats}
       activityFeed={activityFeed}
       inboxes={inboxesForView}

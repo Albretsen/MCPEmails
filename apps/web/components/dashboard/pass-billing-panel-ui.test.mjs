@@ -15,7 +15,7 @@ import { installDom, mount } from '../../scripts/test-dom.mjs';
 installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { PassBillingPanel } = await import('./PersonalPass.jsx');
+const { ChinaWallets, PassBillingPanel } = await import('./PersonalPass.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const nb = (await import('../../messages/nb/dashboard.json', { with: { type: 'json' } })).default;
 
@@ -33,17 +33,21 @@ function state(overrides = {}) {
   };
 }
 
-async function render(t, passState, { locale = 'en', messages = en } = {}) {
+async function render(t, passState, { locale = 'en', messages = en, china = null } = {}) {
   const calls = [];
   const view = await mount(
     createElement(
       NextIntlClientProvider,
       { locale, messages: { dashboard: messages } },
-      createElement(PassBillingPanel, {
-        passState,
-        stripePrices: null,
-        onSubscribe: (planId, interval) => calls.push(`${planId}:${interval}`),
-      }),
+      createElement(
+        ChinaWallets.Provider,
+        { value: china },
+        createElement(PassBillingPanel, {
+          passState,
+          stripePrices: null,
+          onSubscribe: (planId, interval) => calls.push(`${planId}:${interval}`),
+        }),
+      ),
     ),
   );
   t.after(() => view.unmount());
@@ -83,4 +87,35 @@ test('the opening line renders in Norwegian', async (t) => {
   const { view } = await render(t, state(), { locale: 'nb', messages: nb });
   const line = view.container.querySelector('[data-pass-monthly="later"]')?.textContent ?? '';
   assert.equal(line.startsWith('Månedlig kan velges fra'), true, line);
+});
+
+test('another pass: the ordinary checkout, or in mainland China the one with the wallets', async (t) => {
+  const texts = en.billing.pass;
+  const another = async (china) => {
+    const { view } = await render(t, state({ canAddPass: true }), { china });
+    const link = view.container.querySelector('a[href*="product=personal_pass_3m"]');
+    return { href: link.getAttribute('href'), label: link.textContent, line: link.parentElement.textContent };
+  };
+
+  const ordinary = await another(null);
+  assert.equal(ordinary.href, '/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder');
+  assert.equal(ordinary.label, texts.another.replace('{price}', '$29'));
+  assert.equal(ordinary.line.includes(texts.walletsAnother), false);
+  // The switch on, seen from elsewhere: the same line.
+  assert.deepEqual(await another({ mode: 'cny', mainland: false }), ordinary);
+
+  const wallet = '/api/stripe/checkout/start?product=personal_pass_3m&arm=china&from=pass_reminder&tz=Asia%2FShanghai';
+  const cny = await another({ mode: 'cny', mainland: true });
+  assert.equal(cny.href, wallet);
+  assert.equal(cny.label, texts.another.replace('{price}', 'CN¥199'));
+  assert.equal(cny.line.endsWith(` ${texts.walletsAnotherCny}`), true, cny.line);
+  const usd = await another({ mode: 'usd', mainland: true });
+  assert.equal(usd.href, wallet);
+  assert.equal(usd.label, texts.another.replace('{price}', '$29'));
+  assert.equal(usd.line.endsWith(` ${texts.walletsAnother}`), true, usd.line);
+  // wechat is the cny line without Alipay.
+  const wechat = await another({ mode: 'wechat', mainland: true });
+  assert.deepEqual([wechat.href, wechat.label], [cny.href, cny.label]);
+  assert.equal(wechat.line.endsWith(` ${texts.walletsAnotherWechat}`), true, wechat.line);
+  assert.equal(/alipay/i.test(wechat.line), false, wechat.line);
 });
