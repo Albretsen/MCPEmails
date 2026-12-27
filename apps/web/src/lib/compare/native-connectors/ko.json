@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Claude·ChatGPT 이메일 커넥터 vs MCP 서버",
-    "description": "Claude·ChatGPT 기본 이메일 커넥터와 Fastmail·Zoho 자체 MCP 서버의 기능을 MCPEmails와 비교했습니다. 출처와 날짜 명시."
+    "description": "Claude·ChatGPT 기본 이메일 커넥터, Fastmail·Zoho 자체 MCP 서버를 MCPEmails와 비교했습니다. 닿는 메일함, 예약 발송과 승인 대기, 쓸 수 있는 AI 앱의 차이를 출처와 함께 정리했습니다."
   },
   "hero": {
     "eyebrow": "기본 커넥터와 MCP 비교",

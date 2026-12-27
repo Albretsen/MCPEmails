@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "在 Claude 中使用 freenet Mail：必须打开的 IMAP 开关",
-    "description": "通过 mx.freenet.de:993 的 IMAP 将 freenet.de 邮箱连接到 Claude 及任意 MCP 客户端。客户端访问由一个复选框控制，而 freenet 建议你保持关闭。"
+    "description": "freenet Mail 把所有客户端访问放在一个复选框后面，要先勾选 POP3, IMAP und SMTP aktivieren。收信和发信都用 mx.freenet.de，IMAP 端口 993，再用完整地址和邮箱密码连接到 Claude。"
   },
   "hero": {
     "eyebrow": "freenet Mail + AI",

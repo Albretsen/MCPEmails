@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "one.com MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 one.com 邮箱的 MCP 服务器。通过 IMAP（imap.one.com:993）将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "one.com 邮箱收信用 imap.one.com:993，发信用 send.one.com:465，smtp.one.com 并不存在。用完整地址和在 Control Panel 中为邮箱设置的密码，把公司邮箱连接到 Claude 和 ChatGPT。"
   },
   "hero": {
     "eyebrow": "one.com 邮箱 + AI",

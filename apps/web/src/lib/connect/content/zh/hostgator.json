@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "在 Claude 中使用 HostGator 邮箱：可用的 IMAP 设置",
-    "description": "HostGator 的通配符证书覆盖的是 gator1234.hostgator.com，而不是你的域名。IMAP 993 请使用服务器主机名，然后免费将邮箱连接到 Claude。"
+    "description": "HostGator 邮箱连接 Claude 时，IMAP 993 要填服务器主机名（形如 gator1234.hostgator.com），因为通配符证书不覆盖你的域名。打开 cPanel 后看浏览器地址栏就能找到它，用户名是完整邮箱地址。"
   },
   "hero": {
     "eyebrow": "HostGator + AI",

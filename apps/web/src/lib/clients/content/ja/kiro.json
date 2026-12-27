@@ -7,7 +7,7 @@
   ],
   "meta": {
     "title": "メールをKiroに接続：リモートMCPサーバーの設定",
-    "description": "Kiroに本物の受信トレイをリモートMCPサーバーとして追加。mcp.jsonにurlを1つ書き、OAuthでログインすれば、メールの閲覧、検索、送信、予約送信ができます。受信トレイ1つは無料。"
+    "description": "Kiroのmcp.jsonにurlを1つ追加するだけで、受信トレイをリモートMCPサーバーとして接続できます。ブラウザーで開くMCPEmailsのログインをOAuthで承認すれば、メールの閲覧、検索、送信、予約送信が可能です。APIキーは不要です。"
   },
   "hero": {
     "eyebrow": "Kiro + メール",

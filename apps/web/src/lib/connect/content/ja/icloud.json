@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "ClaudeとChatGPT向けのiCloud、Apple Mail MCP",
-    "description": "Apple Mailで読んでいるiCloudの受信トレイをClaudeやChatGPTから使えます。アプリ用パスワードで2分で接続。Macは不要。受信トレイ1つは無料。"
+    "description": "iCloudメールをClaudeやChatGPTに接続するMCPサーバー。account.apple.comで生成したアプリ用パスワード（2ファクタ認証が必要）とiCloudのアドレス全体でログインします。Macは不要で、受信トレイ1つは無料です。"
   },
   "hero": {
     "eyebrow": "iCloud Mail + AI",

@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "cPanel用MCPサーバー：cPanelのメールをClaudeに接続",
-    "description": "cPanelメール用のMCPサーバー。独自ドメインの会社用メールボックス（info@、sales@など）を、どのcPanelホスティングでもIMAP経由でClaudeとChatGPTに接続できます。"
+    "description": "cPanelのメール（info@やsales@など独自ドメインのメールボックス）をClaudeやChatGPTに接続。メールボックスのパスワードでログインし、ホスト名はEmail AccountsのConnect Devicesで確認します。"
   },
   "hero": {
     "eyebrow": "cPanel + AI",

@@ -11,7 +11,7 @@
   },
   "meta": {
     "title": "Yahoo!メール（Yahoo! JAPAN）をClaudeで使う：アプリ パスワード不要のIMAP接続",
-    "description": "Yahoo! JAPANのYahoo!メール（yahoo.co.jp）をimap.mail.yahoo.co.jp:993でClaudeやあらゆるMCPクライアントに接続。先にIMAPとSMTPのアクセスを有効にし、Yahoo! JAPAN IDのパスワードでログインします。"
+    "description": "Yahoo!メール（yahoo.co.jp）をClaudeにIMAPで接続。アプリ パスワードは不要で、先にYahoo! JAPAN公式サービス以外からのアクセスを許可し、IMAPとSMTPを有効にします。ポートはIMAPが993、SMTPが465です。"
   },
   "hero": {
     "eyebrow": "Yahoo!メール + AI",

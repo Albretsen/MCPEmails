@@ -1,6 +1,6 @@
 const translation = {
   title: '如何在 2 分钟内把邮箱连接到 AI 智能体（Gmail、Outlook、iCloud、Fastmail 与 IMAP）',
-  description: '在 2 分钟内把邮箱连接到 AI 智能体。手把手教你通过 MCP 接入 Gmail、Outlook、iCloud、Fastmail 以及任意 IMAP 邮箱，且邮件从不存储。',
+  description: '两分钟把邮箱连接到 AI 智能体：先把 MCP 服务器地址加进你的客户端，再按 Gmail、Outlook、iCloud、Fastmail 或任意 IMAP 邮箱各自的步骤连接。第一次调用先发现、再行动，邮件从不存储。',
   coverAlt: '在 2 分钟内把邮箱连接到 AI 智能体——通过 MCP 接入 Gmail、Outlook、iCloud、Fastmail 与 IMAP',
   content: `把邮箱连接到 AI 智能体只需两步：在 MCPEmails 控制台连接邮箱，然后把智能体指向一个 endpoint URL。如果用的是像 claude.ai 这样支持 OAuth 的客户端，到这里就完成了。无需写代码、无需 SDK，而且你的智能体读取的邮件不会被存储：每一次读取都实时打到你的邮件服务商，智能体拿到后就立即丢弃。
 

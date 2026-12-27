@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "Tuta Mail 与 Claude：没有 IMAP、没有 SMTP、没有 Bridge",
-    "description": "Tuta 有意不运行任何 IMAP、POP 或 SMTP 服务，也不提供 Bridge，因此任何 MCP 服务器都无法连接 Tuta 邮箱。原因何在，以及你可以改做什么。"
+    "description": "Tuta Mail 不运行 IMAP、POP 或 SMTP 服务，也没有 Bridge，因此 Claude 和任何 MCP 服务器都无法连接 Tuta 邮箱。原因在于主题、正文和附件都用不离开设备的密钥加密。本页说明这一点，以及你可以改用什么办法。"
   },
   "hero": {
     "eyebrow": "Tuta Mail + AI",

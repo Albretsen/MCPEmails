@@ -1,7 +1,7 @@
 const freee = {
   meta: {
     title: 'メールで届いた請求書をfreee会計のファイルボックスに転送する方法',
-    description: 'GmailやOutlookに届いた請求書をMCPEmailsでまとめて検索。freee会計のファイルボックスにPDFを転送するためのアドレスの確認方法や、送信元に必要な権限を解説します。',
+    description: 'メールで届いた請求書をfreee会計のファイルボックスに転送する方法。GmailやOutlookなどの受信トレイから請求書を検索し、選んだPDFだけを送ります。送信元に必要な権限と、事業所の転送先アドレスをコピーする手順を解説します。',
   },
   eyebrow: 'freee会計の設定ガイド',
   title: 'メールで届いた請求書を',

@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "将 AOL Mail 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "使用 AOL 应用专用密码，通过 imap.aol.com:993 的 IMAP 将 AOL Mail 连接到 Claude、Cursor 及任意 MCP 客户端。仅凭 AOL 登录密码无法连接。"
+    "description": "AOL Mail 的 IMAP 设置是 imap.aol.com，端口 993，登录要用 AOL 应用专用密码，普通的 AOL 密码会被拒绝。连接后，Claude、Cursor 和 ChatGPT 就能读取、搜索和发送这个邮箱里的邮件。"
   },
   "hero": {
     "eyebrow": "AOL Mail + AI",

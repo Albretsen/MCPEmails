@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "HEY 邮箱与 AI：没有 IMAP，以及可行的替代方案",
-    "description": "HEY 不接受 IMAP、POP 或 SMTP 连接，因此 MCPEmails 无法连接 HEY 邮箱。37signals 为何这样设计，以及两条确实可行的途径。"
+    "description": "HEY 邮箱不支持 IMAP 和 POP，也不接受 SMTP 提交，所以 MCPEmails 和其他托管 MCP 服务器都无法连接它，hey.com 地址和自定义域名都一样。本页解释 37signals 为什么这样设计，以及可行的替代方案。"
   },
   "hero": {
     "eyebrow": "HEY + AI",

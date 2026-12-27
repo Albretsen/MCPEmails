@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "Bluehost MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 Bluehost 邮箱的 MCP 服务器。通过 IMAP（993 端口）将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "Bluehost 卖三种邮箱产品，设置各不相同，照着错误的指南永远无法通过认证。先弄清你用的是 cPanel Email 还是 Titan 上的 Professional Email，再用邮箱密码通过 993 端口的 IMAP 连接到 Claude。"
   },
   "hero": {
     "eyebrow": "Bluehost + AI",

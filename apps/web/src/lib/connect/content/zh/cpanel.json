@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "cPanel MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 cPanel 邮箱的 MCP 服务器。在任意 cPanel 主机上，通过 IMAP 将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "cPanel 邮箱没有统一的服务器名称，以面板 Email Accounts 里 Connect Devices 显示的为准，mail.yourdomain.com 通常过不了证书校验。用邮箱密码就能把 info@、sales@ 等邮箱连接到 Claude。"
   },
   "hero": {
     "eyebrow": "cPanel + AI",

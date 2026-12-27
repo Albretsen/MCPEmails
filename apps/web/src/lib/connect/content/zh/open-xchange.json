@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "Open-Xchange 与 Claude：连接 IMAP 后端",
-    "description": "Open-Xchange App Suite 是协作套件前端，而不是 IMAP 服务器。通过 IMAP 将其背后的 Dovecot 后端连接到 Claude、Cursor 和 ChatGPT。"
+    "description": "Open-Xchange App Suite 自己不存储邮件，背后有一台独立的 IMAP 服务器，多数部署用的是 Dovecot。要让 Claude、Cursor 和 ChatGPT 读取邮件，连接的是这台后端，而不是 App Suite 的网页地址。"
   },
   "hero": {
     "eyebrow": "Open-Xchange + AI",

@@ -444,7 +444,7 @@ const TRUST_PAGE_COPY = {
   "zh": {
     "meta": {
       "title": "信任：我们如何处理你公司的邮件",
-      "description": "MCPEmails 读取什么、存储什么、存在哪里。加密、工作区访问权限、审计日志、数据删除，以及数据处理协议（DPA）和子处理方名单。"
+      "description": "把公司邮件交给 MCPEmails 之前，IT 和采购需要的事实：邮件实时读取、不留副本，客户数据只存储在瑞典斯德哥尔摩，凭据以 AES-256-GCM 加密。另有审计日志、数据删除时间表、数据处理协议（DPA）和子处理方名单。"
     },
     "eyebrow": "信任",
     "title": "把公司邮件交给 MCPEmails 安全吗？",

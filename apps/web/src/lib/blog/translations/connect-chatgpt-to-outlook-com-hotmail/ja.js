@@ -1,7 +1,7 @@
 const translation = {
   title: 'ChatGPTをHotmail・Outlook.comに接続する方法（個人用Microsoftアカウント）',
   description:
-    'ChatGPTのOutlookプラグインは職場や学校のアカウント向けです。個人用のHotmail、Outlook.com、Live、MSNの受信トレイをChatGPTに接続するには、Microsoftでログインし、Any Mailboxプラグインをインストールします。',
+    'ChatGPTのOutlookプラグインは職場や学校のアカウント向けです。個人用のHotmail、Outlook.com、Live、MSNの受信トレイは、Microsoftでログインして接続し、Any Mailboxプラグインを追加すれば使えます。',
   coverAlt: 'MCPEmailsを通じて個人用のOutlook.comまたはHotmailの受信トレイに接続したChatGPT',
   content: `個人用のOutlook.com、Hotmail、Live、MSNのアドレスをChatGPTに接続するには、**Microsoftで接続**でメールボックスをMCPEmailsに追加し、ChatGPTで**Any Mailbox**プラグインをインストールします。Any MailboxはFree、Go、Plusを含むすべてのChatGPTプランでインストールできます。ChatGPT独自のOutlookプラグインは職場や学校のMicrosoftアカウントを前提に作られていて、個人用のアドレスで試した人からは、法人または教育機関のアカウントしか接続できないと表示されたという報告があります。Any Mailboxにはそうした制限がありません。
 

@@ -82,7 +82,7 @@
   "hub": {
     "meta": {
       "title": "Claude와 MCP 클라이언트를 위한 이메일 설정 가이드",
-      "description": "Claude, Cursor, ChatGPT용 이메일 가이드 {count}개에서 검증된 IMAP 및 SMTP 설정과 로그인 방법, 직접 연결할 수 없을 때의 대안을 확인하세요."
+      "description": "이메일 서비스별 AI 연결 가이드 {count}개를 모았습니다. Claude, Cursor, ChatGPT에 메일함을 연결할 때 필요한 IMAP·SMTP 서버 설정과 로그인 방법, 자주 생기는 연결 문제의 해결 방법을 확인하세요."
     },
     "breadcrumb": "이메일 서비스",
     "search": "이메일 서비스 또는 메일 서버로 검색",

@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "STRATO MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 STRATO 邮箱的 MCP 服务器。通过 IMAP（imap.strato.de:993）将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "STRATO 邮箱只接受加密连接：IMAP 是 imap.strato.de:993，SMTP 是 smtp.strato.de:465。用完整地址和邮箱密码（不是 STRATO 客户登录密码）登录，Claude 和 ChatGPT 就能读取和发送邮件。"
   },
   "hero": {
     "eyebrow": "STRATO 邮箱 + AI",

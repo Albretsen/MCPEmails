@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "将 mailbox.org 连接到 Claude 与任意 MCP 客户端",
-    "description": "通过 imap.mailbox.org:993 的 IMAP 将 mailbox.org 连接到 Claude、Cursor 及任意 MCP 客户端。开启双重身份验证后，客户端需要邮件应用专用密码。"
+    "description": "mailbox.org 连接 Claude 时，用户名只能填主地址，填别名会以密码错误的形式失败。服务器是 imap.mailbox.org:993；开启两步验证后要用邮件应用专用密码，它按协议划分权限，所以可能只配好了一半。"
   },
   "hero": {
     "eyebrow": "mailbox.org + AI",

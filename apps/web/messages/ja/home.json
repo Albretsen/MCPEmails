@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Gmail、Outlook、IMAP対応のメールMCPサーバー",
-    "description": "MCPEmailsはホスト型のメールMCPサーバーです。Gmail、Outlook、IMAPの受信トレイをClaude、ChatGPT、Cursorに接続。インストール不要、受信トレイ1つは無料。"
+    "description": "MCPEmailsは、Gmail、Outlook、IMAPの受信トレイをClaude、ChatGPT、Cursorに接続するホスト型のメールMCPサーバーです。インストール不要で、メールはその場で取得して保存しません。受信トレイ1件は無料です。"
   },
   "nav": {
     "features": "機能",

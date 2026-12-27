@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "StartMail 接入 Claude：受信任设备密码",
-    "description": "通过 IMAP（imap.startmail.com:993）将 StartMail 连接到 Claude、Cursor 或任意 MCP 客户端。账户密码永远无效：请使用受信任设备密码。"
+    "description": "StartMail 不接受用账户密码登录邮件客户端，要生成受信任设备密码，而且它只显示一次。之后通过 imap.startmail.com:993 和 smtp.startmail.com:465，把邮箱连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "StartMail + AI",

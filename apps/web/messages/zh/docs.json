@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "MCP 邮件服务器文档：Gmail、Outlook、IMAP 和 OAuth",
-    "description": "为 MCPEmails 连接 Gmail、Outlook 或 IMAP 邮箱，通过 OAuth 或 API 密钥连接 Claude 等 MCP 客户端，并查阅完整的邮件工具参考。"
+    "description": "MCPEmails 文档：四步把 Gmail、Outlook 或 IMAP 邮箱连接到 Claude 等 MCP 客户端。支持 OAuth 的客户端粘贴一个地址即可授权，其余的用 API 密钥；另有完整的邮件工具参考、错误码和速率限制说明。"
   },
   "hero": {
     "eyebrow": "文档",

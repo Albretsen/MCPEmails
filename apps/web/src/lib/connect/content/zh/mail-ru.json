@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "将 Mail.ru 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "使用外部应用专用密码，通过 imap.mail.ru:993 的 IMAP 将 Mail.ru 连接到 Claude、Cursor 及任意 MCP 客户端。网站登录密码无法使用。"
+    "description": "Mail.ru 自 2022 年起不允许邮件客户端使用网站密码。先确认手机号，再创建外部应用专用密码，就能通过 imap.mail.ru:993 把邮箱连接到 Claude 和 Cursor，bk.ru、list.ru 和 inbox.ru 地址同样适用。"
   },
   "hero": {
     "eyebrow": "Mail.ru + AI",

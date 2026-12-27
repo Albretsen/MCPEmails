@@ -17,7 +17,7 @@
   },
   "meta": {
     "title": "将 GMX 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 imap.gmx.net:993 的 IMAP 将 GMX Mail 连接到 Claude、Cursor 及任意 MCP 客户端。GMX 默认关闭 POP3 和 IMAP，必须先将其开启。"
+    "description": "GMX 邮箱默认关闭 POP3 和 IMAP，之后还会再次关闭，所以连接 Claude 或 Cursor 之前要先在邮件设置里开启。德国账户收信用 imap.gmx.net，发信用 mail.gmx.net；密码被拒绝时改用 App-Passwort。"
   },
   "hero": {
     "eyebrow": "GMX + AI",

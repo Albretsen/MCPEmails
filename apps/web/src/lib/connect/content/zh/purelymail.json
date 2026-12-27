@@ -17,7 +17,7 @@
   },
   "meta": {
     "title": "将 Purelymail 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "用邮箱密码通过 IMAP（imap.purelymail.com:993）将 Purelymail 连接到 Claude、Cursor、ChatGPT 及任意 MCP 客户端。一个收件箱永久免费。"
+    "description": "Purelymail 没有需要开启的 IMAP 开关：用邮箱的完整地址和邮箱密码，通过 imap.purelymail.com:993 就能连接到 Claude、Cursor 和 ChatGPT。门户登录名不是邮箱登录名，开了两步验证的邮箱要用应用专用密码。"
   },
   "hero": {
     "eyebrow": "Purelymail + AI",

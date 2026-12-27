@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "eoメールをClaudeで使う：IMAP接続と60日の保存期間",
-    "description": "eoのメールボックス（eonet.ne.jp）をimaps.eonet.ne.jp:993でClaudeやあらゆるMCPクライアントに接続。メールアドレス全体とメールパスワードでログインします。60日を過ぎたメールを残すには、メールボックス容量の追加が必要です。"
+    "description": "eoメール（eonet.ne.jp）のIMAP設定とClaudeへの接続方法。imaps.eonet.ne.jp:993に、メールアドレス全体と登録証に記載のメールパスワードでログインします。初期設定では60日を過ぎたメールが削除される点に注意が必要です。"
   },
   "hero": {
     "eyebrow": "eo + AI",

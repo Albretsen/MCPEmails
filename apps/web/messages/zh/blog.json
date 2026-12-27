@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "AI 邮件智能体指南、MCP 教程与安全",
-    "description": "实用指南：把邮箱连接到 Claude 和 MCP 客户端，保护 AI 智能体的访问权限，安全地使用 Gmail、Outlook、IMAP 和邮件工作流。"
+    "description": "MCPEmails 博客：关于 AI 智能体、邮件和 MCP 的指南和实践记录。讲怎样把 Gmail、Outlook、Fastmail 和任意 IMAP 邮箱连接到 Claude、Cursor 等 MCP 客户端，以及怎样管好智能体的访问权限。"
   },
   "blogName": "MCPEmails 博客",
   "index": {

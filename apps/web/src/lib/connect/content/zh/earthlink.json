@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "将 EarthLink 与 Mindspring 邮箱连接到 Claude",
-    "description": "通过 imap.earthlink.net:993 的 IMAP 将 EarthLink 邮箱连接到 Claude 及任意 MCP 客户端。邮箱密码即可使用；外发邮件使用另一台服务器。"
+    "description": "EarthLink 邮箱用普通邮箱密码就能连接到 Claude，不需要应用专用密码：IMAP 是 imap.earthlink.net:993，发信走另一个主机名 smtpauth.earthlink.net。Mindspring 地址也适用。"
   },
   "hero": {
     "eyebrow": "EarthLink Mail + AI",

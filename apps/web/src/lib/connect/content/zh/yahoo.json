@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "Yahoo Mail MCP：将 Yahoo Mail 连接到 Claude 和 ChatGPT",
-    "description": "用 Yahoo 应用密码通过 IMAP 993 端口将 Yahoo Mail 连接到 Claude 或 ChatGPT。账户密码无法使用。一个收件箱免费。"
+    "description": "Yahoo Mail 连接 Claude 和 ChatGPT 要用应用专用密码，账户密码不行。在 Account Security 的 External connections 下生成，再连同完整的 Yahoo 地址填入 MCPEmails。"
   },
   "hero": {
     "eyebrow": "Yahoo Mail + AI",

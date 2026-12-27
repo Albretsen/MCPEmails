@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "AI 이메일 에이전트 가이드, MCP 튜토리얼, 보안",
-    "description": "Claude와 MCP 클라이언트에 이메일 연결하기, AI 에이전트 접근 보안, Gmail·Outlook·IMAP과 이메일 워크플로를 안전하게 쓰는 실용 가이드."
+    "description": "AI 이메일 에이전트와 MCP를 다루는 MCPEmails 블로그입니다. Gmail, Outlook, Fastmail 등 IMAP 메일함을 Claude, Cursor에 연결하는 가이드와 심층 분석을 주제별로 읽어 보세요."
   },
   "blogName": "MCPEmails 블로그",
   "index": {

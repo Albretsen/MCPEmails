@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "창업자용 AI 이메일: Claude로 고객 메일 관리",
-    "description": "Claude 등 MCP 클라이언트로 고객 이메일을 분류하고 답장하세요. Gmail, Outlook, IMAP 메일함 읽기, 초안, 발송, 예약, 정리."
+    "description": "창업자를 위한 AI 이메일: 메일함을 Claude에 연결해 답하지 않은 고객 메일을 찾고 내 말투로 쓴 답장 초안을 받으세요. Gmail, Outlook, IMAP 메일함의 검색, 발송, 예약, 정리를 대화 안에서 처리합니다."
   },
   "hero": {
     "eyebrow": "창업자를 위해 만들었습니다",
