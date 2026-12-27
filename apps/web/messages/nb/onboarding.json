@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "Åpne kontosikkerhet hos {provider}.",
         "step1Link": "Åpne kontosikkerhet",
+        "copiedTitle": "Har du kopiert de 16 bokstavene?",
+        "copiedYes": "Ja, jeg har dem",
+        "optionMissing": "Jeg finner ikke valget",
         "askTitle": "Ser du «Lag app-passord» på den siden?",
         "askYes": "Ja, jeg ser det",
         "askNo": "Nei, det mangler",
@@ -169,6 +172,7 @@
         "open": "Åpne innstillingene hos {provider}"
       },
       "password": {
+        "chatGptGuide": "Kom tilbake hit og lim inn app-passordet. Hold det vanlige passordet for deg selv. Del aldri passord i ChatGPT.",
         "labelApp": "App-passord",
         "labelCode": "Autorisasjonskode",
         "labelMailbox": "Passord",

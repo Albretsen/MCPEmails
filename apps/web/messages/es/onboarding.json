@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "Abre la seguridad de la cuenta de {provider}.",
         "step1Link": "Abrir la seguridad de la cuenta",
+        "copiedTitle": "¿Has copiado las 16 letras?",
+        "copiedYes": "Sí, ya las tengo",
+        "optionMissing": "No encuentro la opción",
         "askTitle": "¿Ves «Crear contraseña de aplicación» en esa página?",
         "askYes": "Sí, la veo",
         "askNo": "No, no aparece",
@@ -169,6 +172,7 @@
         "open": "Abrir los ajustes de {provider}"
       },
       "password": {
+        "chatGptGuide": "Vuelve aquí para pegar la contraseña de aplicación. No introduzcas tu contraseña habitual. Nunca compartas contraseñas en ChatGPT.",
         "labelApp": "Contraseña de aplicación",
         "labelCode": "Código de autorización",
         "labelMailbox": "Contraseña",

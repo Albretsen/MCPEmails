@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "Apri Account Security (Sicurezza dell'account) di {provider}.",
         "step1Link": "Apri Account Security",
+        "copiedTitle": "Hai copiato le 16 lettere?",
+        "copiedYes": "Sì, le ho copiate",
+        "optionMissing": "Non trovo l'opzione",
         "askTitle": "Vedi Create app password (Crea password per l'app) in quella pagina?",
         "askYes": "Sì, la vedo",
         "askNo": "No, non c'è",
@@ -169,6 +172,7 @@
         "open": "Apri le impostazioni di {provider}"
       },
       "password": {
+        "chatGptGuide": "Torna qui per incollare la password per le app. Non inserire la tua password abituale. Non condividere mai le password in ChatGPT.",
         "labelApp": "Password per le app",
         "labelCode": "Codice di autorizzazione",
         "labelMailbox": "Password",
