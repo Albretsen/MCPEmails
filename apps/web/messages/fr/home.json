@@ -85,7 +85,7 @@
       "3": {
         "tag": "Fournisseurs",
         "h": "Gmail, Outlook, iCloud, Fastmail et toute boîte IMAP.",
-        "p": "Un mot de passe d'application Google via IMAP pour Gmail ; la connexion Microsoft (OAuth 2.0) pour Outlook / Microsoft 365 (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois) ; mots de passe d'application pour Fastmail (ou en se connectant avec Fastmail), iCloud, Yahoo, Zoho et Yandex ; un connecteur IMAP / SMTP générique pour tout le reste. Connectez plusieurs boîtes, étiquetez-les par cas d'usage (work-gmail, ops-fastmail, support-imap) et limitez chaque clé API aux boîtes que vous souhaitez rendre accessibles à cet agent. Les équipes et les agences peuvent gérer toutes les boîtes de leurs clients dans un espace de travail partagé, avec rôles et journal d'audit."
+        "p": "Un mot de passe d'application Google via IMAP pour Gmail ; la connexion Microsoft (OAuth 2.0) pour Outlook / Microsoft 365 (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois) ; leur propre connexion ou un mot de passe d'application pour Fastmail et Zoho ; des mots de passe d'application pour iCloud, Yahoo et Yandex ; un connecteur IMAP / SMTP générique pour tout le reste. Chaque boîte indique un profil de compatibilité versionné : un agent peut ainsi utiliser des actions portables tout en voyant où un fournisseur se comporte différemment ou ne prend pas en charge une opération."
       },
       "4": {
         "tag": "Accès",
@@ -228,7 +228,8 @@
           "Mise en attente : l'e-mail quitte la boîte de réception et revient au moment choisi",
           "Un récapitulatif chaque matin, déposé directement dans votre boîte de réception",
           "Recherche dans toutes vos boîtes connectées à la fois",
-          "Des instructions pour votre IA, boîte par boîte"
+          "Des instructions pour votre IA, boîte par boîte",
+          "Webhooks pour les nouveaux e-mails"
         ],
         "cta": "Choisir Pro"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Quels fournisseurs d'e-mail puis-je connecter ?",
-        "a": "Gmail et Google Workspace avec un mot de passe d'application Google via IMAP, Outlook et Microsoft 365 en se connectant avec Microsoft (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois), Fastmail (ou en se connectant avec Fastmail), iCloud, Yahoo, Zoho et Yandex avec un mot de passe d'application, et toute autre boîte via une connexion IMAP / SMTP générique. Business inclut 10 boîtes et permet d’en ajouter moyennant un supplément."
+        "a": "Gmail et Google Workspace avec un mot de passe d'application Google via IMAP, Outlook et Microsoft 365 en se connectant avec Microsoft (un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois), Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application, iCloud, Yahoo et Yandex avec un mot de passe d'application, et toute autre boîte via une connexion IMAP / SMTP générique. Business inclut 10 boîtes et permet d’en ajouter moyennant un supplément."
       },
       {
         "q": "Mes e-mails sont-ils stockés quelque part ?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Puis-je l'héberger moi-même ?",
-        "a": "Oui. MCPEmails est open source sous AGPL-3.0, et le service hébergé exécute le même serveur que vous pouvez exécuter vous-même. Une stack docker-compose met en route le serveur MCP complet et tous ses outils sur votre propre base de données en environ cinq minutes, pour n'importe quelle boîte mail IMAP ou SMTP. La connexion Gmail et Outlook (OAuth) ainsi que le tableau de bord restent sur le forfait hébergé."
+        "a": "Oui. MCPEmails est open source sous AGPL-3.0, et le service hébergé exécute le même serveur que vous pouvez exécuter vous-même. Une stack docker-compose met en route le même serveur MCP et ses outils e-mail essentiels (lecture, organisation, envoi, brouillons, dossiers, programmation, signatures, recherche de contacts) sur votre propre base de données en environ cinq minutes, pour n'importe quelle boîte mail IMAP ou SMTP. La connexion Gmail et Outlook (OAuth) ainsi que le tableau de bord restent sur le forfait hébergé."
       }
     ]
   },
@@ -360,6 +361,11 @@
     "ja": "日本語",
     "it": "Italiano",
     "ko": "한국어"
+  },
+  "languageBar": {
+    "text": "Cette page existe en français.",
+    "action": "Lire en français",
+    "close": "Fermer"
   },
   "preview": {
     "eyebrow": "Aperçu du produit",

@@ -136,8 +136,8 @@
         "rows": {
           "gmail": "Gmail（Google 应用专用密码）",
           "outlook": "Outlook / Microsoft 365（使用 Microsoft 登录）",
-          "fastmail": "Fastmail（登录或应用专用密码）",
-          "appPassword": "iCloud、Yahoo、Zoho、Yandex（应用专用密码）",
+          "fastmail": "Fastmail、Zoho（登录或应用专用密码）",
+          "appPassword": "iCloud、Yahoo、Yandex（应用专用密码）",
           "imap": "QQ邮箱、网易163/126邮箱、腾讯企业邮箱、阿里邮箱和任何 IMAP / SMTP 邮箱"
         }
       },
@@ -247,7 +247,7 @@
       },
       {
         "q": "支持哪些邮箱？",
-        "a": "QQ邮箱、网易163邮箱和网易126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接。Gmail 和 Google Workspace 通过 IMAP 加 Google 应用专用密码连接。Outlook 和 Microsoft 365 使用 Microsoft 登录（OAuth）：个人账户可以直接连接，工作或学校账户可能需要 IT 管理员先批准一次这个应用。Fastmail 可以用 Fastmail 登录，也可以用应用专用密码。iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码，其他邮箱都可以用通用的 IMAP / SMTP 连接。"
+        "a": "QQ邮箱、网易163邮箱和网易126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接。Gmail 和 Google Workspace 通过 IMAP 加 Google 应用专用密码连接。Outlook 和 Microsoft 365 使用 Microsoft 登录（OAuth）：个人账户可以直接连接，工作或学校账户可能需要 IT 管理员先批准一次这个应用。Fastmail 和 Zoho 可以用各自的登录方式连接，也可以用应用专用密码。iCloud、Yahoo 和 Yandex 使用应用专用密码，其他邮箱都可以用通用的 IMAP / SMTP 连接。"
       },
       {
         "q": "可以退款吗？",

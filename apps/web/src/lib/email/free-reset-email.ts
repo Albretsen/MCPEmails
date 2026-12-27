@@ -42,6 +42,7 @@
  * sent.
  */
 
+import type { PlanCurrency } from '@/lib/stripe/plan-currency';
 import { createHash } from 'node:crypto';
 
 import { composeFreeReset } from '@/lib/email/free-reset-email-template';
@@ -251,6 +252,8 @@ export interface RunOptions {
    * Absent, or a rejected promise, composes English. Must not throw.
    */
   localeFor?: (workspaceId: string, ownerId: string) => Promise<EmailLocale>;
+  /** The currency to quote this owner's prices in (email-currency.ts). Absent quotes dollars. */
+  currencyFor?: (workspaceId: string, ownerId: string) => Promise<PlanCurrency>;
 }
 
 export interface RunEntry {
@@ -383,6 +386,7 @@ export async function runFreeReset(options: RunOptions): Promise<RunReport> {
         locale = 'en';
       }
     }
+    const currency = (await options.currencyFor?.(ctx.workspaceId, owner.id).catch(() => null)) ?? 'usd';
     const composed = composeFreeReset({
       arm: decision.arm,
       refusedDays: ctx.refusedDays,
@@ -390,6 +394,7 @@ export async function runFreeReset(options: RunOptions): Promise<RunReport> {
       unsubscribeToken: owner.unsubscribeToken,
       pass,
       locale,
+      currency,
     });
     if (!composed) {
       report.skipped.not_composable = (report.skipped.not_composable ?? 0) + 1;

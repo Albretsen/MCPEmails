@@ -6,6 +6,7 @@ import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { useTranslations } from 'next-intl';
+import { useClosedGaps } from '../i18n/useClosedGaps';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent } from '@/lib/analytics.mjs';
 import { useInboxPaywallView } from '@/lib/analytics/use-inbox-paywall.mjs';
@@ -17,6 +18,7 @@ import { inboxCapOffer, splitSharedFeatures } from '@/lib/billing/inbox-cap-offe
 import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePriceText } from './price-currency';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { InboxCapPassLine } from './PersonalPass';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
@@ -45,12 +47,15 @@ import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 // own module because host-guard.ts, where the policy is enforced, depends on
 // node:dns and cannot be pulled into a client bundle.
 import { ALLOWED_MAIL_PORTS, allowedMailPorts } from '@/lib/email/mail-ports';
+import { isKey } from '@/lib/keyboard.mjs';
 import { useToast } from './Toast';
-import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
+import { emailDomain, findMailHostPreset, prefillFromDomain, providerNameIn } from '@/lib/email-providers/host-presets';
 import { isMicrosoftConsumerAddress, isMicrosoftMailHost } from '@/lib/email-providers/microsoft-accounts';
 import { inboxHealth } from '@/lib/inboxes/health';
 import { parseMxHint, ownHostWhereKey } from '@/lib/email-providers/mx-hints';
-import { findStepZeroGuide, stepZeroLines } from '@/lib/email/connect-step-zero';
+import {
+  CHINA_COMPANY_GUIDE, findStepZeroGuide, NETEASE_COMPANY_CODE, stepZeroLines, stepZeroSecret,
+} from '@/lib/email/connect-step-zero';
 import {
   identifyAppPasswordProvider,
   checkAppPasswordShape,
@@ -98,7 +103,11 @@ const CLIENT_NAMES = {
  * are still shown in groups, so a pasted space is never part of the secret.
  * T-Online is not here: its mail-program password is chosen by the user.
  */
-const GENERATED_TOKEN_PRESETS = new Set(['aol', 'qq', 'mail-ru', 'infomaniak']);
+const GENERATED_TOKEN_PRESETS = new Set([
+  'aol', 'qq', 'mail-ru', 'infomaniak',
+  'netease-163', 'netease-126', 'netease-yeah', 'netease-vip-163', 'netease-vip-126', 'netease-188',
+  'sina', 'sina-cn', 'china-mobile-139',
+]);
 
 /**
  * Zoho serves personal (@zohomail.com) and organization (paid custom-domain)
@@ -110,6 +119,18 @@ const ZOHO_ACCOUNT_TYPES = [
   { value: 'personal', labelKey: 'connect.zohoPersonal' },
   { value: 'organization', labelKey: 'connect.zohoOrganization' },
 ];
+
+/** The password field's label and hint, by what the steps above it ask for (stepZeroSecret). */
+const PASSWORD_LABEL_KEYS = {
+  app: 'connect.appPasswordLabel',
+  code: 'connect.authCodeLabel',
+  either: 'connect.passwordOrCodeLabel',
+};
+const PASSWORD_HINT_KEYS = {
+  app: 'connect.appPasswordHint',
+  code: 'connect.authCodeHint',
+  either: 'connect.passwordOrCodeHint',
+};
 
 /** Per-provider guidance key in dashboardChrome. */
 const HINT_KEYS = {
@@ -576,6 +597,22 @@ const PROVIDERS = [
 ];
 
 /**
+ * Chinese mail, for people who look for it by name. Each card is the generic
+ * form with that provider's steps in front of it; the servers come from the
+ * address, because 126.com is not on 163.com's. First in Chinese, under "More
+ * help" in other languages.
+ */
+const CHINA_CARDS = [
+  { k: 'qq', labelKey: 'connect.card.qq', subKey: 'connect.subAuthCode', logoKind: 'qq', shortKey: 'connect.short.authCode' },
+  { k: 'netease', labelKey: 'connect.card.netease', subKey: 'connect.subAuthCode', logoKind: 'netease', shortKey: 'connect.short.authCode' },
+  { k: 'company', labelKey: 'connect.card.company', subKey: 'connect.subCompany', logoKind: 'company', shortKey: 'connect.short.company' },
+];
+/** The card for a /connect/<slug> page. Sina and Aliyun have none: the generic form, filled in. */
+const CHINA_CARD_BY_SLUG = { qq: 'qq', 'netease-163': 'netease', 'netease-126': 'netease', 'tencent-exmail': 'company' };
+/** Pages for one mail service only: its servers must not outlive an address from another one. */
+const SERVERS_FOLLOW_ADDRESS = new Set(['qq', 'netease-163', 'netease-126', 'sina', 'aliyun']);
+
+/**
  * The props that tell a browser and a password manager that this is NOT a
  * sign-in form for mcpemails.com.
  *
@@ -736,7 +773,7 @@ export function ConnectModal(props) {
 
 /** Yahoo and AOL credentials step: what to do when the account has no app password option. */
 function YahooMissing({ kind, provider, onDifferentInbox }) {
-  const tr = useTranslations('dashboardChrome');
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
   const [open, setOpen] = useState(false);
   const { status, request } = useYahooNotify(kind);
   return (
@@ -821,11 +858,12 @@ function ConnectAttempt({
   // The client chosen during onboarding, when the page already knows it.
   onboardingClient = null,
 }) {
-  const tr = useTranslations('dashboardChrome');
+  const tr = useClosedGaps(useTranslations('dashboardChrome'));
   const tConvert = useTranslations('convert');
   const airDashboard = useAirDashboard();
   const [showPlanFeatures, setShowPlanFeatures] = useState(false);
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   /**
    * A check this modal should pick up from a previous one (see checkMemory):
    * read once, on mount, and only for an ordinary connect. Seeds the initial
@@ -871,11 +909,14 @@ function ConnectAttempt({
   const [sharedAddress, setSharedAddress] = useState('');
   const sharedInput = useRef(null);
   const [selectedCard, setSelectedCard] = useState(
-    reconnectProvider ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
+    reconnectProvider ?? CHINA_CARD_BY_SLUG[seed?.slug] ?? seed?.card ?? restoredSnapshot?.provider ?? (returnNotice === 'outlook_cancelled' ? 'outlook' : 'generic')
   );
   // mailbox.org uses the regular IMAP route, including on reconnect.
   const isMailboxOrg = selectedCard === 'mailbox-org';
-  const provider = isMailboxOrg ? 'generic' : selectedCard;
+  const chinaCard = CHINA_CARDS.find(card => card.k === selectedCard) ?? null;
+  const provider = isMailboxOrg || chinaCard ? 'generic' : selectedCard;
+  // One picked outside Chinese joins the grid, so the choice stays visible.
+  const cards = appLocale === 'zh' ? [...CHINA_CARDS, ...PROVIDERS] : chinaCard ? [chinaCard, ...PROVIDERS] : PROVIDERS;
   // 1 = provider, 2 = credentials, 3 = connected ("Now connect your AI app").
   const [step, setStep] = useState(isReconnect || restoredSnapshot ? 2 : 1);
   /**
@@ -1368,7 +1409,9 @@ function ConnectAttempt({
    * firma.co, on the way to firma.com, used to leave firma.co's servers in the
    * form for good. Hosts the user typed, or a landing page brought, stay.
    */
-  const discoveredHostsRef = useRef(null);
+  const discoveredHostsRef = useRef(
+    seedForm && SERVERS_FOLLOW_ADDRESS.has(seed.slug) ? { imapHost: seedForm.imapHost, smtpHost: seedForm.smtpHost } : null
+  );
 
   /**
    * Fill the server fields in from the address, when we can work out where the
@@ -1680,8 +1723,8 @@ function ConnectAttempt({
   const chipRefs = useRef({});
 
   const selectProviderAt = index => {
-    const count = PROVIDERS.length;
-    const next = PROVIDERS[((index % count) + count) % count];
+    const count = cards.length;
+    const next = cards[((index % count) + count) % count];
     if (!next) return;
     setSelectedCard(next.k);
     chipRefs.current[next.k]?.focus();
@@ -1694,7 +1737,7 @@ function ConnectAttempt({
    * has to be prevented too, or it selects the chip and scrolls the modal.
    */
   const handleChipKeyDown = (event, p) => {
-    const current = PROVIDERS.findIndex(item => item.k === selectedCard);
+    const current = cards.findIndex(item => item.k === selectedCard);
     const from = current === -1 ? 0 : current;
     switch (event.key) {
       case 'Enter':
@@ -1718,7 +1761,7 @@ function ConnectAttempt({
         break;
       case 'End':
         event.preventDefault();
-        selectProviderAt(PROVIDERS.length - 1);
+        selectProviderAt(cards.length - 1);
         break;
       default:
         break;
@@ -1834,6 +1877,7 @@ function ConnectAttempt({
   const providerLabel = () => {
     if (provider === 'fastmail') return 'Fastmail';
     if (isMailboxOrg) return 'mailbox.org';
+    if (chinaCard) return tr(chinaCard.labelKey);
     if (preset) return preset.label;
     if (isGeneric) return tr('connect.genericLabel');
     return tr('connect.providerInboxFallback');
@@ -1914,6 +1958,8 @@ function ConnectAttempt({
     connectionMode: isGeneric ? connectionMode : null,
     providerLabel: appPasswordProvider,
   });
+  /** A line's values with the provider under the name the reader knows it by. */
+  const namedValues = values => (values?.provider ? { ...values, provider: providerNameIn(appLocale, values.provider) } : values);
   /** The one fix block under the error, or null. */
   const fix = failureContext ? connectFix(fixInputFor(failureContext)) : null;
   const fixEventFields = fix
@@ -1995,13 +2041,15 @@ function ConnectAttempt({
     const key = hostPrefill.source === 'table'
       ? (filled ? 'connect.hostPrefillNote' : 'connect.hostPrefillNoteKept')
       : (filled ? 'connect.hostDetectedProviderNote' : 'connect.hostDetectedProviderNoteKept');
-    return tr(key, { provider: hostPrefill.label });
+    return tr(key, { provider: providerNameIn(appLocale, hostPrefill.label) });
   })();
 
   /** The credential this detected provider actually takes, when it takes a special one. */
   const hostPrefillAppPasswordNote =
     isGeneric && hostPrefill?.requiresAppPassword && hostPrefill.label
-      ? tr('connect.hostPrefillAppPassword', { provider: hostPrefill.label })
+      // An authorization code is not an app password; "Before you connect" says which.
+      && stepZeroSecret(findStepZeroGuide({ email: form.email, host: form.imapHost, detectedProvider: hostPrefill.provider })) !== 'code'
+      ? tr('connect.hostPrefillAppPassword', { provider: providerNameIn(appLocale, hostPrefill.label) })
       : null;
 
   /** "Moved port 993 into the IMAP port field", for whichever field it was. */
@@ -2298,7 +2346,11 @@ function ConnectAttempt({
         // The certificate names another server: say that, not "security mode".
         const weakDh = code === 'tls_dh_key_too_small';
         const certHost = !weakDh && typeof data.cert_host === 'string' ? data.cert_host : null;
-        const headline = reason
+        const needsCode = (reason === 'app_password_required' || reason === 'password_rejected') && passwordKind === 'code'
+          || (reason === 'app_password_required' && Boolean(stepZero?.steps.includes(NETEASE_COMPANY_CODE)));
+        const headline = needsCode
+          ? tr('connect.errorAuthCode', { provider: stepZeroName })
+          : reason
           ? tr(AUTH_REASON_HEADLINE_KEYS[reason], { provider: appPasswordProvider })
           : certHost
             ? tr('connect.errorCertNameShort')
@@ -2587,9 +2639,12 @@ function ConnectAttempt({
   const microsoftHostTyped =
     step === 2 && isGeneric && !isReconnect && connectionMode !== 'smtp' && isMicrosoftMailHost(form.imapHost);
   const microsoft365Notice = !microsoftAddress && (microsoftHostTyped || currentMxHint?.kind === 'microsoft365');
+  /** Microsoft 365 run by 21Vianet in China: another sign-in than ours, so there is no button to offer. */
+  const microsoftChinaNotice = !microsoftAddress && !microsoft365Notice && (currentMxHint?.kind === 'microsoft365_china'
+    || (step === 2 && isGeneric && !isReconnect && /(^|\.)partner\.outlook\.cn$/i.test(form.imapHost.trim())));
   /** One line for a gateway or per-account-host MX, or null. */
   const mxHintNote = (() => {
-    if (!currentMxHint || currentMxHint.kind === 'microsoft365') return null;
+    if (!currentMxHint || currentMxHint.kind === 'microsoft365' || currentMxHint.kind === 'microsoft365_china') return null;
     if (currentMxHint.kind === 'gateway') return tr('connect.mxHint.gateway', { provider: currentMxHint.label });
     const whereKey = ownHostWhereKey(currentMxHint.id);
     return whereKey ? tr(whereKey, { provider: currentMxHint.label }) : null;
@@ -2599,14 +2654,27 @@ function ConnectAttempt({
    * for a provider the card, the address, the host or the domain's DNS has
    * named (lib/email/connect-step-zero.ts). Shown above the password field.
    */
-  const stepZero = step === 2 && provider !== 'outlook'
-    ? findStepZeroGuide({
-        card: isGeneric ? null : provider,
-        email: form.email,
-        host: isGeneric ? form.imapHost : null,
-        detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
-      })
-    : null;
+  const stepZero = (() => {
+    if (step !== 2 || provider === 'outlook' || microsoftChinaNotice) return null;
+    const named = findStepZeroGuide({
+      card: isGeneric ? null : provider,
+      email: form.email,
+      host: isGeneric ? form.imapHost : null,
+      detectedProvider: isGeneric ? hostPrefill?.provider ?? null : null,
+    });
+    if (!chinaCard) return named;
+    // The card's own steps until there is an address, and after that when
+    // nothing has named the provider. An unknown domain is never a free
+    // 163.com mailbox, so NetEase then means its business mail.
+    const typed = emailDomain(form.email.trim()).includes('.');
+    if (chinaCard.k === 'company') return named ?? CHINA_COMPANY_GUIDE;
+    if (chinaCard.k === 'netease' && typed) return named ?? CHINA_COMPANY_GUIDE;
+    const own = findStepZeroGuide({ card: chinaCard.k === 'qq' ? 'qq' : 'netease-163' });
+    return typed ? named ?? own : own;
+  })();
+  const stepZeroName = stepZero ? providerNameIn(appLocale, stepZero.label) || providerLabel() : '';
+  /** What the password field takes, for its label and hint: what the steps above it say. */
+  const passwordKind = needsAppPassword ? 'app' : stepZeroSecret(stepZero);
   const handleUseOutlook = () => {
     setSelectedCard('outlook');
     setStep(1);
@@ -2805,7 +2873,7 @@ function ConnectAttempt({
    * dismisses it back to the form rather than closing everything.
    */
   const handleDialogKeyDown = event => {
-    if (event.key === 'Escape') {
+    if (isKey(event, 'Escape')) {
       event.stopPropagation();
       if (confirmingClose) {
         setConfirmingClose(false);
@@ -2960,7 +3028,7 @@ function ConnectAttempt({
                   aria-invalid={isInvalid('email') || undefined}
                   aria-describedby={describedBy(
                     microsoftAddress ? 'cm-email-microsoft' : null,
-                    microsoft365Notice ? 'cm-email-microsoft365' : null,
+                    microsoft365Notice || microsoftChinaNotice ? 'cm-email-microsoft365' : null,
                     mxHintNote ? 'cm-email-mx-hint' : null,
                     hostPrefillNote ? 'cm-email-detected' : null,
                     hostPrefillAppPasswordNote ? 'cm-email-credential' : null,
@@ -3017,10 +3085,10 @@ function ConnectAttempt({
                 {/* Microsoft 365 on a custom domain (its MX), or a Microsoft
                     host typed into the server fields. Same notice style as
                     the personal-account one above, same way out. */}
-                {microsoft365Notice && (
+                {(microsoft365Notice || microsoftChinaNotice) && (
                   <div
                     id="cm-email-microsoft365"
-                    data-testid="cm-microsoft365-notice"
+                    data-testid={microsoftChinaNotice ? 'cm-microsoft365-china-notice' : 'cm-microsoft365-notice'}
                     style={{
                       marginTop: 6,
                       padding: '10px 12px',
@@ -3037,10 +3105,12 @@ function ConnectAttempt({
                       gap: 8,
                     }}
                   >
-                    <span>{tr('connect.microsoft365Notice')}</span>
-                    <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
-                      {tr('connect.microsoftAddressAction')}
-                    </Btn>
+                    <span>{tr(microsoftChinaNotice ? 'connect.microsoft365ChinaNotice' : 'connect.microsoft365Notice')}</span>
+                    {!microsoftChinaNotice && (
+                      <Btn variant="secondary" size="sm" onClick={handleUseOutlook}>
+                        {tr('connect.microsoftAddressAction')}
+                      </Btn>
+                    )}
                   </div>
                 )}
                 {/* A security gateway or a per-account host: we cannot fill
@@ -3623,7 +3693,7 @@ function ConnectAttempt({
                       color: 'var(--fg-3)',
                       lineHeight: 1.5,
                     }}>
-                      {tr(capCopy.bodyKey)}
+                      {inCurrency(tr(capCopy.bodyKey))}
                     </div>}
                     {!upgradeCopy.dual && (
                       <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
@@ -3715,7 +3785,7 @@ function ConnectAttempt({
                             lineHeight: 1.5,
                             marginBottom: 2,
                           }}>
-                            {tr(o.pitchKey)}
+                            {inCurrency(tr(o.pitchKey))}
                           </div>}
                           {dualFeatures.byPlan[o.plan].slice(0, airDashboard ? 1 : undefined).map(fKey => (
                             <div key={fKey} style={{
@@ -3730,7 +3800,7 @@ function ConnectAttempt({
                               <span style={{ flexShrink: 0, paddingTop: 2 }}>
                                 <Icon name="check" size={12} color="var(--mint-600)" />
                               </span>
-                              {tr(fKey)}
+                              {inCurrency(tr(fKey))}
                             </div>
                           ))}
                           {/* `marginTop: auto` pins the button to the bottom
@@ -3751,9 +3821,9 @@ function ConnectAttempt({
                                 color: 'var(--fg-3)',
                                 lineHeight: 1.4,
                               }}>
-                                {tr('connect.intervalAnnualNote', {
+                                {inCurrency(tr('connect.intervalAnnualNote', {
                                   price: formatPriceCents(planAnnual.yearlyPriceCents),
-                                })}
+                                }))}
                               </div>
                             )}
                             <PlanCheckoutLink
@@ -3786,7 +3856,7 @@ function ConnectAttempt({
                         color: 'var(--fg-3)',
                       }}>
                         <Icon name="check" size={12} color="var(--mint-600)" />
-                        {tr(fKey)}
+                        {inCurrency(tr(fKey))}
                       </div>
                     ))}
                   </div>}
@@ -3806,7 +3876,7 @@ function ConnectAttempt({
                   color: 'var(--fg-2)',
                 }}>
                   <Icon name="check" size={13} color="var(--mint-600)" />
-                  {tr(fKey)}
+                  {inCurrency(tr(fKey))}
                 </div>
               ))}
 
@@ -3832,12 +3902,12 @@ function ConnectAttempt({
                   {upgradeCopy.dual && upgradeCopy.offers.map(o => (
                     <div key={o.plan}>
                       <strong>{planDisplayName(o.plan)}</strong>
-                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => tr(key)).join(' · ')}
+                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => inCurrency(tr(key))).join(' · ')}
                     </div>
                   ))}
                   {(upgradeCopy.dual ? dualFeatures.shared : upgradeCopy.featureKeys)
                     .filter(key => !(limitIsNewPurchase && key === 'connect.featureTeam'))
-                    .map(key => <div key={key}>{tr(key)}</div>)}
+                    .map(key => <div key={key}>{inCurrency(tr(key))}</div>)}
                 </Disclosure>
               )}
 
@@ -3857,7 +3927,7 @@ function ConnectAttempt({
           {!showLimitPanel && step === 1 && (
             <>
               <div className="provider-grid" role="radiogroup" aria-label={tr('connect.subChooseProvider')}>
-                {PROVIDERS.map(p => (
+                {cards.map(p => (
                   <div
                     key={p.k}
                     ref={el => { chipRefs.current[p.k] = el; }}
@@ -3872,7 +3942,7 @@ function ConnectAttempt({
                     onKeyDown={e => handleChipKeyDown(e, p)}
                   >
                     <ProviderLogo kind={p.logoKind} size={26} />
-                    <div className="pn">{p.label}</div>
+                    <div className="pn">{p.labelKey ? tr(p.labelKey) : p.label}</div>
                     <div className="ps">{tr(p.subKey)}</div>
                   </div>
                 ))}
@@ -3893,7 +3963,7 @@ function ConnectAttempt({
                 {/* With Sign in with Fastmail offered just below (and its own
                     note), "Needs an app password" would contradict it; the
                     app-password form still says so on the next step. */}
-                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
+                {!(provider === 'fastmail' && fastmailOauthAllowed) && tr(chinaCard ? chinaCard.shortKey : isMailboxOrg ? 'connect.short.mailboxOrg' : SHORT_HINT_KEYS[provider] ?? 'connect.short.generic')}
                 {provider === 'outlook' && onAdminConsentLink && (
                   <>
                     {' '}
@@ -4217,6 +4287,18 @@ function ConnectAttempt({
                 testId="cm-more-help"
               >
                 {isGeneric && <p style={{ margin: 0 }}>{tr('connect.imapLeadBody')}</p>}
+                {appLocale !== 'zh' && (
+                  <div data-testid="cm-china-cards" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                    <span>{tr('connect.chinaCardsLead')}</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {CHINA_CARDS.map(card => (
+                        <Btn key={card.k} variant="secondary" size="sm" onClick={() => setSelectedCard(card.k)}>
+                          {tr(card.labelKey)}
+                        </Btn>
+                      ))}
+                    </div>
+                  </div>
+                )}
                 {provider === 'outlook' && (
                   <>
                     <ul
@@ -4337,7 +4419,7 @@ function ConnectAttempt({
                 >
                   <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>{tr('connect.step0.title')}</span>
                   <ol style={{ margin: 0, paddingLeft: 18, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)', display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {stepZeroLines(stepZero).map(line => (
+                    {stepZeroLines(stepZero, appLocale).map(line => (
                       <li key={line.key}>{tr(line.key, line.values)}</li>
                     ))}
                   </ol>
@@ -4349,7 +4431,7 @@ function ConnectAttempt({
                       data-testid="cm-step-zero-link"
                       style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600, color: 'var(--brand)', width: 'fit-content' }}
                     >
-                      {tr('connect.step0.openSettings', { provider: stepZero.label })}
+                      {tr(stepZero.helpPage ? 'connect.fix.link.providerHelp' : 'connect.step0.openSettings', { provider: stepZeroName })}
                       <Icon name="external" size={12} />
                     </a>
                   )}
@@ -4357,7 +4439,7 @@ function ConnectAttempt({
               )}
 
               <div className="field">
-                <label htmlFor="cm-password">{needsAppPassword ? tr('connect.appPasswordLabel') : tr('connect.passwordLabel')}</label>
+                <label htmlFor="cm-password">{tr(PASSWORD_LABEL_KEYS[passwordKind] ?? 'connect.passwordLabel')}</label>
                 {/* An app password is 16+ characters typed or pasted blind. With
                     no way to read it back, a single wrong character is not
                     correctable, only replaceable, so the field gets a reveal
@@ -4493,9 +4575,9 @@ function ConnectAttempt({
                 )}
 
                 <span id="cm-password-hint" style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-                  {needsAppPassword
-                    ? tr('connect.appPasswordHint', { provider: appPasswordProvider })
-                    : tr('connect.passwordHint')}
+                  {tr(PASSWORD_HINT_KEYS[passwordKind] ?? 'connect.passwordHint', {
+                    provider: needsAppPassword ? appPasswordProvider : stepZeroName,
+                  })}
                 </span>
 
                 {/* The per-provider detail (what it is called, where it lives,
@@ -4682,7 +4764,7 @@ function ConnectAttempt({
                       {fix.steps.length > 0 && (
                         <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
                           {fix.steps.map(line => (
-                            <li key={line.key}>{tr(line.key, line.values)}</li>
+                            <li key={line.key}>{tr(line.key, namedValues(line.values))}</li>
                           ))}
                         </ol>
                       )}
@@ -4697,7 +4779,7 @@ function ConnectAttempt({
                           style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--red-700)', fontWeight: 600, width: 'fit-content' }}
                         >
                           <Icon name="external" size={12} />
-                          {tr(link.labelKey, link.values)}
+                          {tr(link.labelKey, namedValues(link.values))}
                         </a>
                       ))}
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>

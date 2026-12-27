@@ -1,0 +1,122 @@
+{
+  "_sources": [
+    "https://www.deepseek.com/en/harness/ (DeepSeek Harness: open source, public preview, desktop app or web UI started from code; read 2026-12-26)",
+    "https://www.deepseek.com/en/download/ (desktop downloads: macOS on Apple silicon, Windows)",
+    "https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md (Connectors under Experimental plugins, the + menu, Add MCP server, Import MCP servers, authentication choices, Connect, Test connection, name rule with OAuth)",
+    "https://github.com/deepseek-ai/deepseek-harness (client-ui-connectors, mcp-account and ui-plugin-manager locale files: English and Chinese labels and statuses; mcp-client README: sign-in time limit; root README: npx @deepseek-ai/dsh web)",
+    "https://github.com/deepseek-ai/deepseek-harness/discussions/14510 (OAuth is not detected from a plain URL)",
+    "https://api-docs.deepseek.com/news/news261113/ and https://api-docs.deepseek.com/updates/ (the chat app's features, no connectors)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "E-Mail mit DeepSeek verbinden: MCP in DeepSeek Harness",
+    "description": "Die DeepSeek-Chat-App kann kein Postfach verbinden, DeepSeek Harness schon: MCPEmails als MCP-Server mit OAuth für Gmail, Outlook und IMAP."
+  },
+  "hero": {
+    "eyebrow": "DeepSeek + E-Mail",
+    "titleLine1": "Ihre E-Mails mit DeepSeek verbinden",
+    "titleLine2": "über DeepSeek Harness",
+    "lead": "Die DeepSeek-Chat-App im Web und auf dem Smartphone hat keine Konnektoren und erreicht deshalb kein Postfach. DeepSeek Harness, die quelloffene Desktop-App von DeepSeek, kann einen Remote-MCP-Server aufnehmen. Fügen Sie dort MCPEmails hinzu, und DeepSeek kann E-Mails in Gmail, Outlook, QQ Mail und jedem IMAP-Postfach lesen, durchsuchen, als Entwurf anlegen und senden.",
+    "meta0": "1 Postfach kostenlos, dauerhaft",
+    "meta1": "OAuth, kein API-Schlüssel nötig",
+    "meta2": "E-Mails werden live abgerufen, nie gespeichert",
+    "answer": "DeepSeek kann über DeepSeek Harness, die Desktop-App, mit Ihren E-Mails arbeiten. Die DeepSeek-Chat-App im Web und auf dem Smartphone hat keine Konnektoren und kann keinen MCP-Server hinzufügen. Öffnen Sie in DeepSeek Harness Plugins, schalten Sie unter Experimental plugins Connectors ein, drücken Sie + und wählen Sie Add MCP server. Geben Sie einen Namen in Kleinbuchstaben und die URL https://mcpemails.com/api/mcp ein, stellen Sie Authentication auf OAuth und speichern Sie. Drücken Sie dann Connect und melden Sie sich im Browser bei MCPEmails an."
+  },
+  "method": {
+    "title": "So verbindet sich DeepSeek Harness: OAuth, von Hand gewählt",
+    "body": "DeepSeek Harness erkennt an der URL nicht, dass ein Server eine Anmeldung braucht. Ein Server, der mit <b>Authentication</b> auf <b>None</b> gespeichert wird, öffnet keine Anmeldung und verbindet sich nicht. Wählen Sie <b>OAuth</b> und lassen Sie <b>Client ID (optional)</b> und <b>Scope (optional)</b> leer. Wenn Sie <b>Connect</b> drücken, registriert sich Harness per <b>dynamischer Client-Registrierung nach RFC 7591</b> und autorisiert sich per <b>Autorisierungscode mit PKCE</b>. Das Token enthält nur die Scopes und Postfächer, die Sie auf dem Zustimmungsbildschirm von MCPEmails freigeben. Die Verbindung steht unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie sie auch."
+  },
+  "setup": [
+    {
+      "h": "Kostenloses Konto erstellen und Postfach verbinden",
+      "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos. Erledigen Sie das zuerst: DeepSeek Harness gibt der Anmeldung zehn Minuten."
+    },
+    {
+      "h": "Connectors einschalten",
+      "p": "Installieren Sie DeepSeek Harness von deepseek.com (macOS auf Apple Silicon oder Windows) und öffnen Sie <b>Plugins</b>. Schalten Sie unter <b>Experimental plugins</b> den Eintrag <b>Connectors</b> ein."
+    },
+    {
+      "h": "MCP-Server hinzufügen",
+      "p": "Drücken Sie an der Überschrift <b>Connectors</b> auf <b>+</b> und wählen Sie <b>Add MCP server</b>. <b>Name</b>: <code>mcpemails</code>, in Kleinbuchstaben. <b>Connection</b>: <b>URL</b>, dann <code>https://mcpemails.com/api/mcp</code>."
+    },
+    {
+      "h": "OAuth wählen und speichern",
+      "p": "Stellen Sie <b>Authentication</b> auf <b>OAuth</b>. Lassen Sie <b>Client ID (optional)</b> und <b>Scope (optional)</b> leer und drücken Sie <b>Save</b>. Das Speichern öffnet den Browser nicht."
+    },
+    {
+      "h": "Connect drücken und anmelden",
+      "p": "Drücken Sie auf der Seite des Servers <b>Connect</b>. Der Status lautet <b>Waiting for you to confirm in the browser</b>. Melden Sie sich bei MCPEmails an, wählen Sie die Zugriffsstufe und die Postfächer und geben Sie den Zugriff frei. Der Status wechselt zu <b>Connected</b>. Prüfen Sie die Verbindung mit <b>Test connection</b> und bitten Sie DeepSeek dann, Ihre Postfächer aufzulisten."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Die DeepSeek-Chat-App kann das nicht",
+      "p": "chat.deepseek.com und die DeepSeek-Apps für das Smartphone haben keine Konnektoren und keine Stelle, an der sich ein MCP-Server hinzufügen lässt. Die MCPEmails-URL lässt sich dort also nirgends eintragen. Damit DeepSeek E-Mails bearbeiten kann, nutzen Sie DeepSeek Harness."
+    },
+    {
+      "h": "OAuth wird nicht für Sie gewählt",
+      "p": "Ist nur die URL ausgefüllt und Authentication steht auf None, wird der Server gespeichert, öffnet aber nie eine Anmeldung und verbindet sich nicht. <b>Import MCP servers</b>, das Server aus Codex, Claude Code und anderen Werkzeugen übernimmt, bringt nur Namen und URL mit. Stellen Sie Authentication nach einem Import deshalb auf der Seite des Servers auf OAuth."
+    },
+    {
+      "h": "Der Name muss kleingeschrieben sein",
+      "p": "Mit OAuth darf der Name nur Kleinbuchstaben, Ziffern und - enthalten und muss mit einem Buchstaben beginnen. <code>mcpemails</code> passt."
+    },
+    {
+      "h": "Kein Abschnitt Connectors oder kein Add MCP server",
+      "p": "Connectors ist ein experimentelles Plugin und bleibt aus, bis Sie es auf der Seite Plugins unter Experimental plugins einschalten. DeepSeek Harness ist in der öffentlichen Vorschau und ändert sich oft: Fehlt Add MCP server danach immer noch, aktualisieren Sie zuerst DeepSeek Harness."
+    },
+    {
+      "h": "Melden Sie sich auf dem Rechner an, auf dem DeepSeek Harness läuft",
+      "p": "Die Autorisierung muss in einem Browser auf dem Rechner abgeschlossen werden, auf dem DeepSeek Harness läuft. Das gilt auch für die Weboberfläche, die mit <code>npx @deepseek-ai/dsh web</code> gestartet wird. Für die Anmeldung haben Sie zehn Minuten. Danach drücken Sie erneut Connect."
+    },
+    {
+      "h": "Schalten Sie die Freigabe vor einer langen Aufgabe ein",
+      "p": "DeepSeek Harness kann viele Schritte selbstständig ausführen. Schalten Sie im MCPEmails-Dashboard die menschliche Freigabe für das Postfach ein, damit jedes Senden auf Sie wartet, oder wählen Sie auf dem Zustimmungsbildschirm Nur-Lese-Zugriff, damit die Verbindung den Scope <code>send:email</code> gar nicht erhält."
+    }
+  ],
+  "limits": [
+    "Anfragen sind je nach Tarif begrenzt: 60 pro Minute in Free, 120 in Personal, 300 in Pro und 1.000 in Business. Jeder Schlüssel hat außerdem Stunden- und Tageslimits, die mit dem Tarif steigen.",
+    "Die MCP-Verbindung arbeitet rein nach Anfrage und Antwort. Sie schickt neue E-Mails nie von sich aus in die App, neue E-Mails wecken Ihren Agenten also nie von selbst. Um auf eingehende E-Mails zu reagieren, fragen Sie in festen Abständen ab oder starten Sie in Pro und Business per Webhook einen Workflow oder ein Skript.",
+    "E-Mails werden bei jedem Aufruf live von Ihrem Anbieter abgerufen und nie gespeichert. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort. Ein widerrufenes Token oder ein geändertes Postfachpasswort beendet den Zugriff deshalb sofort."
+  ],
+  "faq": [
+    {
+      "q": "Kann DeepSeek meine E-Mails lesen?",
+      "a": "Ja, aber nicht in der DeepSeek-Chat-App. chat.deepseek.com und die Smartphone-Apps haben keine Konnektoren und können keinen MCP-Server hinzufügen. DeepSeek Harness, die Desktop-App von DeepSeek, kann es: Mit MCPEmails liest, durchsucht, entwirft und sendet DeepSeek E-Mails in den Postfächern, die Sie verbinden."
+    },
+    {
+      "q": "Wie verbinde ich Gmail oder Outlook mit DeepSeek?",
+      "a": "Verbinden Sie das Postfach zuerst in MCPEmails: Outlook über „Mit Microsoft anmelden“, Gmail mit einem Google-App-Passwort. Schalten Sie dann in DeepSeek Harness unter Plugins Connectors ein, fügen Sie einen MCP-Server mit der URL https://mcpemails.com/api/mcp hinzu, stellen Sie Authentication auf OAuth, speichern Sie, drücken Sie Connect und melden Sie sich an."
+    },
+    {
+      "q": "Unterstützt die DeepSeek-Chat-App MCP oder Konnektoren?",
+      "a": "Nein. Die Chat-App im Web, auf iOS und auf Android hat keine Konnektoren und keine MCP-Einstellungen. Eigene MCP-Server sind eine Funktion von DeepSeek Harness."
+    },
+    {
+      "q": "Ist das dasselbe wie ein DeepSeek-MCP-Server?",
+      "a": "Nein. Die meisten Projekte, die DeepSeek-MCP-Server heißen, lassen andere Werkzeuge die Modelle von DeepSeek aufrufen. Diese Seite behandelt die andere Richtung: DeepSeek Harness bekommt E-Mail-Werkzeuge, damit DeepSeek Ihre E-Mails lesen und schreiben kann."
+    },
+    {
+      "q": "Brauche ich einen API-Schlüssel?",
+      "a": "Nein. OAuth zu wählen genügt. Wenn Sie lieber einen Schlüssel verwenden, erstellen Sie ihn unter Dashboard, API-Schlüssel, stellen Sie Authentication auf Bearer token und fügen Sie den Schlüssel dort ein."
+    },
+    {
+      "q": "Welche Postfächer erreicht DeepSeek auf diesem Weg?",
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss. QQ Mail und 163 Mail mit dem Autorisierungscode (授权码), den beide für Mail-Clients ausstellen. Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort, Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort, und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. DeepSeek ruft zuerst inbox_list auf und findet so jedes verbundene Postfach, mehrere Postfächer laufen also über einen Server."
+    },
+    {
+      "q": "Kann DeepSeek E-Mails senden, ohne dass ich es mitbekomme?",
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, eine Verbindung ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
+    },
+    {
+      "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
+      "a": "Nein. Jede Nachricht wird für die Anfrage, die sie anfordert, live von Ihrem Anbieter abgerufen und direkt an Ihren Agenten übergeben. Gespeichert wird nur das verschlüsselte OAuth-Token oder App-Passwort, in einer einzigen Datenregion, Stockholm, damit spätere Aufrufe sich authentifizieren können. Wenn Sie das Postfach im Dashboard löschen oder den Zugriff bei Ihrem Anbieter widerrufen, endet die Verbindung sofort."
+    }
+  ],
+  "ctaBand": {
+    "title": "Geben Sie DeepSeek die Postfächer, die Sie schon nutzen",
+    "sub": "Ein Server, eine Anmeldung. Ein Postfach dauerhaft kostenlos, keine Kreditkarte nötig."
+  }
+}

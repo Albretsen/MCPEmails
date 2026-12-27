@@ -20,7 +20,7 @@
   },
   "compare": {
     "title": "Self-hosting e hosting gestito a confronto",
-    "intro": "Il server MCP completo e i suoi strumenti email ci sono in entrambi. Con il self-hosting rinunci alla comodità del servizio gestito in cambio del controllo totale.",
+    "intro": "Il server MCP e i suoi strumenti email principali ci sono in entrambi. Le automazioni, i promemoria e tutto ciò che richiede la dashboard, come l'approvazione degli invii, sono nel servizio gestito. Con il self-hosting rinunci alla comodità del servizio gestito in cambio del controllo totale.",
     "thFeature": "",
     "thSelf": "Self-hosting",
     "thHosted": "Hosting gestito",
@@ -28,7 +28,7 @@
       {
         "feature": "Prezzo",
         "self": "Gratis, lo gestisci tu",
-        "hosted": "Gratis, $9, $19 o $29 a persona"
+        "hosted": "Gratis, $9, $19 o $39"
       },
       {
         "feature": "Il server MCP e i suoi strumenti email",
@@ -62,7 +62,7 @@
       },
       {
         "feature": "Dispatcher degli invii programmati",
-        "self": "Usi il tuo cron",
+        "self": "Incluso, facoltativo",
         "hosted": "Gestito da noi"
       },
       {

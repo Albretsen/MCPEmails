@@ -39,6 +39,10 @@ Deno.test("calendar schemas separate reads from reviewed writes", () => {
     assert(t.annotations.destructiveHint);
     assertEquals(t.requiredScope, "write:calendar");
   }
+  // Reading one's own calendar reaches nobody else. A change can, by invitation.
+  for (const t of calendarTools) {
+    assertEquals(t.annotations.openWorldHint, !t.annotations.readOnlyHint, t.name);
+  }
   validate("list", undefined);
   assertThrows(() => validate("create", undefined));
   assertThrows(() => validate("confirm", { ...input, review_id: "x" }));

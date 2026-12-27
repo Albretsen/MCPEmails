@@ -696,6 +696,13 @@ test('the email sentence quotes the price of the checkout it links to, and what 
   assert.equal(passSentence({ ...at, wallets: 'usd' }), `${passSentence(at)} You can pay for the 3 months with Alipay. No international card needed.`);
   assert.match(passSentence({ ...at, wallets: 'wechat' }), / You can pay for the 3 months with WeChat Pay\. No international card needed\.$/);
   assert.match(passSentence({ ...at, wallets: 'cny' }), / You can pay for the 3 months with Alipay or WeChat Pay\. No international card needed\.$/);
+  // The wallet checkout keeps its price, whatever currency the plans are quoted in.
+  for (const currency of ['eur', 'jpy'] as const) {
+    assert.notEqual(passSentence(at, 'en', currency), passSentence(at));
+    for (const wallets of ['usd', 'wechat', 'cny'] as const) {
+      assert.equal(passSentence({ ...at, wallets }, 'en', currency), passSentence({ ...at, wallets }));
+    }
+  }
 });
 
 test('wechat: the marketing emails name WeChat Pay and never Alipay', () => {
@@ -756,6 +763,11 @@ test('the ending emails offer another pass in the same wallet checkout', () => {
     assert.match(cny.body, /Another 3 months, CN¥199, paid once/);
     assert.ok(cny.body.includes(`${CHINA_LINK}&from=pass_reminder&tz=Asia%2FShanghai`));
     assert.match(usd.body, /Another 3 months, \$29, paid once/);
+    // Also for a workspace whose plans are quoted in euro.
+    const euro = { ...payload, priceCurrency: 'eur' } as const;
+    assert.match(composeBillingEmail(template, euro)!.body, /Another 3 months, €29, paid once/);
+    assert.match(composeBillingEmail(template, { ...euro, chinaWallets: 'usd' })!.body, /Another 3 months, \$29, paid once/);
+    assert.match(composeBillingEmail(template, { ...euro, chinaWallets: 'wechat' })!.body, /Another 3 months, CN¥199, paid once/);
     assert.ok(usd.body.includes(CHINA_LINK));
     assert.match(zh.body, /(?<!CN)¥199/);
     assert.ok(zh.body.includes('product=personal_pass_3m&lang=zh&arm=china'));

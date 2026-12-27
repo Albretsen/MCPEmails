@@ -56,7 +56,7 @@ const zh = {
       items: [
         '链接打开的是 Microsoft 自己的管理员同意页面（`login.microsoftonline.com/organizations/v2.0/adminconsent`），批准对象是 MCPEmails。你在 Microsoft 的页面上用 Microsoft 工作账户登录，MCPEmails 不会看到你的密码。',
         `批准需要一个可以为委托权限授予全租户同意的角色。[Microsoft 列出的角色](${MS_GRANT})有 Privileged Role Administrator、Cloud Application Administrator、Application Administrator 和 AI Administrator，Global Administrator 也可以批准。`,
-        '查看权限后接受。批准一次，对整个组织生效。每个人连接时仍然用自己的账户登录，并且只能访问自己的邮箱。',
+        '查看权限后接受。批准一次，对整个组织生效。每个人连接时仍然用自己的账户登录，并且只能访问这个账户本来就能打开的内容。',
         '之后你会进入 MCPEmails 的页面，上面显示 Microsoft 是否确认了这次批准。你不需要再做别的。',
         '链接本身不授予任何权限。它只是启动 Microsoft 的流程，在你到 Microsoft 的页面上接受之前，租户里不会有任何变化。',
         `更习惯用管理中心？如果 MCPEmails 已经出现在 **Entra ID**、**Enterprise apps**、**All applications** 下，打开它，选择 **Permissions**，再点击 **Grant admin consent**。[Microsoft 的指南](${MS_GRANT})介绍了这种做法。`,
@@ -70,7 +70,8 @@ const zh = {
         '`Mail.Send`（委托权限）：以登录者本人的身份发送邮件。`Mail.ReadWrite` 不包含发送，所以这是一项单独的权限。',
         '`offline_access`：不必反复登录也能保持连接，直到本人断开连接或访问权限被移除。',
         '每个人登录时，MCPEmails 还会请求 `openid`、`profile` 和 `email`，用来读取姓名和邮箱地址。同意策略不限制这些基本的登录权限，所以管理员批准中不包含它们。',
-        '所有权限都是委托权限。MCPEmails 不请求任何应用程序权限，所以只能代表登录者本人操作，无法打开租户中的其他邮箱。',
+        '所有权限都是委托权限。MCPEmails 不请求任何应用程序权限，所以只能代表登录者本人操作，并且只能访问本人本来就能打开的内容：自己的邮箱，以及 Exchange 已授权本人使用的共享邮箱。',
+        '共享邮箱或委托邮箱还需要另外两项委托权限：`Mail.ReadWrite.Shared` 和 `Mail.Send.Shared`。为普通邮箱给出的批准不包含这两项：连接的人在连接窗口中勾选**共享邮箱或委托邮箱**，就会得到一个新的批准链接。读取需要 Exchange 的 Full Access 权限，发送需要 Send As 或 Send on Behalf 权限。',
         '邮件在每次请求时从 Microsoft 实时获取，不会存储。每次登录得到的令牌静态加密保存，数据存储在斯德哥尔摩。详见[安全](/security)页面。',
       ],
     },

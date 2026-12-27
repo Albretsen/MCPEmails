@@ -29,6 +29,7 @@
  * Never throws: a failure is logged and the row is left for the cron.
  */
 
+import { resolveEmailCurrency } from '@/lib/email/email-currency';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
@@ -348,6 +349,7 @@ async function dispatchOne(
   row.payload = {
     ...(row.payload ?? {}),
     locale: await resolveEmailLocale(db, { workspaceId: row.workspace_id, userId: ownerId }),
+    priceCurrency: await resolveEmailCurrency(db, { workspaceId: row.workspace_id, userId: ownerId }),
   };
 
   // A pass notice to mainland China leads to the wallet checkout. Read here

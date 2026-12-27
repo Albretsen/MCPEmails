@@ -45,7 +45,7 @@
     },
     {
       "h": "Pégala en MCPEmails",
-      "p": "Elige IMAP / SMTP o Gmail, escribe la dirección completa de tu dominio y pega la contraseña de aplicación de 16 caracteres. Los servidores se rellenan a partir de tu dominio."
+      "p": "Elige IMAP / SMTP o Gmail, escribe la dirección completa de tu dominio y pega la contraseña de aplicación de 16 caracteres. Crea una contraseña de aplicación distinta para cada buzón de la empresa."
     },
     {
       "h": "Prueba el acceso",

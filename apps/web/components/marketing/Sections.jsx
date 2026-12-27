@@ -13,7 +13,7 @@ import {
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { FREE_ACTION_ALLOWANCE, PLANS as CATALOGUE } from '@/lib/stripe/plans';
 import { formatUsdCopy } from '@/lib/stripe/annual-offer';
-import { euroizeAmounts, eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { routing } from '@/i18n/routing';
@@ -24,9 +24,10 @@ import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { teamFooter } from '@/lib/personas/team-footer.mjs';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
+import { StoreLinks } from './StoreLinks';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
 const RICH = {
@@ -84,7 +85,7 @@ function FullNav({ onSignIn, onGetStarted, user, authRedirect }) {
   useEffect(() => {
     if (!mobileOpen) return;
     const onKey = (e) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (isKey(e, 'Escape')) setMobileOpen(false);
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -1173,11 +1174,12 @@ export function Quote() {
  * @param {{
  *   onGetStarted?: () => void,
  *   stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap,
- *   currency?: 'usd' | 'eur',
+ *   currency?: import('@/lib/stripe/plan-currency').PlanCurrency,
+ *   money?: (text: string) => string,
  *   businessSeat?: import('@/lib/billing/business-seat-copy').BusinessSeatPageCopy | null,
  * }} props
  *
- * `currency` comes from useDisplayCurrency in HomeClient: 'eur' only for an EU
+ * `currency` and `money` come from useDisplayMoney in HomeClient. 'eur' only for an EU
  * visitor while STRIPE_EUR_PRICES is on, and then every amount here is the
  * same digits in EUR with "incl. VAT". 'usd' renders exactly as before.
  *
@@ -1186,12 +1188,11 @@ export function Quote() {
  * the Business card then reads per person, with the minimum under the price.
  * Null keeps the card exactly as it was.
  */
-export function Pricing({ onGetStarted, stripePrices, currency = 'usd', businessSeat = null }) {
+export function Pricing({ onGetStarted, stripePrices, currency = 'usd', money = (text) => text, businessSeat = null }) {
   const t = useTranslations('home');
   const locale = useLocale();
   const signupHref = useSignupHref();
   const eur = currency === 'eur';
-  const money = (text) => (eur ? euroizeAmounts(text, locale) : text);
   // Static, non-translated attributes per tier. `msgKey` indexes the message
   // bundle; `priceKey` indexes the live Stripe prices map (Business is `pro` there).
   // Paid links intentionally go through /signup even for signed-in visitors.
@@ -1244,7 +1245,7 @@ export function Pricing({ onGetStarted, stripePrices, currency = 'usd', business
                   'eur',
                   locale,
                 )
-              : formatUsdCopy(monthlyCents, locale);
+              : money(formatUsdCopy(monthlyCents, locale));
             // Business per person: its own description, unit, minimum and features.
             const seat = tier.msgKey === 'business' ? businessSeat?.card ?? null : null;
             const features = (seat ? seat.features : t.raw(`pricing.tiers.${tier.msgKey}.features`)).map(money);
@@ -1366,15 +1367,14 @@ function FaqAnswer({ text }) {
  * same copy is emitted as FAQPage JSON-LD in app/[locale]/page.tsx, so it must
  * stay in sync with `home.faq.items`.
  */
-export function Faq({ currency = 'usd' }) {
+export function Faq({ money = (text) => text }) {
   const t = useTranslations('home');
-  const locale = useLocale();
   // The visible answers follow the price cards' currency (see Pricing). The
   // FAQPage JSON-LD stays USD, next to the USD offers it sits beside.
   const raw = t.raw('faq.items');
   const items =
-    currency === 'eur' && Array.isArray(raw)
-      ? raw.map((item) => ({ ...item, a: euroizeAmounts(item.a, locale) }))
+    Array.isArray(raw)
+      ? raw.map((item) => ({ ...item, a: money(item.a) }))
       : raw;
   if (!Array.isArray(items) || items.length === 0) return null;
   return (
@@ -1438,7 +1438,7 @@ function LanguageSwitcher({ locales = routing.locales }) {
     if (!el) return undefined;
     const onDown = (e) => { if (el.open && !el.contains(e.target)) el.open = false; };
     const onKey = (e) => {
-      if (e.key === 'Escape' && el.open) {
+      if (isKey(e, 'Escape') && el.open) {
         el.open = false;
         el.querySelector('summary')?.focus();
       }
@@ -1557,8 +1557,7 @@ export function Footer({ locales } = {}) {
             {teamFooter[locale] && <Link href="/for/teams">{teamFooter[locale]}</Link>}
             {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
-            <a href={APP_STORE_URL}>{storeLabels[locale][0]}</a>
-            <a href={GOOGLE_PLAY_URL}>{storeLabels[locale][1]}</a>
+            <StoreLinks locale={locale} />
           </div>
           <div>
             <p className="footer-heading">{t('footer.resourcesHeading')}</p>

@@ -82,6 +82,9 @@ const { connectPage, disconnectApp, FAILURES, listMailboxes, providerButtons, re
 const { callback, failureOf, start } = await import('./providers.ts');
 const { isInboxState, newState, replacesStoredLogin } = await import('./provider-state.ts');
 const { NEVER_ASKS } = await import('./content/shared.ts');
+const { OTHER_MAILBOXES, OTHER_MAILBOXES_HREF } = await import('./content/other-mailboxes.ts');
+const { routing } = await import('@/i18n/routing.ts');
+const { safeReturnPath } = await import('@/lib/auth/safe-path.mjs');
 const { encryptToken } = await import('@/lib/crypto');
 const { bindMailbox } = await import('../../../../../supabase/functions/mcp-server/outlook-identity.ts');
 
@@ -112,7 +115,8 @@ const post = (path: string, fields: Record<string, string>) =>
 const goesTo = (response: Response) => response.headers.get('location')?.replace(ORIGIN, '');
 async function text(response: Response): Promise<string> {
   const words = (await response.text()).replace(/<style>[\s\S]*?<\/style>/, '').replace(/<[^>]+>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
-  assert.doesNotMatch(words.replace(NEVER_ASKS, ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
+  // Two results name how another MCPEmails product connected the mailbox; no page asks for one.
+  assert.doesNotMatch(words.replace(NEVER_ASKS, '').replaceAll('with an app password', ''), /password|app.specific|imap|smtp|dashboard|\u2014|soc ?2/i);
   return words;
 }
 
@@ -153,6 +157,40 @@ test('buttons are shown for the configured providers only', () => {
   } finally { Object.assign(process.env, saved); }
 });
 
+test('the way to connect a mailbox at another provider is said once, to someone who may connect one', async () => {
+  const count = async () => (await (await connectPage(get('/connect'))).text()).split('href="https://mcpemails.com/').length - 1;
+  const { origin: site, pathname, searchParams } = new URL(OTHER_MAILBOXES_HREF);
+  assert.deepEqual([site + pathname, searchParams.get('redirect')], ['https://mcpemails.com/login', '/onboarding?step=inbox']);
+  assert.equal(safeReturnPath(searchParams.get('redirect')), '/onboarding?step=inbox');
+  assert.equal(await count(), 1);
+  const all = (role: string) => { for (const row of db.table('workspace_members')) row.role = role; };
+  all('owner');
+  assert.equal(await count(), 1);
+  all('viewer');
+  assert.equal(await count(), 0);
+});
+
+test('that line is in the language of the browser, and in English for any other language', async () => {
+  const line = async (header?: string) => {
+    const document = await (await connectPage(get('/connect', header ? { 'accept-language': header } : {}))).text();
+    return /<p class="soft" lang="([^"]+)">([^<]+)<a href="([^"]+)">([^<]+)<\/a>([^<]*)<\/p>/.exec(document)?.slice(1).map((part) => part.replaceAll('&#39;', "'"));
+  };
+  assert.deepEqual(Object.keys(OTHER_MAILBOXES).sort(), [...routing.locales].sort());
+  for (const [locale, { before, link, after }] of Object.entries(OTHER_MAILBOXES)) {
+    assert.deepEqual(await line(`${locale}, en;q=0.5`), [locale === 'pt' ? 'pt-BR' : locale, before, OTHER_MAILBOXES_HREF, link, after]);
+    const whole = before + link + after;
+    assert.equal(link.split('mcpemails.com').length, 2, `${locale}: the link says where it goes`);
+    assert.ok(after.includes('Claude'), locale);
+    // A provider with a button of its own is not sent away from it.
+    assert.doesNotMatch(whole, /Microsoft|Outlook|Fastmail|Zoho|IMAP|connector|\u2014/i, locale);
+    assert.doesNotMatch(whole, /[<>]|\s{2}/, locale);
+  }
+  const english = await line();
+  assert.equal(english?.[0], 'en');
+  for (const header of ['sv-SE, sv;q=0.9', '*', '"><script>']) assert.deepEqual(await line(header), english, header);
+  assert.equal((await line('nn-NO'))?.[0], 'nb');
+});
+
 test('the mailbox page names the account, escapes what it prints and asks for nothing', async () => {
   db.seed('inboxes', [inbox('a', { email_address: '<b>"x"@example.com' }), inbox('b', { status: 'error' })]);
   const response = await connectPage(get(`/connect?next=${encodeURIComponent(CONSENT)}`));
@@ -175,7 +213,14 @@ test('every result has its own words, and an unknown code cannot put text on the
     assert.ok(words.includes(FAILURES[code]), code);
     assert.equal(words.includes('Switch it to Zoho sign-in'), code === 'inbox_exists_other_login', code);
   }
-  assert.match(FAILURES.inbox_limit_reached, /already has the number of mailboxes it includes.*One has to be removed/);
+  assert.match(FAILURES.inbox_limit_reached, /already has the number of mailboxes it includes\. A free account includes one mailbox, and paid plans include more\..*One has to be removed/);
+  assert.match(FAILURES.inbox_limit_reached, /Every mailbox on the account counts/);
+  // Only this one is known to be an app password. The other can be a sign-in at a different provider.
+  assert.match(FAILURES.inbox_exists_other_login, /with an app password, in another MCPEmails product/);
+  assert.match(FAILURES.inbox_exists_other_provider, /through a different provider or another MCPEmails product/);
+  for (const code of ['inbox_limit_reached', 'inbox_exists_other_provider', 'inbox_exists_other_login']) {
+    assert.doesNotMatch(FAILURES[code], /in another way|\d/, code);
+  }
   assert.match(await text(await connectPage(get('/connect?failed=inbox_limit_reached'))), /support@mcpemails\.com/);
   for (const code of ['constructor', '__proto__', 'Your account is blocked']) {
     assert.ok((await text(await connectPage(get(`/connect?failed=${encodeURIComponent(code)}&provider=constructor`)))).includes(FAILURES.other));

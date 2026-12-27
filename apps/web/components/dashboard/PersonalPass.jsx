@@ -16,6 +16,7 @@ import {
 import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import { CheckoutReassurance } from '../CheckoutReassurance';
+import { usePassPrice, usePriceText } from './price-currency';
 
 /**
  * The 3-month Personal pass on the dashboard (plan sections 2 and 3; the
@@ -58,21 +59,20 @@ export function passStartHref({ locale, arm, surface }) {
   return `/api/stripe/checkout/start?${params.toString()}`;
 }
 
-function personalPrices(stripePrices) {
+function personalPrices(stripePrices, inCurrency) {
   const live = stripePrices?.personal ?? {};
   const monthlyCents = live.monthlyCents > 0 ? live.monthlyCents : CATALOGUE.personal.monthlyPriceCents;
   const yearlyCents = live.yearlyCents > 0 ? live.yearlyCents : CATALOGUE.personal.yearlyPriceCents;
   return {
-    monthly: formatPriceCents(monthlyCents),
-    yearly: yearlyCents ? formatPriceCents(yearlyCents) : null,
+    monthly: inCurrency(formatPriceCents(monthlyCents)),
+    yearly: yearlyCents ? inCurrency(formatPriceCents(yearlyCents)) : null,
   };
 }
 
-const PASS_PRICE = formatPriceCents(PERSONAL_PASS_3M.priceCents);
-
-/** The pass price: CNY 199 where the wallet checkout charges it, $29 otherwise. */
-function passPrice(wallets, locale) {
-  return chargesCny(wallets) ? cnyPassPrice(locale) : PASS_PRICE;
+/** What the wallet checkout charges (china-wallets.ts), or `ordinary` (usePassPrice) without it. */
+function priceOfPass(wallets, locale, ordinary) {
+  if (!wallets) return ordinary;
+  return chargesCny(wallets) ? cnyPassPrice(locale) : formatPriceCents(PERSONAL_PASS_3M.priceCents);
 }
 
 /** `{ mode, mainland }` from the server (chinaWalletsForPage), null while the switch is off. */
@@ -157,9 +157,10 @@ function offerKey(wallets) {
 
 /** The one quiet line: what the pass is, its end date, and the link. */
 function PassLine({ answer, surface }) {
+  const passPrice = usePassPrice();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
-  const price = passPrice(answer.wallets, locale);
+  const price = priceOfPass(answer.wallets, locale, passPrice);
   const href = answer.wallets
     ? chinaPassHref({ locale, surface })
     : passStartHref({ locale, arm: answer.arm, surface });
@@ -212,9 +213,10 @@ export function InboxCapPassLine({ workspaceId }) {
 export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss }) {
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const answer = usePassOffer('checkout_return', workspaceId, true);
   if (!answer) return null;
-  const prices = personalPrices(stripePrices);
+  const prices = personalPrices(stripePrices, inCurrency);
   return (
     <section
       aria-label={t('billing.pass.returnTitle')}
@@ -263,9 +265,11 @@ export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss })
  * a button.
  */
 export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = null }) {
+  const passPrice = usePassPrice();
+  const inCurrency = usePriceText();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
-  const prices = personalPrices(stripePrices);
+  const prices = personalPrices(stripePrices, inCurrency);
   const wallets = useChinaWallets();
   const chargeLabel = (interval, price) => {
     // Null when the subscription would charge today (decided server-side).
@@ -344,7 +348,7 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
             }
             style={linkStyle}
           >
-            {t('billing.pass.another', { price: passPrice(wallets, locale) })}
+            {t('billing.pass.another', { price: priceOfPass(wallets, locale, passPrice) })}
           </a>{' '}
           {t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) })}
           {wallets && ` ${t(walletsKey('billing.pass.walletsAnother', wallets))}`}

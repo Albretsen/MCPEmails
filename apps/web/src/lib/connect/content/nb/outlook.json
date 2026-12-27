@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "Alle Claude-abonnementer, som egendefinert kobling. Free tillater én egendefinert kobling, og på Team og Enterprise legger en eier den til.",
         "accounts": "Private kontoer uten administrator. En jobbkonto kan trenge at IT-administratoren godkjenner én gang. Også Gmail, iCloud, Yahoo og alle IMAP-postkasser.",
-        "limits": "Fungerer i AI-appen, ikke inne i Outlook. Sender vedlegg på opptil 15 MB per melding. Den samme tilkoblingen fungerer i ChatGPT, Cursor og andre MCP-klienter. Én innboks er gratis, flere krever et betalt abonnement."
+        "limits": "Fungerer i AI-appen, ikke inne i Outlook. Sender vedlegg på opptil 15 MB per melding. Outlook-kalenderen og de lagrede kontaktene dine kobles til separat, under Kalendere og Kontakter i dashbordet. Den samme tilkoblingen fungerer i ChatGPT, Cursor og andre MCP-klienter. Én innboks er gratis, flere krever et betalt abonnement."
       }
     ],
     "note": "Hvis tillegget eller Microsoft 365-koblingen dekker det du trenger, bruk det. MCPEmails er det beste valget når du sender vedlegg, vil ha flere postkasser bak én tilkobling eller bruker ChatGPT eller Cursor i tillegg til Claude."

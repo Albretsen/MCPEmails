@@ -8,6 +8,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { stripe } from '@/lib/stripe/client';
 import { discardNewStripeCustomer, getOrCreateStripeCustomer } from '@/lib/stripe/customer';
 import { adaptivePricingParam } from '@/lib/stripe/adaptive-pricing';
+import { amountOnPrice } from '@/lib/stripe/billed-amount';
 import {
   BRL_PASS_METHODS,
   BRL_SUBSCRIPTION_METHODS,
@@ -42,6 +43,7 @@ import {
   paymentMethodConfigurationId,
 } from '@/lib/stripe/tax-switch';
 import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
+import { localUnitAmount } from '@/lib/stripe/local-currency';
 import { sanitizedCountry } from '@/lib/acquisition-country.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import {
@@ -480,9 +482,9 @@ async function previewPlanChange(args: {
         // the subscription's existing ones are passed through with it.
         ...(offer ? { discounts: offerDiscounts(subscription, offer) } : {}),
       }),
-      stripe.prices.retrieve(priceId),
+      stripe.prices.retrieve(priceId, { expand: ['currency_options'] }),
       extraMailboxes > 0 && addonPriceId
-        ? stripe.prices.retrieve(addonPriceId)
+        ? stripe.prices.retrieve(addonPriceId, { expand: ['currency_options'] })
         : Promise.resolve(null),
     ]);
 
@@ -495,12 +497,21 @@ async function previewPlanChange(args: {
       .filter((line) => line.amount < 0)
       .reduce((sum, line) => sum + Math.abs(line.amount), 0);
 
+    // Both prices in the currency the subscription is billed in, never the USD
+    // digits under another sign. If either is unreadable the renewal figure is
+    // left out (zero hides the row) and the rest of the quote stands.
+    const planAmount = amountOnPrice(price, preview.currency);
+    const addonAmount = addonPrice ? amountOnPrice(addonPrice, preview.currency) : 0;
+    const recurringCents =
+      planAmount == null || addonAmount == null
+        ? 0
+        : planAmount * (quantity ?? 1) + addonAmount * extraMailboxes;
+
     return {
       currency: preview.currency,
       amountDueNowCents: preview.amount_due,
       creditCents,
-      recurringCents:
-        (price.unit_amount ?? 0) * (quantity ?? 1) + (addonPrice?.unit_amount ?? 0) * extraMailboxes,
+      recurringCents,
       extraMailboxes,
       ...(isBusinessSeatPriceId(priceId) && quantity !== undefined ? { people: quantity } : {}),
       nextRenewalAt: renewalAfterChange(
@@ -2525,6 +2536,12 @@ export async function runPassCheckout(input: {
     !passJpy &&
     inrCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await inrUnitAmount(stripe, priceId)) !== null;
+  // The EU: the pass in EUR, when its price carries EUR. Stripe would choose
+  // EUR by itself in the euro area; naming it covers the rest of the EU too.
+  const passEur =
+    !china &&
+    checkoutPresentsEur(sanitizedCountry(input.country), passEnv) &&
+    (await localUnitAmount(stripe, priceId, 'eur')) !== null;
 
   const metadata = {
     user_id: user.id,
@@ -2566,7 +2583,11 @@ export async function runPassCheckout(input: {
           ? { currency: 'jpy' }
           : passInr
             ? { currency: 'inr' }
-            : {}),
+            : passEur
+              ? { currency: 'eur' }
+              : forceUsdEnabled(passEnv)
+                ? { currency: 'usd' }
+                : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),

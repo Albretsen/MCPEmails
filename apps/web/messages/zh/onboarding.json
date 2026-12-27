@@ -53,6 +53,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ邮箱",
+        "netease": "网易邮箱（163/126）",
+        "company": "企业邮箱（腾讯、阿里、网易）",
         "imap": "其他（IMAP）"
       },
       "gmail": {
@@ -121,6 +124,10 @@
         "title": "Proton Mail 需要 Proton Bridge",
         "body": "Proton Mail 只能通过 Proton Bridge 配合邮件客户端使用，而 Proton Bridge 运行在你自己的电脑上。MCPEmails 运行在云端，连接不到它，所以无法连接 Proton 邮箱。"
       },
+      "microsoftChina": {
+        "title": "这个版本的 Microsoft 365 目前还无法连接",
+        "body": "你公司的邮箱使用的是由世纪互联运营的 Microsoft 365。它有独立的登录系统，与其他地区的 Microsoft 365 不互通，MCPEmails 目前还不支持。"
+      },
       "imap": {
         "step1": "请填写完整的邮箱地址和邮箱本身的密码，不是主机账户或控制面板的登录密码。",
         "step2": "如果邮箱开启了两步验证，请在服务商的安全设置中创建应用专用密码，用它登录。",
@@ -150,12 +157,21 @@
         "domeneshopUsername": "请使用 Domeneshop 邮箱用户名（例如 name1），不是邮箱地址。填在“高级设置”中。",
         "attKey": "在 AT&T 个人资料中（Settings → Add secure mail key）创建 secure mail key，粘贴到下方。AT&T 密码无法使用。",
         "yahooHosted": "这个地址的邮件托管在 Yahoo 的服务器上。如果密码被拒绝，请在邮箱账户的安全设置中创建应用专用密码或 mail key，用它登录。",
+        "adminAllows": "请联系公司的邮箱管理员，为你的 {provider} 账户开启第三方客户端访问。如果已经开启，可以跳过这一步。",
+        "clientPasswordIfMade": "使用你的 {provider} 密码。如果已在邮箱设置中生成客户端专用密码（独立密码），请改用那个密码。",
+        "exmailPassword": "使用你的 {provider} 密码。如果已开启“安全登录”，请在“设置”→“邮箱绑定”中生成客户端专用密码，改用这个密码。",
+        "alibabaPassword": "使用你的 {provider} 密码。如果已开启“三方客户端安全密码”，请在“设置”→“账户与安全”→“账户安全”中生成，改用这个密码。",
+        "neteaseCompanyPassword": "使用你的 {provider} 密码。如果公司开启了客户端授权码，请在“设置”→“客户端授权码”中生成，点击“复制授权码”后改用这个授权码。",
+        "feishuPassword": "在 {provider} 的设置中生成专用密码，粘贴到下方。飞书登录密码无法使用。",
+        "companyAddress": "输入你的工作邮箱地址，我们会根据它查找邮件服务器。",
+        "companyPassword": "使用邮箱密码。如果公司开启了客户端专用密码或授权码，请在网页版邮箱的设置中生成，改用这个密码。",
         "open": "打开 {provider} 设置"
       },
       "password": {
         "labelApp": "应用专用密码",
         "labelCode": "授权码",
         "labelMailbox": "密码",
+        "labelEither": "密码或客户端密码",
         "spaces": "带空格也可以。",
         "show": "显示",
         "hide": "隐藏",

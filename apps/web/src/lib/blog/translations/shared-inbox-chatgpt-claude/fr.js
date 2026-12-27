@@ -13,15 +13,15 @@ Demandez à la personne qui administre votre messagerie de vérifier le type d�
 
 - **Boîte avec ses propres identifiants.** Confirmez les [paramètres IMAP et SMTP](/connect/imap) auprès de votre hébergeur. Connectez la boîte une seule fois dans MCPEmails. Gardez le mot de passe hors de la conversation.
 - **Alias ou transfert.** Si les messages arrivent dans la boîte de la direction, la partager risque d’exposer le reste de son courrier. Demandez une boîte dédiée avant de donner accès à l’équipe.
-- **Boîte partagée Microsoft 365 avec accès délégué.** Ce guide suppose que vous pouvez connecter la boîte elle-même. La voir dans Outlook avec votre compte ne suffit pas à le garantir. Vérifiez les [conditions de connexion à Microsoft 365](/connect/office365) avec votre administrateur.
+- **Boîte partagée Microsoft 365 avec accès délégué.** Dans **Connecter la boîte**, choisissez **Outlook**, cochez **Boîte partagée ou déléguée**, saisissez l’adresse de la boîte et connectez-vous avec votre propre compte professionnel Microsoft 365. Il vous faut Full Access pour la lire, et Send As ou Send on Behalf pour envoyer. Vérifiez d’abord les [conditions de connexion à Microsoft 365](/connect/office365) avec votre administrateur.
 
 ## Définir deux niveaux d’accès
 
 1. [Essayez une boîte gratuitement](/signup). Connectez une boîte de test et suivez le guide pour [ChatGPT](/blog/connect-chatgpt-to-email) ou [Claude](/blog/connect-claude-to-email). Vérifiez que l’assistant retrouve un message de test sans données sensibles.
-2. [Consultez le tarif Business](/pricing) avant d’inviter vos collègues. En agence, créez [un espace de travail par client](/blog/ai-email-for-agencies-and-client-work) avant de connecter les boîtes.
-3. Ouvrez support@ dans la liste des boîtes et partagez-la avec toute l’entreprise. Chaque membre de l’espace peut alors envoyer des messages depuis cette adresse. Commencez dans un espace vide si certains membres ne doivent jamais avoir ce droit.
-4. Dans Membres, ouvrez support@ parmi les boîtes de l’entreprise. Limitez le partage aux personnes choisies et enregistrez avant d’inviter vos collègues. Accordez **Peut lire** à l’équipe du matin pour les recherches et les brouillons, et **Peut envoyer** à la responsable. Enregistrez et demandez à chacun de connecter son propre compte.
-5. Activez la [validation avant envoi](/blog/approve-ai-agent-email-sends) pour support@ si le propriétaire ou un administrateur doit vérifier les réponses.
+2. [Consultez le tarif Business](/pricing) avant d’inviter vos collègues. Si vous gérez plusieurs clients, créez [un espace de travail par client](/blog/ai-email-for-agencies-and-client-work) avant de connecter les boîtes.
+3. Dans Boîtes, ouvrez support@. Sous **Qui peut l'utiliser**, choisissez **Toute l'entreprise**. Chaque membre de l’espace peut alors envoyer des messages depuis cette adresse. Commencez dans un espace vide si certains membres ne doivent jamais avoir ce droit.
+4. Dans Membres, ouvrez **Boîtes d'entreprise**, sélectionnez support@ et réglez **Partagée avec** sur **Personnes choisies uniquement**. Enregistrez cette restriction avant d’inviter vos collègues. Accordez **Peut lire** à l’équipe du matin pour les recherches et les brouillons, et **Peut envoyer** à la responsable. Enregistrez et demandez à chacun de connecter son propre compte.
+5. Si le propriétaire ou un administrateur doit vérifier les réponses, réglez la **Règle d’envoi** de support@ sur **Vérifier avant l’envoi** ([validation avant envoi](/blog/approve-ai-agent-email-sends)).
 
 Au [service client](/for/customer-support), décidez qui traite les remboursements lors de la relève. Pour une [boutique en ligne](/for/ecommerce), recherchez le numéro de commande pour vérifier si un remboursement a déjà été promis.
 
@@ -31,7 +31,7 @@ Placez un message intitulé « Remboursement 482 » dans support@ et un autre da
 
 > Liste les boîtes auxquelles j’ai accès. Dans support@, retrouve Remboursement 482. Prépare un brouillon pour demander la date de commande. Montre-moi l’adresse d’expédition et laisse le message en attente sans l’envoyer.
 
-Vérifiez que la boîte privée de l’autre personne ne figure pas dans la liste. Demandez à la responsable d’ouvrir le brouillon dans la boîte et de vérifier l’expéditeur. Convenez de qui répond, car les deux personnes peuvent ouvrir le même fil.
+Vérifiez que la boîte privée de l’autre personne ne figure pas dans la liste. Demandez à la responsable d’ouvrir le brouillon dans la boîte et de vérifier l’expéditeur. Convenez de qui répond avant d’envoyer. Si un collègue a déjà répondu au cours des dernières 24 heures, l’assistant en est informé avant d’envoyer, et la réponse peut quand même partir. Un propriétaire ou un administrateur peut donner à toutes les boîtes d’entreprise les mêmes consignes et la même signature sous **Paramètres**, **Boîtes de l'entreprise** : **Instructions pour toutes les IA** et **Signature de l'entreprise**.
 
 Pour ajouter sales@ et billing@, [comparez les configurations individuelles et en équipe](/for/business) et répétez le test pour chaque boîte.`,
 };

@@ -68,7 +68,7 @@ export interface PageOptions {
   headers?: HeadersInit;
 }
 
-/** A whole page. No script, no third-party request, no main-site link. */
+/** A whole page. No script, no third-party request, and no main-site link in the frame around the body. */
 export function page(body: Html, options: PageOptions): Response {
   const formAction = options.formTarget ? `'self' ${options.formTarget}` : `'self'`;
   const document = html`<!doctype html><html lang="en"><head><meta charset="utf-8">

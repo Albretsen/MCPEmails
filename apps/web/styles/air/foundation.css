@@ -172,3 +172,13 @@ html[data-air="air"] {
     --air-postmark: var(--air-postmark-tint) var(--air-postmark-art) right bottom / auto min(54%, 420px) no-repeat;
   }
 }
+
+/* Chinese: upright, with normal spacing, for the headings and accents of this
+   design that are not heading elements. The rest is in marketing.css. */
+:lang(zh):is(.pricing-page-lead, .footer-heading, .faq-q, .blog-latest-label, .blog-latest-link,
+  .blog-card-title, .blog-title, .cl-month-title, .help-article-title, .st-banner-head,
+  .az-section-label, .air-directory-total, .card-h .title, .mailbox-copy [role="heading"]) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+:lang(zh):is(.blog-latest-label, .cl-month-title) { font-weight: 600 !important; }

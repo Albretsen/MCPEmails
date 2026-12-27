@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365: get your IT admin to approve MCPEmails",
+      "title": "Microsoft 365: ask your IT admin to approve",
       "summary": "Many work and school accounts cannot approve an app themselves. Send your admin the approval link; they approve once for everyone.",
       "keywords": "microsoft 365 office 365 outlook work school account admin approval consent need admin approval it administrator approve link tenant entra blocked",
       "steps": [
@@ -16,12 +16,13 @@
         "Choose Connect with Microsoft again and sign in."
       ],
       "body": [
-        "Your admin does not need an MCPEmails account, and after the approval everyone in your organisation can connect Outlook. Tell IT what the consent covers: MCPEmails may read and change mail, send mail and stay connected, each for the person who signs in.",
+        "Your admin does not need an MCPEmails account, and after the approval everyone in your organisation can connect their own Outlook mailbox. A shared or delegated mailbox needs its own approval: tick Shared or delegated mailbox before you get the link. Tell IT what the consent covers: MCPEmails may read and change mail, send mail and stay connected, each for the person who signs in.",
         "A Microsoft 365 mailbox does not accept a password from mail apps, so IMAP / SMTP is not a way around this."
       ],
       "links": [
         { "label": "Admin consent guide", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Microsoft 365 guide", "href": "/connect/office365" }
+        { "label": "Microsoft 365 guide", "href": "/connect/office365" },
+        { "label": "Shared or delegated mailbox", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail: sign in with Zoho or use a password",
+      "summary": "Turn on IMAP in Zoho, then choose Sign in with Zoho or enter your password. Your Zoho plan must include IMAP.",
+      "keywords": "zoho zoho mail sign in with zoho oauth account region data center imap access app-specific password 2fa zoho mail free",
+      "steps": [
+        "In Zoho Mail, turn on IMAP under Settings, Mail Accounts, IMAP Access. It is off by default.",
+        "In MCPEmails, choose Connect inbox, then Zoho Mail.",
+        "Leave Zoho account region on Automatic, or pick the domain you sign in to Zoho on, such as zoho.eu. Then choose Sign in with Zoho.",
+        "Or enter your address and Zoho password, and set Account type and Data center region.",
+        "With two-factor sign-in on, the password route needs an application-specific password from Zoho Account, under Security."
+      ],
+      "body": [
+        "Zoho Mail Free does not include IMAP, so it cannot connect either way. If Zoho signs you in but no inbox is added, IMAP access is still off for the account."
+      ],
+      "links": [
+        { "label": "Zoho Mail guide", "href": "/connect/zoho" },
+        { "label": "App password help", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS: use the mailbox password, not your IONOS login",
+      "title": "IONOS: use the mailbox password, not your login",
       "summary": "Each IONOS email address has its own password, set under Email in your IONOS account. The account login is refused.",
       "keywords": "ionos 1and1 1&1 mailbox password email password ionos login customer number password rejected imap.ionos.com imap.ionos.de change password",
       "steps": [
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ Mail and 163/126: turn on IMAP and use the authorization code",
+      "title": "QQ Mail and 163/126: use the authorization code",
       "summary": "These mailboxes refuse your login password in mail apps. Turn on the IMAP/SMTP service and paste the 16-character authorization code (授权码).",
       "keywords": "qq mail qq邮箱 163 126 netease 网易 foxmail 授权码 authorization code auth code imap smtp 开启 enable password rejected login failed",
       "steps": [

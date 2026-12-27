@@ -105,6 +105,9 @@ nodeMock.module('@/lib/stripe/client', {
   namedExports: {
     stripe: {
       subscriptions: { list: listSubscriptions },
+      prices: {
+        retrieve: async () => ({ currency: 'usd', unit_amount: 900, currency_options: { jpy: { unit_amount: 1480 } } }),
+      },
       customers: { retrieve: async () => ({ deleted: false, email: 'owner@example.test' }) },
       paymentMethods: { retrieve: async () => ({ id: 'pm_1', card }) },
     },
@@ -156,4 +159,17 @@ test('the sweep reads every page: an expiring card past the first 100 subscripti
   assert.equal(queued.length, 1);
   assert.equal(pageRequests.length, 2);
   assert.deepEqual(pageRequests[1], { limit: 100, starting_after: 's99' });
+});
+
+test('a yen subscription is warned with its yen price, not the dollar cents', async () => {
+  queued.length = 0;
+  subscriptions = [
+    subscription('yen', {
+      currency: 'jpy',
+      items: { data: [{ id: 'si_yen', quantity: 1, price: { id: 'price_business_month', currency: 'usd', unit_amount: 900 } }] },
+    }),
+  ];
+  assert.equal((await sweep()).status, 200);
+  assert.equal(queued[0].payload.amountCents, 1480);
+  assert.equal(queued[0].payload.currency, 'jpy');
 });

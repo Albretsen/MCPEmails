@@ -2,6 +2,7 @@ import imapGuide from '@/lib/connect/imap-guide.json';
 import { ImapGuide, ImapLinks } from './ImapGuide';
 import { getTranslations } from 'next-intl/server';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
+import { titleJoin } from '@/i18n/title-join.mjs';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
@@ -247,7 +248,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
       {air && <Link className="air-guide-back" href="/connect">← {t('hub.breadcrumb')}</Link>}
       <div className="eye-label">{content.hero.eyebrow}</div>
       <h1 className="pricing-page-h1">
-        {content.hero.titleLine1}{air ? ' ' : <br />}{content.hero.titleLine2}
+        {content.hero.titleLine1}{air ? titleJoin(content.hero.titleLine1, content.hero.titleLine2) : <br />}{content.hero.titleLine2}
       </h1>
       <p className="pricing-page-lead">{content.hero.lead}</p>
       {/*

@@ -31,6 +31,7 @@
  * in a Vercel log and a cron response body.
  */
 
+import { resolveEmailCurrency } from '@/lib/email/email-currency';
 import { timingSafeEqual } from 'node:crypto';
 import { createResend } from '@/lib/email/resend';
 
@@ -127,6 +128,7 @@ export async function POST(request: Request): Promise<Response> {
       passOffer: (workspaceId, now) => paywallEmailPassLine(workspaceId, now),
       // The owner's signup language (workspaces.acquisition_locale); English when unknown.
       localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
+      currencyFor: (workspaceId, ownerId) => resolveEmailCurrency(service, { workspaceId, userId: ownerId }),
       onPassOfferShown: async (workspaceId, pass) => {
         const category = pass.wallets ? CHINA_SHOWN_CATEGORY : 'paywall_email_3';
         await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, category);

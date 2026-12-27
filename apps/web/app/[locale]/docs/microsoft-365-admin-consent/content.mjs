@@ -95,7 +95,7 @@ const en = {
       items: [
         'The link opens Microsoft\'s own admin consent page (`login.microsoftonline.com/organizations/v2.0/adminconsent`) for MCPEmails. You sign in with your Microsoft work account on Microsoft\'s page. MCPEmails never sees your password.',
         `Approving needs a role that can grant tenant-wide consent for delegated permissions. [Microsoft lists](${MS_GRANT}) Privileged Role Administrator, Cloud Application Administrator, Application Administrator and AI Administrator, and a Global Administrator can do it too.`,
-        'Review the permissions and accept. The approval covers the whole organization once. Each person still signs in with their own account when they connect, and gets access only to their own mailbox.',
+        'Review the permissions and accept. The approval covers the whole organization once. Each person still signs in with their own account when they connect, and reaches only what that account can already open.',
         'You then land on an MCPEmails page that says whether Microsoft confirmed the approval. Nothing else is needed from you.',
         'The link grants nothing by itself. It only starts Microsoft\'s flow, and nothing changes in your tenant until you accept there.',
         `Prefer the admin center? If MCPEmails already appears under **Entra ID**, **Enterprise apps**, **All applications**, open it, choose **Permissions** and click **Grant admin consent**. [Microsoft's guide](${MS_GRANT}) describes that route.`,
@@ -109,7 +109,8 @@ const en = {
         '`Mail.Send` (delegated): send mail as the signed-in person. `Mail.ReadWrite` does not cover sending, so it is a separate permission.',
         '`offline_access`: keep the connection working without signing in again, until the person disconnects or access is removed.',
         'When each person signs in, MCPEmails also asks for `openid`, `profile` and `email` to read their name and address. Consent policies do not restrict these sign-in basics, so the admin approval leaves them out.',
-        'Every permission is delegated. MCPEmails asks for no application permissions, so it acts only for the person who signed in and cannot open other mailboxes in your tenant.',
+        'Every permission is delegated. MCPEmails asks for no application permissions, so it acts only for the person who signed in and reaches only what they can already open: their own mailbox, and a shared mailbox Exchange has given them rights to.',
+        'A shared or delegated mailbox needs two more delegated permissions, `Mail.ReadWrite.Shared` and `Mail.Send.Shared`. An approval given for ordinary mailboxes does not cover them: the person ticks **Shared or delegated mailbox** in the connect window and gets a new approval link. Reading needs Full Access in Exchange, and sending needs Send As or Send on Behalf.',
         'Messages are fetched live from Microsoft for each request and are not stored. The token from each sign-in is encrypted at rest, and data is stored in Stockholm. See [security](/security).',
       ],
     },

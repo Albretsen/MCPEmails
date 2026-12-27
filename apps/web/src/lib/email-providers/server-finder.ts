@@ -36,7 +36,7 @@
  */
 import { getDomain } from 'tldts';
 import { findCertHostAlias, type CertAliasDeps, type CertNameSource } from '../email/cert-host-alias.ts';
-import { isPublicMailDomain, normalizeDomain, type MxRecord } from './autodiscover.ts';
+import { CONSUMER_MAIL_DOMAINS, isPublicMailDomain, normalizeDomain, type MxRecord } from './autodiscover.ts';
 import { findMailHostPreset, MAIL_HOST_PRESETS } from './host-presets.ts';
 import type { SmtpSecurity as MailSecurity } from './imap-presets.ts';
 import { mxHintFromRecords } from './mx-hints.ts';
@@ -103,6 +103,9 @@ const MAILBOX_DOMAINS = [
   'live.com', 'msn.com', 'proton.me', 'protonmail.com', 'comcast.net',
 ];
 
+/** Real domains with mail of their own one character from one in the table (163.com, 188.com, sina.com). */
+const NOT_LOOKALIKES = new Set(['263.com', '88.com', 'sika.com']);
+
 /** One letter wrong, extra, missing, or swapped with the next. */
 function oneSlip(typed: string, real: string): boolean {
   let i = 0;
@@ -121,6 +124,7 @@ function oneSlip(typed: string, real: string): boolean {
  */
 export function isLookalikeDomain(rawDomain: string): boolean {
   const domain = normalizeDomain(rawDomain);
+  if (NOT_LOOKALIKES.has(domain)) return false;
   const name = domain.split('.')[0];
   return MAILBOX_DOMAINS.some((real) => oneSlip(domain, real))
     // On another ending not the first letter: mail.bg and email.it are real.
@@ -215,7 +219,7 @@ export async function findMailServers(
   const mxHosts = gateway ? [] : exchanges.filter((host) => isPublicMailDomain(host) || CLOUDFLARE_ORIGIN.test(host)).slice(0, 2);
   const names = [`mail.${domain}`, `imap.${domain}`, ...mxHosts];
   const base = mxHosts[0] ? ownerDomain(mxHosts[0]) : null;
-  const hostNames = base && base !== domain ? [`imap.${base}`, `mail.${base}`] : [];
+  const hostNames = base && base !== domain && !CONSUMER_MAIL_DOMAINS.has(base) ? [`imap.${base}`, `mail.${base}`] : [];
   const everyName = [...names, domain, ...hostNames];
 
   // Every name is followed at once, and a machine with two names asked once:

@@ -18,7 +18,7 @@ const post = {
   coverAlt: 'Yahoo Mail connected to ChatGPT and Claude through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-29T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['ChatGPT', 'Claude', 'Yahoo', 'Tutorial'],
   featured: false,
   content: `ChatGPT cannot read Yahoo Mail on its own, and neither can Claude. ChatGPT's email plugins cover Gmail, Outlook and iCloud Mail. Claude's cover Gmail and work Microsoft 365 accounts. To connect Yahoo Mail to either one, you put an MCP server in front of the mailbox. With MCPEmails that takes a Yahoo app password and one URL, and the same Yahoo inbox then works in ChatGPT, Claude and other AI apps.
@@ -53,7 +53,7 @@ Yahoo does not let other apps sign in with your normal Yahoo password, so you cr
 3. Type a name, for example MCPEmails, and click **Generate password**.
 4. Copy the password. Yahoo shows it once.
 
-If you cannot find the option, turn on two-step verification on the same page and look again. To revoke access later, delete this app password on the same screen.
+If you cannot find the option, turn on two-step verification on the same page and look again. Some Yahoo accounts have no **Create app password** option at all, and those accounts cannot connect yet. To revoke access later, delete this app password on the same screen.
 
 ## Step 2: Connect Yahoo Mail to MCPEmails
 
@@ -117,15 +117,15 @@ MCPEmails does not push new mail to the AI. It checks when you ask, which suits 
 
 ## Is it safe?
 
-Your Yahoo mail is never stored by MCPEmails. Each message is fetched live from Yahoo when ChatGPT or Claude asks for it, then discarded. Only the app password is kept, encrypted. Your real Yahoo password is never entered anywhere but Yahoo.
+The Yahoo mail an assistant reads is not stored by MCPEmails. Each message is fetched live from Yahoo when ChatGPT or Claude asks for it, then discarded. The app password is kept, encrypted, along with what a feature you use has to hold, such as a scheduled email. Your real Yahoo password is never entered anywhere but Yahoo.
 
-You choose what each AI app may do when you approve the connection: reading only, or sending as well. An inbox owner can also hold every send for approval in the dashboard. [Is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) covers the risks worth knowing, such as instructions hidden inside an email.
+You choose what each AI app may do when you approve the connection: reading only, or sending as well. You can also set the inbox's **Sending rule** to **Review before sending**, so every send waits for a signed-in approval. [Is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) covers the risks worth knowing, such as instructions hidden inside an email.
 
 ## Troubleshooting
 
 - **Yahoo rejects the password.** Use an app password, not your Yahoo password, and paste it without spaces.
-- **No option to create an app password.** Turn on two-step verification on the Account Security page first.
-- **ChatGPT has no option to add a custom MCP server.** You need a paid plan, on chatgpt.com in a browser: OpenAI lists Business and Enterprise/Edu, with read-only access on Pro.
+- **No option to create an app password.** Turn on two-step verification on the Account Security page first, then reload. Some Yahoo accounts never get the option, and those cannot connect yet.
+- **ChatGPT has no option to add a custom MCP server.** Install the Any Mailbox plugin instead, which works on every plan. A custom MCP server needs a paid plan, on chatgpt.com in a browser: OpenAI lists Business and Enterprise/Edu, with read-only access on Pro.
 - **The AI answers without reading your mail.** In ChatGPT, @mention MCPEmails in that message. In Claude, check MCPEmails is switched on under Connectors.
 - **You have Yahoo and another mailbox.** Connect both to MCPEmails. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) explains how the AI tells them apart.
 

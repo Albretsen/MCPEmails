@@ -5,10 +5,14 @@ import { createClient } from '@/lib/supabase/server';
 import { LoginApp } from '../../../components/auth/LoginApp';
 import { CONNECT_INTENT_PARAM, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
 import { authPageMetadata } from '@/i18n/auth-page-metadata';
+import { requestLanguage } from '@/i18n/request-language';
+import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { emailFormLeads } from '@/lib/auth/signin-order.mjs';
+import { headers } from 'next/headers';
 
-/** Title and description in the language the visitor was reading (`?lang=`), else English. */
+/** Title and description in the language the visitor was reading (`?lang=`), else the browser's, else English. */
 export async function generateMetadata({ searchParams }) {
-  return authPageMetadata(await searchParams, 'login');
+  return authPageMetadata(await searchParams, 'login', await requestLanguage());
 }
 
 export default async function LoginPage({ searchParams }) {
@@ -39,5 +43,8 @@ export default async function LoginPage({ searchParams }) {
     }
   }
 
-  return <LoginApp redirectTo={safeRedirect} connectProvider={connectProvider} initialMode={initialMode} />;
+  // Where Google's sign-in page does not load, the email form comes first.
+  const emailFirst = emailFormLeads(countryFromHeaders(await headers()));
+
+  return <LoginApp redirectTo={safeRedirect} connectProvider={connectProvider} initialMode={initialMode} emailFirst={emailFirst} />;
 }

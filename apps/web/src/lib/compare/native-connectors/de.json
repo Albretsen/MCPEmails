@@ -95,7 +95,7 @@
       },
       {
         "q": "Werden meine E-Mails gespeichert, wenn MCPEmails mein Postfach verbindet?",
-        "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen, sobald die Antwort gesendet ist. Gespeichert werden ein verschlüsseltes OAuth-Token oder App-Passwort, damit spätere Anfragen sich anmelden können, und jede Nachricht, die Sie planen. Diese wird bis zum Versand verschlüsselt aufbewahrt. Sie können den Zugriff jederzeit widerrufen."
+        "a": "Nein. Nachrichten werden bei jeder Anfrage live von Ihrem Anbieter abgerufen und verworfen, sobald die Antwort gesendet ist. Gespeichert werden ein verschlüsseltes OAuth-Token oder App-Passwort, damit spätere Anfragen sich anmelden können, und der Teil einer Nachricht, den einige Funktionen brauchen: geplante und zurückgehaltene Sendungen, Nachfassaktionen und zurückgestellte E-Mails sowie das Ausführungsprotokoll der Automatisierungen. Sie können den Zugriff jederzeit widerrufen."
       }
     ]
   },

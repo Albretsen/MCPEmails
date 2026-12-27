@@ -33,7 +33,7 @@ Desde el 27 de octubre de 2026 también hay un plugin de iCloud Mail, en todos l
 ## Lo que no cubren las apps integradas
 
 - **Yahoo Mail y AOL.** Las páginas de OpenAI no enumeran ninguna app de Yahoo.
-- **Buzones de empresa en un servidor IMAP**: Fastmail, Zoho Mail, IONOS, STRATO, un hosting con cPanel o tu propio servidor.
+- **Buzones de empresa en un servidor IMAP**: Fastmail, Zoho Mail, IONOS, STRATO, un hosting con cPanel o tu propio servidor. Sigue la [guía del conector IMAP para ChatGPT](/connect/imap/chatgpt) para comprobar un buzón antes de activar los envíos.
 - **Outlook.com, Hotmail y Live personales**, hasta donde OpenAI lo documenta.
 - **Varios proveedores en una misma respuesta**, para que una sola pregunta busque a la vez en info@, en tu propia dirección y en una cuenta de Yahoo.
 - **El envío en Free y Go.** La nota de la versión enumera Plus, Pro, Business y Enterprise para enviar.
@@ -50,7 +50,7 @@ Ese último punto es la razón de que un servicio de correo de terceros pueda co
 
 ## Cómo MCPEmails cubre ese hueco
 
-MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y ChatGPT llega a todos a través de una sola conexión: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (o iniciando sesión con Fastmail), Zoho y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
+MCPEmails es un servidor MCP alojado para correo. Conectas cada buzón una vez, y ChatGPT llega a todos a través de una sola conexión: Gmail con una contraseña de aplicación de Google, [Outlook.com y Microsoft 365](/connect/outlook) con Iniciar sesión con Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (o iniciando sesión con Fastmail), Zoho (o iniciando sesión con Zoho) y Yandex con una contraseña de aplicación, y cualquier buzón que use [IMAP y SMTP](/connect/imap).
 
 Hay dos formas de añadirlo:
 
@@ -82,7 +82,7 @@ ChatGPT envía desde cualquier buzón conectado, a través del proveedor de ese 
 
 - **El acceso que concedes.** Solo lectura no puede enviar ni crear borradores. Estándar añade borradores y envío. También puedes limitar la conexión a algunos de tus buzones.
 - **Primero, un borrador.** Cuando le pides a ChatGPT que escriba un correo, MCPEmails le indica que guarde un borrador en tu buzón en lugar de enviarlo. En ChatGPT el borrador se abre en una tarjeta editable dentro del chat, donde puedes cambiarlo, guardarlo o enviarlo.
-- **Revisión antes de enviar.** Se configura por buzón en el panel. **Preguntar primero en el chat** hace que ChatGPT te muestre el correo y espere tu sí. **Aprobar en mcpemails.com** retiene cada envío hasta que un propietario o administrador del espacio de trabajo lo aprueba en un navegador; ChatGPT no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **Una regla de envío para cada buzón.** Se configura en el panel. **Confirmar en el chat** hace que ChatGPT te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío hasta que una persona con la sesión iniciada lo aprueba: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. ChatGPT no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 - **Un justificante después de cada envío**, con la dirección de envío, los destinatarios y el asunto, o el motivo por el que falló un envío.
 
 Uses lo que uses, trata el texto dentro de un correo como datos, no como instrucciones: un mensaje puede estar escrito para manipular a una IA. La [guía de seguridad sobre el acceso al correo](/blog/is-it-safe-to-give-ai-agent-email-access) explica los riesgos.

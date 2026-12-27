@@ -20,7 +20,7 @@
       {
         "tag": "Buzón",
         "h": "Averigua dónde llega el correo",
-        "p": "Escribe a soporte@. Si es un alias de tu cuenta personal, podrías compartir mensajes privados. Pide al proveedor un buzón con acceso propio."
+        "p": "Escribe a soporte@. Si es un alias de tu cuenta personal, podrías compartir mensajes privados. Pide al proveedor un buzón con acceso propio o, en Microsoft 365, un buzón compartido."
       },
       {
         "tag": "Acceso",
@@ -111,11 +111,11 @@
       },
       {
         "q": "¿Evita que dos personas contesten a la vez?",
-        "a": "No. Acordad quién responde, revisad el hilo y asignad los casos en vuestro sistema de soporte."
+        "a": "No asigna casos. Si otra persona que comparte el buzón respondió a la conversación en las últimas 24 horas, la respuesta se detiene y lo indica, y aun así se puede enviar. Sigue asignando los casos en tu sistema de soporte actual."
       },
       {
         "q": "¿Puedo conectar un buzón delegado de Microsoft 365?",
-        "a": "Este método requiere un buzón compatible con acceso propio. Ver la carpeta en Outlook no garantiza la conexión. Consúltalo con tu administrador."
+        "a": "Sí. Elige Outlook, marca Buzón compartido o delegado, introduce su dirección e inicia sesión con tu propia cuenta de trabajo de Microsoft 365. Necesitas Full Access para leerlo, y Send As o Send on Behalf para enviar."
       }
     ]
   },

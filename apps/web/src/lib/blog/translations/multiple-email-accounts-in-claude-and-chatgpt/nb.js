@@ -48,11 +48,11 @@ https://mcpemails.com/api/mcp
 - **Agenten vet hvilken postkasse som er hvilken.** Den kaller \`inbox_list\` og får hver tilkoblede adresse med visningsnavnet. Alle andre verktøy oppgir hvilken postkasse de jobber i, så du sier bare «i salg@» med vanlige ord.
 - **Svarene går ut fra riktig adresse.** Hver postkasse sender gjennom sin egen leverandør eller SMTP-server, med sitt eget avsendernavn og sin egen signatur. Et svar i en tråd i support@ sendes fra support@.
 
-E-post hentes direkte ved hver forespørsel og lagres ikke. Det eneste unntaket er en melding du planlegger å sende senere, som holdes tilbake til den er sendt.
+E-posten en assistent leser, hentes direkte ved hver forespørsel og lagres ikke. Det som beholdes, er det som må vente, eller det en funksjon du slår på, trenger, for eksempel en melding du planlegger å sende senere eller en sending som holdes tilbake til du godkjenner den.
 
 ## Koble til postkassene
 
-I MCPEmails-dashbordet åpner du **Inboxes** og deretter **Connect Inbox**, én gang per postkasse:
+I MCPEmails-dashbordet åpner du **Innbokser** og deretter **Koble til innboks**, én gang per postkasse:
 
 - **Firmapostkasse på eget domene.** Velg **IMAP** og skriv inn adressen. Vanlige leverandører gjenkjennes ut fra adressen, og et Google Workspace-domene gjenkjennes ut fra e-postoppføringene i DNS, så innstillingene fyller seg inn selv. Bruk passordet eller app-passordet leverandøren din krever.
 - **Gmail eller Google Workspace.** Et app-passord fra Google, over IMAP. Google tilbyr det først når totrinnsbekreftelse er slått på, og i Workspace kan administratoren din slå av app-passord og IMAP.
@@ -96,11 +96,11 @@ Et betalt ChatGPT-abonnement kan legge til en egen MCP-server på chatgpt.com i 
 
 > Skriv et utkast til svar fra support@ på den siste klagen om levering. Vis det til meg før du sender.
 
-Ett kall når én postkasse, så «søk i alle postkassene» betyr at agenten kjører søket én gang per postkasse og slår sammen svarene. Be om én samlet liste, ellers får du én rapport per konto. [Slik håndterer du flere e-postkontoer med AI](/blog/manage-multiple-email-accounts-with-ai) går dypere inn i avgrensning, avsenderidentitet og gjennomgang per postkasse.
+Med Pro og Business kan ett kall søke i alle postkassene samtidig. Med Gratis og Personal når ett kall én postkasse, så «søk i alle postkassene» betyr at agenten kjører søket én gang per postkasse og slår sammen svarene. Be om én samlet liste, ellers kan du få én rapport per konto. [Slik håndterer du flere e-postkontoer med AI](/blog/manage-multiple-email-accounts-with-ai) går dypere inn i avgrensning, avsenderidentitet og gjennomgang per postkasse.
 
 ## Hold et menneske ved sendeknappen
 
-Slå på **Gjennomgang før sending** (Review before sending) for en postkasse, så venter hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagte sending fra den på godkjenningen din i dashbordet. Innstillingen gjelder per postkasse, så fakturainnboksen kan holdes tilbake mens din egen sender fritt. Den er med på alle planer, også Gratis. Se [menneskelig godkjenning av e-post sendt av AI](/blog/approve-ai-agent-email-sends).
+Sett **Senderegel** for en postkasse til **Se gjennom før sending**, så venter hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagte sending fra den på en innlogget godkjenning: på siden **Godkjenninger** i dashbordet, fra godkjennings-e-posten eller i MCPEmails-appen på telefonen. Innstillingen gjelder per postkasse, så fakturainnboksen kan holdes tilbake mens din egen sender fritt. Den er med på alle planer, også Gratis. Se [menneskelig godkjenning av e-post sendt av AI](/blog/approve-ai-agent-email-sends).
 
 ## Hvor mange postkasser hver plan kobler til
 
@@ -131,7 +131,7 @@ Nei. Én koblings-URL dekker alle postkassene i MCPEmails-arbeidsområdet ditt, 
 Ja. Hver postkasse sender gjennom sin egen leverandør eller e-postserver, med sitt eget visningsnavn og sin egen signatur. For å sende fra en annen adresse på en IMAP-postkasse legger du den til i postkassens innstillinger i dashbordet og verifiserer den med koden som sendes til den adressen. Outlook sender fra den tilkoblede adressen, og en From-adresse som ikke er verifisert, blir avvist.
 
 **Lagres e-posten fra alle disse kontoene?**
-Nei. Meldingsinnholdet hentes direkte fra leverandøren din ved hver forespørsel og forkastes. Det som beholdes, er den krypterte påloggingen for hver postkasse. Se [sikkerhet](/security).
+Ikke e-posten en assistent leser: den hentes direkte fra leverandøren din ved hver forespørsel og forkastes. Den krypterte påloggingen for hver postkasse beholdes, pluss det en funksjon du slår på, trenger, for eksempel en planlagt melding. Se [sikkerhet](/security).
 
 ## Neste steg
 

@@ -9,6 +9,7 @@ import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { Link } from '@/i18n/navigation';
 import { planDisplayName } from '@/lib/stripe/plans';
 import { useDashboardData } from './data/dashboardData';
+import { formatMinorUnits } from '@/lib/money/minor-units';
 
 /*
  * The referral program in the dashboard (referral_v1): the Invite page, the
@@ -63,18 +64,12 @@ function formatDay(iso, locale) {
 }
 
 /**
- * Cents as money in the viewer's language, in the credit's own currency
- * (`creditCurrency` from GET /api/referrals: the customer's billing currency,
- * USD or EUR). An unknown or missing code reads as USD.
+ * Minor units as money in the viewer's language, in the credit's own currency
+ * (`creditCurrency` from GET /api/referrals: the customer's billing currency). An unknown or missing code reads as USD.
  */
 export function formatCredit(cents, currency, locale) {
-  const value = Math.max(0, Number(cents) || 0) / 100;
-  const code = typeof currency === 'string' && /^[a-z]{3}$/i.test(currency) ? currency.toUpperCase() : 'USD';
-  try {
-    return new Intl.NumberFormat(locale || 'en', { style: 'currency', currency: code }).format(value);
-  } catch {
-    return `${value.toFixed(2)} ${code}`;
-  }
+  const code = typeof currency === 'string' && /^[a-z]{3}$/i.test(currency) ? currency : 'usd';
+  return formatMinorUnits(Math.max(0, Number(cents) || 0), code, locale);
 }
 
 /**

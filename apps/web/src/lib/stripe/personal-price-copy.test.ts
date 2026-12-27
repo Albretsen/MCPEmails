@@ -239,10 +239,12 @@ test('the comparison page quotes our own prices from the catalogue', () => {
 
 test('the refusal an agent reads at the Free cap quotes the Personal price', () => {
   // A Deno bundle, so it cannot import plans.ts; this is its only tie to it.
-  const source = readFileSync(path.join(REPO, 'supabase/functions/mcp-server/usage-limit-message.ts'), 'utf8');
-  const match = source.match(/export const FREE_CAP_UPGRADE_PRICE = "([^"]+)";/);
-  assert.ok(match, 'FREE_CAP_UPGRADE_PRICE is still a string literal');
-  assert.equal(match[1], `$${PERSONAL.monthlyPriceCents / 100} per month`);
+  // The other currencies are held to the catalogue by plan-currency.test.ts.
+  const source = readFileSync(path.join(REPO, 'supabase/functions/mcp-server/plan-price.ts'), 'utf8');
+  const match = source.match(/^\s*USD: \[([\d.]+), ([\d.]+)\],$/m);
+  assert.ok(match, 'plan-price.ts still lists the USD amounts');
+  assert.equal(Number(match[1]) * 100, PERSONAL.monthlyPriceCents);
+  assert.equal(Number(match[2]) * 100, PERSONAL.yearlyPriceCents);
 });
 
 // ---------------------------------------------------------------------------

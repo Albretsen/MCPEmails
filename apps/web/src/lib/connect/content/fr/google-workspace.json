@@ -45,7 +45,7 @@
     },
     {
       "h": "Collez-le dans MCPEmails",
-      "p": "Choisissez IMAP / SMTP ou Gmail, saisissez l'adresse complète sur votre domaine et collez le mot de passe d'application de 16 caractères. Les serveurs sont renseignés à partir de votre domaine."
+      "p": "Choisissez IMAP / SMTP ou Gmail, saisissez l'adresse complète sur votre domaine et collez le mot de passe d'application de 16 caractères. Créez un mot de passe d'application distinct pour chaque boîte de l'entreprise."
     },
     {
       "h": "Tester l’accès",

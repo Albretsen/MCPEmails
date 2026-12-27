@@ -24,6 +24,7 @@
  * a truncated sha256 of the workspace id. No addresses, no raw ids.
  */
 
+import { resolveEmailCurrency } from '@/lib/email/email-currency';
 import { timingSafeEqual } from 'node:crypto';
 import { createResend } from '@/lib/email/resend';
 
@@ -111,6 +112,7 @@ export async function POST(request: Request): Promise<Response> {
       passOffer: (workspaceId, at) => paywallEmailPassLine(workspaceId, at, { surface: 'free_reset_email' }),
       // The owner's signup language (workspaces.acquisition_locale); English when unknown.
       localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
+      currencyFor: (workspaceId, ownerId) => resolveEmailCurrency(service, { workspaceId, userId: ownerId }),
       onPassOfferShown: async (workspaceId, pass) => {
         const category = pass.wallets ? CHINA_SHOWN_CATEGORY : 'free_reset_email';
         await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, category);

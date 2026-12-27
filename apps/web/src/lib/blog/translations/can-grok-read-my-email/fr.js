@@ -36,7 +36,7 @@ La page de xAI décrit une connexion avec un compte Microsoft professionnel ou s
 
 ## Comment MCPEmails comble ces lacunes
 
-MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque boîte une seule fois, et Grok les atteint toutes par un seul connecteur personnalisé : Gmail avec un mot de passe d'application Google, [Outlook.com et Microsoft 365](/connect/outlook) avec Se connecter avec Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (ou en se connectant avec Fastmail), Zoho et Yandex avec un mot de passe d'application, et toute boîte compatible [IMAP et SMTP](/connect/imap).
+MCPEmails est un serveur MCP hébergé pour l'e-mail. Vous y connectez chaque boîte une seule fois, et Grok les atteint toutes par un seul connecteur personnalisé : Gmail avec un mot de passe d'application Google, [Outlook.com et Microsoft 365](/connect/outlook) avec Se connecter avec Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (ou en se connectant avec Fastmail), Zoho (ou en se connectant avec Zoho) et Yandex avec un mot de passe d'application, et toute boîte compatible [IMAP et SMTP](/connect/imap).
 
 ### L'ajouter à Grok
 
@@ -53,7 +53,7 @@ Ce que vous obtenez en plus des connecteurs intégrés :
 - **Lire les pièces jointes**, comme un fichier PDF, Word ou Excel, sans que MCPEmails les conserve.
 - **Les mêmes boîtes ailleurs.** La même connexion fonctionne dans [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor et d'autres clients MCP.
 
-Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, un message planifié jusqu'à son envoi, et un envoi en attente de validation jusqu'à ce qu'il soit approuvé, refusé ou qu'il expire.
+Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, et ce dont a besoin une fonction que vous utilisez, par exemple un message programmé, un envoi en attente de validation, un rappel ou le journal d'exécution des automatisations.
 
 ## Grok peut-il envoyer des e-mails ?
 
@@ -63,7 +63,7 @@ Avec MCPEmails, Grok envoie depuis n'importe quelle boîte connectée, via le fo
 
 - **L'accès que vous accordez.** Lecture seule ne permet ni d'envoyer ni de rédiger un brouillon. Standard ajoute les brouillons et l'envoi. Vous pouvez aussi limiter la connexion à certaines de vos boîtes.
 - **Le brouillon d'abord.** Quand vous demandez à Grok d'écrire un e-mail, MCPEmails lui indique de l'enregistrer comme brouillon dans votre boîte plutôt que de l'envoyer.
-- **Revue avant envoi.** Ce réglage se fait boîte par boîte dans le tableau de bord. **Demander d'abord dans le chat** oblige Grok à vous montrer l'e-mail et à attendre votre accord. **Approuver sur mcpemails.com** retient chaque envoi jusqu'à ce qu'un propriétaire ou un administrateur de l'espace de travail l'approuve dans un navigateur ; Grok ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
+- **Une règle d'envoi pour chaque boîte.** Elle se règle dans le tableau de bord. **Confirmer dans le chat** oblige Grok à vous montrer l'e-mail et à attendre votre accord. **Vérifier avant l’envoi** retient chaque envoi jusqu'à ce qu'une personne connectée l'approuve : le propriétaire de la boîte pour une boîte privée, un propriétaire ou un administrateur de l'espace de travail pour une boîte d'entreprise. Grok ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
 
 Considérez le texte d'un e-mail comme une donnée, pas comme une instruction : un message peut être écrit pour manipuler une IA, et une étape de validation l'intercepte avant que quoi que ce soit ne quitte votre boîte.
 

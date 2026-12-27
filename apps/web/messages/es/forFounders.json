@@ -76,7 +76,7 @@
   "providers": {
     "eyebrow": "Cualquier bandeja, cualquier IA",
     "title": "Conecta la bandeja desde la que ya das soporte",
-    "sub": "Outlook con el inicio de sesión de Microsoft, Gmail con una contraseña de aplicación de Google, el resto con una contraseña de aplicación. Esa misma bandeja funciona luego en Claude, Cursor, VS Code, ChatGPT y cualquier cliente MCP, así que nunca quedas atado a una sola app.",
+    "sub": "Outlook con el inicio de sesión de Microsoft, Gmail con una contraseña de aplicación de Google, Fastmail y Zoho con su propio inicio de sesión o una contraseña de aplicación, el resto con una contraseña de aplicación. Esa misma bandeja funciona luego en Claude, Cursor, VS Code, ChatGPT y cualquier cliente MCP, así que nunca quedas atado a una sola app.",
     "ctaGmail": "Conectar Gmail",
     "ctaOutlook": "Conectar Outlook",
     "ctaFastmail": "Conectar Fastmail",
@@ -101,7 +101,7 @@
       },
       {
         "q": "¿Se almacena en algún sitio el correo de mis clientes?",
-        "a": "No. El correo se obtiene en vivo de tu proveedor cada vez y nunca se almacena en nuestros servidores. Solo se guarda un token cifrado o una contraseña de aplicación para que las solicitudes futuras puedan autenticarse, y puedes revocar el acceso con un clic."
+        "a": "No. El correo que lee tu agente se obtiene en vivo de tu proveedor cada vez y no se almacena en nuestros servidores. Se guarda un token cifrado o una contraseña de aplicación para que las solicitudes futuras puedan autenticarse, y algunas funciones que activas, como los envíos programados y los seguimientos, conservan parte de un mensaje durante un tiempo limitado. Puedes revocar el acceso con un clic."
       },
       {
         "q": "¿Cuánto cuesta mientras sigo siendo pequeño?",

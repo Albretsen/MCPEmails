@@ -19,7 +19,7 @@ Presque tous les guides pour connecter une messagerie à un agent IA supposent q
 
 ## Étape 1 : identifier qui héberge vraiment vos e-mails
 
-MCPEmails essaie de répondre à votre place. Saisissez votre adresse dans le formulaire IMAP, marquez une demi-seconde de pause, et quatre sources sont consultées dans l'ordre : une table des fournisseurs qui ont provoqué de vraies pannes de connexion, les enregistrements de service RFC 6186 de votre domaine, votre enregistrement MX comparé à cette table, et la base d'autoconfiguration de Mozilla. Rien n'est prérempli tant que les deux moitiés ne sont pas résolues.
+MCPEmails essaie de répondre à votre place. Saisissez votre adresse dans le formulaire IMAP, marquez une demi-seconde de pause, et quatre sources sont consultées dans l'ordre : une table des fournisseurs qui ont provoqué de vraies pannes de connexion, les enregistrements de service RFC 6186 de votre domaine, votre enregistrement MX comparé à cette table, et la base d'autoconfiguration de Mozilla. Rien n'est prérempli tant que les deux moitiés ne sont pas résolues. Si elles ne trouvent rien pour votre propre domaine, la configuration recherche elle-même les serveurs de messagerie et vous les affiche pour que vous puissiez les vérifier ou les modifier.
 
 Pour vérifier vous-même au préalable :
 
@@ -38,7 +38,7 @@ Les enregistrements de service donnent l'hôte et le port directement, mais la p
 
 ## Étape 2 : suivre le chemin de votre fournisseur
 
-Dans le tableau de bord, ouvrez **Inboxes → Connect Inbox** et choisissez la voie qui correspond.
+Dans le tableau de bord, ouvrez **Boîtes → Connecter la boîte** et choisissez la voie qui correspond.
 
 ### Google Workspace
 
@@ -46,7 +46,7 @@ Workspace se connecte avec un **mot de passe d'application Google** en IMAP (\`i
 
 ### Zoho Mail
 
-**Activez l'accès IMAP** d'abord, sous Paramètres → Comptes de messagerie → l'adresse → Accès IMAP. Il est désactivé par défaut et se règle boîte par boîte : l'activer pour vous ne fait rien pour un collègue. Générez également un **mot de passe spécifique à l'application** si l'authentification à deux facteurs est active.
+La voie la plus rapide est **Se connecter avec Zoho**. Pour vous connecter plutôt avec un mot de passe, **activez l'accès IMAP** d'abord, sous Paramètres → Comptes de messagerie → l'adresse → Accès IMAP. Il est désactivé par défaut et se règle boîte par boîte : l'activer pour vous ne fait rien pour un collègue. Générez également un **mot de passe spécifique à l'application** si l'authentification à deux facteurs est active. La formule Zoho doit inclure l'IMAP, ce qui n'est pas le cas de Zoho Mail Free.
 
 Votre hôte dépend de deux choses que Zoho ne montre jamais ensemble : dans lequel de ses six centres de données régionaux vit le compte (\`.com\`, \`.eu\`, \`.in\`, \`.com.au\`, \`.jp\`, \`zohocloud.ca\`), et s'il s'agit d'un compte d'organisation payant sur domaine propre, qui utilise \`imappro\` et \`smtppro\` de cette région. MCPEmails demande les deux et construit le nom d'hôte.
 
@@ -70,7 +70,7 @@ IONOS donne à **chaque adresse son propre mot de passe e-mail**, défini dans l
 
 ### cPanel et hébergements mutualisés
 
-Il n'existe pas de service de messagerie cPanel, seulement le serveur de votre hébergeur : le panneau est donc la seule autorité sur son nom. Ouvrez **Email Accounts**, cliquez sur **Connect Devices** et copiez les valeurs de **Mail Client Manual Settings**, en prenant la colonne sécurisée SSL/TLS. Le nom d'utilisateur est l'adresse e-mail complète, jamais votre identifiant cPanel, et l'identifiant secret est le mot de passe de la boîte. Pas de mot de passe d'application, pas d'OAuth. Plesk fonctionne pareil.
+Il n'existe pas de service de messagerie cPanel, seulement le serveur de votre hébergeur : le panneau est donc la seule autorité sur son nom. Ouvrez **Email Accounts**, cliquez sur **Connect Devices** et copiez les valeurs de **Mail Client Manual Settings**, en prenant la colonne sécurisée SSL/TLS. Le nom d'utilisateur est l'adresse e-mail complète, jamais votre identifiant cPanel, et l'identifiant secret est le mot de passe de la boîte. Pas de mot de passe d'application, pas d'OAuth. Plesk fonctionne pareil. Le [guide des e-mails sur votre propre domaine](/connect/custom-domain) donne les noms de serveur, les ports et les chemins dans le panneau pour cPanel, Hostinger, SiteGround, Namecheap Private Email, GoDaddy Professional Email et Plesk, ainsi que la solution quand un certificat nomme le serveur de votre hébergeur au lieu de votre domaine.
 
 ## Quand rien n'est détecté et que vous saisissez les réglages
 
@@ -95,7 +95,7 @@ Vérifiez les tests et les doublons avant de répondre. Un transfert ne donne au
 
 Tout ce que votre agent envoie construit son en-tête From à partir d'un seul champ : le nom d'affichage de la boîte, devant votre adresse. Laissez-le vide et le courrier part avec la seule adresse.
 
-Définissez-le boîte par boîte sur la page de détail de la boîte, où un aperçu montre l'en-tête tel que les destinataires le verront. Un agent peut le définir aussi, avec \`signature_set\` et l'argument \`sender_name\`. Les noms sont limités à 100 caractères, les caractères de contrôle et les chevrons étant supprimés pour qu'un nom ne puisse pas glisser une seconde adresse dans l'en-tête. Profitez-en pour ajouter une signature : [les signatures e-mail pour Claude](/blog/email-signatures-for-claude).
+Définissez-le boîte par boîte : sur la page **Boîtes**, cliquez sur la boîte et remplissez **Nom d’expéditeur** dans l'onglet **Envoi** du panneau latéral, où un aperçu montre l'en-tête tel que les destinataires le verront. Un agent peut le définir aussi, avec \`signature_set\` et l'argument \`sender_name\`. Les noms sont limités à 100 caractères, les caractères de contrôle et les chevrons étant supprimés pour qu'un nom ne puisse pas glisser une seconde adresse dans l'en-tête. Profitez-en pour ajouter une signature : [les signatures e-mail pour Claude](/blog/email-signatures-for-claude).
 
 ## Dépannage de la messagerie professionnelle
 
@@ -119,7 +119,7 @@ Oui, avec un mot de passe d'application Google en IMAP. La validation en deux é
 Saisissez-les vous-même : hôte, port, mode de sécurité et votre adresse complète comme nom d'utilisateur. Si le premier transport ne répond pas, les alternatives standard sont essayées automatiquement.
 
 **MCPEmails stocke-t-il les e-mails de mon entreprise ?**
-Non. Le contenu des messages est récupéré en direct auprès de votre fournisseur à chaque requête puis supprimé. Seule la clé d'accès chiffrée du fournisseur est conservée.
+Non. Les e-mails que lit votre agent sont récupérés en direct auprès de votre fournisseur à chaque requête puis supprimés. Ce qui est conservé : la clé d'accès chiffrée du fournisseur, ainsi que ce dont a besoin une fonction que vous utilisez, par exemple un message programmé ou un envoi en attente d'approbation.
 
 **Une seule boîte suffit-elle sur le plan gratuit ?**
 Free connecte une boîte. Personal en ajoute quelques-unes pour une seule personne, et Pro davantage pour qui gère une activité professionnelle. Le nombre de boîtes et les tarifs à jour sont sur la page des [tarifs](/pricing).

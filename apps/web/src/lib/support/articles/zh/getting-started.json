@@ -8,7 +8,7 @@
       "summary": "通过一个 URL，把你的邮箱连接到 Claude、ChatGPT 和 Cursor 等 AI 助手。",
       "keywords": "mcp emails 是什么 mcpemails 介绍 概览 工作原理 mcp 服务器 mcp server ai 助手 智能体 agent 存储 隐私",
       "body": [
-        "邮件在每次请求时实时获取，不会被存储。例外是定时或待审批的邮件，会存储到发送为止。除此之外，我们只保存你加密后的邮箱密码或访问令牌。"
+        "邮件在每次请求时实时获取，不会被存储。你开启的少数功能会在有限时间内保留邮件的一部分：定时发送和暂缓待批的邮件、后续跟进和暂缓功能，以及自动化运行记录。你的邮箱密码或访问令牌会加密保存。"
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "先连接一个邮箱，再把 MCP 服务器 URL 添加到你的 AI 助手。",
       "keywords": "开始 入门 设置 第一步 注册 创建账户 新手引导 快速开始 新用户 get started setup",
       "steps": [
-        "在“概览”中，点击“开始使用”卡片上的“连接邮箱”。",
-        "从同一张卡片复制 MCP 服务器 URL。",
-        "在“选择你的客户端”下选择你的助手，并按步骤操作。",
+        "注册后会打开“设置 MCPEmails”。在“连接你的邮箱”下输入邮箱地址，然后按步骤操作。",
+        "然后按照其中的步骤把 MCPEmails 添加到你的 AI 应用。",
+        "关掉了窗口？在控制台中点击“完成设置”即可再次打开。",
+        "“概览”中的“开始使用”卡片作用相同：先“连接邮箱”，再“选择你的客户端”。",
         "问你的助手：总结一下我今天的未读邮件。"
       ],
       "links": [
@@ -46,15 +47,16 @@
     {
       "id": "choose-connection-method",
       "title": "选择邮箱的连接方式",
-      "summary": "Outlook 用 Microsoft 登录，Gmail 等少数服务商用应用密码，其余用 IMAP。",
-      "keywords": "连接 收件箱 邮箱 服务商 选择 方式 应用密码 app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail 哪种方式 数量限制",
+      "summary": "Outlook 用 Microsoft 登录，Zoho 和 Fastmail 有自己的登录方式，Gmail 等少数服务商用应用密码，其余用 IMAP。",
+      "keywords": "连接 收件箱 邮箱 服务商 选择 应用密码 app password imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org",
       "steps": [
         "Outlook.com 或 Microsoft 365：选择 Outlook，并用 Microsoft 登录。",
-        "Gmail、iCloud、Yahoo、Zoho、Yandex 或 Fastmail：选择对应卡片并粘贴应用密码。在 Fastmail 卡片上也可以选择“使用 Fastmail 登录”。",
-        "其他邮箱或你自己的域名：选择“IMAP / SMTP”。"
+        "Gmail、iCloud、Yahoo 或 Yandex：选择对应卡片并粘贴应用密码。",
+        "Zoho Mail 或 Fastmail：选择对应卡片，然后点击“使用 Zoho 登录”或“使用 Fastmail 登录”。也可以用密码：Fastmail 用应用专用密码，Zoho 在开启两步验证时也用应用专用密码。",
+        "mailbox.org 有自己的卡片。其他邮箱或你自己的域名：选择“IMAP / SMTP”。"
       ],
       "body": [
-        "Free 可连接一个邮箱，Personal 三个，Pro 最多 10 个。Business 含 10 个，还可以再添加。"
+        "免费版可连接一个邮箱，Personal 三个，Pro 最多 10 个。Business 含 10 个，还可以再添加。"
       ],
       "links": [
         {
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "连接 Gmail",
-      "summary": "粘贴 Google 应用密码，或改用 Google 账号登录。",
-      "keywords": "gmail google 连接 应用密码 app password 两步验证 2-step verification google 登录 oauth 未经验证的应用 警告 高级 不安全 双重验证 双因素认证 2fa mfa",
+      "summary": "创建一个 Google 应用密码并粘贴。所有套餐都支持。",
+      "keywords": "gmail google 连接 应用密码 app password 两步验证 2-step verification 双重验证 双因素认证 2fa mfa google 登录 oauth",
       "steps": [
         "在你的 Google 账号中开启两步验证。",
         "在 myaccount.google.com/apppasswords 创建一个应用密码。",
-        "点击“连接邮箱”，选择 Gmail，然后粘贴应用密码。",
-        "或者展开“想用 Google 登录？”，点击“使用 Google 连接”。",
-        "在 Google 的警告页面，点击 Advanced，然后点击 Go to MCP Emails (unsafe)。"
+        "点击“连接邮箱”，选择 Gmail，然后粘贴应用密码。"
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Microsoft 365 指南",
           "href": "/connect/office365"
+        },
+        {
+          "label": "共享或委派邮箱",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "连接 Microsoft 365 共享邮箱",
+      "summary": "勾选“共享邮箱或委托邮箱”，输入其地址，并用你自己的工作账户登录。",
+      "keywords": "共享邮箱 委派 代理 microsoft 365 outlook exchange 完全访问权限 send as send on behalf 管理员批准",
+      "steps": [
+        "点击“连接邮箱”，然后选择“Outlook”，并勾选“共享邮箱或委托邮箱”。",
+        "输入共享邮箱的地址。",
+        "点击“使用 Microsoft 连接”，并用你自己的 Microsoft 365 工作账户登录。",
+        "如果你的组织需要管理员批准，保持该框勾选，点击“获取发给管理员的批准链接”，并把链接发给 IT 管理员。"
+      ],
+      "body": [
+        "读取该邮箱需要 Full Access 权限，从中发送邮件需要 Send As 或 Send on Behalf 权限。管理员此前为普通邮箱给出的批准不涵盖共享邮箱。如果邮箱或权限是新设的，请等到你能在网页版 Outlook 中打开它之后再操作。"
+      ],
+      "links": [
+        {
+          "label": "Microsoft 365 指南",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "管理员批准",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "imap smtp 自定义域名 自有域名 主机 虚拟主机 cpanel plesk 工作邮箱 服务器设置 主机名 端口 ssl tls starttls 仅接收 仅发送 双重验证 2fa mfa smtp 错误 发送失败",
       "steps": [
         "点击“连接邮箱”，然后选择“IMAP / SMTP”。",
-        "填写你的邮箱地址。已知服务商会自动填好服务器设置。",
-        "否则，请填写服务商提供的 IMAP 主机和 SMTP 主机。",
+        "填写你的邮箱地址。已知服务商和许多自有域名会自动填好服务器设置。",
+        "检查“IMAP 服务器”和“SMTP 服务器”。可以修改；如果为空，请填写服务商提供的值。",
         "填写邮箱密码；如果开启了两步验证，请填写应用密码。",
         "点击“连接邮箱”。检查最多可能需要一分钟。"
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "重新连接失去访问权限的邮箱",
-      "summary": "在“邮箱”中，点击显示“出错”的邮箱旁边的“重新连接”。",
-      "keywords": "重新连接 收件箱 失去访问 错误 出错 状态 断开 过期 密码已更改 已撤销 邮箱无法使用 reconnect",
+      "summary": "在“邮箱”中，点击标记为“需要重新连接”或“出错”的邮箱旁边的“重新连接”。",
+      "keywords": "重新连接 收件箱 失去访问 需要重新连接 错误 状态 断开 过期 密码已更改 已撤销 邮箱无法使用 reconnect",
       "steps": [
-        "打开“邮箱”，找到状态为“出错”的邮箱。",
+        "打开“邮箱”，找到标记为“需要重新连接”或“出错”的邮箱。",
         "点击“重新连接”。",
-        "如果是用应用密码连接的邮箱，请粘贴一个新的应用密码。"
+        "输入当前密码或新的应用密码。如果是通过登录连接的邮箱（例如 Outlook），请重新登录。"
       ],
       "links": [
         {
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "连接其他 AI 客户端",
       "summary": "客户端都用 https://mcpemails.com/api/mcp，多数用 OAuth，少数要 API 密钥。",
-      "keywords": "vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl 其他客户端 mcp 客户端 设置 api key",
+      "keywords": "vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl 其他客户端 mcp 客户端 设置 api key",
       "steps": [
-        "Claude Code、VS Code、Windsurf、Gemini CLI、Zed、Raycast、Warp：粘贴 URL 并授权。",
+        "Claude Code、VS Code、Devin Desktop（原 Windsurf）、Gemini CLI、Zed、Raycast、Warp：粘贴 URL 并授权。",
         "Cline 和 JetBrains AI Assistant：以 Authorization: Bearer 请求头添加 API 密钥。"
       ],
       "links": [
@@ -277,7 +306,7 @@
         "要终止某个密钥或助手的访问，请在该行点击“撤销”。"
       ],
       "body": [
-        "在 Claude 中移除连接器并不会在这里撤销它。请在本页面撤销。"
+        "在 Claude 中移除连接器并不会在这里撤销它。当你在本页面撤销它时，或连续 90 天未使用后，访问权限会自动终止。"
       ],
       "links": [
         {

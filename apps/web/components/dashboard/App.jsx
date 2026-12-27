@@ -25,6 +25,7 @@ import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs'
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
 import { ChinaWallets, CheckoutReturnPassCard, PassEndingBanner, useChinaWallets } from './PersonalPass';
+import { PriceCurrencyProvider } from './price-currency';
 import { FinishSetupLink } from './OnboardingEntry';
 import { WelcomeChecklist } from './WelcomeChecklist';
 import { welcomeShowsAtLoad } from '@/lib/onboarding/welcome-checklist';
@@ -53,6 +54,7 @@ import {
 import { ZOHO_IMAP } from '@/lib/email/auth-failure-help';
 import { findMailHostPreset } from '@/lib/email-providers/host-presets';
 import { backToChatPath, rememberChatReturn, takeChatReturn, withoutChatLinkParams } from '@/lib/onboarding/chat-return.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 
 /* App.jsx: dashboard root. Owns state, route, modals.
@@ -160,9 +162,11 @@ export function DashboardApp(props) {
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
         <DashboardDesign.Provider value={props.airDashboard === true}>
-          <ChinaWallets.Provider value={props.chinaWallets ?? null}>
-            <DashboardInner {...props} />
-          </ChinaWallets.Provider>
+          <PriceCurrencyProvider value={props.priceCurrency}>
+            <ChinaWallets.Provider value={props.chinaWallets ?? null}>
+              <DashboardInner {...props} />
+            </ChinaWallets.Provider>
+          </PriceCurrencyProvider>
         </DashboardDesign.Provider>
       </DashboardDataProvider>
     </ToastProvider>
@@ -601,7 +605,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         setShowCommand(v => !v);
         return;
       }
-      if (e.key === 'Escape') {
+      if (isKey(e, 'Escape')) {
         setSidebarOpen(false);
       }
     };

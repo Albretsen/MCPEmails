@@ -29,7 +29,7 @@
   "setup": [
     {
       "h": "Crie uma conta grátis e conecte uma caixa de correio",
-      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio em Painel, Caixas de entrada. Outlook e Microsoft 365 conectam com Sign in with Microsoft; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex usam uma senha de app; qualquer outra caixa conecta por IMAP e SMTP. Uma caixa de entrada é grátis, para sempre."
+      "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio em Painel, Caixas de entrada. Outlook e Microsoft 365 conectam com Entrar com a Microsoft; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; qualquer outra caixa conecta por IMAP e SMTP. Uma caixa de entrada é grátis, para sempre."
     },
     {
       "h": "Instale o Any Mailbox pelo diretório de plugins",
@@ -74,7 +74,7 @@
       "p": "O Any Mailbox pode ser instalado em todos os planos do ChatGPT, inclusive Free, Go e Plus. No Business e no Enterprise, um administrador pode precisar liberar o plugin para o espaço de trabalho primeiro. O servidor MCP personalizado, a alternativa, só existe na web e exige um plano pago: a OpenAI o lista para Business e Enterprise/Edu, só com ferramentas de leitura e busca no Pro. Nos dois casos, a etapa que as pessoas esquecem está no chat: se o ChatGPT responder sem olhar seus e-mails, digite <b>@</b> e escolha Any Mailbox (ou MCPEmails, no servidor personalizado) para que aquela mensagem use o plugin."
     },
     {
-      "h": "Escolha OAuth, não sem autenticação, ao criar o conector",
+      "h": "Escolha OAuth, não sem autenticação, ao criar o servidor personalizado",
       "p": "O formulário do conector pergunta como autenticar. Este servidor recusa chamadas anônimas: uma solicitação sem autenticação recebe um 401 com um ponteiro de descoberta OAuth, que é o que um cliente compatível segue para iniciar o fluxo. Escolher sem autenticação produz um conector que falha na primeira chamada de ferramenta em vez de na configuração, o que é a ordem mais confusa. O plugin pula essa pergunta: ele sempre entra com OAuth."
     },
     {
@@ -106,15 +106,15 @@
     },
     {
       "q": "Preciso de uma chave de API para o ChatGPT?",
-      "a": "Não. Escolha OAuth ao criar o conector, e o ChatGPT se registra sozinho e conclui um fluxo de código de autorização mais PKCE. As chaves de API são para clientes que não conseguem fazer isso, e para scripts."
+      "a": "Não. O plugin faz login com OAuth, e um servidor MCP personalizado também, quando você escolhe OAuth: o ChatGPT se registra sozinho e conclui um fluxo de código de autorização mais PKCE. As chaves de API são para clientes que não conseguem fazer isso, e para scripts."
     },
     {
       "q": "Quais caixas de correio o ChatGPT alcança desse jeito?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O ChatGPT consegue enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar de jeito nenhum. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, o que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até uma pessoa liberar."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar de jeito nenhum. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

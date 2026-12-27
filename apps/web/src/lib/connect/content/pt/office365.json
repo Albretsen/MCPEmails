@@ -19,15 +19,15 @@
     "eyebrow": "Microsoft 365 + IA",
     "titleLine1": "Conecte o e-mail do Microsoft 365",
     "titleLine2": "ao Claude, ao ChatGPT e ao Cursor",
-    "lead": "Dê ao seu agente de IA sua caixa de correio corporativa ou de estudante do Outlook. Entre com a Microsoft e, se sua organização exigir, envie ao administrador de TI um link para aprovar o MCPEmails para todo mundo.",
+    "lead": "Dê ao seu agente de IA sua caixa de correio corporativa ou de estudante do Outlook e caixas compartilhadas. Entre com a sua conta Microsoft em cada conexão e, se sua organização exigir, envie antes ao administrador de TI um link para aprovar o MCPEmails.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "Entre com a Microsoft, sem senha de app",
     "meta2": "Link de aprovação para o administrador de TI incluído",
-    "answer": "Sim, com uma condição que depende da sua organização. O MCPEmails conecta caixas de correio corporativas e de estudante do Microsoft 365 pelo Microsoft Graph: você clica em Conectar com a Microsoft e entra com sua conta de trabalho. Muitas organizações, porém, precisam que um administrador de TI aprove o app uma vez antes, porque a política de consentimento padrão da Microsoft, em vigor desde o fim de 2025, impede que funcionários aprovem sozinhos permissões de leitura de e-mail. Se isso acontecer, o painel dá a você um link de aprovação para enviar ao administrador de TI. O administrador abre o link, entra com sua conta Microsoft de trabalho e aprova o MCPEmails uma vez para a organização inteira, sem precisar de conta no MCPEmails, e depois disso você e seus colegas se conectam normalmente. Então cole uma URL no Claude, no ChatGPT, no Cursor ou em qualquer cliente MCP. Uma caixa de entrada é grátis, para sempre."
+    "answer": "Sim, com uma condição que depende da sua organização. O MCPEmails conecta caixas de correio corporativas e de estudante do Microsoft 365 pelo Microsoft Graph: você clica em Conectar com a Microsoft e entra com sua conta de trabalho. Muitas organizações, porém, precisam que um administrador de TI aprove o app uma vez antes, porque a política de consentimento padrão da Microsoft, em vigor desde o fim de 2025, impede que funcionários aprovem sozinhos permissões de leitura de e-mail. Se isso acontecer, o painel dá a você um link de aprovação para enviar ao administrador de TI. O administrador abre o link, entra com sua conta Microsoft de trabalho e aprova o MCPEmails uma vez para a organização inteira, sem precisar de conta no MCPEmails, e depois disso você e seus colegas se conectam normalmente. O MCPEmails também conecta uma caixa que sua organização delegou a você: para uma caixa compartilhada, peça à TI Full Access (Acesso Total) para ler e Send As (Enviar Como) ou Send on Behalf (Enviar em Nome de) para enviar; Full Access sozinho não dá direito de envio. Se a Microsoft pedir aprovação do administrador, mantenha a opção Caixa compartilhada ou delegada marcada ao pedir o link de aprovação. Então cole uma URL no Claude, no ChatGPT, no Cursor ou em qualquer cliente MCP. Uma caixa de entrada é grátis, para sempre."
   },
   "method": {
     "title": "Como o Microsoft 365 se conecta: login da Microsoft, às vezes com aprovação do administrador",
-    "body": "O Microsoft 365 se conecta pelo <b>Microsoft Graph</b> com OAuth 2.0, não via IMAP. Você entra na própria página da Microsoft e aprova as permissões que o MCPEmails pede: ler e alterar e-mails (<b>Mail.ReadWrite</b>), enviar e-mails (<b>Mail.Send</b>), manter a conexão (<b>offline_access</b>) e seu perfil básico e endereço de e-mail. A Microsoft mostra o MCPEmails como vindo de um editor verificado. Se você pode aprovar essas permissões sozinho é algo decidido pela sua organização. Desde o fim de 2025, a política de consentimento padrão da Microsoft não deixa mais usuários comuns aprovarem permissões de e-mail para um app, então em muitas organizações a primeira pessoa a se conectar recebe um pedido de aprovação do administrador. Um administrador aprova uma vez para a organização inteira, não uma vez por pessoa."
+    "body": "O Microsoft 365 se conecta pelo <b>Microsoft Graph</b> com OAuth 2.0, não via IMAP. Você entra na própria página da Microsoft e aprova as permissões que o MCPEmails pede: ler e alterar e-mails (<b>Mail.ReadWrite</b>), enviar e-mails (<b>Mail.Send</b>), manter a conexão (<b>offline_access</b>) e seu perfil básico e endereço de e-mail. Para uma caixa compartilhada ou delegada, ele pede <b>Mail.ReadWrite.Shared</b> e <b>Mail.Send.Shared</b> no lugar. A Microsoft mostra o MCPEmails como vindo de um editor verificado. Se você pode aprovar essas permissões sozinho é algo decidido pela sua organização. Desde o fim de 2025, a política de consentimento padrão da Microsoft não deixa mais usuários comuns aprovarem permissões de e-mail para um app, então em muitas organizações a primeira pessoa a se conectar recebe um pedido de aprovação do administrador. Um administrador aprova uma vez para a organização inteira, não uma vez por pessoa."
   },
   "setup": [
     {
@@ -36,7 +36,7 @@
     },
     {
       "h": "Escolha Outlook e conecte com a Microsoft",
-      "p": "No painel, abra Conectar caixa de entrada, escolha Outlook, clique em Conectar com a Microsoft e entre com sua conta corporativa ou de estudante."
+      "p": "No painel, abra Conectar caixa de entrada e escolha Outlook. Para uma caixa compartilhada ou delegada, marque antes Caixa compartilhada ou delegada e digite o UPN (nome principal do usuário) dela no Microsoft 365. Use uma caixa cujo endereço de e-mail principal seja igual a esse UPN. Clique em Conectar com a Microsoft e entre com a sua própria conta corporativa ou de estudante, na mesma organização. Conecte cada caixa separadamente."
     },
     {
       "h": "Aprove o acesso, ou envie o link do administrador",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "O Claude funciona com o e-mail do Microsoft 365?",
-      "a": "Sim. Conecte sua caixa de correio corporativa ou de estudante ao MCPEmails entrando com a Microsoft, cole uma URL de MCP no Claude, e o Claude consegue ler, pesquisar, enviar, responder, encaminhar, agendar e arquivar seus e-mails. Se sua organização exige aprovação do administrador, o administrador de TI aprova o MCPEmails uma vez antes, usando o link que o painel dá a você."
+      "q": "Posso conectar uma caixa compartilhada do Microsoft 365 ao Claude ou ao ChatGPT?",
+      "a": "Sim. Escolha Outlook, marque Caixa compartilhada ou delegada e digite o nome principal do usuário (UPN) da caixa. Entre com a sua própria conta de trabalho. Talvez o administrador de TI precise aprovar o app e dar a você Full Access (Acesso Total) a essa caixa. Para enviar, também é preciso Send As (Enviar Como) ou Send on Behalf (Enviar em Nome de). Com Send on Behalf, os destinatários veem o seu nome junto com o da caixa."
     },
     {
       "q": "Por que me pedem aprovação do administrador?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "O que meu administrador de TI precisa fazer?",
-      "a": "Abrir o link de aprovação que você envia, entrar com a conta Microsoft de trabalho dele e aprovar o app para a organização na tela de consentimento da Microsoft, onde o MCPEmails aparece como editor verificado. Ele não precisa de conta no MCPEmails. É feito uma vez para a organização inteira. Depois disso, todo mundo na organização se conecta com Conectar com a Microsoft normalmente."
+      "a": "Abrir o link de aprovação que você envia, entrar com a conta Microsoft de trabalho dele e aprovar o app para a organização na tela de consentimento da Microsoft, onde o MCPEmails aparece como editor verificado. Ele não precisa de conta no MCPEmails. É feito uma vez para a organização inteira. Depois disso, todo mundo na organização se conecta com Conectar com a Microsoft normalmente. Para caixas compartilhadas, peça o link de aprovação com Caixa compartilhada ou delegada marcada. O acesso à caixa comum e o acesso compartilhado usam permissões diferentes. A aprovação do app não dá permissão para ler nem enviar pela caixa de outra pessoa."
     },
     {
       "q": "Preciso de senha de app ou de configurações de IMAP?",
@@ -90,7 +90,7 @@
     },
     {
       "q": "O que minha IA consegue fazer no Microsoft 365?",
-      "a": "Ler, pesquisar, enviar, responder e encaminhar; trabalhar com rascunhos; criar e usar pastas, incluindo aninhadas; mover, copiar e arquivar; sinalizar; excluir para a lixeira ou definitivamente; enviar até 15 MB de anexos por mensagem e baixar anexos ou encaminhar originais de até 25 MB; agendar envios; executar regras de automação; e gerenciar sua assinatura."
+      "a": "Ler, pesquisar, enviar, responder e encaminhar; trabalhar com rascunhos; criar e usar pastas, incluindo aninhadas; mover, copiar e arquivar; sinalizar; excluir para a lixeira ou definitivamente; enviar até 15 MB de anexos por mensagem e baixar anexos ou encaminhar originais de até 25 MB; agendar envios; executar regras de automação; e gerenciar sua assinatura. Seu calendário e seus contatos salvos se conectam separadamente, em Calendars e Contacts no painel."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

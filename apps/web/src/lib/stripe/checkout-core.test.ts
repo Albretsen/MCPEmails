@@ -193,6 +193,8 @@ const planChangeRows: Array<{
 /** Price ids the Stripe mock reports a BRL currency option for (Brazil tests). */
 const BRL_PRICED = new Set<string>();
 const INR_PRICED = new Set<string>();
+/** The currency the existing subscription is billed in, as the preview reports it. */
+let previewCurrency = 'usd';
 /** Price ids the Stripe mock reports a JPY currency option for (Japan tests). */
 const JPY_PRICED = new Set<string>();
 /** Price ids the Stripe mock reports a EUR currency option for. */
@@ -395,7 +397,7 @@ nodeMock.module('@/lib/stripe/client', {
         createPreview: async (params: Record<string, unknown>) => {
           previewsRequested.push(params);
           return {
-            currency: 'usd',
+            currency: previewCurrency,
             amount_due: params.discounts ? 5441 : 1041,
             lines: { data: [{ amount: -459 }] },
             total_discount_amounts: params.discounts ? [{ amount: 2740, discount: 'di_bw' }] : [],
@@ -3667,4 +3669,24 @@ test('without a booked cancel the swap is the only update', async () => {
     confirmChange: true,
   });
   assert.equal(subscriptionsUpdated.length, 1);
+});
+
+test('a rupee subscriber is quoted the rupee renewal, and none when the price has no rupees', async () => {
+  const ask = () => checkout({ planId: 'personal', interval: 'year', entitlement: null, billing: PERSONAL_SUBSCRIBER, currentPrice: 'price_personal_month' });
+  previewCurrency = 'inr';
+  INR_PRICED.clear();
+  INR_PRICED.add('price_personal_year');
+  try {
+    const { outcome } = await ask();
+    assert.equal(outcome.kind === 'confirmation_required' && outcome.preview?.recurringCents, 49900);
+    INR_PRICED.clear();
+    BRL_PRICED.add('price_personal_year');
+    const { outcome: unpriced } = await ask();
+    assert.equal(unpriced.kind === 'confirmation_required' && unpriced.preview?.recurringCents, 0);
+    assert.equal(unpriced.kind === 'confirmation_required' && unpriced.preview?.amountDueNowCents, 1041);
+  } finally {
+    previewCurrency = 'usd';
+    INR_PRICED.clear();
+    BRL_PRICED.delete('price_personal_year');
+  }
 });

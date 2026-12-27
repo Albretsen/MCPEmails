@@ -207,7 +207,7 @@ test('service emails: the right link, the prompt, the client, every locale', () 
   const help = helpStepsEmail('nb', 'claude', app);
   assert.ok(help.subject.includes('Claude'));
   const guide = help.text.split('\n').filter((line) => line.startsWith('https://')).map((line) => new URL(line));
-  assert.ok(guide.some((u) => u.host === 'mcpemails.com' && u.pathname === '/docs/claude'));
+  assert.ok(guide.some((u) => u.host === 'mcpemails.com' && u.pathname === '/nb/docs/claude'));
   const morning = morningBriefEmail('de', 'chatgpt');
   assert.ok(morning.text.includes('MCPEmails'));
   assert.notEqual(morning.subject, morningBriefEmail('en', 'chatgpt').subject);

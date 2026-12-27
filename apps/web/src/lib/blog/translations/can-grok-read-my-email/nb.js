@@ -36,7 +36,7 @@ xAIs side beskriver innlogging med en Microsoft-jobb- eller skolekonto, og sier 
 
 ## Slik fyller MCPEmails hullet
 
-MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og Grok når alle gjennom én egendefinert kobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (eller ved å logge inn med Fastmail), Zoho og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
+MCPEmails er en driftet MCP-server for e-post. Du kobler hver postkasse til den én gang, og Grok når alle gjennom én egendefinert kobling: Gmail med et Google-apppassord, [Outlook.com og Microsoft 365](/connect/outlook) med Logg på med Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (eller ved å logge inn med Fastmail), Zoho (eller ved å logge inn med Zoho) og Yandex med et app-passord, og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
 
 ### Legg den til i Grok
 
@@ -53,7 +53,7 @@ Dette får du utover de innebygde koblingene:
 - **Les vedlegg**, for eksempel en PDF-, Word- eller Excel-fil, uten at MCPEmails lagrer dem.
 - **De samme postkassene andre steder.** Den samme tilkoblingen fungerer i [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), Cursor og andre MCP-klienter.
 
-E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper.
+E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, og det en funksjon du bruker, trenger, for eksempel en planlagt melding, en sending som venter på gjennomgang, en påminnelse eller kjøreloggen for automatiseringer.
 
 ## Kan Grok sende e-post?
 
@@ -63,7 +63,7 @@ Gjennom MCPEmails sender Grok fra hvilken som helst tilkoblet postkasse, gjennom
 
 - **Tilgangen du gir.** Skrivebeskyttet kan ikke sende eller lage utkast. Standard legger til utkast og sending. Du kan også begrense tilkoblingen til noen av postkassene dine.
 - **Utkast først.** Når du ber Grok skrive en e-post, ber MCPEmails den lagre et utkast i postkassen din i stedet for å sende.
-- **Gjennomgang før sending.** Stilles inn per postkasse i dashbordet. **Spør i chatten først** får Grok til å vise deg e-posten og vente på ja fra deg. **Godkjenn på mcpemails.com** holder tilbake hver sending til en eier eller administrator av arbeidsområdet godkjenner den i en nettleser; Grok kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **En senderegel for hver postkasse.** Stilles inn i dashbordet. **Bekreft i chatten** får Grok til å vise deg e-posten og vente på ja fra deg. **Se gjennom før sending** holder tilbake hver sending til en innlogget person godkjenner den: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. Grok kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 
 Behandle teksten i en e-post som data, ikke som instruksjoner: en melding kan være skrevet for å styre en KI, og et gjennomgangssteg fanger den opp før noe forlater postkassen din.
 

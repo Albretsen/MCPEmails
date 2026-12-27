@@ -114,7 +114,7 @@ export function formatMoneyCents(cents: number, currency: string = 'usd', locale
  * it. The character before a trailing-sign amount is captured instead and put
  * back unchanged.
  */
-const USD_AMOUNT =
+export const USD_AMOUNT =
   /(?:US)?\$\s?(\d+(?:[.,]\d{1,2})?)(?!\d)|(^|[^\w.,])(\d+(?:[.,]\d{1,2})?)\s?(?:\$|美元|dollars?\b|USD\b)/g;
 
 /**

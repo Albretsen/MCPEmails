@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * AdminConsentLinkDialog: the shareable Microsoft 365 approval link.
@@ -43,7 +44,7 @@ export function AdminConsentLinkDialog({ onClose, shared = false }) {
 
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = event => { if (event.key === 'Escape') onClose(); };
+    const onKey = event => { if (isKey(event, 'Escape')) onClose(); };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);

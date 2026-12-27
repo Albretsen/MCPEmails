@@ -16,7 +16,7 @@ Arbeidsområdet er enheten som skiller. Postkasser, medlemmer, API-nøkler og ak
 
 Både Acme og Bolt har en support@-adresse. Før kundemøtet åpner du en ny samtale med bare Acme-tilkoblingen aktiv og ber om en liste over tilgjengelige innbokser. Dukker Bolt opp, sjekk tilkoblingen og arbeidsområdet før du ber om et sammendrag. Bruk en egen samtale for Bolt, slik at tidligere svar holdes utenfor neste gjennomgang.
 
-Mer enn ett arbeidsområde er en **Business**-funksjon. Business har pris per person som kobler til en postkasse, og den som jobber i flere av arbeidsområdene dine, telles én gang. Den som ikke har en egen postkasse, koster ingenting, og postkasser som deles med teamet kommer som et antall inkludert, med en pris per postkasse for hver utover det. Abonnementet henger på kontoen din og ikke på ett arbeidsområde, så ett Business-abonnement dekker alle kundearbeidsområdene du oppretter. Gi hvert av dem kundens navn, koble bare den kundens postkasser inn i det, og bytt mellom dem i sidemenyen i dashbordet.
+Mer enn ett arbeidsområde er en **Business**-funksjon. Medlemmer koster ikke noe ekstra. Et antall postkasser er inkludert, med en pris per postkasse for hver utover det. Abonnementet henger på kontoen din og ikke på ett arbeidsområde, så ett Business-abonnement dekker alle kundearbeidsområdene du oppretter. Gi hvert av dem kundens navn, koble bare den kundens postkasser inn i det, og bytt mellom dem i sidemenyen i dashbordet.
 
 Under Business er planene for én person i ett arbeidsområde: **Pro** for den som driver en virksomhet på tvers av flere postkasser, **Personal** for noen få, **Free** for én. Billigere, og alle postkassene deler samme skadeomfang. Gjeldende priser og antall postkasser står på [prissiden](/pricing), og [leverandørmatrisen](/docs/providers) dekker hver leverandør.
 
@@ -65,7 +65,11 @@ Legg til kapasitet én tilgang av gangen, når en oppgave faktisk trenger den. �
 
 ## Godkjenning før utsending
 
-Velg gjennomgang i kontrollpanelet eller i samtalen for postkassen. Begge holder tilbake utsendingen til en innlogget person godkjenner den. Vanlig chatbekreftelse er ikke nok. På en firmapostkasse avgjør eieren av arbeidsområdet eller en administrator. For privat post avgjør bare eieren av postkassen. Gi den som skal kontrollere teksten, lesetilgang til firmapostkassen. Se [godkjenning før sending](/blog/approve-ai-agent-email-sends).
+For e-post som går til kundens egne kunder, setter du senderegelen for postkassen til **Se gjennom før sending**. Da holdes assistentens sending tilbake til en innlogget person godkjenner den, og **Vis godkjenningskort i chatten** legger til et kort i samtalen. Med bare **Bekreft i chatten** er det fortsatt assistenten som avgjør om e-posten sendes.
+
+På en firmapostkasse avgjør en eier eller administrator av arbeidsområdet. På en privat postkasse avgjør bare eieren av postkassen. Gi den som skal godkjenne, tilgang til firmapostkassen, slik at vedkommende kan se innholdet.
+
+For en godkjenner med tilgang til postkassen viser godkjenningsskjermen avsenderen, mottakerne i Til og Kopi, antall blindkopimottakere, emnet, vedleggene og teksten, der eventuell HTML vises som kildekode og ikke gjengis. En ventende forespørsel utløper etter 1 dag, med mindre en eier eller administrator endrer det under **Innstillinger** på siden **Godkjenninger**. Sperren virker på alle planer, også Gratis. Les mer i [godkjenning før sending](/blog/approve-ai-agent-email-sends).
 
 ## Delte postkasser som support@ og billing@
 
@@ -87,7 +91,7 @@ Sett én forventning tidlig: MCPEmails spør, den blir ikke varslet. Agenten sje
 - **Koble fra postkassen.** Gå gjennom ventende oppgaver når oppdraget avsluttes.
 - **Trekk tilbake hos leverandøren også.** Be kunden slette apppassordet eller trekke tilbake Microsoft-tilgangen. Den veien går ikke via deg, og det er nettopp derfor den beroliger.
 
-Det finnes ingen overføring av eierskap, så du kan ikke gi bort et arbeidsområde når et prosjekt avsluttes. En kunde som tar e-posten inn i eget hus, oppretter sin egen konto og kobler til sine egne postkasser.
+Du kan gi bort et arbeidsområde når et prosjekt avsluttes. På siden **Medlemmer** velger du kundens person under **Ny eier** og klikker **Gjør til eier**. Du blir administrator og kan deretter forlate arbeidsområdet. Bli enige om hvem som betaler for abonnementet først. En kunde som heller vil starte med blanke ark, oppretter sin egen konto og kobler til sine egne postkasser.
 
 ## Hva du kan og ikke kan love en kunde
 

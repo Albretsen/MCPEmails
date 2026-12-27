@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'Claude connected to a personal Outlook.com or Hotmail inbox through MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Claude', 'Outlook', 'Tutorial', 'MCP'],
   featured: false,
   content: `There are two ways to connect Claude to a personal Outlook.com, Hotmail, Live or MSN address. Claude's own Microsoft 365 connector accepts a personal Microsoft account on the Free, Pro, Max and Ultra plans, with no administrator involved. The other route is MCPEmails: add the mailbox with **Connect with Microsoft**, then add one URL to Claude as a custom connector. The second route covers what the built-in connector leaves out: attachments, several mailboxes behind one connection, Team and Enterprise plans, and the same inbox in ChatGPT or any other MCP client. An old hotmail.com address works the same way as a new outlook.com one on both.
@@ -92,7 +92,7 @@ Once connected, Claude works through the same email tools it uses for any other 
 - Move messages to Deleted Items or delete them permanently.
 - Add the signature you set for that inbox to every message it sends.
 
-Outlook.com organises mail in folders, not labels, so Claude files mail by moving it into a folder. One Microsoft Graph limit is worth knowing: a text search cannot be combined with the unread, attachment, flagged or date filters. When a search includes text, those filters are dropped, and the result tells Claude which ones. Ask for the text first and let Claude narrow the results.
+Outlook.com organises mail in folders, not labels, so Claude files mail by moving it into a folder. One Microsoft Graph limit is worth knowing: a text search cannot be combined with the unread, attachment, flagged or date filters. When a search includes text, those filters are dropped, and the result tells Claude which ones. Ask for the text first and let Claude narrow the results. Calendar and contacts are a separate connection: connect the same Outlook account on the dashboard's **Calendars** and **Contacts** pages, and Claude can see when you are free or look up a saved address.
 
 MCPEmails does not push new mail to Claude. Claude checks when you ask it to, which suits triage and summaries.
 
@@ -115,7 +115,7 @@ No. Personal Microsoft accounts connect through Sign in with Microsoft and Micro
 Yes. Hotmail, Live, MSN and Outlook.com addresses are the same Microsoft consumer mail service, so they all connect the same way. If the Microsoft account you sign in with has no Outlook mailbox behind it, MCPEmails refuses the connection and tells you so.
 
 **Does the same setup work in ChatGPT?**
-Yes. The URL is the same, and [connecting ChatGPT to Hotmail and Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) walks through ChatGPT's side, where you add it as a custom MCP server.
+Yes. The URL is the same, and [connecting ChatGPT to Hotmail and Outlook.com](/blog/connect-chatgpt-to-outlook-com-hotmail) walks through ChatGPT's side, where you install the Any Mailbox plugin.
 
 ## Next step
 

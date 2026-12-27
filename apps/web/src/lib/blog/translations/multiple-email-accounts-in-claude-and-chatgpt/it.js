@@ -48,7 +48,7 @@ https://mcpemails.com/api/mcp
 - **L'agente sa distinguere le caselle.** Chiama \`inbox_list\` e riceve tutti gli indirizzi collegati, ciascuno con il suo nome visualizzato. Ogni altro strumento indica la casella su cui agisce, quindi ti basta dire "in vendite@" con parole tue.
 - **Le risposte partono dall'indirizzo giusto.** Ogni casella invia tramite il proprio provider o server SMTP, con il proprio nome del mittente e la propria firma. Una risposta a una conversazione in assistenza@ parte da assistenza@.
 
-Le email vengono lette in tempo reale a ogni richiesta e non vengono salvate. L'unica eccezione è un messaggio che programmi per dopo, che viene conservato fino all'invio.
+Le email lette da un assistente vengono recuperate in tempo reale a ogni richiesta e non vengono salvate. Si conserva solo ciò che deve aspettare o che serve a una funzionalità che attivi, come un messaggio che programmi per dopo o un invio in attesa della tua approvazione.
 
 ## Collega le caselle
 
@@ -73,6 +73,8 @@ Il piano Free di Claude consente un solo connettore personalizzato, mentre Pro e
 
 A questo punto tutte le caselle che hai collegato sono disponibili. I dettagli sono nella [guida per Claude](/blog/connect-claude-to-email).
 
+Per due account Outlook di lavoro, vedi [come collegare più account Microsoft 365 a Claude](/blog/multiple-microsoft-365-accounts-in-claude). La guida include una prova per ogni indirizzo e un percorso a parte per le caselle delegate.
+
 ## Aggiungilo a ChatGPT
 
 **La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. In ChatGPT apri **Plugins**, cerca Any Mailbox, fai clic su **Install plugin** (Installa plugin), poi su **Connect** (Collega), e accedi a MCPEmails. Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. Se il tuo workspace non lo consente, aggiungi un server MCP personalizzato con i passaggi qui sotto.
@@ -94,11 +96,11 @@ La [guida per ChatGPT](/blog/connect-chatgpt-to-email) spiega i menu e gli error
 
 > Prepara una bozza di risposta da assistenza@ all'ultimo reclamo per una consegna. Fammela vedere prima di inviarla.
 
-Una chiamata raggiunge una sola casella, quindi "cerca in tutte le caselle" significa che l'agente esegue la ricerca una volta per casella e poi unisce i risultati. Chiedi un unico elenco, altrimenti ricevi un resoconto per ogni account. [Gestire più account email con l'AI](/blog/manage-multiple-email-accounts-with-ai) approfondisce come delimitare le richieste, l'identità del mittente e la revisione per singola casella.
+Con Pro e Business una sola chiamata può cercare in tutte le caselle insieme. Con Free e Personal una chiamata raggiunge una sola casella, quindi "cerca in tutte le caselle" significa che l'agente esegue la ricerca una volta per casella e poi unisce i risultati. Chiedi un unico elenco, altrimenti potresti ricevere un resoconto per ogni account. [Gestire più account email con l'AI](/blog/manage-multiple-email-accounts-with-ai) approfondisce come delimitare le richieste, l'identità del mittente e la revisione per singola casella.
 
 ## L'ultima parola sull'invio resta a una persona
 
-Attiva **Revisione prima dell'invio** per una casella e ogni invio, risposta, inoltro, invio di bozza e invio programmato da quella casella aspetta la tua approvazione nella dashboard. Si imposta casella per casella, quindi gli invii dalla casella delle fatture possono restare in attesa di approvazione mentre dalla tua partono liberamente. È inclusa in tutti i piani, anche in Free. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
+Imposta la **Regola di invio** di una casella su **Controlla prima di inviare** e ogni invio, risposta, inoltro, invio di bozza e invio programmato da quella casella aspetta un'approvazione con accesso effettuato: nella pagina **Approvazioni** della dashboard, dall'email di approvazione o nell'app MCPEmails per telefono. Si imposta casella per casella, quindi gli invii dalla casella delle fatture possono restare in attesa di approvazione mentre dalla tua partono liberamente. È inclusa in tutti i piani, anche in Free. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
 
 ## Quante caselle collega ogni piano
 
@@ -108,6 +110,8 @@ Attiva **Revisione prima dell'invio** per una casella e ogni invio, risposta, in
 - **Business:** un pacchetto di caselle incluse, con un prezzo per ogni casella in più, ed è il piano per quando una seconda persona ha bisogno di un accesso tutto suo.
 
 Un'azienda con info@, vendite@ e fatture@ più il tuo indirizzo fa quattro caselle, e quindi il piano Pro. Il numero di caselle e i prezzi aggiornati sono nella [pagina dei prezzi](/pricing), e [MCPEmails per le aziende](/for/business) mostra come una sola persona gestisce tutte le caselle aziendali da un unico agente.
+
+Se due persone rispondono a support@, [assegna a ciascuna i propri permessi sulla casella](/blog/shared-inbox-chatgpt-claude).
 
 ## Domande frequenti
 
@@ -127,7 +131,7 @@ No. Un solo URL del connettore copre tutte le caselle del tuo workspace MCPEmail
 Sì. Ogni casella invia tramite il proprio provider o server di posta, con il proprio nome visualizzato e la propria firma. Per inviare da un altro indirizzo su una casella IMAP, aggiungilo nelle impostazioni di quella casella nella dashboard e verificalo con il codice che ricevi via email a quell'indirizzo. Outlook invia dall'indirizzo collegato, e un indirizzo mittente non verificato viene rifiutato.
 
 **Le email di tutti questi account vengono salvate?**
-No. Il contenuto dei messaggi viene letto in tempo reale dal tuo provider a ogni richiesta e poi scartato. Di ogni casella viene conservata solo la credenziale cifrata. Vedi [sicurezza](/security).
+Quelle lette da un assistente no: vengono recuperate in tempo reale dal tuo provider a ogni richiesta e poi scartate. Di ogni casella viene conservata la credenziale cifrata, più ciò che serve a una funzionalità che attivi, come un messaggio programmato. Vedi [sicurezza](/security).
 
 ## Prossimo passo
 

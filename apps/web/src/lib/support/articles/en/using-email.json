@@ -6,13 +6,16 @@
       "id": "read-and-search-email",
       "title": "Read and search your email",
       "summary": "Ask in plain words, by sender, subject or date. Reading never changes your mailbox.",
-      "keywords": "read search find list unread messages inbox summarize from subject date attachment flagged starred folder",
+      "keywords": "read search find list unread summarize from subject date attachment flagged folder conversation thread all inboxes",
       "steps": [
         "Ask for what is new, for example: \"Show my unread email from today.\"",
         "Describe a message by sender, recipient, subject words, dates or attachments.",
-        "Ask your assistant to keep reading when a long email stops early.",
+        "Ask for the whole conversation to get its messages from every folder, oldest first.",
         "Name a folder, such as Sent or Archive, to read mail there.",
         "Ask it to mark messages as read. Reading alone never does."
+      ],
+      "body": [
+        "Ask your assistant to keep reading when a long email stops early. On Pro and Business, ask it to search all your inboxes at once. When a slow mail server cuts a search short, you get what it found so far."
       ],
       "links": [
         {
@@ -27,8 +30,8 @@
       "summary": "Name the folder, use whole words, and on Outlook search words and filters separately.",
       "keywords": "search missing not found folder archive sent imap gmail outlook whole word trash spam filter sent folder sent copy sent mail sent items sent email",
       "steps": [
-        "On IMAP mailboxes, name your archive or sent folder. Only the Inbox is searched.",
-        "On Gmail and Outlook, name Trash to search it. Gmail also skips Spam.",
+        "On IMAP mailboxes, including Gmail connected with an app password, only the Inbox is searched. Name your archive or sent folder, or ask to search every folder.",
+        "On Outlook, and on Gmail connected by signing in with Google, name Trash to search it. Gmail also skips Spam.",
         "On Gmail and Outlook, use whole words for the subject. Part words find nothing.",
         "On Outlook, ask for words and filters like unread or dates in separate searches.",
         "On IMAP mailboxes, the \"has an attachment\" filter is ignored."
@@ -47,10 +50,10 @@
       "keywords": "send write compose new email recipient to cc bcc reply-to contact address find someone approval",
       "steps": [
         "Ask, for example: \"Email ola@example.com and ask if Thursday at 10 works.\"",
-        "Ask \"What is Anna's email address?\" to find it in your recent mail.",
+        "Ask \"What is Anna's email address?\" to find it in your recent mail or a connected address book.",
         "Add Cc, Bcc or a reply-to address. Up to 50 recipients per field.",
         "Ask for a draft instead when you want to check it first.",
-        "If send approval is on, an owner or admin must approve it under Approvals."
+        "With Review before sending, it waits under Approvals: you approve your own private mailbox, an owner or admin a company one. With Confirm in chat, your assistant asks for your yes first."
       ],
       "links": [
         {
@@ -66,7 +69,7 @@
       "keywords": "reply reply all respond answer forward fwd thread conversation attachments note eml",
       "steps": [
         "Ask, for example: \"Reply to Ola and say Thursday works.\"",
-        "Say \"reply all\" to include everyone. Otherwise only the sender gets it.",
+        "Say \"reply all\" to include everyone. Otherwise it goes to the sender, or to the Reply-To address if the message has one.",
         "To forward, name the message and the new recipients, plus an optional note.",
         "Ask to leave the attachments out, or to forward the original as an attachment.",
         "Forward up to 50 messages to the same people in one request."
@@ -96,15 +99,15 @@
       "id": "draft-editor-card",
       "title": "Edit and send a draft in the chat",
       "summary": "Where your AI client shows it, a prepared draft appears as a card you can edit and send.",
-      "keywords": "draft editor card in-chat edit send undo discard save card hide turn off show",
+      "keywords": "draft editor card in-chat edit send undo delete draft attach file save card hide turn off show",
       "body": [
-        "Hide the card for one mailbox in its details under Inboxes, or for the whole workspace in Settings, Draft editor card."
+        "Hide the card for one mailbox under Inboxes: open its Access and AI tab and untick Show the draft editor card. An owner or admin can hide it for the whole workspace in Settings, Draft editor card. On an inbox set to Review before sending, Send puts the email under Approvals."
       ],
       "steps": [
         "Edit the recipients, subject or text in the card, then save. Saving sends nothing.",
         "Choose Send. Press Undo within a few seconds to keep the draft.",
-        "Use the trash icon to discard the draft at your provider.",
-        "On Gmail and IMAP mailboxes, ask your assistant to edit drafts with attachments.",
+        "Choose Delete draft, then Yes, delete, to remove the draft at your provider. On a narrow card both are under More options.",
+        "Choose Attach file to add a file of up to 5 MB, or ask your assistant for an upload link for a larger one. Files can be removed in the card, except on Outlook.",
         "To hide cards, open More options and choose Turn off draft cards…"
       ],
       "links": [
@@ -121,16 +124,41 @@
     {
       "id": "email-attachments",
       "title": "Send, read and save attachments",
-      "summary": "Attach up to 20 files (10 MB in total), read a file's text, or download files up to 25 MB.",
-      "keywords": "attachment attach file pdf csv download extract read size limit 10 MB 25 MB eml original word docx excel xlsx powerpoint pptx zip image",
+      "summary": "Attach up to 20 files (15 MB in total), read a file's text, or download files up to 25 MB.",
+      "keywords": "attachment attach file pdf csv download extract read size limit 15 MB 25 MB eml word excel powerpoint zip image upload",
       "steps": [
-        "Ask your assistant to attach a file to an email or draft.",
+        "Ask your assistant to attach a file to an email or draft. For a file on your computer, use Attach file in the draft card or ask for an upload link.",
         "Name a file already in your mailbox to send it on without uploading it again.",
         "Ask it to read a file's text: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, attached emails, calendar invites, contacts, ZIP archives or any plain-text file.",
         "In Claude, images and scanned PDFs come back as pictures it can look at. Old .xls and .ppt files are not read.",
         "Ask for an email's original to get the whole message as an .eml file."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Save files to Google Drive or OneDrive",
+          "href": "/help#article-save-files-to-cloud"
+        }
+      ]
+    },
+    {
+      "id": "save-files-to-cloud",
+      "title": "Save files to Google Drive or OneDrive",
+      "summary": "Connect a drive once, then ask your assistant to save an attachment or a whole email there.",
+      "keywords": "google drive onedrive cloud storage save attachment save email file copy folder connect drive",
+      "steps": [
+        "In Settings, under Cloud storage, choose Connect next to Google Drive or OneDrive.",
+        "Allow access to files on the consent screen.",
+        "Ask your assistant, for example: \"Save the PDF from Ola's email to my Google Drive.\""
+      ],
+      "body": [
+        "MCPEmails copies the file, so it never passes through the chat. The drive belongs to the person who connected it, and the connection your assistant uses needs the folders permission. Google Drive access covers files created by MCPEmails. OneDrive grants read and write access to your files."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        }
+      ]
     },
     {
       "id": "organize-email",
@@ -138,7 +166,7 @@
       "summary": "Move, copy, archive, flag or mark messages, and manage folders. Most of it can be undone.",
       "keywords": "move archive folder label flag star mark read unread copy organize sort create rename delete folder gmail labels bulk",
       "body": [
-        "Gmail uses labels: a move adds the label and takes the message out of the Inbox."
+        "Gmail uses labels: a move adds the label and takes the message out of the Inbox. Moving mail to Trash, or deleting a folder that still holds mail, needs the delete permission. After a bulk move or delete, Claude shows a card with Undo for 24 hours on IMAP mailboxes."
       ],
       "steps": [
         "Ask, for example: \"Move this week's receipts to the Receipts folder.\"",
@@ -183,7 +211,10 @@
         "Ask \"What emails are scheduled?\" to see what is queued.",
         "Ask to cancel one before it starts sending.",
         "Give it the files directly. Files from other emails cannot be reused here.",
-        "If send approval is on, it waits under Approvals first."
+        "With Review before sending, it waits under Approvals first. Approve it before the request expires."
+      ],
+      "body": [
+        "If the time has passed when you approve, the email goes out at once. A scheduled email that is a day or more overdue, or caught by the hold on one message to many recipients, also waits under Approvals."
       ],
       "links": [
         {
@@ -193,21 +224,94 @@
       ]
     },
     {
+      "id": "follow-ups-and-snooze",
+      "title": "Follow up on and snooze email",
+      "summary": "On Pro and Business, ask your assistant to remind you when nobody replies, or to snooze a message until later.",
+      "keywords": "follow-up reminder no reply remind me snooze later bring back MCPEmails Snoozed folder waiting for reply",
+      "steps": [
+        "Ask, for example: \"Remind me if Ola has not replied in 3 days.\"",
+        "Ask, for example: \"Snooze this until Monday 09:00.\"",
+        "Ask \"Which follow-ups are due?\" to see them.",
+        "Ask to mark a follow-up done, or to cancel a reminder. Cancelling a snooze brings the message back now."
+      ],
+      "body": [
+        "A snoozed message waits in the folder MCPEmails Snoozed (a label on Gmail) and comes back to the inbox at the time you set. A follow-up sends nothing: it shows as due when nobody has replied. Both run on our servers, also while the chat is closed. Follow-ups need the automations permission and snooze needs the folders permission."
+      ],
+      "links": [
+        {
+          "label": "API keys",
+          "href": "/dashboard/keys"
+        }
+      ]
+    },
+    {
+      "id": "morning-brief",
+      "title": "Get a morning brief in your inbox",
+      "summary": "On Pro and Business, MCPEmails puts a daily summary of new mail, follow-ups and scheduled sends in one of your inboxes.",
+      "keywords": "morning brief daily summary digest VIP senders time zone deliver to inbox every day pro business",
+      "steps": [
+        "In Settings, under Workspace, find Morning brief.",
+        "Tick Put a morning brief in my inbox every day.",
+        "Set Time and Time zone, and choose the inbox under Deliver to.",
+        "Under VIP senders, add one address or domain per line. Their mail is listed first.",
+        "Choose Save."
+      ],
+      "body": [
+        "Only a workspace owner or admin can change the morning brief. It is added to the inbox directly, not sent as an email, and days with nothing new are skipped."
+      ],
+      "links": [
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
       "id": "signature-and-sender-name",
       "title": "Set your signature and sender name",
       "summary": "Each inbox has its own signature and sender name. Set them in Inboxes or ask your assistant.",
-      "keywords": "signature sign-off footer logo image sender name display name from name reply forward html",
+      "keywords": "signature sign-off footer logo image sender name display name from name reply forward html company signature",
       "steps": [
-        "In Inboxes, click the mailbox, then open Signature & sending.",
-        "Fill in Sender name and choose Save name.",
-        "Under Email signature, use Rich text or HTML source, then choose Save signature.",
+        "In Inboxes, click the mailbox and open the Sending tab.",
+        "Fill in Sender name and save it.",
+        "Under Email signature, use Rich text or HTML source.",
         "Under On replies & forwards, choose Always add, First reply only or Never add.",
-        "Turn on Embed images in the message if your logo does not show."
+        "Turn on Embed images in the message if your logo does not show. Outlook inboxes do not have this option. Then save."
       ],
       "links": [
         {
           "label": "Inboxes",
           "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Company signature",
+          "href": "/help#article-instructions-for-your-ai"
+        }
+      ]
+    },
+    {
+      "id": "instructions-for-your-ai",
+      "title": "Give your AI standing instructions",
+      "summary": "Write instructions that every AI client using an inbox sees, such as who to sign as or which mail to leave alone.",
+      "keywords": "instructions for your AI inbox instructions tone sign-off disclaimer company signature job title phone every AI",
+      "steps": [
+        "In Inboxes, click the mailbox and open the Access and AI tab.",
+        "Write under Instructions for your AI and choose Save. This needs Pro or Business.",
+        "On Business, an owner or admin can cover every company mailbox: in Settings, find Company mailboxes.",
+        "Fill in Instructions for every AI and Company signature, then choose Save.",
+        "Each person adds Job title and Phone to their profile in Settings. They are filled into the company signature."
+      ],
+      "body": [
+        "Each mailbox's own instructions add to the company ones. The company signature is used on company-wide mailboxes that have no signature of their own. Private mailboxes keep their owner's settings."
+      ],
+      "links": [
+        {
+          "label": "Inboxes",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Settings",
+          "href": "/dashboard/settings"
         }
       ]
     },
@@ -230,6 +334,56 @@
         {
           "label": "Pricing",
           "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "calendars-and-contacts",
+      "title": "Let your assistant read calendars and contacts",
+      "summary": "Connect an Outlook or CalDAV/CardDAV account so your assistant can read your calendars and address books.",
+      "keywords": "calendar contacts address book outlook caldav carddav icloud nextcloud events busy availability connect",
+      "steps": [
+        "In the sidebar, under Tools, open Calendars or Contacts.",
+        "Add your account and choose the provider.",
+        "On Calendars, choose for each calendar: Private, See when I'm busy or See event details. Each choice is saved as you make it."
+      ],
+      "body": [
+        "Access is given per API key or app connection, and it is separate from email: connecting an inbox shares no calendar or address book. Your assistant can only use the calendars you share. When it looks up a person, it searches recent mail and any address book connected to that key."
+      ],
+      "links": [
+        {
+          "label": "Calendars",
+          "href": "/dashboard/calendars"
+        },
+        {
+          "label": "Contacts",
+          "href": "/dashboard/contacts"
+        }
+      ]
+    },
+    {
+      "id": "collect-invoices",
+      "title": "Collect invoices and receipts",
+      "summary": "MCPEmails finds invoices and receipts in your inboxes and can send them to your accountant or accounting software.",
+      "keywords": "invoices receipts accountant accounting bookkeeping collect forward zip csv preview supplier automatic delivery",
+      "steps": [
+        "In the sidebar, open Invoices.",
+        "Under Preview the last 30 days, choose your inboxes and select Scan now. Nothing is sent.",
+        "Select Set up collection and choose the inboxes and Destinations.",
+        "Under Delivery, choose Automatic, Review first or Collect only.",
+        "Choose Enable collection."
+      ],
+      "body": [
+        "Previewing is free. Automatic collection, sending documents and downloading a ZIP need a paid plan. Only the document is sent, without the email thread. With Automatic, uncertain documents wait for your review. Only workspace owners and admins can manage invoices."
+      ],
+      "links": [
+        {
+          "label": "Invoices",
+          "href": "/dashboard/invoices"
+        },
+        {
+          "label": "Invoice collection",
+          "href": "/invoice-collection"
         }
       ]
     },

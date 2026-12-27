@@ -31,7 +31,7 @@ https://mcpemails.com/api/mcp
 - **Alle kombinasjoner av leverandører.** [Gmail og Google Workspace](/connect/gmail) med et Google-apppassord, [personlig Outlook.com, Hotmail og Live](/connect/outlook) og [Microsoft 365 på jobb](/connect/office365) med Logg på med Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) og alle postkasser som støtter [IMAP og SMTP](/connect/imap).
 - **Hver postkasse med navn.** Oppgaven kaller \`inbox_list\` og ser hver tilkoblet adresse med visningsnavnet, så «sjekk post@ og Outlooken min» krever ikke noe ekstra oppsett.
 - **Svar fra riktig adresse.** Hver postkasse sender gjennom sin egen leverandør, med sitt eget avsendernavn og sin egen signatur.
-- **Lagres ikke.** E-posten hentes direkte fra leverandøren din for hver forespørsel og blir ikke liggende på våre servere.
+- **Lagres ikke.** E-posten en oppgave leser, hentes direkte fra leverandøren din for hver forespørsel og blir ikke liggende på våre servere.
 
 En personlig Outlook.com-adresse kobles til med Logg på med Microsoft og trenger ingen administrator. En Microsoft 365-jobbkonto kan trenge at IT-ansvarlig godkjenner MCPEmails én gang for organisasjonen; [godkjenning fra administrator i Microsoft 365](/docs/microsoft-365-admin-consent) forklarer hva de godkjenner og gir dem lenken.
 
@@ -51,7 +51,7 @@ Selve Cowork finnes på Claudes Pro-, Max-, Team- og Enterprise-abonnementer. Fr
 En Cowork-oppgave går gjennom mange steg på egen hånd, så bestem på forhånd hva den kan gjøre uten å spørre.
 
 - **I Claude.** Anthropics guide til Cowork lar deg sette hvert koblingsverktøy til **Always allow**, **Needs approval** eller **Blocked**. Setter du MCPEmails-verktøyene for sending til **Needs approval**, stopper Claude før hver sending. På Team og Enterprise kan organisasjonen din uansett kreve godkjenning for skriveverktøy.
-- **I MCPEmails.** Slå på **Gjennomgang før sending** for en postkasse og velg hvordan: **Spør i chatten først** får Claude til å vise deg e-posten og vente på ja fra deg, og **Godkjenn på mcpemails.com** holder tilbake hver sending til en eier eller administrator av arbeidsområdet godkjenner den, logget på, noe Claude ikke kan gjøre for deg. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **I MCPEmails.** Hver postkasse har en **Senderegel**. **Bekreft i chatten** får Claude til å vise deg e-posten og vente på ja fra deg. **Se gjennom før sending** holder tilbake hver sending til en innlogget person godkjenner den, noe Claude ikke kan gjøre for deg: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 - **Utkast først.** Når du ber om en e-post, ber MCPEmails Claude lagre den som et utkast i den postkassen, der du kan lese og redigere den før noe blir sendt.
 
 E-post skrives av andre, og noe av den er skrevet for å styre en KI. En oppgave som leser e-post og også kan sende, bør ha en av disse sperrene slått på.

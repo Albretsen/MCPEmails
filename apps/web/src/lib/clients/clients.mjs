@@ -28,6 +28,17 @@
 //     Devin Desktop (formerly Windsurf) and Antigravity want `serverUrl`,
 //     Gemini CLI wants `httpUrl`, and Zed wants `url` under `context_servers`.
 //
+// Three optional fields are per language:
+//
+//   localized  { <locale>: { name, guide } } overrides for that language, where
+//              the vendor uses another name or documentation there (Doubao is
+//              豆包工作 in China). Read a client through localizedClient().
+//   originals  locales whose page is its own text, not a translation of the
+//              English one: other links, steps and questions. The parity test
+//              checks such a file for structure instead of sameness.
+//   home       the vendor's home language. The hub lists these clients first
+//              for readers of it (homeFirst).
+//
 // Prose lives in src/lib/clients/content/<locale>/<slug>.json, deliberately
 // NOT in a next-intl namespace: src/i18n/request.ts hands every marketing
 // namespace to every marketing page, so putting every client's copy there
@@ -40,12 +51,16 @@
  */
 export { MCP_URL } from './mcp-url.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
+import { INSTALL_COMMANDS, LOCAL_NAMES } from './install-links.mjs';
 
 export const CLIENT_CATEGORIES = [
   { id: 'assistant', label: 'AI assistants', anchor: 'assistants' },
   { id: 'editor', label: 'Code editors and IDEs', anchor: 'editors' },
   { id: 'terminal', label: 'Terminals, CLIs and scripts', anchor: 'terminals' },
 ];
+
+/** One server under `mcpServers`, as most desktop clients read it. */
+const mcpServersJson = (server) => JSON.stringify({ mcpServers: { "mcpemails": server } }, null, 2);
 
 export const ALL_CLIENTS = [
   {
@@ -87,7 +102,8 @@ export const ALL_CLIENTS = [
     configFile: 'terminal',
     config: (url) => `codex mcp add mcpemails --url ${url}`,
     guide: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    originals: ['zh'],
   },
   {
     slug: 'chatgpt',
@@ -117,7 +133,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'],
   },
   {
     slug: 'gemini',
@@ -130,7 +146,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.google.com/gemini/answer/17209137',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'grok',
@@ -142,8 +158,8 @@ export const ALL_CLIENTS = [
     auth: 'oauth',
     configFile: null,
     config: null,
-    guide: 'https://docs.x.ai/grok/connectors',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    guide: 'https://docs.grok.com/grok/connectors',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'le-chat',
@@ -164,15 +180,16 @@ export const ALL_CLIENTS = [
     name: 'Muse',
     surface: 'Meta Muse custom connectors and Muse Code',
     category: 'assistant',
+    // A plain letter, in no brand colour: Meta requires approval for its marks.
     logo: 'muse',
-    color: '#0866FF',
+    color: '#1F2937',
     auth: 'oauth',
     configFile: null,
     config: null,
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     fallbackCommand: (url) => `muse mcp add mcpemails --url ${url} --user`,
     fallbackGuide: 'https://dev.meta.ai/docs/muse-code/extending',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'perplexity',
@@ -185,7 +202,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'cursor',
@@ -384,7 +401,8 @@ export const ALL_CLIENTS = [
     configFile: 'terminal',
     config: (url) => `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
     guide: 'https://docs.openclaw.ai/tools/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    originals: ['zh'],
   },
   // Added 2026-12-07 and held (HELD_CLIENTS below) until a real connection
   // test passes. Steps, field names and auth were read that day from each
@@ -488,7 +506,7 @@ export const ALL_CLIENTS = [
     configFile: 'terminal',
     config: (url) => `hermes mcp add mcpemails --url ${url} --auth oauth`,
     guide: 'https://hermesagent.com/docs/user-guide/features/mcp',
-    locales: ['en', 'nb', 'es', 'fr'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
   },
   {
     slug: 'manus',
@@ -531,6 +549,159 @@ export const ALL_CLIENTS = [
     config: null,
     guide: 'https://www.kakaocorp.com/page/detail/11817?lang=ENG',
     locales: ['en', 'nb', 'es', 'fr', 'ko'],
+  },
+  // The Chinese assistants. Links, labels and snippets: install-links.mjs.
+  {
+    slug: 'kimi',
+    name: 'Kimi',
+    surface: 'Kimi on the web, Kimi Work and Kimi Code',
+    category: 'assistant',
+    logo: 'kimi',
+    color: '#000000',
+    // The web app registers by DCR and opens the sign-in in a popup. The file
+    // below is Kimi Code's (Windows: %USERPROFILE%\.kimi-code\mcp.json).
+    auth: 'oauth',
+    configFile: '~/.kimi-code/mcp.json',
+    config: (url) => mcpServersJson({ url }),
+    guide: 'https://www.kimi.com/en/help/plugins-and-skills/create',
+    localized: { zh: { guide: 'https://www.kimi.com/help/plugins-and-skills/create' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'ko', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'workbuddy',
+    name: 'WorkBuddy',
+    surface: 'Tencent WorkBuddy custom connectors',
+    category: 'assistant',
+    logo: 'workbuddy',
+    color: '#01C886',
+    auth: 'oauth',
+    configFile: '~/.workbuddy/mcp.json',
+    config: (url) => mcpServersJson({ type: 'streamableHttp', url }),
+    guide: 'https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector',
+    localized: { zh: { guide: 'https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide' } },
+    // WorkBuddy Code, formerly CodeBuddy.
+    fallbackCommand: INSTALL_COMMANDS.codebuddy,
+    fallbackGuide: 'https://www.codebuddy.ai/docs/cli/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'doubao',
+    name: 'Doubao',
+    surface: 'the Doubao Work desktop app, and Dola outside China',
+    category: 'assistant',
+    logo: null,
+    color: '#1F2937',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins',
+    localized: { zh: { name: LOCAL_NAMES.zh.doubao } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'deepseek',
+    name: 'DeepSeek',
+    surface: 'DeepSeek Harness, the DeepSeek desktop agent',
+    category: 'assistant',
+    logo: 'deepseek',
+    color: '#4D6BFE',
+    // The DeepSeek chat app and website take no MCP servers; Harness does.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md',
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwenwork',
+    name: 'QwenWork',
+    surface: 'the QwenWork desktop app',
+    category: 'assistant',
+    logo: 'qwen',
+    color: '#615CED',
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamable-http', url }),
+    guide: 'https://docs.qwenwork.ai/desktop/connectors',
+    localized: { zh: { name: LOCAL_NAMES.zh.qwenwork, guide: 'https://docs.qwenwork.cn/features/connectors' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwen',
+    name: 'Qwen',
+    surface: 'the Qwen desktop apps',
+    category: 'assistant',
+    logo: 'qwen',
+    color: '#615CED',
+    // Both desktop apps document a header only, no browser sign-in.
+    auth: 'apikey',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamable-http', url, headers: { Authorization: 'Bearer mcpe_YOUR_API_KEY' } }),
+    guide: 'https://p.qianwen.com/connector-guide/custom-mcp',
+    localized: { zh: { name: LOCAL_NAMES.zh.qwen } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwen-code',
+    name: 'Qwen Code',
+    surface: 'the Qwen Code CLI',
+    category: 'terminal',
+    logo: 'qwen',
+    color: '#615CED',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: INSTALL_COMMANDS['qwen-code'],
+    guide: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/',
+    localized: { zh: { guide: 'https://qwenlm.github.io/qwen-code-docs/zh/users/features/mcp/' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'trae',
+    name: 'TRAE',
+    surface: 'the TRAE editor, international and China editions',
+    category: 'editor',
+    logo: 'trae',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ url }),
+    guide: 'https://docs.trae.ai/ide/add-mcp-servers',
+    localized: { zh: { guide: 'https://docs.trae.cn/ide_add-mcp-servers' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'ko', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'cherry-studio',
+    name: 'Cherry Studio',
+    surface: 'the Cherry Studio desktop app',
+    category: 'assistant',
+    logo: 'cherrystudio',
+    color: '#EA5E5D',
+    // Cherry Studio signs in by OAuth when the server entry has no Authorization
+    // header (src/main/ai/mcp/connections/ExternalMcpConnection.ts, 2026-12-26).
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamableHttp', url }),
+    guide: 'https://cherryai.com/docs/en/advanced-basic/extensions/mcp/',
+    localized: { zh: { guide: 'https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
   },
   {
     slug: 'curl',
@@ -580,9 +751,23 @@ export function clientLocales(slug) {
   return getClient(slug)?.locales ?? [];
 }
 
-/** Clients available in one locale, in registry order. */
+/**
+ * A client as readers of one language know it: its `localized` name and
+ * documentation link, where the entry has them. The same object otherwise.
+ */
+export function localizedClient(client, locale) {
+  const own = client?.localized?.[locale];
+  return own ? { ...client, ...own } : client;
+}
+
+/** Clients available in one locale, under their local names, in registry order. */
 export function clientsForLocale(locale) {
-  return CLIENTS.filter((c) => c.locales.includes(locale));
+  return CLIENTS.filter((c) => c.locales.includes(locale)).map((c) => localizedClient(c, locale));
+}
+
+/** `list` with the clients from this language's home market first, otherwise in the same order. */
+export function homeFirst(list, locale) {
+  return [...list.filter((c) => c.home === locale), ...list.filter((c) => c.home !== locale)];
 }
 
 /**

@@ -380,7 +380,8 @@ export const config = {
      *                                    api/oauth/authorize is NOT excluded:
      *                                    the consent POST reads the session.
      *      .well-known/*                 static discovery documents
-     *      sitemap.xml, robots.txt, llms.txt, public Markdown guides, opengraph-image
+     *      sitemap.xml, robots.txt, llms.txt, public Markdown guides and
+     *      page copies (<path>.md), opengraph-image
      *      u/<token>                     the chat checkout link
      *                                    (app/u/[token]/route.ts). It must
      *                                    never set a cookie, and this proxy
@@ -394,6 +395,6 @@ export const config = {
      *    None of these is a protected path in updateSession, so the dashboard
      *    guard is untouched by this list.
      */
-    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|llms\\.txt$|data/guides/[^/]+/[^/]+\\.md$|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|llms\\.txt$|data/guides/[^/]+/[^/]+\\.md$|(?:docs|developers|self-hosting|help|connect)(?:/[a-z0-9-]+)*\\.md$|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
   ],
 };

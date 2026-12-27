@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "Senha de app necessária (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Esses provedores recusam a sua senha normal aqui. Crie uma senha de app e cole-a.",
+      "summary": "Yahoo, iCloud e Gmail recusam a sua senha normal aqui. Crie uma senha de app e cole-a.",
       "keywords": "senha de app senha específica de app senha específica do aplicativo yahoo icloud apple gmail google zoho verificação em duas etapas dois fatores 2fa mfa app password app-specific two-step",
       "steps": [
-        "Yahoo: Account Security (segurança da conta), depois Generate app password (gerar senha de app).",
+        "Yahoo: Account Security (segurança da conta), External connections (conexões externas), depois Create app password (criar senha de app). Se a opção não aparecer, ative a verificação em duas etapas e recarregue a página.",
         "iCloud: account.apple.com, Sign-In and Security (login e segurança), depois App-Specific Passwords (senhas de app).",
         "Gmail: ative a Verificação em duas etapas e depois acesse myaccount.google.com/apppasswords.",
-        "Zoho: crie uma senha específica de aplicativo e ative o IMAP nas configurações do Zoho Mail.",
+        "Zoho: escolha Entrar com o Zoho ou ative o IMAP nas configurações do Zoho Mail e, se o login em duas etapas estiver ativado, use uma senha específica de aplicativo.",
         "Cole a senha como ela aparece. Os espaços são ignorados."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Abra Caixas de entrada no painel e confira se a caixa de correio aparece sem erro. Se aparecer um erro, conecte-a de novo.",
         "Comece um novo chat depois de adicionar o conector. No Claude, confira se o MCPEmails está ativado em + e Conectores. No ChatGPT, digite @ e escolha Any Mailbox (ou MCPEmails, no servidor MCP personalizado), e mencione-o de novo com @ quando uma pergunta seguinte precisar dos seus e-mails.",
         "Autorize o conector com a mesma conta MCPEmails em que está a caixa de correio.",
-        "O seu assistente só vê as ferramentas incluídas no escopo do seu conector ou da sua chave de API. Se você deixou um escopo desmarcado, remova o conector e adicione-o de novo.",
+        "O seu assistente só vê as ferramentas incluídas no escopo do seu conector ou da sua chave de API. Para adicionar uma permissão, abra Chaves de API, escolha Editar acesso nessa linha, marque a permissão e escolha Salvar alterações.",
         "Peça primeiro ao assistente para listar as suas caixas de entrada. Os e-mails são buscados quando o assistente pede, então nada chega sozinho."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Remova uma caixa de correio, um espaço de trabalho ou a conta inteira pelo painel.",
       "keywords": "desconectar remover caixa de entrada caixa de correio excluir apagar conta espaço de trabalho encerrar zona de perigo disconnect delete account workspace",
       "steps": [
-        "Caixa de correio: em Caixas de entrada, clique nela e escolha Desconectar. A credencial armazenada é removida.",
-        "Espaço de trabalho: em Configurações, na seção Espaço de trabalho, escolha Excluir espaço de trabalho.",
+        "Caixa de correio: em Caixas de entrada, clique nela, abra a aba Avançado e escolha Desconectar. A credencial armazenada é removida.",
+        "Espaço de trabalho: em Configurações, na seção Zona de perigo, escolha Excluir espaço de trabalho. Só o proprietário pode fazer isso, e não quando é o seu único espaço de trabalho.",
         "Conta: em Configurações, na seção Zona de perigo, escolha Excluir conta. Isso não pode ser desfeito.",
         "Qualquer uma dessas ações cancela os e-mails agendados que ainda esperam envio a partir das caixas de correio removidas. Excluir a conta também pede ao Google que encerre o nosso acesso a qualquer caixa do Gmail conectada com o login do Google, e enviamos uma confirmação por e-mail.",
         "Excluir a conta cancela um plano pago na hora. O tempo não usado não é reembolsado automaticamente: em até 14 dias após a primeira cobrança, escreva para a gente. Para aproveitar o tempo que você pagou, cancele primeiro e exclua depois."

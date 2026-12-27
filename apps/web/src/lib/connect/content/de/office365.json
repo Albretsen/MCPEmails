@@ -27,7 +27,7 @@
   },
   "method": {
     "title": "So verbindet sich Microsoft 365: Anmeldung mit Microsoft, teils mit Freigabe durch die Administration",
-    "body": "Microsoft 365 verbindet sich über <b>Microsoft Graph</b> mit OAuth 2.0, nicht über IMAP. Sie melden sich auf Microsofts eigener Seite an und erteilen die Berechtigungen, die MCPEmails anfragt: E-Mails lesen und ändern (<b>Mail.ReadWrite</b>), E-Mails senden (<b>Mail.Send</b>), verbunden bleiben (<b>offline_access</b>) sowie Ihr Basisprofil und Ihre E-Mail-Adresse. Microsoft zeigt MCPEmails als verifizierten Herausgeber an. Ob Sie diese Berechtigungen selbst erteilen dürfen, entscheidet Ihre Organisation. Seit Ende 2025 erlaubt Microsofts Standardrichtlinie normalen Benutzern nicht mehr, einer App E-Mail-Berechtigungen zu erteilen. In vielen Organisationen wird deshalb die erste Person, die sich verbindet, stattdessen nach einer Administratorfreigabe gefragt. Ein Administrator gibt die App einmal für die ganze Organisation frei, nicht für jede Person einzeln."
+    "body": "Microsoft 365 verbindet sich über <b>Microsoft Graph</b> mit OAuth 2.0, nicht über IMAP. Sie melden sich auf Microsofts eigener Seite an und erteilen die Berechtigungen, die MCPEmails anfragt: E-Mails lesen und ändern (<b>Mail.ReadWrite</b>), E-Mails senden (<b>Mail.Send</b>), verbunden bleiben (<b>offline_access</b>) sowie Ihr Basisprofil und Ihre E-Mail-Adresse. Für ein freigegebenes oder delegiertes Postfach fragt MCPEmails stattdessen <b>Mail.ReadWrite.Shared</b> und <b>Mail.Send.Shared</b> an. Microsoft zeigt MCPEmails als verifizierten Herausgeber an. Ob Sie diese Berechtigungen selbst erteilen dürfen, entscheidet Ihre Organisation. Seit Ende 2025 erlaubt Microsofts Standardrichtlinie normalen Benutzern nicht mehr, einer App E-Mail-Berechtigungen zu erteilen. In vielen Organisationen wird deshalb die erste Person, die sich verbindet, stattdessen nach einer Administratorfreigabe gefragt. Ein Administrator gibt die App einmal für die ganze Organisation frei, nicht für jede Person einzeln."
   },
   "setup": [
     {
@@ -36,7 +36,7 @@
     },
     {
       "h": "Outlook wählen und mit Microsoft verbinden",
-      "p": "Öffnen Sie im Dashboard Postfach verbinden, wählen Sie Outlook, klicken Sie auf Mit Microsoft verbinden und melden Sie sich mit Ihrem Konto aus Firma, Schule oder Uni an."
+      "p": "Öffnen Sie im Dashboard Postfach verbinden und wählen Sie Outlook. Für ein freigegebenes oder delegiertes Postfach setzen Sie zuerst den Haken bei Freigegebenes oder delegiertes Postfach und geben dessen Benutzerprinzipalnamen (UPN) aus Microsoft 365 ein. Verwenden Sie ein Postfach, dessen primäre E-Mail-Adresse diesem UPN entspricht. Klicken Sie auf Mit Microsoft verbinden und melden Sie sich mit Ihrem eigenen Konto aus Firma, Schule oder Uni in derselben Organisation an. Verbinden Sie jedes Postfach einzeln."
     },
     {
       "h": "Zugriff erteilen oder den Freigabe-Link senden",
@@ -73,8 +73,8 @@
   ],
   "faq": [
     {
-      "q": "Funktioniert Claude mit Microsoft 365 E-Mail?",
-      "a": "Ja. Verbinden Sie Ihr Postfach aus Firma, Schule oder Uni mit MCPEmails, indem Sie sich mit Microsoft anmelden, fügen Sie eine MCP-URL in Claude ein, und Claude kann Ihre E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und ablegen. Verlangt Ihre Organisation eine Administratorfreigabe, gibt Ihre IT-Administration MCPEmails vorher einmal über den Link aus dem Dashboard frei."
+      "q": "Kann ich ein freigegebenes Microsoft 365 Postfach mit Claude oder ChatGPT verbinden?",
+      "a": "Ja. Wählen Sie Outlook, setzen Sie den Haken bei Freigegebenes oder delegiertes Postfach und geben Sie den Benutzerprinzipalnamen des Postfachs ein. Melden Sie sich mit Ihrem eigenen Arbeitskonto an. Ihre IT-Administration muss eventuell die App freigeben und Ihnen Full Access auf dieses Postfach geben. Zum Senden brauchen Sie außerdem Send As oder Send on Behalf. Mit Send on Behalf sehen Empfänger Ihren Namen neben dem Postfach."
     },
     {
       "q": "Warum werde ich nach einer Administratorfreigabe gefragt?",
@@ -82,7 +82,7 @@
     },
     {
       "q": "Was muss meine IT-Administration tun?",
-      "a": "Den Freigabe-Link öffnen, den Sie geschickt haben, sich mit dem Microsoft-Arbeitskonto anmelden und die App auf Microsofts Zustimmungsbildschirm für die Organisation freigeben. Dort erscheint MCPEmails als verifizierter Herausgeber. Ein MCPEmails-Konto ist nicht nötig. Das geschieht einmal für die ganze Organisation. Danach verbinden sich alle in der Organisation ganz normal über Mit Microsoft verbinden."
+      "a": "Den Freigabe-Link öffnen, den Sie geschickt haben, sich mit dem Microsoft-Arbeitskonto anmelden und die App auf Microsofts Zustimmungsbildschirm für die Organisation freigeben. Dort erscheint MCPEmails als verifizierter Herausgeber. Ein MCPEmails-Konto ist nicht nötig. Das geschieht einmal für die ganze Organisation. Danach verbinden sich alle in der Organisation ganz normal über Mit Microsoft verbinden. Für freigegebene Postfächer fordern Sie den Freigabe-Link an, während Freigegebenes oder delegiertes Postfach ausgewählt ist. Der normale Postfachzugriff und der Zugriff auf freigegebene Postfächer nutzen unterschiedliche Berechtigungen. Die Freigabe der App gibt niemandem das Recht, im Postfach einer anderen Person zu lesen oder daraus zu senden."
     },
     {
       "q": "Brauche ich ein App-Passwort oder IMAP-Einstellungen?",
@@ -90,7 +90,7 @@
     },
     {
       "q": "Was kann meine KI in Microsoft 365 tun?",
-      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 15 MB Anhänge pro Nachricht senden sowie Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten."
+      "a": "Lesen, suchen, senden, antworten und weiterleiten; mit Entwürfen arbeiten; Ordner anlegen und nutzen, auch verschachtelte; verschieben, kopieren und archivieren; markieren; in den Papierkorb oder endgültig löschen; bis zu 15 MB Anhänge pro Nachricht senden sowie Anhänge herunterladen oder Originale weiterleiten bis 25 MB; Sendungen planen; Automatisierungsregeln ausführen; und Ihre Signatur verwalten. Ihr Kalender und Ihre gespeicherten Kontakte werden separat verbunden, im Dashboard unter Kalender und Kontakte."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",
