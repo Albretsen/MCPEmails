@@ -240,9 +240,11 @@ export const DRAFT_CARD_UNLISTED_NOTICE =
   "draft_read returns its current text.";
 
 /**
- * The note on a draft write for a client that said it draws no card: a
- * 2026-07-28 request whose own `_meta` clientCapabilities leave out the MCP
- * Apps extension (`draftCardHostDeclaredAbsent`). Blind test 2026-12-13: such
+ * The note on a draft write for a client that draws no card: a 2026-07-28
+ * request whose own `_meta` clientCapabilities leave out the MCP Apps
+ * extension (`draftCardHostDeclaredAbsent`), or a legacy request on a key none
+ * of whose clients ever declared it (`draftCardHostNeverDeclared`). Blind test
+ * 2026-12-13: such
  * a client was told "the user is shown this draft in an editable card" and not
  * to paste the text, while the body was withheld (`deferred: true`), so the
  * user saw nothing and the agent had to call draft_read to learn what it had
@@ -262,7 +264,8 @@ export const DRAFT_NO_UI_NOTICE =
  * 2026-07-28 request can say so, in its own `_meta` clientCapabilities.
  *
  *   * `null` capabilities is a legacy request. Its capabilities came once, at
- *     `initialize`, and are not known here, so it keeps the card note.
+ *     `initialize`, and are not known here: `draftCardHostNeverDeclared`
+ *     answers for it.
  *   * A declared `io.modelcontextprotocol/ui` extension keeps the card note.
  *   * An OpenAI client keeps it too: ChatGPT draws the card from the tool
  *     list's `_meta.ui` but most of its 2026-07-28 requests declare no UI
@@ -279,6 +282,61 @@ export function draftCardHostDeclaredAbsent(
   if (modernCapabilities === null) return false;
   if (clientSupportsUiExtension(modernCapabilities)) return false;
   return !openAiClient;
+}
+
+/** One client a key has announced at `initialize` (`mcp_client_capabilities`). */
+export interface RecordedClient {
+  client_name: string | null;
+  supports_ui: boolean | null;
+}
+
+/**
+ * Apps that draw the card in chats whose handshake did not announce it, by the
+ * start of the name they give.
+ *
+ * Cursor connects with and without the extension under one version number, and
+ * every handshake overwrites the stored answer for that name and version, so a
+ * key can read "never declared" in a chat that draws the card. Production, the
+ * 7 days to 2026-12-26: all 12 such Cursor keys that wrote a draft fetched the
+ * card's HTML, against none of 15 from Muse.
+ *
+ * Claude's own apps are here for the same reason: some of their keys have a
+ * "not declared" row and no other.
+ */
+const DRAWS_CARD_UNANNOUNCED: readonly string[] = ["cursor", "claude-ai", "claude-desktop", "anthropic/"];
+
+function drawsCardUnannounced(name: string | null): boolean {
+  const normalized = (name ?? "").trim().toLowerCase();
+  return DRAWS_CARD_UNANNOUNCED.some((start) => normalized.startsWith(start));
+}
+
+/**
+ * The same question for a legacy request, which carries no capabilities of its
+ * own: answered from every client this key has announced at `initialize`.
+ *
+ * True only when at least one is on record, none of them ever declared the MCP
+ * Apps extension, and none is an OpenAI client. Nothing on record (or a failed
+ * lookup, `undefined`) keeps the card note, as before.
+ *
+ * Production, 30 days to 2026-12-26: 75 such keys (Muse, Gemini, Perplexity,
+ * Manus, custom agents) wrote 2,330 drafts whose result said "the user is shown
+ * this draft in an editable card" and not to paste the text. In Kimi the user
+ * was pointed to "the draft card above" and saw nothing. A client that draws
+ * the card without saying so still can: the result keeps the envelope, with its
+ * body inline. The apps known to do that are in DRAWS_CARD_UNANNOUNCED.
+ *
+ * Every announced client counts, not the latest one: claude.ai and Claude Code
+ * open some sessions without the extension on keys whose other sessions declare
+ * it and draw the card.
+ */
+export function draftCardHostNeverDeclared(
+  clients: readonly RecordedClient[] | undefined,
+  isOpenAiClient: (name: string | null) => boolean,
+): boolean {
+  if (!clients || clients.length === 0) return false;
+  return !clients.some((c) =>
+    c.supports_ui === true || isOpenAiClient(c.client_name) || drawsCardUnannounced(c.client_name)
+  );
 }
 
 /**
@@ -684,8 +742,9 @@ export interface DraftEditorCaller {
   /** `api_keys.card_listed`: false when this key's last tool list had no card. */
   card_listed?: boolean | null;
   /**
-   * False when this request's client said it draws no card
-   * (`draftCardHostDeclaredAbsent`). Absent means it may, as before.
+   * False when this request's client draws no card
+   * (`draftCardHostDeclaredAbsent`, `draftCardHostNeverDeclared`). Absent means
+   * it may, as before.
    */
   card_host?: boolean;
 }

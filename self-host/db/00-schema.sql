@@ -134,7 +134,8 @@ ALTER TABLE public.workspaces
   ADD COLUMN IF NOT EXISTS onboarding_client                  text,
   ADD COLUMN IF NOT EXISTS onboarding_technical_activated_at  timestamptz,
   ADD COLUMN IF NOT EXISTS onboarding_value_activated_at      timestamptz,
-  ADD COLUMN IF NOT EXISTS onboarding_welcome_shown_at        timestamptz;
+  ADD COLUMN IF NOT EXISTS onboarding_welcome_shown_at        timestamptz,
+  ADD COLUMN IF NOT EXISTS acquisition_country                text;
 CREATE INDEX IF NOT EXISTS idx_workspaces_owner_id ON public.workspaces (owner_id);
 
 -- First-result welcome line (hosted: 20261026221917_onboarding_connect_steps.sql).

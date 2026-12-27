@@ -4,13 +4,23 @@ import type { ReactNode } from 'react';
 import { useDisplayCurrency } from '../../../components/marketing/useDisplayCurrency';
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { isLocalCurrency, localAmountPairs, localizeAmounts, type LocalOptions } from '@/lib/stripe/plan-currency';
 import { plans } from './guide';
 import s from './journey.module.css';
 
 export type Fare = { usd: number; eur: number; minimum?: number };
+type Sold = { monthlyCents: number | null; yearlyCents: number | null; localMonthly?: LocalOptions; localYearly?: LocalOptions };
 
-export default function Fares({ prices, eurEnabled, sandboxSeats, children }: { children: ReactNode; prices: Fare[]; eurEnabled: boolean; sandboxSeats: boolean }) {
-  const currency = useDisplayCurrency(eurEnabled) === 'eur' ? 'eur' : 'usd';
+export default function Fares({ prices, sold, eurEnabled, sandboxSeats, children }: { children: ReactNode; prices: Fare[]; sold: Record<string, Sold | undefined>; eurEnabled: boolean; sandboxSeats: boolean }) {
+  const wanted = useDisplayCurrency(eurEnabled);
+  const currency = wanted === 'eur' ? 'eur' : 'usd';
+  // Brazil, Japan and India: Personal and Pro are sold in the local currency,
+  // Business in dollars.
+  const local = isLocalCurrency(wanted) ? { currency: wanted, pairs: localAmountPairs(sold, wanted) } : null;
+  const amount = (key: string, price: Fare) => {
+    const text = formatMoneyCents(price[currency], currency, 'en');
+    return local && key !== 'pro' ? localizeAmounts(text, local.currency, 'en', local.pairs) : text;
+  };
   return <section id="pricing" className={s.fares}>
     <h2>One inbox is <em>free.</em></h2>
     <p>Every paid plan includes unlimited email actions, subject to fair use.</p>
@@ -24,7 +34,7 @@ export default function Fares({ prices, eurEnabled, sandboxSeats, children }: { 
           <div><strong>{key === 'pro' && !price.minimum ? 'Unlimited members' : limit}</strong>
             <p>{key === 'pro' && !price.minimum ? 'Start on your own or invite your team. Includes 10 mailboxes.' : benefit}</p></div>
           <div className={s.amount}>
-            {formatMoneyCents(price[currency], currency, 'en')}
+            {amount(key, price)}
             {i > 0 && <small>{price.minimum ? ' per person / month' : ' / month'}</small>}
             {price.minimum && price.minimum > 1 && <small>Minimum bill of {formatMoneyCents(price[currency] * price.minimum, currency, 'en')} / month</small>}
           </div>
