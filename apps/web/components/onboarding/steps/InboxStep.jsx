@@ -24,9 +24,12 @@ import {
   serversFor,
 } from '@/lib/onboarding/inbox-detect';
 import { suggestAddress } from '@/lib/onboarding/address-typo';
+import { detectRemote } from '@/lib/onboarding/detect-remote';
 import { appPasswordFormatWarning, passwordForSubmit, takesAppPassword } from '@/lib/onboarding/app-password-format';
 import { describeConnectFailure } from '@/lib/onboarding/connect-failure';
 import { emailDomain, providerNameIn } from '@/lib/email-providers/host-presets';
+import { connectIntentStorage } from '@/lib/connect/intent-carry.mjs';
+import { clearConnectResume, rememberConnectResume, resumeReasonFor } from '@/lib/connect/resume';
 import { inboxReused, postOnboardingAction } from '../onboarding-actions';
 import { ProviderPanel } from './inbox/ProviderPanel';
 import { ConnectProgress, ProofCard, FailurePanel } from './inbox/ConnectOutcome';
@@ -71,7 +74,7 @@ const CHOICES_ZH = [...CHINA_CHOICES, ...CHOOSER_KINDS];
 const DEFAULT_MANUAL = { username: '' };
 const DOUBLE_CLICK_MS = 800;
 
-export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
+export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null, workspaceId = null }) {
   const t = useTranslations('onboarding');
   // Flow B, B1: opened from It works for a second inbox, so straight to the
   // form, and back to It works once it is connected.
@@ -106,6 +109,7 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       refreshStatus={refreshStatus}
       provider={provider}
       userEmail={userEmail}
+      workspace={workspaceId ?? status?.workspaceId ?? null}
       goNext={secondInbox && goTo ? () => goTo('it_works') : goNext}
       returnTo={returnTo}
       onProof={onProof}
@@ -113,19 +117,6 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       onBack={onBack}
     />
   );
-}
-
-/** Detection answers per domain for this page load. */
-const detectCache = new Map();
-
-async function detectRemote(domain) {
-  if (detectCache.has(domain)) return detectCache.get(domain);
-  const res = await fetch(`/api/onboarding/detect?domain=${encodeURIComponent(domain)}`, { headers: { Accept: 'application/json' } });
-  if (!res.ok) throw new Error(String(res.status));
-  const data = await res.json();
-  if (!data?.detection?.kind) throw new Error('shape');
-  detectCache.set(domain, data.detection);
-  return data.detection;
 }
 
 function readOutlookError() {
@@ -142,7 +133,7 @@ function readOutlookError() {
   }
 }
 
-function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
+function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
@@ -284,6 +275,15 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     postOnboardingAction('provider_selected', { provider: legacy, entry_point: 'first_run' });
   }, [kind, funnelProvider]);
 
+  // Left here, they find this mailbox again in the dashboard's connect dialog.
+  const rememberMailbox = (reason) => rememberConnectResume(connectIntentStorage(), { account: userEmail, workspace }, { address: email, kind, reason });
+  useEffect(() => {
+    if (!kind || phase !== 'form' || !isCompleteAddress(email)) return undefined;
+    const timer = setTimeout(() => rememberMailbox(), 500);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [email, kind, phase, workspace]);
+
   const asksAppPassword = kind === 'yahoo' || kind === 'aol';
   const answer = asksAppPassword && appPasswordAnswer?.kind === kind ? appPasswordAnswer.value : null;
   const passwordReady = !asksAppPassword || answer === 'yes';
@@ -391,6 +391,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
 
     if (!result.ok) {
       const described = describe(result);
+      rememberMailbox(resumeReasonFor(described));
       setFailure(described);
       setFailures((n) => n + 1);
       if (described.passwordProblem) {
@@ -406,6 +407,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
     setChecks({ server: true, signedIn: true, read: false });
     const address = String(request.body.email);
     setConnected({ address, readOnly });
+    clearConnectResume(connectIntentStorage());
 
     let proofData = null;
     try {

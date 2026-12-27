@@ -33,7 +33,7 @@ For two work sign-ins, follow [multiple Microsoft 365 accounts in Claude](/blog/
 
 ## Step 1: Connect your inbox to MCPEmails
 
-In the MCPEmails dashboard, open **Inboxes → Connect Inbox**, then choose your provider.
+In the MCPEmails dashboard, open **Inboxes → Connect Inbox**, then enter your email address.
 
 ### Gmail and Google Workspace
 
@@ -49,7 +49,7 @@ Apple Mail is a mail app, so Claude connects to the account behind it rather tha
 
 ### Fastmail
 
-Choose **Fastmail** and click **Sign in with Fastmail**, or create an app password with Mail access in Fastmail and paste it into MCPEmails. Keep a generated password until the connection test succeeds. See [Fastmail settings for Claude](/connect/fastmail).
+Enter your Fastmail address and click **Sign in with Fastmail**, or create an app password with Mail access in Fastmail and paste it into MCPEmails. Keep a generated password until the connection test succeeds. See [Fastmail settings for Claude](/connect/fastmail).
 
 ### Outlook and Microsoft 365
 
@@ -57,7 +57,7 @@ Outlook connects with Sign in with Microsoft, not an app password: choose **Outl
 
 ### Yahoo, Zoho, Yandex, and custom IMAP
 
-Yahoo, Zoho and Yandex each have their own card: create an app password at the provider, pick its card, and enter the address and password. Zoho also has **Sign in with Zoho**. For any other host, choose **IMAP**. Common settings are detected automatically; custom domains may need the IMAP/SMTP host, port, and security mode supplied by the provider. Settings for each are on the [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), and [custom IMAP](/connect/imap) pages. You can also browse [every supported provider](/connect).
+For Yahoo, Zoho and Yandex, enter the email address and use an app password from your provider. Zoho also has **Sign in with Zoho**. For any other host, choose **IMAP**. Common settings are detected automatically; custom domains may need the IMAP/SMTP host, port, and security mode supplied by the provider. Settings for each are on the [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), and [custom IMAP](/connect/imap) pages. You can also browse [every supported provider](/connect).
 
 You can connect more than one inbox. Claude discovers them with \`inbox_list\`, so you do not have to paste mailbox IDs into a prompt.
 

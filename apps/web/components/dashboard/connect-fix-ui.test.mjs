@@ -93,8 +93,10 @@ async function type(input, value) {
   });
 }
 
+/** The IMAP form: open already with a preselect, one link away on the first screen. */
 async function openGenericForm(view) {
-  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
+  const byHand = buttonNamed(view, chrome.connect.start.manual);
+  if (byHand) await flush(async () => { byHand.click(); });
   await waitFor(() => q(view, '#cm-imap-host'), { message: 'the credentials form' });
 }
 
@@ -140,9 +142,11 @@ test('AOL typed as Other: the AOL fix, password cleared, Test again re-sends wha
   assert.equal(events.filter((e) => e.stage === 'connect_fix_link_clicked').length, 1);
 
   const again = q(view, '.cm-fix-test-again');
+  assert.equal(buttonNamed(view, chrome.connect.connectInbox).disabled, true);
   assert.equal(again.disabled, true, 'nothing to test until the new password is in');
   await type(q(view, '#cm-password'), 'abcd efgh ijkl mnop');
   assert.equal(q(view, '.cm-fix-test-again').disabled, false);
+  assert.equal(buttonNamed(view, chrome.connect.connectInbox).disabled, false);
   await flush(async () => { q(view, '.cm-fix-test-again').click(); });
   await waitFor(() => requests.length === 2, { message: 'the second check' });
   assert.equal(requests[1].email, 'someone@aol.com');
@@ -159,11 +163,10 @@ test('Office 365 host on the generic form: the notice switches to Microsoft sign
   await fill(view, { email: 'me@firm.example', imapHost: 'outlook.office365.com', smtpHost: 'smtp.office365.com', password: 'Password1!' });
   const notice = await waitFor(() => q(view, '[data-testid="cm-microsoft365-notice"]'), { message: 'the Microsoft 365 notice' });
   await flush(async () => { notice.querySelector('button').click(); });
-  // The consent explainer sits behind "More help" under the Outlook card.
-  const moreHelp = await waitFor(() => q(view, '[data-testid="cm-more-help"] button'), { message: 'the Outlook card with More help' });
-  await flush(async () => { moreHelp.click(); });
-  await waitFor(() => q(view, '.cm-outlook-consent'), { message: 'the Outlook card with its consent explainer' });
-  assert.equal(q(view, '.cm-outlook-consent').textContent.includes(fixCopy.outlookConsent.line1), true);
+  const consent = await waitFor(() => q(view, '.cm-outlook-consent'), { message: 'the Outlook step with its consent explainer' });
+  assert.equal(consent.textContent.includes(fixCopy.outlookConsent.line1), true);
+  assert.ok(buttonNamed(view, chrome.connect.connectWithMicrosoft));
+  assert.equal(q(view, '#cm-password') === null, true, 'nothing to type');
 });
 
 test('server never answered and the relay failed too: the plain sentence, and reading only is one click', async (t) => {
@@ -258,8 +261,6 @@ test('Air: Show me how after connecting opens a picker even when the Overview gu
   })));
   t.after(() => view.unmount());
   await flush(async () => buttonNamed(view, dashboard.overview.connectInbox).click());
-  const generic = [...view.container.querySelectorAll('.provider-chip')].find(el => el.textContent.includes('IMAP / SMTP'));
-  await flush(async () => generic.click());
   await openGenericForm(view);
   await fill(view, { email: 'me@firm.example', imapHost: 'imap.firm.example', smtpHost: 'smtp.firm.example', password: 'Password1!' });
   await submit({ container: q(view, '[role="dialog"]') });
@@ -340,7 +341,7 @@ test('a plain success carries no saved host', async (t) => {
   assert.equal(connected[0].savedHost, null);
 });
 
-test('back from Microsoft with outlook_cancelled: a clear panel on the Outlook card', async (t) => {
+test('back from Microsoft with outlook_cancelled: a clear panel on the Outlook step', async (t) => {
   stubFetch(t, () => ({ status: 200, body: {} }));
   const { view } = await render(t, { preselect: null, returnNotice: 'outlook_cancelled' });
   const panel = await waitFor(() => q(view, '.cm-outlook-cancelled'), { message: 'the cancelled panel' });
@@ -375,11 +376,10 @@ test('step zero: an AOL address shows the app password step and one link to AOL'
   assert.equal(repeated.length, 1);
 });
 
-test('step zero: the Gmail card says 2-step verification first', async (t) => {
+test('step zero: the Gmail step says 2-step verification first', async (t) => {
   stubFetch(t, () => ({ status: 200, body: {} }));
   const { view } = await render(t, { preselect: { card: 'gmail' } });
-  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
-  const block = await waitFor(() => q(view, '[data-testid="cm-step-zero"]'), { message: 'step zero on the Gmail card' });
+  const block = await waitFor(() => q(view, '[data-testid="cm-step-zero"]'), { message: 'step zero on the Gmail step' });
   assert.equal(block.getAttribute('data-guide'), 'gmail');
   assert.equal(block.querySelectorAll('li').length, 2);
   assert.equal(block.querySelector('li').textContent, chrome.connect.step0.twoStep.replace('{provider}', 'Google'));
@@ -495,14 +495,13 @@ test('Yahoo password rejection: choosing another mailbox starts clean without a 
     body: { error_code: 'auth_failed', auth_reason: 'account_password_used', phase: 'authentication' },
   }));
   const { view } = await render(t, { preselect: { card: 'yahoo' } });
-  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
   await type(q(view, '#cm-email'), 'box@yahoo.com');
   await type(q(view, '#cm-password'), 'abcdefghijklmnop');
   await submit(view);
   const change = await waitFor(() => buttonNamed(view, fixCopy.differentInbox));
   await type(q(view, '#cm-password'), 'replacement');
   await flush(async () => { change.click(); });
-  assert.ok(q(view, '[role="radiogroup"]'));
+  assert.ok(q(view, '#cm-start-email'), 'back to the first screen');
   await openGenericForm(view);
   for (const field of ['email', 'password', 'imap-host', 'smtp-host']) {
     assert.equal(q(view, '#cm-' + field).value, '');
@@ -515,13 +514,12 @@ test('Yahoo password rejection: choosing another mailbox starts clean without a 
 test('Yahoo without an app password option: one email request, or another mailbox', async (t) => {
   stubFetch(t, () => ({ status: 200, body: { ok: true } }));
   const { view } = await render(t, { preselect: { card: 'yahoo' } });
-  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
   assert.equal(q(view, '.cm-yahoo-notify'), null, 'folded until asked for');
   await flush(async () => { q(view, '[data-testid="cm-yahoo-missing"] button').click(); });
   await flush(async () => { q(view, '.cm-yahoo-notify').click(); });
   await waitFor(() => !q(view, '.cm-yahoo-notify'), { message: 'request saved' });
   await flush(async () => { q(view, '.cm-yahoo-different').click(); });
-  assert.ok(q(view, '[role="radiogroup"]'));
+  assert.ok(q(view, '#cm-start-email'), 'back to the first screen');
 });
 
 test('an AOL address on the generic form gets the same way out', async (t) => {

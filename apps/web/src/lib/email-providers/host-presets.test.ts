@@ -114,6 +114,12 @@ test('a prefill carries a complete, self-consistent transport', () => {
   assert.equal(prefillFromEmail('someone@unknown.example'), null);
 });
 
+test('Zoho: an address gets the servers of its own data center', () => {
+  for (const [domain, imapHost] of [['zoho.com', 'imap.zoho.com'], ['zoho.eu', 'imap.zoho.eu'], ['zohomail.in', 'imap.zoho.in'], ['zohomailcloud.ca', 'imap.zohocloud.ca']]) {
+    assert.equal(prefillFromEmail(`a@${domain}`)?.imapHost, imapHost, domain);
+  }
+});
+
 test('GMX: the German platform gets the hosts the German GMX help documents, gmx.com keeps its own', () => {
   // The registry and /connect/gmx say imap.gmx.net and mail.gmx.net:465, so
   // every German-platform address must get the same answer.

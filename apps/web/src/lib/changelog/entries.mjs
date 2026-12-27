@@ -57,6 +57,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'improved',
+    title: 'Connect an inbox with your email address',
+    body: "Enter your address and MCPEmails looks up the mail servers for you. If you stop halfway, you can resume in the same browser. Zoho addresses outside the US now use their regional servers.",
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
     title: 'Permissions, prompts and dates follow your language',
     body:
       'The approval page for your AI assistant now lists the permissions in your language, and the ready-made prompts on the Workflows page, the signature editor, the dates in the dashboard and the page-not-found screen follow it too. Before, much of this stayed in English whichever language you had chosen.',

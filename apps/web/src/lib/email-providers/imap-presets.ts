@@ -269,6 +269,21 @@ export function zohoSettingsFromHost(
   return null;
 }
 
+/**
+ * The servers of the data centre a Zoho name stands in, or null for any other
+ * name: an address domain (zohomail.eu) or a mail record (mx.zoho.eu,
+ * smtpin.zoho.in, mx.zohocloud.ca). An account can sign in only at its own.
+ */
+export function zohoHostsByName(name: string): { imapHost: string; smtpHost: string } | null {
+  const region = ZOHO_REGIONS.find(({ value }) =>
+    ['zoho', 'zohomail', 'zohocloud', 'zohomailcloud'].some(label => {
+      const domain = label + '.' + value;
+      return name === domain || name.endsWith('.' + domain);
+    })
+  );
+  return region ? zohoHosts(region.value) : null;
+}
+
 /** Type guard: is the given string a branded service with a fixed preset? */
 export function isBrandedImapService(value: string): value is BrandedImapService {
   return (

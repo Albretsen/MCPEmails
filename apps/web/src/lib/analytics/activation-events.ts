@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
-import { recordProductFunnelEvent, type ProductFunnelEvent } from '@/lib/analytics/product-funnel';
+import { connectEntryPoint, connectWay, recordProductFunnelEvent, type FunnelEntryPoint, type ProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { safeDiagnosticPhase } from '@/lib/email/connection-config';
 import type { AuthFailureReason } from '@/lib/email/auth-failure';
 import { ONBOARDING_CLIENTS } from '@/lib/onboarding/state';
@@ -8,8 +8,8 @@ import { ONBOARDING_CLIENTS } from '@/lib/onboarding/state';
 /**
  * Activation-rescue funnel rows the dashboard reports from the browser.
  *
- * The connect fix panel and the "waiting for your first call" state are UI
- * only, so the server never sees them happen. These four stages are the whole
+ * The connect dialog's screens and the "waiting for your first call" state are
+ * UI only, so the server never sees them happen. These stages are the whole
  * vocabulary the browser may write through POST /api/analytics/activation-event;
  * every other stage stays server-observed.
  *
@@ -29,14 +29,22 @@ import { ONBOARDING_CLIENTS } from '@/lib/onboarding/state';
  *                             provider; entry_point = which link
  *                             (APP_PASSWORD_LINKS). Tells "never went to Google"
  *                             apart from "went and got stuck".
+ *   connect_dialog_opened     the connect dialog was opened for a new mailbox.
+ *                             category = 'unknown'; entry_point = what opened it
+ *                             (CONNECT_ENTRY_POINTS), if it said.
+ *   connect_dialog_started    they went on to a provider's step. category =
+ *                             provider; entry_point = what on the first screen
+ *                             they used (CONNECT_WAYS). Opened without started is
+ *                             somebody who met the first screen and left.
  *
  * Every row is outcome 'success' with no error_category. The workspace always
  * comes from the session, never from the request body.
  *
  * Keep the stage list in step with the CHECK in
- * supabase/migrations/20261024233717_activation_rescue_stages.sql and
- * 20261026203517_install_link_clicked_stage.sql and
- * 20261026214313_app_password_link_clicked.sql.
+ * supabase/migrations/20261024233717_activation_rescue_stages.sql,
+ * 20261026203517_install_link_clicked_stage.sql,
+ * 20261026214313_app_password_link_clicked.sql and
+ * 20261227090000_connect_dialog_steps.sql.
  */
 export const ACTIVATION_EVENT_STAGES = [
   'connect_fix_shown',
@@ -45,6 +53,8 @@ export const ACTIVATION_EVENT_STAGES = [
   'waiting_state_shown',
   'install_link_clicked',
   'app_password_link_clicked',
+  'connect_dialog_opened',
+  'connect_dialog_started',
 ] as const;
 export type ActivationEventStage = (typeof ACTIVATION_EVENT_STAGES)[number];
 
@@ -62,7 +72,9 @@ export const ACTIVATION_AUTH_REASONS = [
   'provider_refused_signin', 'login_username_required', 'password_rejected',
 ] as const satisfies readonly AuthFailureReason[];
 
-const PROVIDER_STAGES = new Set<ActivationEventStage>(['connect_fix_shown', 'connect_fix_link_clicked', 'app_password_link_clicked']);
+const PROVIDER_STAGES = new Set<ActivationEventStage>([
+  'connect_fix_shown', 'connect_fix_link_clicked', 'app_password_link_clicked', 'connect_dialog_started',
+]);
 
 /**
  * Which external link an `app_password_link_clicked` row is about, stored in
@@ -78,8 +90,8 @@ export type ActivationEvent = {
   category: ProductFunnelEvent['category'];
   authReason: AuthFailureReason | null;
   phase: string | null;
-  /** app_password_link_clicked only. */
-  link?: AppPasswordLink | null;
+  /** app_password_link_clicked and connect_dialog_* only: see the list above. */
+  entryPoint?: FunnelEntryPoint | null;
 };
 
 function member<T extends string>(list: readonly T[], value: unknown): T | null {
@@ -89,8 +101,9 @@ function member<T extends string>(list: readonly T[], value: unknown): T | null 
 /**
  * Narrow an untrusted request body to one event, or null.
  *
- * Body: `{ stage, provider?, client?, auth_reason?, phase? }`. The connect_fix_*
- * stages need `provider`, the other two `client`, each from its closed list.
+ * Body: `{ stage, provider?, client?, auth_reason?, phase?, link?, entry_point?,
+ * way? }`. PROVIDER_STAGES need `provider`, connect_dialog_opened neither, the
+ * others `client`, each from its closed list.
  * auth_reason and phase are kept only on the connect_fix_* stages and only when
  * they are known values; anything else becomes null rather than a refusal, so a
  * panel shown for a new reason still counts.
@@ -100,13 +113,21 @@ export function parseActivationEvent(body: unknown): ActivationEvent | null {
   const input = body as Record<string, unknown>;
   const stage = member(ACTIVATION_EVENT_STAGES, input.stage);
   if (!stage) return null;
+  if (stage === 'connect_dialog_opened') {
+    return { stage, category: 'unknown', authReason: null, phase: null, entryPoint: connectEntryPoint(input.entry_point) };
+  }
   if (PROVIDER_STAGES.has(stage)) {
     const provider = member(ACTIVATION_PROVIDERS, input.provider);
     if (!provider) return null;
     if (stage === 'app_password_link_clicked') {
       const link = member(APP_PASSWORD_LINKS, input.link);
       if (!link) return null;
-      return { stage, category: provider, authReason: null, phase: null, link };
+      return { stage, category: provider, authReason: null, phase: null, entryPoint: link };
+    }
+    if (stage === 'connect_dialog_started') {
+      const way = connectWay(input.way);
+      if (!way) return null;
+      return { stage, category: provider, authReason: null, phase: null, entryPoint: way };
     }
     return {
       stage,
@@ -137,6 +158,8 @@ export const ACTIVATION_DEDUPE_WINDOW_MS: Record<ActivationEventStage, number> =
   waiting_state_shown: DAY,
   install_link_clicked: 2 * MINUTE,
   app_password_link_clicked: 2 * MINUTE,
+  connect_dialog_opened: 2 * MINUTE,
+  connect_dialog_started: 2 * MINUTE,
 };
 
 /** Hard ceiling per workspace per stage per rolling day, whatever the browser sends. */
@@ -167,8 +190,8 @@ export async function recordActivationEvent(
   if (event.stage === 'connect_fix_shown') {
     dedupe = event.authReason ? dedupe.eq('auth_reason', event.authReason) : dedupe.is('auth_reason', null);
   }
-  // Two different links are two different steps, not a double click.
-  if (event.stage === 'app_password_link_clicked' && event.link) dedupe = dedupe.eq('entry_point', event.link);
+  // Two different links, or two different ways on, are not a double click.
+  if (event.entryPoint) dedupe = dedupe.eq('entry_point', event.entryPoint);
   const { data: recent, error: dedupeError } = await dedupe.limit(1).maybeSingle();
   if (dedupeError) {
     console.error('[activation-events] dedupe lookup failed', { stage: event.stage, error: dedupeError.message });
@@ -196,7 +219,7 @@ export async function recordActivationEvent(
     category: event.category,
     authReason: event.authReason,
     phase: event.phase ?? undefined,
-    entryPoint: event.link ?? null,
+    entryPoint: event.entryPoint ?? null,
   });
   return 'recorded';
 }

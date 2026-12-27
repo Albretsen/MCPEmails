@@ -774,3 +774,12 @@ export async function fetchMobileUsage(days: number): Promise<GrowthResult<Growt
     p_internal_domains: internal.domains,
   });
 }
+
+export function fetchConnectRelease() {
+  const internal = internalAccountMatchers();
+  type Row = Database['public']['Functions']['growth_connect_release']['Returns'][number];
+  return rpcRows<Row>('growth_connect_release', GROWTH_TAGS.funnel, {
+    p_internal_emails: internal.emails,
+    p_internal_domains: internal.domains,
+  });
+}

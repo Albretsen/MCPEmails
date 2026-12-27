@@ -141,7 +141,7 @@
         },
         {
           "h": "Connect Yahoo Mail to MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>Yahoo Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>. Enter the full address and the app password here. Keep the password out of chat."
         }
       ],
       "short": "Yahoo Mail"
@@ -155,7 +155,7 @@
         },
         {
           "h": "Connect iCloud Mail to MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>iCloud Mail</b> and <b>Enter credentials</b>. Enter the full address and the app password here. Keep the password out of chat."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>. Enter the full address and the app password here. Keep the password out of chat."
         }
       ],
       "short": "iCloud Mail"
@@ -169,7 +169,7 @@
         },
         {
           "h": "Add your mailbox in MCPEmails",
-          "p": "In the dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your address, check the server settings and add the password here. For a separate login name, open <b>Advanced settings</b>. Select <b>Connect inbox</b>."
+          "p": "In the dashboard, choose <b>Connect inbox</b>. Enter your address, check the server settings and add the password here. For a separate login name, open <b>Advanced settings</b>. Select <b>Connect inbox</b>."
         }
       ],
       "short": "IMAP"
@@ -183,7 +183,7 @@
         },
         {
           "h": "Add the mailbox in MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter the full address and the mailbox password here. Keep the password out of chat. The STRATO servers are prefilled. Select <b>Connect inbox</b>."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>. Enter the full address and the mailbox password here. Keep the password out of chat. The STRATO servers are prefilled. Select <b>Connect inbox</b>."
         }
       ],
       "short": "STRATO"
@@ -197,7 +197,7 @@
         },
         {
           "h": "Add the mailbox in MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter your full GMX address and your GMX password here. Keep the password out of chat. If GMX refuses the password, or two-factor sign-in is on, create a GMX App-Passwort under Account verwalten, Login & Sicherheit, and enter that instead. Select <b>Connect inbox</b>."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>. Enter your full GMX address and your GMX password here. Keep the password out of chat. If GMX refuses the password, or two-factor sign-in is on, create a GMX App-Passwort under Account verwalten, Login & Sicherheit, and enter that instead. Select <b>Connect inbox</b>."
         }
       ],
       "short": "GMX"
@@ -211,7 +211,7 @@
         },
         {
           "h": "Add the mailbox in MCPEmails",
-          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>, then <b>IMAP / SMTP</b> and <b>Enter credentials</b>. Enter the full address and the mailbox password here. Check the server names: <code>imap.ionos.com</code> and <code>smtp.ionos.com</code> are for ionos.com. For ionos.de use <code>imap.ionos.de</code> and <code>smtp.ionos.de</code>, for ionos.co.uk the .co.uk names. Select <b>Connect inbox</b>."
+          "p": "In the MCPEmails dashboard, choose <b>Connect inbox</b>. Enter the full address and the mailbox password here. Check the server names: <code>imap.ionos.com</code> and <code>smtp.ionos.com</code> are for ionos.com. For ionos.de use <code>imap.ionos.de</code> and <code>smtp.ionos.de</code>, for ionos.co.uk the .co.uk names. Select <b>Connect inbox</b>."
         }
       ],
       "short": "IONOS"

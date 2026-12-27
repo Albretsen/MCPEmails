@@ -43,6 +43,7 @@ import type { SmtpSecurity as MailSecurity } from '../email-providers/imap-prese
 import {
   findMailHostPreset,
   findMailHostPresetByMx,
+  prefillFromPreset,
   type MailHostPreset,
 } from '../email-providers/host-presets.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
@@ -328,10 +329,11 @@ export function registryByHost(registry: readonly RegistryEntry[], host: string)
   return pick(usable.filter((p) => registrableDomain(p.imap!.host) === base));
 }
 
-function serverFromPreset(preset: MailHostPreset, protocol: 'imap' | 'smtp'): MailServer {
+function serverFromPreset(preset: MailHostPreset, protocol: 'imap' | 'smtp', foundBy: string): MailServer {
+  const found = prefillFromPreset(preset, foundBy);
   return protocol === 'imap'
-    ? { host: preset.imapHost, port: preset.imapPort, security: preset.imapSecurity }
-    : { host: preset.smtpHost, port: preset.smtpPort, security: preset.smtpSecurity };
+    ? { host: found.imapHost, port: found.imapPort, security: found.imapSecurity }
+    : { host: found.smtpHost, port: found.smtpPort, security: found.smtpSecurity };
 }
 
 function presetFound(
@@ -342,8 +344,9 @@ function presetFound(
   mx: string[],
   typedHost?: string,
 ): Extract<LookupResult, { kind: 'found' }> {
-  const imap = serverFromPreset(preset, 'imap');
-  const smtp = serverFromPreset(preset, 'smtp');
+  const foundBy = typedHost ?? mx.find((host) => findMailHostPresetByMx(host) === preset) ?? domain;
+  const imap = serverFromPreset(preset, 'imap', foundBy);
+  const smtp = serverFromPreset(preset, 'smtp', foundBy);
   let label = preset.label;
   if (typedHost && CLUSTER_PRESETS.has(preset.id)) {
     imap.host = typedHost;
@@ -579,9 +582,11 @@ export async function lookupMailSettings(raw: string, deps: LookupDeps): Promise
   let source: LookupSource | null = imap ? 'srv' : null;
 
   let mxPreset: MailHostPreset | null = null;
+  let mxHost = '';
   let mxEntry: RegistryEntry | null = null;
   for (const host of mx) {
     mxPreset = findMailHostPresetByMx(host);
+    mxHost = host;
     if (mxPreset) break;
     mxEntry = registryByHost(registry, host);
     if (mxEntry) break;
@@ -589,8 +594,8 @@ export async function lookupMailSettings(raw: string, deps: LookupDeps): Promise
 
   if (!imap && !smtp && mxPreset) return presetFound(mxPreset, domain, 'mx', registry, mx);
   if (mxPreset) {
-    imap ??= serverFromPreset(mxPreset, 'imap');
-    smtp ??= serverFromPreset(mxPreset, 'smtp');
+    imap ??= serverFromPreset(mxPreset, 'imap', mxHost);
+    smtp ??= serverFromPreset(mxPreset, 'smtp', mxHost);
   } else if (mxEntry?.imap && mxEntry.smtp) {
     imap ??= { ...mxEntry.imap };
     smtp ??= { ...mxEntry.smtp };
