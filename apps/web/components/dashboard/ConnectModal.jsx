@@ -1667,7 +1667,9 @@ function ConnectAttempt({
   const wasForAnother = (email) => {
     if (followAddress(email)) return true;
     const found = discoveredHostsRef.current;
-    if (found) detectMailSettings(email);
+    const own = prefillFromDomain(emailDomain(email.trim()));
+    if (!found || (own?.imapHost === found.imapHost && own.smtpHost === found.smtpHost)) return false;
+    detectMailSettings(email);
     return discoveredHostsRef.current !== found;
   };
 

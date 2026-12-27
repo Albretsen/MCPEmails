@@ -23,6 +23,7 @@ const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.j
 const { ConnectModal, resetConnectCheckMemoryForTests } = await import('./ConnectModal.jsx');
 const { ToastProvider } = await import('./Toast.jsx');
 const { CONNECT_RESUME_KEY, rememberConnectResume } = await import('../../src/lib/connect/resume.ts');
+const { prefillFromDomain } = await import('../../src/lib/email-providers/host-presets.ts');
 const { app, connect } = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
 const ACCOUNT = 'ada@agency.example';
@@ -472,6 +473,14 @@ test('nor to the servers of the domain before, in the form that has them', async
   assert.deepEqual([sent, value(view, 'cm-imap-host')], [[], 'imap.web.de']);
   await click(button(view, connect.connectInbox));
   assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@web.de', 'imap.web.de']]);
+});
+
+test('an address on the servers already filled in: Enter at once is the attempt', async (t) => {
+  const { view, sent } = await open(t, { preselect: { card: 'generic', slug: 'qq', form: prefillFromDomain('qq.com') } });
+  await type(view, 'cm-email', 'me@foxmail.com');
+  await type(view, 'cm-password', 'abcdefghijklmnop');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@foxmail.com', 'imap.qq.com']]);
 });
 
 test('and without pressing anything, once the typing stops', async (t) => {
