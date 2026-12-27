@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { requireLocale } from '@/i18n/require-locale';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
 import { DPA_PDF_PATH, DPA_VERSION, dpaPageCopy } from '../content.mjs';
@@ -23,6 +23,8 @@ export default async function SignPage({ params }) {
   const path = signingPath(locale);
   const copy = signingCopy(locale);
   const agreement = dpaPageCopy(locale);
+  const privacy = await getTranslations({ locale, namespace: 'privacy' });
+  const privacyPath = (locale === 'en' ? '' : '/' + locale) + '/privacy#dpa-signing';
   return (
     <>
       <Nav authRedirect={path} />
@@ -33,6 +35,7 @@ export default async function SignPage({ params }) {
           </a>
           <h1>{copy[mode]}</h1>
           <p>{copy.applies}</p>
+          <a href={privacyPath} target="_blank" rel="noopener noreferrer">{privacy('meta.title')}</a>
         </header>
         <Signing copy={copy} version={DPA_VERSION} mode={mode} path={path} locale={locale} />
         <p className="dpa-sign-contact">
