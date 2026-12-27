@@ -330,7 +330,7 @@ pre.code { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-1); w
   background: var(--cobalt-50); padding: 2px 8px; border-radius: 999px;
 }
 .step h4 { margin: 12px 0 6px; font-family: var(--font-sans); font-size: 18px; font-weight: 600; }
-.step p  { margin: 0; font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); line-height: 1.55; }
+.step p  { margin: 0; font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); line-height: 1.55; overflow-wrap: anywhere; }
 
 /* === Tools list === */
 .tools {
@@ -485,7 +485,7 @@ pre.code { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-1); w
 /* Pointer from a connect page to its long-form guide, so the pair reads as
    product page plus walkthrough rather than two pages chasing one query. */
 .how-guide-link {
-  margin: 28px 0 0; font-size: 15px; color: var(--fg-3);
+  margin: 28px 0 0; font-size: 15px; color: var(--fg-3); overflow-wrap: anywhere;
 }
 .how-guide-link a { color: var(--cobalt-600); font-weight: 500; }
 .pricing-page-cards {
@@ -975,6 +975,22 @@ a.review-source:hover { color: var(--fg-1); text-decoration: none; }
 .docs-install-copy-row p { font-size: 14px; line-height: 1.55; }
 .docs-install-copy-row .copy-btn { grid-area: 1 / 2 / span 2; min-height: 36px; }
 @media (max-width: 680px) { .docs-install-copy-row .copy-btn { min-height: 44px; } }
+
+/* Beside the steps: other setup pages of the same product family. */
+.docs-see-also { margin-top: 36px; }
+.docs-see-also a { box-sizing: border-box; height: 100%; }
+.docs-see-also h3 { margin: 0 0 12px; font-size: 16.5px; font-weight: 600; line-height: 1.45; color: var(--fg-1); }
+
+/* /docs/chatgpt: one line per mailbox, with a link to its own page. */
+.docs-mailboxes { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border-1); }
+.docs-mailboxes li {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 6px 32px;
+  padding: 20px 0; border-top: 1px solid var(--border-1); overflow-wrap: anywhere;
+}
+.docs-mailboxes h3 { margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.45; color: var(--fg-1); }
+.docs-mailboxes p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--fg-2); }
+.docs-mailboxes a { font-size: 15px; line-height: 1.6; font-weight: 500; color: var(--cobalt-600); }
+@media (max-width: 860px) { .docs-mailboxes li { grid-template-columns: minmax(0, 1fr); } }
 
 /* Endpoint section */
 .docs-endpoint-grid {
@@ -1637,7 +1653,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-sub {
   font-family: var(--font-sans); font-size: 15px; line-height: 1.6;
-  color: var(--fg-3); max-width: 760px; margin: 0 0 24px;
+  color: var(--fg-3); max-width: 760px; margin: 0 0 24px; overflow-wrap: anywhere;
 }
 /* Prose cell: the failure descriptions are sentences, not glyphs, so they get
    a reading measure and top alignment rather than the centred treatment the
@@ -1659,7 +1675,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-conn-tbl .feat-name a { color: var(--fg-1); font-weight: 600; }
 .providers-conn-tbl .feat-name a:hover { text-decoration: underline; }
-/* The "which way fits you" table (ConnectProviderView `routes`): its cells are
+/* The "which way fits you" table (ConnectProviderView `routes`, ClientSetupView `comparison`): its cells are
    sentences, so on a phone each row stacks into a card instead of scrolling
    the useful columns off screen. */
 .connect-routes tbody th {
@@ -1739,7 +1755,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .connect-faq-item[open] summary::after { content: '\2013'; }
 .connect-faq-item p {
-  margin: 0 0 16px; font-size: 14.5px; line-height: 1.7; color: var(--fg-2);
+  margin: 0 0 16px; font-size: 14.5px; line-height: 1.7; color: var(--fg-2); overflow-wrap: anywhere;
 }
 
 /* The block under a /docs/<client> hero: endpoint table, auth fold, example. */
@@ -2087,5 +2103,9 @@ html[data-theme="dark"] .language-bar :is(a, button):hover { color: var(--fg-1);
 }
 :lang(zh):is(h1, h2) { line-height: 1.25 !important; }
 :lang(zh):is(h1, h2, h3, .pricing-cta-h, .quote .text) { text-wrap: balance; }
+/* Headings from components/marketing/wholeWords.jsx, which puts a <wbr> between
+   their words, wrap there and never inside a word. Not for every heading: one
+   without a <wbr> would leave its last character on a line of its own. */
+.whole-words { word-break: keep-all; overflow-wrap: anywhere; }
 em:lang(zh) { font-weight: 600; }
 :lang(zh):is(h1, h2, h3) :is(em, .accent) { font-weight: inherit !important; }

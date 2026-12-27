@@ -6,7 +6,7 @@ const translation = {
     'MCPEmails로 ChatGPT와 OpenAI Codex를 Gmail, Outlook, iCloud, Fastmail, IMAP 이메일에 연결',
   content: `자체 도메인 메일함에는 [ChatGPT IMAP 커넥터](/connect/imap/chatgpt)를 사용하세요. MCPEmails에 메일함을 추가한 다음 ChatGPT에서 **Any Mailbox**를 선택합니다. Gmail이나 Outlook이라면 필요한 접근 기능을 워크스페이스에서 이미 제공하는지 먼저 확인하세요.
 
-OpenAI에는 두 가지 사용 환경이 있고 인증 방식이 서로 다릅니다. ChatGPT는 브라우저에서 OAuth 흐름을 진행하므로 붙여 넣을 API 키가 없습니다. OpenAI Codex는 터미널에서 실행되며 권한을 제한한 bearer 키를 대신 사용합니다. 엔드포인트와 도구는 같습니다.
+OpenAI에는 두 가지 사용 환경이 있고 설정 방식이 서로 다릅니다. ChatGPT는 브라우저에서 OAuth 흐름을 진행하므로 붙여 넣을 API 키가 없습니다. OpenAI Codex는 터미널에서 실행되며, 명령 하나를 실행하면 마찬가지로 브라우저에서 로그인합니다. 엔드포인트와 도구는 같습니다.
 
 **바로 가기:** [ChatGPT 설정](#2단계-chatgpt에-커넥터-추가) · [OpenAI Codex](#터미널에서-openai-codex-사용) · [문제 해결](#문제-해결)
 
@@ -52,10 +52,10 @@ Outlook은 앱 비밀번호가 아니라 Microsoft로 로그인 방식으로 연
 
 ## 2단계: ChatGPT에 커넥터 추가
 
-**가장 빠른 방법: 플러그인 디렉터리.** 2026년 11월 16일부터 MCPEmails는 ChatGPT 플러그인 디렉터리에 **Any Mailbox**라는 이름으로 등록되어 있습니다. ChatGPT에서 **Plugins**를 열고 Any Mailbox를 검색한 다음, **Install plugin**이 보이면 선택하고, 안내가 나오면 **Connect**를 선택해 MCPEmails에 로그인합니다. Any Mailbox는 Free, Go, Plus를 포함한 모든 ChatGPT 요금제에서 설치할 수 있습니다. Business나 Enterprise 워크스페이스에서는 관리자가 먼저 허용해야 할 수 있습니다. 워크스페이스에서 허용되지 않는다면 아래 절차로 커스텀 MCP 서버를 추가하세요.
+**가장 빠른 방법: 플러그인 디렉터리.** 2026년 11월 16일부터 MCPEmails는 ChatGPT 플러그인 디렉터리에 **Any Mailbox**라는 이름으로 등록되어 있습니다. ChatGPT에서 [Any Mailbox](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e)를 여세요. 이 링크는 휴대폰에서도 열립니다. 데스크톱 앱에서는 사이드바의 **Plugins**를 열고 Any Mailbox를 검색합니다. **Install plugin**이 보이면 선택하고, 안내가 나오면 **Connect**를 선택해 MCPEmails에 로그인합니다. Any Mailbox는 Free, Go, Plus를 포함한 모든 ChatGPT 요금제에서 설치할 수 있습니다. Business나 Enterprise 워크스페이스에서는 관리자가 먼저 허용해야 할 수 있습니다. 워크스페이스에서 허용되지 않는다면 아래 절차로 커스텀 MCP 서버를 추가하세요.
 
-1. chatgpt.com에서 **Plugins**, **Personal**을 차례로 열고 오른쪽 위의 **Add**를 클릭합니다.
-2. **Add custom MCP server**(커스텀 MCP 서버 추가)를 선택하고 이름을 MCPEmails로 정합니다.
+1. chatgpt.com에서 **Plugins**를 열고 더하기 버튼을 선택한 다음 **Add custom MCP server**(커스텀 MCP 서버 추가)를 선택합니다. Business 워크스페이스에서는 관리자나 소유자가 이 작업을 합니다.
+2. 이름을 MCPEmails로 정합니다.
 3. **Connection** 아래에 다음 URL을 붙여 넣습니다.
 
 \`\`\`
@@ -64,7 +64,7 @@ https://mcpemails.com/api/mcp
 
 4. **OAuth**를 선택하고 **I understand and want to continue**에 체크한 다음 **Create as a plugin**을 클릭합니다.
 5. MCPEmails로 로그인하고 승인합니다.
-6. 채팅에서 **@**를 입력하고 MCPEmails를 선택합니다. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 MCPEmails를 다시 @멘션하세요.
+6. 방금 만든 플러그인을 설치하고 새 채팅을 연 다음 **@**를 입력하고 MCPEmails를 선택합니다. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 MCPEmails를 다시 @멘션하세요.
 
 "인증 없음"이 아니라 OAuth를 선택하세요. 이 서버는 익명 호출을 거부합니다. 그래서 인증 없이 만든 커넥터는 설정할 때는 멀쩡해 보이다가 첫 도구 호출에서 실패하므로 원인을 알기 어렵습니다. OAuth를 선택하면 ChatGPT가 스스로 등록하고 PKCE를 사용하는 인가 코드 흐름을 완료합니다. 만들어야 할 클라이언트 ID도, 클라이언트 시크릿도 없습니다. OpenAI가 이 메뉴의 위치를 가끔 옮기므로 현재 경로는 [ChatGPT 설정 페이지](/docs/chatgpt)에서 확인하세요.
 
@@ -100,19 +100,19 @@ ChatGPT는 먼저 메일함을 찾은 다음 필요한 메일만 읽습니다. �
 
 ## 터미널에서 OpenAI Codex 사용
 
-Codex는 ChatGPT 커넥터와는 다른 사용 환경이며, 브라우저 OAuth 흐름을 쓰지 않습니다. 터미널 클라이언트는 bearer 토큰으로 인증합니다.
+Codex는 웹의 ChatGPT와는 다른 사용 환경이며 명령으로 설정합니다. 이제 터미널에서도 브라우저로 로그인하므로 만들어야 할 키가 없습니다.
 
-1. 대시보드에서 **API 키**를 열고 이 에이전트에 필요한 권한만 체크해서 키를 만듭니다.
-2. 바로 복사하세요. 키는 \`mcpe_\` 뒤에 16진수 64자가 붙은 형태이며 한 번만 표시됩니다.
-3. Codex의 MCP 설정에서 \`https://mcpemails.com/api/mcp\`를 streamable HTTP MCP 서버로 등록하고, 키를 \`Authorization: Bearer\` 헤더로 전달합니다.
+1. \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`를 실행합니다. Codex가 서버의 OAuth 지원을 감지하고 브라우저를 엽니다.
+2. MCPEmails에 로그인하고, 동의 화면에서 Codex에 줄 접근 범위를 고른 다음 **접근 허용**을 클릭합니다.
+3. 브라우저가 열리지 않았다면 \`codex mcp login mcpemails\`를 실행하세요.
 
-키 연결과 OAuth 연결은 같은 엔드포인트를 사용하고 같은 도구 목록을 봅니다. 차이는 토큰이 어디에서 왔느냐뿐입니다. 엔드포인트를 먼저 점검하려면 [HTTP 직접 호출 가이드](/docs/curl)에 있는 한 줄짜리 \`tools/list\` 호출을 사용하세요. 각 방법이 언제 맞는지는 [OAuth와 API 키 비교](/blog/oauth-vs-api-keys-ai-email-access)에서 설명합니다.
+브라우저가 없는 컴퓨터에서는 지금도 키를 Bearer 헤더로 전달하는 방법을 씁니다. 대시보드에서 **API 키**를 열고 이 에이전트에 필요한 권한만 체크해서 키를 만듭니다. 키를 환경 변수에 넣고 그 변수 이름을 \`--bearer-token-env-var\`로 \`codex mcp add\`에 전달하세요. 그러면 Codex가 키를 \`Authorization: Bearer\` 헤더로 보냅니다. 키 연결과 OAuth 연결은 같은 엔드포인트를 사용하고 같은 도구 목록을 봅니다. 차이는 토큰이 어디에서 왔느냐뿐입니다. 엔드포인트를 먼저 점검하려면 [HTTP 직접 호출 가이드](/docs/curl)에 있는 한 줄짜리 \`tools/list\` 호출을 사용하세요. 각 방법이 언제 맞는지는 [OAuth와 API 키 비교](/blog/oauth-vs-api-keys-ai-email-access)에서 설명합니다.
 
-키의 권한은 좁게 잡으세요. 코딩 에이전트에는 보통 읽기 전용이 맞습니다. 고객 지원 스레드를 요약할 수 있는 에이전트는 유용하지만, 지켜보는 사람 없이 메일을 보낼 수 있는 에이전트는 위험의 종류가 다릅니다.
+접근 범위는 좁게 잡으세요. 코딩 에이전트에는 보통 읽기 전용이 맞습니다. 고객 지원 스레드를 요약할 수 있는 에이전트는 유용하지만, 지켜보는 사람 없이 메일을 보낼 수 있는 에이전트는 위험의 종류가 다릅니다.
 
 ## 문제 해결
 
-- **커스텀 MCP 서버를 추가하는 옵션이 없습니다.** 커스텀 MCP 서버는 모바일 앱이 아니라 브라우저의 chatgpt.com에서 추가합니다. OpenAI는 Business와 Enterprise/Edu에서 지원하고 Pro에서는 읽기와 가져오기 도구만 지원한다고 안내하므로, Business 또는 Enterprise 워크스페이스에서는 관리자나 소유자가 추가해야 할 수 있습니다.
+- **커스텀 MCP 서버를 추가하는 옵션이 없습니다.** 커스텀 MCP 서버는 모바일 앱이 아니라 브라우저의 chatgpt.com에서 추가합니다. OpenAI는 Business, Enterprise, Edu 워크스페이스에만 제공하며, Business 워크스페이스에서는 관리자나 소유자가 만듭니다. 다른 요금제에서는 Any Mailbox를 사용하세요.
 - **커넥터가 첫 도구 호출에서 실패합니다.** 인증 없이 만들었을 가능성이 큽니다. 삭제하고 OAuth로 다시 만드세요.
 - **커넥터는 만들어졌지만 ChatGPT가 메일을 확인하지 않고 답합니다.** **@**를 입력하고 **Any Mailbox** 또는 커스텀 서버에 붙인 이름을 선택하세요.
 - **서비스가 비밀번호를 거부합니다.** 로그인 이름을 확인하고, 서비스에서 앱 비밀번호를 요구하는지 확인하세요. 2단계 인증을 켠 뒤에만 앱 비밀번호를 발급하는 서비스도 있습니다.
@@ -125,10 +125,10 @@ Codex는 ChatGPT 커넥터와는 다른 사용 환경이며, 브라우저 OAuth 
 네, Any Mailbox 플러그인이나 커스텀 MCP 서버를 통해 가능합니다. 읽기, 검색, 보내기, 답장, 전달, 정리, 예약 발송을 할 수 있고, 모두 설정할 때 승인한 권한으로 제한됩니다.
 
 **ChatGPT에 API 키가 필요한가요?**
-아니요. OAuth를 선택하면 ChatGPT가 스스로 등록하고 흐름을 완료합니다. API 키는 Codex나 스크립트처럼 브라우저 흐름을 실행할 수 없는 클라이언트를 위한 것입니다.
+아니요. OAuth를 선택하면 ChatGPT가 스스로 등록하고 흐름을 완료합니다. API 키는 스크립트와 브라우저가 없는 컴퓨터를 위한 것입니다.
 
 **Codex도 같은 방식으로 설정하나요?**
-아니요. Codex는 터미널 환경이므로 브라우저 OAuth 흐름 대신 \`Authorization: Bearer\` 헤더에 권한을 제한한 API 키를 사용합니다. 엔드포인트와 도구는 같습니다.
+아니요. Codex는 터미널에서 설정합니다. \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`를 실행하면 Codex가 브라우저를 열고 같은 방식으로 로그인합니다. \`Authorization: Bearer\` 헤더에 권한을 제한한 API 키를 쓰는 방법은 브라우저가 없는 컴퓨터를 위한 것입니다. 엔드포인트와 도구는 같습니다.
 
 **제 이메일이 MCPEmails 서버에 저장되나요?**
 MCPEmails는 요청이 있을 때 이메일 서비스에서 메일을 가져옵니다. 메일함 자격 증명은 암호화하며, 승인 대기 중인 발송이나 예약 발송 같은 기능에 필요한 내용은 보관할 수 있습니다. ChatGPT는 워크스페이스의 데이터 설정에 따라 도구 결과를 받습니다.

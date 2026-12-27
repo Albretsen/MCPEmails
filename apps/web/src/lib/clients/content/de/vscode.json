@@ -2,11 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (new address of the MCP servers page; Session Target, Chat: Open Customizations, MCP Servers, Global, Copilot Global; read 2026-12-26)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client ID metadata document first, dynamic client registration as fallback)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (GitHub Copilot with MCP in Visual Studio, JetBrains, Xcode and Eclipse; Agent mode)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (Copilot CLI reads ~/.copilot/mcp-config.json)"
   ],
   "meta": {
     "title": "E-Mail mit VS Code verbinden: MCP für Copilot-Agenten",
-    "description": "Fügen Sie dem Agentenmodus von GitHub Copilot in VS Code ein Postfach hinzu: MCP: Add Server ausführen, HTTP wählen, per OAuth autorisieren. Kein API-Schlüssel."
+    "description": "Fügen Sie GitHub Copilot in VS Code ein echtes Postfach hinzu: per Installationslink oder mit MCP: Add Server, HTTP und OAuth-Anmeldung. Kein API-Schlüssel."
   },
   "hero": {
     "eyebrow": "VS Code + E-Mail",
@@ -16,11 +19,11 @@
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Führen Sie in der Command Palette MCP: Add Server aus, wählen Sie HTTP (HTTP or Server-Sent Events), fügen Sie https://mcpemails.com/api/mcp ein und wählen Sie Global und dann Copilot Global. Bestätigen Sie die Anmeldeaufforderung, um mit MCPEmails zu autorisieren. Ein API-Schlüssel ist nicht im Spiel."
+    "answer": "Nutzen Sie auf dieser Seite den Link „In VS Code installieren“ und bestätigen Sie im Editor, oder führen Sie in der Command Palette MCP: Add Server aus, wählen Sie HTTP (HTTP or Server-Sent Events), fügen Sie https://mcpemails.com/api/mcp ein und wählen Sie Global und dann Copilot Global. Bestätigen Sie die Anmeldeaufforderung, um mit MCPEmails zu autorisieren. Ein API-Schlüssel ist nicht im Spiel."
   },
   "method": {
     "title": "So verbindet sich VS Code: OAuth, kein API-Schlüssel",
-    "body": "VS Code durchläuft mit diesem Server den standardmäßigen MCP-OAuth-Ablauf. Der Client registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+    "body": "VS Code durchläuft mit diesem Server den standardmäßigen MCP-OAuth-Ablauf. Der Client weist sich mit seinem <b>Client-ID-Metadatendokument</b> aus und greift ersatzweise auf die <b>dynamische Client-Registrierung nach RFC 7591</b> zurück, Sie müssen also keine Client-ID anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Ein Client-Secret wird nie übertragen, und das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
   },
   "setup": [
     {
@@ -28,8 +31,8 @@
       "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
     },
     {
-      "h": "MCP: Add Server ausführen",
-      "p": "Öffnen Sie die Command Palette mit Shift Cmd P, unter Windows und Linux mit Shift Ctrl P, und führen Sie <b>MCP: Add Server</b> aus."
+      "h": "Installationslink nutzen oder MCP: Add Server ausführen",
+      "p": "Wählen Sie oben auf dieser Seite <b>In VS Code installieren</b> und bestätigen Sie im Editor. Um den Server von Hand hinzuzufügen, öffnen Sie die Command Palette mit Shift Cmd P, unter Windows und Linux mit Shift Ctrl P, und führen Sie <b>MCP: Add Server</b> aus."
     },
     {
       "h": "HTTP und Global wählen",
@@ -46,8 +49,8 @@
       "p": "Der Ablauf Add Server bietet zuerst einen befehlsbasierten stdio-Server an, weil die meisten MCP-Server so funktionieren. Dieser hier ist entfernt und gehostet, es gibt also keinen Befehl zum Ausführen. Wählen Sie HTTP und beachten Sie, dass der Konfigurationsschlüssel <code>type</code> auf <code>http</code> gesetzt ist. Ein stdio-Eintrag, der auf eine URL zeigt, ergibt einen Server, der nie startet, ohne erkennbaren Grund."
     },
     {
-      "h": "Tools erscheinen nur im Agentenmodus",
-      "p": "MCP-Tools stehen Copilot im Agentenmodus zur Verfügung. Fehlen die E-Mail-Tools nach erfolgreicher Verbindung in der Tool-Auswahl, ist meist der Ask- oder Edit-Modus statt des Agentenmodus aktiv. In der MCP-Ansicht prüfen Sie, ob der Server tatsächlich läuft."
+      "h": "Fehlen die Tools, prüfen Sie Sitzung und Modus",
+      "p": "MCP-Tools gehören zu Copilot-Sitzungen. Fehlen die E-Mail-Tools nach erfolgreicher Verbindung, prüfen Sie, ob im Dropdown <b>Session Target</b> der Eintrag <b>Copilot</b> gewählt ist und ob <b>Agent</b> aktiv ist, nicht der Ask- oder Edit-Modus. Ob der Server läuft, sehen Sie, wenn Sie <b>Chat: Open Customizations</b> ausführen und <b>MCP Servers</b> wählen."
     },
     {
       "h": "Global wählen und Schlüssel aus Repositories heraushalten",
@@ -62,7 +65,7 @@
   "faq": [
     {
       "q": "Wie verbinde ich meine E-Mails mit VS Code?",
-      "a": "Führen Sie in der Command Palette MCP: Add Server aus, wählen Sie HTTP, fügen Sie https://mcpemails.com/api/mcp ein, wählen Sie Global und dann Copilot Global und bestätigen Sie die Anmeldeaufforderung. Danach hat der Copilot-Agentenmodus Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
+      "a": "Nutzen Sie auf dieser Seite den Link „In VS Code installieren“, oder führen Sie in der Command Palette MCP: Add Server aus, wählen Sie HTTP, fügen Sie https://mcpemails.com/api/mcp ein, wählen Sie Global und dann Copilot Global und bestätigen Sie die Anmeldeaufforderung. Danach hat der Copilot-Agentenmodus Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
     },
     {
       "q": "Brauche ich für VS Code einen API-Schlüssel?",
@@ -70,7 +73,7 @@
     },
     {
       "q": "Funktioniert das mit Copilot in anderen Editoren?",
-      "a": "Diese Seite behandelt speziell VS Code, weil der Ablauf Add Server eine Funktion von VS Code ist. JetBrains AI Assistant ist ein eigenes Setup und nutzt statt OAuth einen Bearer-API-Schlüssel; dafür gibt es eine eigene Seite."
+      "a": "Ja. GitHub Copilot führt MCP-Server auch in Visual Studio, den JetBrains-IDEs, Xcode, Eclipse, der Copilot CLI und der GitHub-Copilot-App aus, und die Seite zu GitHub Copilot behandelt jede dieser Umgebungen. Ein Server, den Sie in VS Code als Copilot Global speichern, erscheint auch in der Copilot CLI auf demselben Computer. JetBrains AI Assistant ist ein anderes Produkt und hat eine eigene Seite."
     },
     {
       "q": "Welche Postfächer erreicht VS Code auf diesem Weg?",

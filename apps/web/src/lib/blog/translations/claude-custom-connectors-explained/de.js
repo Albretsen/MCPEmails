@@ -3,9 +3,9 @@ const translation = {
   description:
     'Was benutzerdefinierte Konnektoren in Claude sind, welche Tarife sie unterstützen, wie Sie einen Remote-MCP-Server per URL hinzufügen, und Sicherheitstipps.',
   coverAlt: 'Claude Custom Connectors erklärt: ein Remote-MCP-Server, der Claude per URL hinzugefügt wird',
-  content: `**Ein benutzerdefinierter Konnektor in Claude (englisch Custom Connector) ist ein Remote-Server des [Model Context Protocol](https://modelcontextprotocol.io), den Sie hinzufügen, indem Sie seine URL unter Anpassen → Konnektoren → Benutzerdefinierten Konnektor hinzufügen einfügen.** Der Free-Tarif erlaubt einen, Pro und Max haben keine Begrenzung, und bei Team und Enterprise fügt ein Owner ihn für die Organisation hinzu. Danach kann Claude die Tools dieses Servers in Ihren Chats aufrufen: eine Datenbank abfragen, ein Ticket anlegen oder, wie im Praxisbeispiel am Ende dieser Anleitung, Ihre E-Mails lesen und senden.
+  content: `**Ein benutzerdefinierter Konnektor in Claude (englisch Custom Connector) ist ein Remote-Server des [Model Context Protocol](https://modelcontextprotocol.io), den Sie hinzufügen, indem Sie seine URL unter [claude.ai/customize/connectors](https://claude.ai/customize/connectors) einfügen, über + Hinzufügen → Benutzerdefinierten Konnektor hinzufügen.** Der Free-Tarif erlaubt einen, Pro, Max und Ultra erlauben mehr, und in Team und Enterprise fügt ihn ein Besitzer für die Organisation hinzu. Danach kann Claude die Tools dieses Servers in Ihren Chats aufrufen: eine Datenbank abfragen, ein Ticket anlegen oder, wie im Praxisbeispiel am Ende dieser Anleitung, Ihre E-Mails lesen und senden.
 
-Die Angaben zu Tarifen und Menüs stammen aus den Hilfeseiten von Anthropic, geprüft am 26. Oktober 2026. Die Oberfläche von Claude ändert sich häufig. Weicht eine Bezeichnung ab, gilt Anthropics [Anleitung zu benutzerdefinierten Konnektoren](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
+Die Angaben zu Tarifen und Menüs stammen aus den Hilfeseiten von Anthropic. Die Oberfläche von Claude ändert sich häufig, und diese Seiten zeigen das Formular zum Hinzufügen in mehr als einer Version. Weicht eine Bezeichnung ab, gilt Anthropics [Anleitung zu benutzerdefinierten Konnektoren](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 
 ## Was ist ein benutzerdefinierter Konnektor in Claude?
 
@@ -31,20 +31,22 @@ In Claude Code fügen Sie dieselbe Art von Remote-Server über das Terminal hinz
 
 ## Welche Claude-Tarife und Apps benutzerdefinierte Konnektoren unterstützen
 
-Laut Hilfecenter von Anthropic, Stand Oktober 2026:
+Laut Hilfecenter von Anthropic:
 
-- **Tarife:** Benutzerdefinierte Konnektoren gibt es in den Tarifen Free, Pro, Max, Team und Enterprise. Der Free-Tarif ist auf einen benutzerdefinierten Konnektor begrenzt, Pro und Max haben keine Begrenzung.
+- **Tarife:** Benutzerdefinierte Konnektoren gibt es in den Tarifen Free, Pro, Max, Ultra, Team und Enterprise. Der Free-Tarif ist auf einen benutzerdefinierten Konnektor begrenzt.
 - **Apps, in denen Sie sie hinzufügen:** claude.ai im Browser, Claude Desktop und Cowork.
-- **Mobil:** Ein Konnektor, den Sie im Web oder in Claude Desktop verbinden, steht in Claude für iOS und Android zur Verfügung, sobald Sie sich dort das nächste Mal anmelden. Anthropic bezeichnet die Installation von Konnektoren auf Mobilgeräten als Beta und nennt Web und Desktop-App den primären Weg für benutzerdefinierte Konnektoren. Richten Sie ihn also zuerst am Computer ein.
+- **Mobil:** Ein Konnektor, den Sie im Web oder in Claude Desktop verbinden, steht in Claude für iOS und Android zur Verfügung, sobald Sie sich dort das nächste Mal anmelden. Anthropic bezeichnet die Installation von Konnektoren auf Mobilgeräten als Beta und nennt Web und Desktop-App den primären Weg für benutzerdefinierte Konnektoren. Ein Link, der das Formular zum Hinzufügen mit ausgefüllter URL öffnet, wie der im Praxisbeispiel unten, funktioniert auch am Smartphone; öffnet sich die Claude-App ohne das Formular, öffnen Sie den Link im Browser des Smartphones.
 - **Wer ihn in einem Business-Tarif hinzufügen darf:** Im Team-Tarif nur Besitzer und Hauptbesitzer. Im Enterprise-Tarif Besitzer, Hauptbesitzer und Personen mit einer benutzerdefinierten Rolle, die die Verwaltung der Bibliotheken der Organisation umfasst.
 
-## So fügen Sie in Free, Pro oder Max einen benutzerdefinierten Konnektor hinzu
+## So fügen Sie in Free, Pro, Max oder Ultra einen benutzerdefinierten Konnektor hinzu
 
-1. Öffnen Sie in claude.ai oder Claude Desktop **Anpassen → Konnektoren**.
+1. Öffnen Sie in claude.ai oder Claude Desktop **Anpassen → Konnektoren**. Die direkte Adresse ist [claude.ai/customize/connectors](https://claude.ai/customize/connectors).
 2. Klicken Sie auf **+ Hinzufügen** und dann auf **Benutzerdefinierten Konnektor hinzufügen**.
-3. Geben Sie einen Namen und die URL des Servers ein und klicken Sie auf **Weiter**.
-4. Prüfen Sie die Anmeldeeinstellungen, die Claude erkannt hat. Die Standardwerte passen meist, und der nächste Abschnitt erklärt die Auswahl.
-5. Klicken Sie auf **Hinzufügen** und melden Sie sich dann beim Dienst an.
+3. Geben Sie die URL des Servers ein, und einen Namen, falls das Formular danach fragt, und klicken Sie auf **Weiter**.
+4. Prüfen Sie den Namen, den Claude eingetragen hat, und die erkannte Anmeldemethode. Die Standardwerte passen meist, und der Abschnitt zur Anmeldung weiter unten erklärt die Auswahl. Manche Versionen des Formulars haben hier ein zweites **Weiter**.
+5. Klicken Sie auf **Hinzufügen**, dann auf **Verbinden**, falls Claude das anzeigt, und melden Sie sich beim Dienst an.
+
+Eine Website kann auch direkt auf dieses Formular verlinken, mit ausgefülltem Namen und ausgefüllter URL. Anthropic dokumentiert dieses Linkformat. Claude weist darauf hin, dass die Werte aus einem externen Link stammen, und es wird nichts hinzugefügt, bevor Sie bestätigen. Prüfen Sie also zuerst die URL.
 
 Die Authentifizierungseinstellungen eines Konnektors lassen sich nach dem Hinzufügen nicht mehr ändern. Um sie zu ändern, entfernen Sie den Konnektor und fügen ihn neu hinzu. Zum Entfernen öffnen Sie **Anpassen → Konnektoren** und wählen **Entfernen** oder das Drei-Punkte-Menü daneben.
 
@@ -52,32 +54,33 @@ Die Authentifizierungseinstellungen eines Konnektors lassen sich nach dem Hinzuf
 
 In den Tarifen Team und Enterprise sind Hinzufügen und Verbinden zwei getrennte Schritte:
 
-1. **Ein Besitzer fügt ihn für die Organisation hinzu.** Öffnen Sie **Organisationseinstellungen → Konnektoren**, klicken Sie auf **Hinzufügen**, wählen Sie **Benutzerdefiniert** und dann **Web**, falls Claude nach einem Typ fragt. Geben Sie Namen und URL ein und gehen Sie dieselben Authentifizierungsbildschirme durch.
+1. **Ein Besitzer fügt ihn für die Organisation hinzu.** Öffnen Sie **Organisationseinstellungen → Konnektoren**, klicken Sie auf **Hinzufügen**, zeigen Sie auf **Benutzerdefiniert** und wählen Sie **Web**. Geben Sie die URL ein und gehen Sie dieselben Anmeldebildschirme durch. Ein Besitzer, der einem Link zum Formular folgt, landet in dieser Version für die Organisation.
 2. **Jedes Mitglied verbindet sich mit dem eigenen Konto.** Mitglieder öffnen **Anpassen → Konnektoren**, suchen den Konnektor, der meist die Kennzeichnung **Benutzerdefiniert** trägt, und klicken auf **Verbinden**.
 
 Da sich jede Person einzeln anmeldet, erreicht Claude nur das, worauf diese Person im verbundenen Dienst Zugriff hat. Die Ausnahme ist ein Konnektor mit gemeinsamen Zugangsdaten wie einem API-Schlüssel: Alle, die ihn nutzen, erhalten den Zugriff, den diese Zugangsdaten gewähren.
 
-Besitzer können außerdem festlegen, was ein Konnektor in der gesamten Organisation tun darf. Jedes Tool lässt sich auf **Immer zulassen**, **Genehmigung erforderlich** oder **Blockiert** setzen, und einzelne Nutzer können die Einstellung der Organisation nicht überschreiben. Anthropics eigenes Beispiel liegt nah am E-Mail-Fall weiter unten: Claude darf E-Mails durchsuchen und zusammenfassen, aber keine Nachrichten senden.
+Besitzer können außerdem festlegen, was ein Konnektor in der gesamten Organisation tun darf. Jedes Tool lässt sich auf **Immer zulassen**, **Always ask** (immer fragen, früher Genehmigung erforderlich) oder **Blockiert** setzen, und einzelne Nutzer können die Einstellung der Organisation nicht überschreiben. Anthropics eigenes Beispiel liegt nah am E-Mail-Fall weiter unten: Claude darf E-Mails durchsuchen und zusammenfassen, aber keine Nachrichten senden.
 
 Mitglieder, die selbst keinen Konnektor hinzufügen können, brauchen dafür einen Besitzer. Die Schaltfläche **Anfordern**, die Claude anbietet, gilt für Einträge im Verzeichnis. Bei einer benutzerdefinierten URL schicken Sie die URL also direkt an Ihren Besitzer.
 
 ## Anmeldeoptionen: OAuth, automatische Registrierung oder keine Anmeldung
 
-Beim Hinzufügen eines Konnektors zeigt Claude bis zu drei Gruppen von Einstellungen. Die erkannten Werte stimmen in der Regel.
+Claude erkennt, was der Server braucht, und trägt die Einstellungen ein. Die erkannten Werte stimmen in der Regel. Die Hilfeseiten von Anthropic zeigen für dieselben Optionen zwei Sätze von Bezeichnungen, Ihre Ansicht kann also der einen oder der anderen entsprechen.
 
-**Authentifizierung** legt fest, wann sich Nutzer anmelden:
+**Anmeldemethode**, auch als **Authentifizierung** angezeigt, legt fest, wie Nutzer nachweisen, wer sie sind:
 
-- **Jetzt anmelden:** Jeder Nutzer durchläuft die OAuth-Anmeldung des Servers, bevor er den Konnektor nutzt. Das ist die richtige Wahl für einen Server mit persönlichen Daten.
+- **OAuth** (oder **Jetzt anmelden**): Jeder Nutzer durchläuft die OAuth-Anmeldung des Servers, bevor er den Konnektor nutzt. Das ist die richtige Wahl für einen Server mit persönlichen Daten.
 - **Bei Bedarf anmelden:** Claude verbindet sich ohne Zugangsdaten und bittet Nutzer um eine Anmeldung, sobald der Server sie verlangt.
-- **Keine Anmeldung:** Alle, die die URL kennen, können den Konnektor nutzen. Das gilt auch für Server, die einen festen API-Schlüssel erwarten, den Sie dann als Anforderungsheader eintragen.
+- **API-Schlüssel:** ein fester Schlüssel, gesendet als Bearer-Token oder in einem Header Ihrer Wahl.
+- **Keine Anmeldung:** Alle, die die URL kennen, können den Konnektor nutzen.
 
-**OAuth-Client** legt fest, wie sich Claude gegenüber dem Anmeldesystem des Servers ausweist. Bei Keine Anmeldung ist dieser Bereich ausgeblendet:
+**OAuth-Client** legt fest, wie sich Claude gegenüber dem Anmeldesystem des Servers ausweist. Dieser Bereich erscheint nur, wenn sich der Konnektor per OAuth anmeldet:
 
-- **Claude-Identität verwenden** empfiehlt Anthropic. Der Server liest die Angaben zu Claude aus einem Client ID Metadata Document, das Anthropic bereitstellt. Sie müssen also nichts einrichten, sofern der Server dieses Verfahren unterstützt.
-- **Automatisch registrieren** nutzt OAuth Dynamic Client Registration, das die meisten MCP-Server unterstützen.
-- **Eigenen OAuth-Client verwenden** ist für eine Client-ID gedacht, die Sie selbst beim Server registriert haben.
+- **OAuth-Client von Claude (CIMD)**, auch als **Claude-Identität verwenden** angezeigt. Der Server liest die Angaben zu Claude aus einem Client ID Metadata Document, das Anthropic bereitstellt. Sie müssen also nichts einrichten, sofern der Server dieses Verfahren unterstützt.
+- **Automatische Registrierung (DCR)**, auch als **Automatisch registrieren** angezeigt, nutzt OAuth Dynamic Client Registration, das die meisten MCP-Server unterstützen.
+- **Eigener OAuth-Client** ist für eine Client-ID gedacht, die Sie selbst beim Server registriert haben.
 
-**Anforderungsheader** enthalten feste Zugangsdaten wie einen API-Schlüssel oder ein Bearer-Token. Claude speichert sie sicher, zeigt sie nach dem Speichern nicht wieder an und sendet sie bei jeder Anfrage mit, bis zu vier Header pro Konnektor. Anthropic kennzeichnet Anforderungsheader als Beta für eine begrenzte Zahl von Organisationen, daher sehen Sie diesen Bereich möglicherweise nicht.
+**Zusätzliche Header**, auch als **Anforderungsheader** angezeigt, enthalten andere feste Werte, die ein Server braucht, etwa eine Mandanten-ID. Claude speichert sie verschlüsselt und sendet sie bei jeder Anfrage mit.
 
 Der praktische Unterschied: Mit OAuth meldet sich jede Person selbst an, genehmigt bestimmte Berechtigungen und kann den Zugriff widerrufen, ohne dass jemand ein Passwort oder einen Schlüssel weitergeben muss. Mit einem festen Schlüssel erhalten alle, die den Konnektor nutzen, mit denselben Zugangsdaten auch denselben Zugriff. [OAuth oder API-Schlüssel für den E-Mail-Zugriff durch KI](/blog/oauth-vs-api-keys-ai-email-access) geht genauer auf diese Abwägung ein.
 
@@ -85,7 +88,7 @@ Der praktische Unterschied: Mit OAuth meldet sich jede Person selbst an, genehmi
 
 Ein hinzugefügter Konnektor wird nicht automatisch in jedem Chat genutzt. Klicken Sie im Chat unten links auf **+**, öffnen Sie **Konnektoren** und schalten Sie jeden Konnektor für diesen Chat ein oder aus. Claude kann eine verbundene App auch von sich aus vorschlagen, wenn sie zur Anfrage passt.
 
-Um einzelne Tools zu steuern, öffnen Sie **Anpassen → Konnektoren**, wählen den Konnektor und setzen jedes Tool oder jede Gruppe von Lese- und Schreibtools auf **Immer zulassen**, **Genehmigung erforderlich** oder **Blockiert**. Wenn Claude fragt, ob es ein Tool ausführen darf, wählen Sie **Immer zulassen** nur für Server und Tools, denen Sie unbeaufsichtigtes Arbeiten zutrauen.
+Um einzelne Tools zu steuern, öffnen Sie **Anpassen → Konnektoren**, wählen den Konnektor und setzen jedes Tool oder jede Gruppe von Lese- und Schreibtools auf **Immer zulassen**, **Genehmigung erforderlich**, **Always ask** (immer fragen) oder **Blockiert**. Die beiden mittleren Stufen unterscheiden sich. Im Auto-Modus von Cowork kann ein Tool mit **Genehmigung erforderlich** ohne Rückfrage laufen, solange keine automatische Prüfung die Aktion beanstandet, während Claude bei **Always ask** in jedem Modus vor jeder Nutzung fragt. Anthropic führt **Always ask** noch schrittweise ein, Sie haben die Stufe also vielleicht noch nicht. Wenn Claude fragt, ob es ein Tool ausführen darf, wählen Sie **Immer zulassen** nur für Server und Tools, denen Sie unbeaufsichtigtes Arbeiten zutrauen.
 
 ## Sicherheits-Checkliste vor dem Verbinden
 
@@ -103,17 +106,17 @@ An E-Mail zeigt sich all das besonders deutlich: Ein Postfach enthält private D
 
 **1. Postfach mit MCPEmails verbinden.** [Erstellen Sie ein Konto](/signup) und öffnen Sie dann **Dashboard → Postfächer → Postfach verbinden**. Outlook und Microsoft 365 nutzen „Mit Microsoft anmelden“, die meisten anderen Anbieter ein app-spezifisches Passwort, und die [Anbieterseiten](/connect) führen die Einstellungen für jeden Anbieter auf. Die [Einrichtungsseite für Claude](/docs/claude) enthält die Kurzfassung der Schritte 1 und 2.
 
-**2. Konnektor in Claude hinzufügen.** Klicken Sie unter **Anpassen → Konnektoren** auf **+ Hinzufügen** und dann auf **Benutzerdefinierten Konnektor hinzufügen**, nennen Sie ihn MCPEmails, geben Sie die folgende URL ein und klicken Sie auf **Weiter**:
+**2. Konnektor in Claude hinzufügen.** [**MCPEmails zu Claude hinzufügen**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) öffnet das Formular mit ausgefüllter URL. Von Hand: Klicken Sie unter **Anpassen → Konnektoren** auf **+ Hinzufügen** und dann auf **Benutzerdefinierten Konnektor hinzufügen**, geben Sie die folgende URL ein, tragen Sie den Namen MCPEmails ein, falls das Formular danach fragt, und klicken Sie auf **Weiter**:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-**3. Anmeldeeinstellungen wählen.** Wählen Sie **Jetzt anmelden**. Beim OAuth-Client funktioniert jede der ersten beiden Optionen: MCPEmails unterstützt die Claude-Identität und die automatische Registrierung. Lassen Sie die Anforderungsheader leer, denn OAuth braucht keinen API-Schlüssel.
+**3. Anmeldeeinstellungen übernehmen.** Claude erkennt OAuth. Beim OAuth-Client funktioniert jede der ersten beiden Optionen: MCPEmails unterstützt den OAuth-Client von Claude und die automatische Registrierung. Lassen Sie API-Schlüssel und zusätzliche Header leer, denn OAuth braucht beides nicht.
 
-**4. Anmelden und Zugriff festlegen.** Klicken Sie auf **Hinzufügen**, melden Sie sich bei MCPEmails an und genehmigen Sie die Berechtigungen auf dem Zustimmungsbildschirm. Claude fragt zunächst nur nach \`read:email\`. Wenn Sie schon ein Postfach verbunden haben, ist auf dem Bildschirm die passende Nur-Lesen-Option bereits ausgewählt. Richten Sie MCPEmails direkt in Claude ein, öffnet er stattdessen mit **Standard** (Lesen, Entwürfe und Senden), damit der erste Entwurf keine zweite Freigabe braucht; wählen Sie **Nur-Lese-Zugriff**, wenn Sie weniger erlauben möchten. Fügen Sie \`send:email\`, \`manage:drafts\`, \`manage:folders\` oder \`delete:email\` erst hinzu, wenn ein Workflow sie braucht. Ein Token ohne \`send:email\` kann nicht senden, egal worum Claude gebeten wird. Braucht eine spätere Anfrage eine Berechtigung, die Sie nicht erteilt haben, antwortet MCPEmails mit einem \`insufficient_scope\`-Fehler, der die fehlende Berechtigung nennt. Setzen Sie beim erneuten Verbinden auf dem Zustimmungsbildschirm den Haken bei dieser Berechtigung. Die [Seite zum Nur-Lese-Zugriff](/docs/read-only-access) zeigt genau, was eine reine Leseberechtigung kann und was nicht.
+**4. Anmelden und Zugriff festlegen.** Klicken Sie auf **Hinzufügen**, dann auf **Verbinden**, falls Claude das anzeigt, melden Sie sich bei MCPEmails an und genehmigen Sie die Berechtigungen auf dem Zustimmungsbildschirm. Claude fragt zunächst nur nach \`read:email\`. Wenn Sie schon ein Postfach verbunden haben, ist auf dem Bildschirm die passende Nur-Lesen-Option bereits ausgewählt. Richten Sie MCPEmails direkt in Claude ein, öffnet er stattdessen mit **Standard** (Lesen, Entwürfe und Senden), damit der erste Entwurf keine zweite Freigabe braucht; wählen Sie **Nur-Lese-Zugriff**, wenn Sie weniger erlauben möchten. Fügen Sie \`send:email\`, \`manage:drafts\`, \`manage:folders\` oder \`delete:email\` erst hinzu, wenn ein Workflow sie braucht. Ein Token ohne \`send:email\` kann nicht senden, egal worum Claude gebeten wird. Braucht eine spätere Anfrage eine Berechtigung, die Sie nicht erteilt haben, antwortet MCPEmails mit einem \`insufficient_scope\`-Fehler, der die fehlende Berechtigung nennt. Setzen Sie beim erneuten Verbinden auf dem Zustimmungsbildschirm den Haken bei dieser Berechtigung. Die [Seite zum Nur-Lese-Zugriff](/docs/read-only-access) zeigt genau, was eine reine Leseberechtigung kann und was nicht.
 
-**5. Tool-Berechtigungen in Claude festlegen.** MCPEmails trennt Lesen und Schreiben in eigene Tools. \`email_read\`, \`inbox_list\`, \`folder_list\` und \`draft_list\` lesen nur, während \`email_compose\` sendet, antwortet und weiterleitet und \`email_delete\` löscht. Dank dieser Trennung können Sie \`email_compose\` auf **Genehmigung erforderlich** und \`email_delete\` auf **Blockiert** setzen, während das Lesen auf **Immer zulassen** bleibt. Die [Tool-Referenz](/docs#tools) listet alle Tools auf.
+**5. Tool-Berechtigungen in Claude festlegen.** MCPEmails trennt Lesen und Schreiben in eigene Tools. \`email_read\`, \`inbox_list\`, \`folder_list\` und \`draft_list\` lesen nur, während \`email_compose\` sendet, antwortet und weiterleitet und \`email_delete\` löscht. Dank dieser Trennung können Sie \`email_compose\` auf **Always ask** (oder auf **Genehmigung erforderlich**, falls Sie diese Stufe noch nicht haben) und \`email_delete\` auf **Blockiert** setzen, während das Lesen auf **Immer zulassen** bleibt. Das Tool \`draft\` kann einen gespeicherten Entwurf senden, und \`schedule\` plant einen Versand. Geben Sie beiden dieselbe Stufe, wenn jeder Versand auf Sie warten soll. Die [Tool-Referenz](/docs#tools) listet alle Tools auf.
 
 **6. Mit einer reinen Leseaufgabe beginnen.** Schalten Sie den Konnektor in einem neuen Chat ein und bitten Sie Claude, Ihre Postfächer aufzulisten und Ihre fünf neuesten ungelesenen E-Mails zusammenzufassen, ohne etwas zu senden, zu verschieben oder zu löschen. Weitere Prompts für den Einstieg finden Sie in der [Anleitung zur Verbindung von Claude mit E-Mail](/blog/connect-claude-to-email).
 
@@ -127,7 +130,7 @@ Zu den Daten: MCPEmails ruft E-Mails bei jeder Anfrage live von Ihrem Anbieter a
 
 - **Es gibt keine Schaltfläche „Benutzerdefinierten Konnektor hinzufügen“.** In den Tarifen Team und Enterprise können Mitglieder keine benutzerdefinierten Konnektoren hinzufügen. Bitten Sie einen Besitzer, die URL unter **Organisationseinstellungen → Konnektoren** einzutragen.
 - **Im Free-Tarif lässt sich kein zweiter Konnektor hinzufügen.** Der Free-Tarif erlaubt einen benutzerdefinierten Konnektor. Entfernen Sie den, den Sie nicht mehr nutzen, oder wechseln Sie zu einem kostenpflichtigen Claude-Tarif.
-- **Die Verbindung läuft in eine Zeitüberschreitung oder schlägt fehl.** Claude verbindet sich aus der Cloud von Anthropic, daher muss der Server aus dem öffentlichen Internet erreichbar sein. Bei der gehosteten URL von MCPEmails ist das der Fall. Ein Server, den Sie selbst betreiben, etwa der [selbst gehostete Stack](/self-hosting), braucht eine öffentliche HTTPS-Adresse oder eine Firewall, die die IP-Bereiche von Anthropic zulässt. Der selbst gehostete Stack meldet sich mit einem API-Schlüssel statt mit OAuth an. Claude kann ihn daher nur dort nutzen, wo der Bereich Anforderungsheader verfügbar ist.
+- **Die Verbindung läuft in eine Zeitüberschreitung oder schlägt fehl.** Claude verbindet sich aus der Cloud von Anthropic, daher muss der Server aus dem öffentlichen Internet erreichbar sein. Bei der gehosteten URL von MCPEmails ist das der Fall. Ein Server, den Sie selbst betreiben, etwa der [selbst gehostete Stack](/self-hosting), braucht eine öffentliche HTTPS-Adresse oder eine Firewall, die die IP-Bereiche von Anthropic zulässt. Der selbst gehostete Stack meldet sich mit einem API-Schlüssel statt mit OAuth an. Wählen Sie daher die Anmeldemethode API-Schlüssel, wo Ihre Version des Formulars sie anbietet.
 - **Sie haben die falschen Anmeldeeinstellungen gewählt.** Authentifizierungseinstellungen lassen sich nicht bearbeiten. Entfernen Sie den Konnektor und fügen Sie ihn neu hinzu; die Mitglieder verbinden sich danach erneut.
 - **Der Konnektor ist verbunden, aber Claude nutzt ihn nicht.** Öffnen Sie in diesem Chat **+ → Konnektoren** und prüfen Sie, ob der Schalter aktiv ist und das benötigte Tool nicht auf **Blockiert** steht.
 - **Er erscheint nicht auf Ihrem Smartphone.** Verbinden Sie ihn zuerst im Web oder in Claude Desktop und melden Sie sich dann in der mobilen App erneut an.
@@ -136,7 +139,7 @@ Zu den Daten: MCPEmails ruft E-Mails bei jeder Anfrage live von Ihrem Anbieter a
 ## FAQ
 
 **Was sind benutzerdefinierte Konnektoren in Claude?**  
-Es sind Remote-MCP-Server, die Sie Claude per URL hinzufügen. Claude ruft die Tools des Servers in Ihren Chats auf, nachdem Sie sich angemeldet und Berechtigungen genehmigt haben. Sie stehen in den Tarifen Free, Pro, Max, Team und Enterprise zur Verfügung, und der Free-Tarif erlaubt einen.
+Es sind Remote-MCP-Server, die Sie Claude per URL hinzufügen. Claude ruft die Tools des Servers in Ihren Chats auf, nachdem Sie sich angemeldet und Berechtigungen genehmigt haben. Sie stehen in den Tarifen Free, Pro, Max, Ultra, Team und Enterprise zur Verfügung, und der Free-Tarif erlaubt einen.
 
 **Funktionieren benutzerdefinierte Konnektoren in Claude Desktop und auf dem Smartphone?**  
 Ja. Sie fügen sie in claude.ai, Claude Desktop oder Cowork hinzu, und ein dort verbundener Konnektor steht in den Apps für iOS und Android zur Verfügung, sobald Sie sich dort das nächste Mal anmelden.

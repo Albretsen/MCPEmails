@@ -229,6 +229,12 @@ const EM_DASH_CLEAN_SLUGS = [
   'connect-yahoo-mail-to-chatgpt-and-claude',
   'can-chatgpt-read-my-email',
   'can-grok-read-my-email',
+  'add-custom-mcp-server-to-gemini-app',
+  'can-copilot-read-gmail',
+  'can-gemini-read-my-email',
+  'can-meta-ai-read-my-email',
+  'can-perplexity-read-my-email',
+  'connect-multiple-email-accounts-to-grok',
 ];
 
 for (const slug of EM_DASH_CLEAN_SLUGS) {

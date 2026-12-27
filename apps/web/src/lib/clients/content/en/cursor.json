@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "Connect Email to Cursor: mcp.json MCP Server Setup",
-    "description": "Add a real inbox to Cursor with four lines in mcp.json. Cursor prompts the OAuth sign-in, no API key, then read, search, send and schedule mail. One inbox free."
+    "title": "Connect Email to Cursor (Grok Build): mcp.json Setup",
+    "description": "Add a real inbox to Cursor, now called Grok Build, with the install link or four lines in mcp.json. OAuth sign-in, no API key. One inbox free."
   },
   "hero": {
-    "eyebrow": "Cursor + email",
+    "eyebrow": "Cursor (Grok Build) + email",
     "titleLine1": "Connect your inbox to Cursor",
     "titleLine2": "with four lines of mcp.json",
-    "lead": "Give the editor a real mailbox. Reply to a bug report from the file that caused it, mail a customer the fix, or clear an inbox without switching windows.",
+    "lead": "Give the editor a real mailbox. Reply to a bug report from the file that caused it, mail a customer the fix, or clear an inbox without switching windows. Cursor is now called Grok Build, and the setup is the same under both names.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "Add one entry under mcpServers in ~/.cursor/mcp.json with the url https://mcpemails.com/api/mcp. Cursor then prompts you to sign in through OAuth, and no API key is involved."
+    "answer": "Use the install link on this page and confirm in the app, or add one entry under mcpServers in ~/.cursor/mcp.json with the url https://mcpemails.com/api/mcp. Cursor, now called Grok Build, then prompts you to sign in through OAuth, and no API key is involved."
   },
   "method": {
     "title": "How Cursor connects: OAuth, no API key",
@@ -32,8 +36,8 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Open your mcp.json",
-      "p": "Edit <code>~/.cursor/mcp.json</code> for every project, or <code>.cursor/mcp.json</code> inside one project."
+      "h": "Use the install link, or open your mcp.json",
+      "p": "Select the install link at the top of this page and confirm in the app. To do it by hand, edit <code>~/.cursor/mcp.json</code> for every project, or <code>.cursor/mcp.json</code> inside one project."
     },
     {
       "h": "Add the server",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "How do I connect email to Cursor?",
-      "a": "Add an entry under mcpServers in ~/.cursor/mcp.json with the url https://mcpemails.com/api/mcp, then complete the OAuth sign-in Cursor prompts for. Cursor then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail across every mailbox you have connected."
+      "a": "Use the install link on this page, or add an entry under mcpServers in ~/.cursor/mcp.json with the url https://mcpemails.com/api/mcp, then complete the OAuth sign-in Cursor prompts for. Cursor then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail across every mailbox you have connected."
     },
     {
       "q": "Do I need an API key for Cursor?",
@@ -74,7 +78,7 @@
     },
     {
       "q": "Why is the field called url here and serverUrl in Windsurf?",
-      "a": "Because the two clients chose different config schemas for the same idea. Cursor reads url under mcpServers, Windsurf reads serverUrl, VS Code wants type and url under servers, and Gemini CLI wants httpUrl. The endpoint is identical in all four; only the key name differs, and copying a snippet across clients is the usual reason a setup silently does nothing."
+      "a": "Because the two clients chose different config schemas for the same idea. Cursor reads url under mcpServers, Windsurf reads serverUrl, VS Code wants type and url in ~/.copilot/mcp-config.json, and Gemini CLI wants httpUrl. The endpoint is identical in all four; only the key name differs, and copying a snippet across clients is the usual reason a setup silently does nothing."
     },
     {
       "q": "Which mailboxes can Cursor reach this way?",
@@ -87,6 +91,10 @@
     {
       "q": "Is my email stored on your servers?",
       "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your client. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    },
+    {
+      "q": "Is Cursor the same as Grok Build?",
+      "a": "Yes. Cursor was renamed Grok Build. The install link, the ~/.cursor/mcp.json paths and the sign-in are unchanged, so this page applies to both names. In the Grok Build terminal app, run grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp, then type /mcps, select the server and press i to sign in."
     }
   ],
   "ctaBand": {

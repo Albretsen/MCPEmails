@@ -11,7 +11,9 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
     "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
     "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
-    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (still open on 2026-12-26: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)",
+    "https://learn.chatgpt.com/docs/plugins (plugins work in Codex in the ChatGPT desktop app and the CLI, not in the IDE extension; read 2026-12-26)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (Any Mailbox, the MCPEmails listing in ChatGPT)"
   ],
   "meta": {
     "title": "Conecte o e-mail ao OpenAI Codex: servidor MCP",
@@ -25,7 +27,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth no navegador, sem chave de API",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Rode codex mcp add mcpemails --url https://mcpemails.com/api/mcp. O Codex detecta que o servidor suporta OAuth, abre o navegador, e você aprova o acesso na tela de consentimento do MCPEmails. O CLI, a extensão para IDE e o app ChatGPT para desktop compartilham a mesma configuração, então uma única configuração cobre os três."
+    "answer": "Rode codex mcp add mcpemails --url https://mcpemails.com/api/mcp. O Codex detecta que o servidor suporta OAuth, abre o navegador, e você aprova o acesso na tela de consentimento do MCPEmails. O CLI, a extensão para IDE e o app ChatGPT para desktop compartilham a mesma configuração; no app para desktop você também pode instalar o Any Mailbox, o plugin do MCPEmails, em Plugins."
   },
   "method": {
     "title": "Como o Codex se conecta: OAuth, sem chave de API",
@@ -42,7 +44,7 @@
     },
     {
       "h": "Ou adicione no app de desktop ou na extensão para IDE",
-      "p": "No app ChatGPT para desktop, abra <b>Settings</b> e depois <b>MCP servers</b>; na extensão para IDE, abra o menu da engrenagem e depois <b>MCP servers</b>. Selecione <b>Add server</b>, digite um nome, escolha <b>Streamable HTTP</b>, cole <code>https://mcpemails.com/api/mcp</code>, salve e depois selecione <b>Restart</b> (ou <b>Restart extension</b>) e <b>Authenticate</b>."
+      "p": "No app ChatGPT para desktop, abra <b>Plugins</b>, procure <b>Any Mailbox</b>, que é o MCPEmails no diretório de plugins, e selecione <b>Connect</b> (ou antes <b>Install plugin</b>, se aparecer). Não precisa de terminal. A extensão para IDE não tem suporte a plugins: nela, abra o menu da engrenagem e depois <b>MCP servers</b>, selecione <b>Add server</b>, digite um nome, escolha <b>Streamable HTTP</b>, cole <code>https://mcpemails.com/api/mcp</code>, salve e depois selecione <b>Restart extension</b> e <b>Authenticate</b>."
     },
     {
       "h": "Aprove o acesso",
@@ -56,7 +58,7 @@
   "gotchas": [
     {
       "h": "App de desktop: se o Authenticate nunca aparecer",
-      "p": "Em 27 de outubro de 2026, o app de desktop nem sempre faz login num servidor adicionado à mão (nas versões atuais, em <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). O formulário não tem etapa de login, e em algumas versões nenhum botão <b>Authenticate</b> aparece depois de reiniciar, ou as ferramentas nunca chegam a um chat. A OpenAI tem relatos abertos sobre isso, então pode estar corrigido quando você ler isto. Até lá, faça login pelo terminal: instale o CLI com <code>npm i -g @openai/codex</code> se ainda não tiver, rode <code>codex mcp login mcpemails</code> (use o nome que você digitou no campo <b>Name</b>), aprove o acesso no navegador, depois reinicie o app e abra um chat novo. O app e o CLI compartilham uma configuração, então o app usa esse login."
+      "p": "O app de desktop nem sempre faz login num servidor adicionado à mão (nas versões atuais, em <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). O formulário não tem etapa de login, e em algumas versões nenhum botão <b>Authenticate</b> aparece depois de reiniciar, ou as ferramentas nunca chegam a um chat. A OpenAI tem relatos abertos sobre isso. O jeito de contornar sem terminal é o plugin Any Mailbox em <b>Plugins</b>. Para manter o servidor que você adicionou à mão, faça login pelo terminal: instale o CLI com <code>npm i -g @openai/codex</code> se ainda não tiver, rode <code>codex mcp login mcpemails</code> (use o nome que você digitou no campo <b>Name</b>), aprove o acesso no navegador, depois reinicie o app e abra um chat novo. O app e o CLI compartilham uma configuração, então o app usa esse login."
     },
     {
       "h": "Confira em qual opção a tela de consentimento abre",
@@ -83,7 +85,7 @@
   "faq": [
     {
       "q": "Como conecto o e-mail ao OpenAI Codex?",
-      "a": "Rode codex mcp add mcpemails --url https://mcpemails.com/api/mcp. O Codex detecta o suporte a OAuth, abre o navegador, e você aprova o acesso na tela de consentimento do MCPEmails. O Codex passa a ter ferramentas para ler, pesquisar, rascunhar, enviar, responder, encaminhar, organizar e agendar e-mails."
+      "a": "Rode codex mcp add mcpemails --url https://mcpemails.com/api/mcp. O Codex detecta o suporte a OAuth, abre o navegador, e você aprova o acesso na tela de consentimento do MCPEmails. O Codex passa a ter ferramentas para ler, pesquisar, rascunhar, enviar, responder, encaminhar, organizar e agendar e-mails. No app ChatGPT para desktop, você pode instalar o plugin Any Mailbox em Plugins em vez disso."
     },
     {
       "q": "Como fica a entrada no config.toml?",

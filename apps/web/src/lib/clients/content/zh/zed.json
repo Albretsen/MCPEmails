@@ -5,31 +5,31 @@
     "https://zed.dev/docs/ai/mcp"
   ],
   "meta": {
-    "title": "将邮箱连接到 Zed：Agent Panel 中的 MCP 设置",
-    "description": "将真实收件箱作为 context server 接入 Zed 的 Agent Panel。粘贴一个 URL，通过 OAuth 授权，无需 API 密钥。读取、搜索、发送和定时发送邮件。1 个收件箱免费。"
+    "title": "Zed 接入邮箱 MCP：Agent Panel 配置教程",
+    "description": "把邮箱作为 context server 接入 Zed 的 Agent Panel：粘贴 MCP 服务器地址，用 OAuth 登录，不需要 API 密钥，就能在编辑器里读取、搜索、发送和定时发送邮件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "Zed + 邮件",
-    "titleLine1": "把你的收件箱连接到 Zed",
-    "titleLine2": "在 Agent Panel 中完成",
-    "lead": "将一个真实邮箱作为 context server 接入 Zed。读取、搜索、发送、回复、转发、定时发送和整理邮件，无需离开编辑器。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "OAuth，无需 API 密钥",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "在 Agent Panel 设置中点击 Add Custom Server，或在 settings.json 的 context_servers 下添加一个条目，url 为 https://mcpemails.com/api/mcp 。在未设置 Authorization 标头时，Zed 会发起 OAuth 流程。"
+    "eyebrow": "Zed + 邮箱",
+    "titleLine1": "把邮箱接入 Zed",
+    "titleLine2": "在 Agent Panel 里配置",
+    "lead": "把真实的邮箱作为 context server 接入 Zed。读取、搜索、发送、回复、转发、定时发送和整理邮件，都不用离开编辑器。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "在 Agent Panel 设置中点击 Add Custom Server，或者在 settings.json 的 context_servers 下添加一个条目，url 填 https://mcpemails.com/api/mcp。没有设置 Authorization 请求头时，Zed 会发起 OAuth 流程。"
   },
   "method": {
-    "title": "Zed 如何连接：OAuth，无需 API 密钥",
-    "body": "Zed 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "Zed 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "Zed 对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌有效期一小时，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
       "h": "打开 Agent Panel 设置",
-      "p": "在 Agent Panel 设置中点击 <b>Add Custom Server</b>，或直接编辑 <code>settings.json</code>。"
+      "p": "在 Agent Panel 设置中点击 <b>Add Custom Server</b>，或者直接编辑 <code>settings.json</code>。"
     },
     {
       "h": "添加服务器",
@@ -37,52 +37,52 @@
     },
     {
       "h": "授权",
-      "p": "在未设置 Authorization 标头时，Zed 会发起 OAuth 流程。用 MCPEmails 登录，并批准你希望 Zed 拥有的权限范围。"
+      "p": "没有设置 Authorization 请求头时，Zed 会发起 OAuth 流程。用 MCPEmails 登录，批准要交给 Zed 的权限范围。"
     }
   ],
   "gotchas": [
     {
-      "h": "有意让 Authorization 标头保持为空",
-      "p": "Zed 根据你是否配置了 Authorization 标头，在 OAuth 和静态令牌之间做选择。设置了标头，Zed 就会使用它，并且永远不会提示；留空，Zed 就会运行浏览器授权流程。只填了一半的该字段，正是有人最终得到一个既不提示也无法认证的服务器的原因。"
+      "h": "Authorization 请求头要留空",
+      "p": "Zed 根据有没有配置 Authorization 请求头，决定用 OAuth 还是固定的令牌。配置了，Zed 就用它，不再提示登录；留空，Zed 走浏览器登录流程。这一栏只填了一半，服务器就会既不提示登录，也通不过验证。"
     },
     {
-      "h": "Zed 把它们叫作 context servers，其他客户端都叫 MCP 服务器",
-      "p": "设置键是 <code>context_servers</code>。它就是同一个 MCP，来自其他客户端的片段除了外层键之外都是正确的，而这恰恰是仔细检查也容易漏掉的那种差别。"
+      "h": "Zed 叫它 context server，其他客户端叫 MCP 服务器",
+      "p": "设置里的键名是 <code>context_servers</code>。它就是 MCP，从其他客户端复制来的配置只有外层的键名不同，这种差别仔细检查也容易看漏。"
     },
     {
-      "h": "工具出现在 Agent Panel 中",
-      "p": "邮件工具是智能体工具。连接成功不会改变行内补全的任何表现；要确认连接是否成功、查看有哪些工具到位，应该去 Agent Panel。"
+      "h": "工具出现在 Agent Panel 里",
+      "p": "邮件工具是给智能体用的。连接成功后，行内补全不会有任何变化；要确认连接成功、查看有哪些工具，请打开 Agent Panel。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，上限随套餐而定。超出时返回 429，并带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
-      "q": "如何将邮箱连接到 Zed？",
-      "a": "从 Agent Panel 设置中添加一个自定义服务器，或在 settings.json 的 context_servers 下添加一个条目，url 为 https://mcpemails.com/api/mcp 。让 Authorization 标头保持为空，Zed 就会运行 OAuth 流程。之后 Agent Panel 就拥有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "q": "Zed 怎么连接邮箱？",
+      "a": "在 Agent Panel 设置中添加自定义服务器，或者在 settings.json 的 context_servers 下添加一个条目，url 填 https://mcpemails.com/api/mcp。Authorization 请求头留空，Zed 就会走 OAuth 流程。之后 Agent Panel 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
       "q": "Zed 需要 API 密钥吗？",
-      "a": "不需要，只要你不设置 Authorization 标头即可，正是这一点让 Zed 发起 OAuth 流程。如果你更愿意自己管理令牌，bearer 密钥是另一种选择。"
+      "a": "不需要，只要不设置 Authorization 请求头，Zed 就会发起 OAuth 流程。想自己管理令牌的话，也可以改用 Bearer 密钥。"
     },
     {
-      "q": "Zed 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "Zed 这样能连接哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次这个应用；Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码；Fastmail 和 Zoho 用各自的登录方式或应用专用密码；QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码；其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都走同一个连接：智能体会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用在任何地方粘贴 UUID。"
     },
     {
-      "q": "Zed 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，工作区所有者或管理员可以把收件箱的“发送规则”设为“发送前审核”，之后每一次发送都会等待有人批准。"
+      "q": "Zed 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，没有这项权限的密钥或令牌不能发送。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都要等有人批准才会发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的客户端。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     }
   ],
   "ctaBand": {
-    "title": "给 Zed 一个真正的收件箱",
-    "sub": "一个 context server，一次登录。1 个收件箱永久免费，无需绑卡。"
+    "title": "让 Zed 用上你的邮箱",
+    "sub": "一个 context server，一次登录。1 个邮箱永久免费，不需要银行卡。"
   }
 }

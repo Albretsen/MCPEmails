@@ -2,11 +2,12 @@
   "_sources": [
     "apps/web/src/lib/clients/content/en/claude.json (shared MCPEmails facts: scopes, limits, storage)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (client_id_metadata_document_supported, dynamic registration, PKCE S256)",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-    "https://support.claude.com/en/articles/13345190-get-started-with-cowork",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: URL first, one Continue, Add; OAuth client options \"Claude's OAuth client (CIMD)\", \"Automatic registration (DCR)\", \"Your own OAuth client\")",
+    "https://support.claude.com/en/articles/13345190-get-started-with-cowork (read 2026-12-26: Pro, Max, Ultra, Team and Enterprise; the new experience has no Chat and Cowork options; Auto is rolling out as the default on Pro, Max, Ultra and Team, Manual on Enterprise; tool levels Always allow, Needs approval, Always ask, Blocked)",
     "https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans",
     "https://academy.claude.com/tutorials/get-started-in-claude-cowork-in-three-steps",
-    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (Tool permissions labels; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)"
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: owner tool permissions are Always allow, Always ask (previously Needs approval) or Blocked; the same form with the name first and two Continues; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)",
+    "apps/web/src/lib/clients/install-links.mjs (the Add to Claude button, which this page shows too) + apps/web/messages/en/docs.json (email_compose, draft and schedule are the tools that can send)"
   ],
   "meta": {
     "title": "メールをClaude Coworkに接続する：カスタムコネクタの設定",
@@ -20,7 +21,7 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "Claudeで「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックします。https://mcpemails.com/api/mcpを貼り付け、ログイン設定の画面で「続行」をクリックして進み、「追加」をクリックしてMCPEmailsでログインします。あとはメッセージボックスで「Cowork」を選び、メールのタスクを説明します。Coworkには有料のClaudeプランが必要です。"
+    "answer": "Claude Coworkにメールを接続するには、このページの「Claudeに追加」を押すか、Claudeで「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックして、https://mcpemails.com/api/mcp を貼り付けます。「続行」をクリックし、Claudeが検出したログイン方法をそのままにして「追加」をクリックし、MCPEmailsでログインします。あとはメールのタスクを説明するだけです。メッセージボックスに「チャット」と「Cowork」が表示されている場合は、先に「Cowork」を選びます。Coworkには有料のClaudeプランが必要です。"
   },
   "method": {
     "title": "Coworkの接続方法：OAuth、APIキー不要",
@@ -33,29 +34,29 @@
     },
     {
       "h": "コネクタのページを開く",
-      "p": "ウェブ版のClaudeまたはClaude Desktopで<b>カスタマイズ</b>、<b>コネクタ</b>の順に開きます。<b>+ 追加</b>、<b>カスタムコネクタを追加</b>の順にクリックします。"
+      "p": "このページ上部の<b>Claudeに追加</b>を押すと、サーバーURLが入力された状態でフォームが開きます。手動の場合は、ウェブ版のClaudeまたはClaude Desktopで<b>カスタマイズ</b>、<b>コネクタ</b>の順に開きます。<b>+ 追加</b>、<b>カスタムコネクタを追加</b>の順にクリックします。"
     },
     {
       "h": "サーバーを追加する",
-      "p": "MCPEmailsなどの名前を入力し、サーバーURLとして<code>https://mcpemails.com/api/mcp</code>を貼り付けて<b>続行</b>をクリックします。検出された認証設定を確認し、OAuthクライアントは<b>Claudeの公開されたアイデンティティを使用（推奨）</b>のままにして<b>続行</b>をクリックし、<b>追加</b>をクリックします。"
+      "p": "サーバーURLとして<code>https://mcpemails.com/api/mcp</code>を貼り付けます（ボタンから開いた場合は、入力済みのURLを確認します）。フォームで名前を求められたら、MCPEmailsと入力します。<b>続行</b>をクリックし、Claudeが検出したログイン方法をそのままにして<b>追加</b>をクリックします。このフォームには複数のバージョンがあり、URLより先に名前を尋ねるものや、<b>続行</b>がもう一度出るものもあります。"
     },
     {
       "h": "ログインしてスコープを承認する",
-      "p": "Claudeに求められたらMCPEmailsアカウントでログインし、Coworkに持たせたいスコープを承認します。APIキーは不要です。"
+      "p": "<b>接続</b>が表示されたらクリックし、Claudeに求められたらMCPEmailsアカウントでログインして、Coworkに持たせたいスコープを承認します。APIキーは不要です。"
     },
     {
       "h": "Coworkのタスクを始める",
-      "p": "メッセージボックスに「チャット」と「Cowork」が表示されていれば<b>Cowork</b>を選びます。<b>+</b>ボタンをクリックして<b>コネクタ</b>を開き、MCPEmailsがオンになっていることを確認してからタスクを説明します。たとえば「受信トレイを一覧して、今日の未読メールを要約して」。"
+      "p": "メッセージボックスに「チャット」と「Cowork」が表示されていれば<b>Cowork</b>を選びます。表示されていなければ統合されたレイアウトなので、そのままタスクを説明できます。<b>+</b>ボタンをクリックして<b>コネクタ</b>を開き、MCPEmailsがオンになっていることを確認してからタスクを説明します。たとえば「受信トレイを一覧して、今日の未読メールを要約して」。"
     }
   ],
   "gotchas": [
     {
       "h": "自動モードでは、送信があなたを待たずに行われることがあります",
-      "p": "Coworkのモードセレクターには「手動」、「自動」、「スキップ」の3つのモードがあります。手動ではClaudeが各操作の許可か拒否をあなたに求めます。自動では作業を続け、安全性レビューが危険と判断した操作をブロックします。Pro、Max、Teamでは自動が既定、Enterpriseでは手動が既定です。メールにとってこれは、タスクの途中で確認なしに送信が行われうるということです。それが望みでなければ、メールのタスクは手動で実行する、この接続では<code>send:email</code>を外して代わりに<code>manage:drafts</code>を付与する、またはMCPEmailsのダッシュボードで人による承認を有効にして、すべての送信が人を待つようにしてください。"
+      "p": "Coworkのモードセレクターには「手動」、「自動」、「スキップ」の3つのモードがあります。手動ではClaudeが各操作の許可か拒否をあなたに求めます。自動では作業を続け、安全性レビューが危険と判断した操作をブロックします。Pro、Max、Ultra、Teamでは自動が既定になるよう順次切り替えが進んでおり、Enterpriseでは手動が既定です。メールにとってこれは、タスクの途中で確認なしに送信が行われうるということです。これを防ぐには、<b>カスタマイズ</b>、<b>コネクタ</b>でMCPEmailsを開き、送信できるツールである<code>email_compose</code>、<code>draft</code>、<code>schedule</code>を<b>Always ask</b>（常に確認）に設定します。するとClaudeはどのモードでも、使うたびに確認を求めます。このレベルはAnthropicが順次提供している途中です。<b>承認が必要</b>とは別物で、そちらは自動モードでは確認なしに実行されることがあります。ほかにも、メールのタスクは手動で実行する、この接続では<code>send:email</code>を外して代わりに<code>manage:drafts</code>を付与する、MCPEmailsのダッシュボードで人による承認を有効にして、すべての送信が人を待つようにする、といった方法があります。"
     },
     {
       "h": "TeamとEnterpriseでは、オーナーがコネクタを追加します",
-      "p": "オーナーまたはプライマリオーナーが組織にカスタムコネクタを追加します。「組織設定」、「コネクタ」で「追加」をクリックし、「カスタム」にマウスを置いて「Web」を選び、URLを入力します。メンバーは「カスタマイズ」、「コネクタ」でそれを見つけて「接続」をクリックします。オーナーは「ツール権限」で各ツールを「常に許可」、「承認が必要」、「ブロック」に設定でき、個々のユーザーはそれを上書きできません。Coworkでは、オーナーが組織のCowork設定で「常に許可」のオプションを有効にしない限り、書き込みツールはタスクごとにも承認を求めます。"
+      "p": "オーナーまたはプライマリオーナーが組織にカスタムコネクタを追加します。「組織設定」、「コネクタ」で「追加」をクリックし、「カスタム」にマウスを置いて「Web」を選び、URLを入力します。オーナーが「Claudeに追加」ボタンを押すと、この組織用のフォームが開きます。メンバーは「カスタマイズ」、「コネクタ」でそのコネクタを見つけて「接続」をクリックします。オーナーは「ツール権限」で各ツールを「常に許可」、Always ask（常に確認）、「ブロック」に設定でき、個々のユーザーはそれを上書きできません。Coworkでは、オーナーが組織のCowork設定で「常に許可」のオプションを有効にしない限り、書き込みツールはタスクごとにも承認を求めます。"
     },
     {
       "h": "コネクタ1つで、Claudeのすべてのサーフェスに",
@@ -63,7 +64,7 @@
     }
   ],
   "limits": [
-    "Cowork自体に有料のClaudeプラン（Pro、Max、Team、Enterprise）が必要です。",
+    "Cowork自体に有料のClaudeプラン（Pro、Max、Ultra、Team、Enterprise）が必要です。",
     "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
     "MCP接続はリクエストとレスポンスだけで動作するため、新着メールがCoworkのタスクを自動で起こすことはありません。Coworkはタスクが求めたときにメールを見ます。ProとBusinessのWebhookは、新着メールをご自身のワークフローやスクリプトに通知するもので、Coworkのタスクを開始するものではありません。",
     "メールは呼び出しのたびにプロバイダーからその場で取得し、保存しません。保持するのは暗号化されたOAuthトークンまたはアプリ パスワードだけなので、トークンの取り消しやメールボックスのパスワード変更でアクセスはすぐに終了します。"
@@ -71,11 +72,11 @@
   "faq": [
     {
       "q": "メールをClaude Coworkに接続するには？",
-      "a": "「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックします。名前を入力し、https://mcpemails.com/api/mcpを貼り付け、「続行」を2回クリックし、「追加」をクリックしてMCPEmailsでログインします。あとはメッセージボックスで「Cowork」を選び、「+」ボタンの「コネクタ」メニューでMCPEmailsがオンになっていることを確認して、メールのタスクを説明します。"
+      "a": "このページの「Claudeに追加」を押すか、「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックして、https://mcpemails.com/api/mcp を貼り付けます。「続行」をクリックし、Claudeが検出したログイン方法をそのままにして「追加」をクリックし、MCPEmailsでログインします。メッセージボックスに「チャット」と「Cowork」が表示されていれば「Cowork」を選びます。あとは「+」ボタンの「コネクタ」メニューでMCPEmailsがオンになっていることを確認して、メールのタスクを説明します。"
     },
     {
       "q": "Coworkでメールを使うにはどのClaudeプランが必要ですか？",
-      "a": "Coworkは有料プラン、つまりPro、Max、Team、Enterpriseで使えます。TeamとEnterpriseではオーナーが組織にカスタムコネクタを追加し、各メンバーが「接続」をクリックして自分のMCPEmailsアカウントでログインします。"
+      "a": "Coworkは有料プラン、つまりPro、Max、Ultra、Team、Enterpriseで使えます。TeamとEnterpriseではオーナーが組織にカスタムコネクタを追加し、各メンバーが「接続」をクリックして自分のMCPEmailsアカウントでログインします。"
     },
     {
       "q": "Coworkのコネクタは、claude.aiで追加したものとは別ですか？",

@@ -1,6 +1,10 @@
 {
   "_sources": [
-    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
     "https://dev.meta.ai/docs/muse-code/extending",
     "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
@@ -8,19 +12,19 @@
   ],
   "meta": {
     "title": "Meta Muse 连接邮箱：用 MCP 接入 Muse 和 Muse Code",
-    "description": "给 Meta Muse 添加自定义邮箱连接器：复制一段提示词或一条 Muse Code 命令，用 OAuth 登录，先用只读权限读取和搜索 Outlook、Gmail、QQ邮箱或 163 邮箱里的邮件。Meta AI 里不能添加。"
+    "description": "Meta Muse 接入邮箱：复制一段提示词，用 OAuth 登录，就能读取和搜索 Yahoo、iCloud、Outlook、Gmail、QQ邮箱或 163 邮箱里的邮件。适用于 Muse 应用、网页版和 Muse Code，不适用于 Meta AI。"
   },
   "hero": {
     "eyebrow": "Meta Muse",
     "titleLine1": "把邮箱连接到",
     "titleLine2": "Meta Muse",
-    "lead": "找出工作邮箱里最近的一张发票，或者问问哪些邮件还没有回复。Muse 的连接器列表里有 Gmail 和 Outlook Mail；MCPEmails 作为自定义连接器，把 Outlook、Microsoft 365、Gmail、iCloud、QQ邮箱、163 邮箱和其他 IMAP 邮箱放进同一个连接。",
+    "lead": "Muse 是 Meta 的智能体应用，可以通过自定义连接器处理你邮箱里的邮件：在 Muse 应用或 muse.ai 里粘贴一段提示词，再登录 MCPEmails。Muse 自带 Gmail 和 Outlook Mail 连接器；MCPEmails 补上 Yahoo、iCloud、QQ邮箱、163 邮箱、自有域名邮箱和其他 IMAP 邮箱，可以同时连接多个。Meta AI 是另一个产品，不能添加 MCPEmails；自定义连接器也不能在 WhatsApp 里连接。",
     "meta1": "OAuth 登录",
-    "answer": "在 muse.ai 或 Muse 应用的对话里，让 Muse 为 https://mcpemails.com/api/mcp 创建一个自定义连接器。Muse 会发出一张连接器卡片，点击“Connect”，登录 MCPEmails，选择 Muse 可以使用的邮箱。这一步目前不能在 WhatsApp 里完成。Meta AI（meta.ai、WhatsApp、Instagram 和 Messenger 里的助手）是另一个产品，不能添加自定义连接器。"
+    "answer": "把邮箱接入 Meta Muse：打开 Muse 应用或 muse.ai，让 Muse 为 https://mcpemails.com/api/mcp 创建一个自定义连接器。Muse 会发出一张卡片，点击上面的“Connect”，登录 MCPEmails，选择 Muse 可以使用的邮箱。Muse 应用和网页版都可以这样做；WhatsApp 里不行，Meta AI 是另一个产品，也不行。"
   },
   "method": {
     "title": "Muse 能做什么？",
-    "body": "先用只读权限读取和搜索邮件。发信需要 <code>send:email</code> 权限。你还可以开启审批，每封邮件都要等你批准才会发出。Muse 面向 18 岁以上的成年人，Meta 列出的开放地区包括香港、台湾、新加坡和日本，不包括中国大陆；能用哪些连接器，因地区和账户而不同。"
+    "body": "先用只读权限读取和搜索邮件。发信需要 <code>send:email</code> 权限。你还可以开启审批，每封邮件都要等有人批准才会发出。Muse 自己也有一道确认：默认情况下，发送邮件这类重要操作之前，它会先请你批准。"
   },
   "prompt": {
     "intro": "把下面的提示词发到 Muse 对话里。用终端的话，直接看 Muse Code 部分。",
@@ -34,7 +38,7 @@
     },
     {
       "h": "打开 Muse",
-      "p": "在 <code>muse.ai</code> 或 Muse 应用里新建对话，把下面的提示词粘贴进去。"
+      "p": "点本页的按钮会打开 <code>muse.ai</code>，提示词已经在输入框里，确认已登录后发送。也可以在 Muse 应用里新建对话，把下面的提示词粘贴进去。自定义连接器不能在 WhatsApp 里连接，所以这一步要在 Muse 里做。"
     },
     {
       "h": "检查访问范围",
@@ -76,6 +80,10 @@
     {
       "h": "Muse Code 提示 401 错误",
       "p": "再运行一次 <code>muse mcp login mcpemails --scope read:email</code>。如果注册失败，检查你的设置里有没有关闭 <code>mcp_oauth_dynamic_client_registration</code>。"
+    },
+    {
+      "h": "Muse 不是所有人都能用",
+      "p": "Meta 向 18 岁以上的成年人提供 Muse，开放的国家和地区包括美国、加拿大、英国、欧盟、挪威、巴西、日本、韩国、新加坡、香港和台湾，以及它列表上的其他地方。列表里没有中国大陆。Meta 说明，能用哪些连接器，因地区和账户而不同。"
     }
   ],
   "faq": [
@@ -85,7 +93,15 @@
     },
     {
       "q": "怎么断开 Muse 的连接？",
-      "a": "在 Muse 的 Settings → Connectors 里断开这个连接器，再到 MCPEmails 控制台的“API 密钥”页面撤销对应的 OAuth 条目。在 Muse Code 里，运行 <code>muse mcp logout mcpemails</code> 退出本机的登录。"
+      "a": "到 MCPEmails 控制台的“API 密钥”页面撤销对应的 OAuth 条目。在 Muse 里，打开 Settings → Connectors 断开这个连接器。在 Muse Code 里，运行 <code>muse mcp logout mcpemails</code> 退出本机的登录。"
+    },
+    {
+      "q": "Meta AI 能连接我的邮箱吗？",
+      "a": "用 MCPEmails 不行。Meta AI 只能连接 Meta 自己列表上的应用，没有添加自定义连接器的入口，在它自己的应用里没有，在 WhatsApp、Instagram 和 Messenger 里也没有。Muse 是另一个产品，可以添加自定义连接器；在 Muse 里连接的服务，不会同时连接到 Meta AI。"
+    },
+    {
+      "q": "能在 WhatsApp 里设置这个连接器吗？",
+      "a": "不能。WhatsApp 的帮助页面说明，目前不能在那里连接自定义连接器。请在 Muse 应用或 muse.ai 里连接 MCPEmails。"
     }
   ],
   "ctaBand": {

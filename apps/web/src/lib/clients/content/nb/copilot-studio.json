@@ -6,7 +6,11 @@
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
     "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
-    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+    "apps/web/app/api/oauth/register/route.ts (automatic registration returns public clients, token_endpoint_auth_method none)",
+    "apps/web/src/lib/oauth/client-secret.ts (clients with a secret are created by hand)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize (Cowork: Plugins, Add, Upload; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-access (Cowork access comes from an admin spending policy)",
+    "Microsoft's page mcp-add-existing-server-to-agent: a Power Platform data policy can block MCP tools"
   ],
   "meta": {
     "title": "Koble e-post til Copilot Studio: MCP-oppsett",
@@ -55,7 +59,7 @@
     },
     {
       "h": "Koblinger for Microsoft 365 Copilot er en annen vei",
-      "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. MCPEmails registrerer offentlige klienter uten hemmelighet, så bygg agenten i Copilot Studio og publiser den til Microsoft 365 Copilot i stedet."
+      "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. MCPEmails registrerer apper automatisk, og den automatiske registreringen gir ingen hemmelighet. Copilot Cowork er en tredje vei, ved å laste opp en plugin under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, men MCPEmails har ingen Cowork-pakke å laste opp i dag. For Microsoft 365 Copilot bygger du derfor agenten i Copilot Studio og publiserer den: den logger inn uten klient-ID og hemmelighet, og trenger ingen pakke."
     },
     {
       "h": "Jobb-e-post kan trenge en IT-administrator én gang",
@@ -70,11 +74,11 @@
   "faq": [
     {
       "q": "Fungerer MCPEmails med Microsoft Copilot Studio?",
-      "a": "Det er en ekstern MCP-server over Streamable HTTP, som er transporten Copilot Studio støtter, med OAuth som bruker dynamisk klientregistrering. Legg den til under Tools, Add a tool, New tool, Model Context Protocol."
+      "a": "Det er en ekstern MCP-server over Streamable HTTP, som er transporten Copilot Studio støtter, med OAuth som bruker dynamisk klientregistrering. Legg den til under Tools, Add a tool, New tool, Model Context Protocol. En datapolicy i Power Platform som bedriften din har satt, kan blokkere MCP-verktøy. Får du ikke lagt til verktøyet, spør administratoren din."
     },
     {
       "q": "Kan jeg bruke det i Microsoft 365 Copilot?",
-      "a": "Ja, gjennom en agent: bygg den i Copilot Studio med MCPEmails som verktøy, og publiser agenten til Microsoft 365 Copilot. Koblingene i administrasjonssenteret for Microsoft 365 Copilot krever en konfidensiell OAuth-klient, og det utsteder ikke MCPEmails."
+      "a": "Ja, gjennom en agent: bygg den i Copilot Studio med MCPEmails som verktøy, og publiser agenten til Microsoft 365 Copilot. Den logger inn uten klient-ID og hemmelighet. Koblingene i administrasjonssenteret for Microsoft 365 Copilot registrerer OAuth med en fast klient-ID og hemmelighet, og automatisk registrering hos MCPEmails gir ingen hemmelighet, så den publiserte agenten er veien å gå."
     },
     {
       "q": "Hvilken plan passer for et selskap?",

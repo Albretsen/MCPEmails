@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useSyncExternalStore } from 'react';
+import { Fragment, useState, useSyncExternalStore } from 'react';
 import { Link } from '@/i18n/navigation';
 import { MIcon } from '../MarketingPrimitives';
 import { isPhone } from '@/lib/onboarding/connect-steps.mjs';
@@ -23,14 +23,16 @@ import { trackProductEvent } from '@/lib/analytics.mjs';
  * primary button copies the main one and opens that page. An app that runs on
  * computers only (`desktop`) shows one line saying so on a phone.
  *
+ * Second links (`alt`, `more`) stand in the line under the button. Each decides
+ * by itself whether it opens a new tab: GitHub Copilot's page has two web links
+ * and one app link.
+ *
  * The only client component on the page: the rest stays server-rendered.
  */
 export default function DocsInstallCta({ action, command, clientName, signupHref, labels }) {
   const phone = useSyncExternalStore(subscribeNothing, phoneSnapshot, desktopSnapshot);
   const clicked = () => trackProductEvent('install_link_clicked', { client: action.client, surface: 'docs' });
-  const web = /^https?:/i.test(action.href ?? '');
-  const showLink = action.kind === 'link' && (web || !phone);
-  const newTab = web ? { target: '_blank', rel: 'noopener noreferrer' } : {};
+  const showLink = action.kind === 'link' && (isWeb(action.href) || !phone);
 
   const plain = (
     <>
@@ -58,7 +60,7 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
           <a
             className="btn btn-primary btn-lg"
             href={action.href}
-            {...newTab}
+            {...newTab(action.href)}
             onClick={clicked}
             data-testid="docs-install-link"
           >
@@ -68,12 +70,12 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
         </div>
         <p className="docs-install-after">
           {after}
-          {action.alt && (
-            <>
-              {' '}
-              <a href={action.alt.href} {...newTab} onClick={clicked}>{action.alt.label}</a>
-            </>
-          )}
+          {[action.alt, ...(action.more ?? [])].filter(Boolean).map((link, i) => (
+            <Fragment key={link.href}>
+              {i ? ' · ' : ' '}
+              <a href={link.href} {...newTab(link.href)} onClick={clicked}>{link.label}</a>
+            </Fragment>
+          ))}
         </p>
         {action.note && <p className="docs-install-after">{action.note}</p>}
         {values}
@@ -92,7 +94,7 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
         <div className="hero-cta" style={{ marginTop: 24 }}>
           {action.href ? (
             <>
-              <a className="btn btn-primary btn-lg" href={action.href} {...newTab} onClick={copyAndOpen} data-testid="docs-install-open">
+              <a className="btn btn-primary btn-lg" href={action.href} {...newTab(action.href)} onClick={copyAndOpen} data-testid="docs-install-open">
                 {action.openLabel}
               </a>
               <a className="btn btn-secondary btn-lg" href={signupHref}>{labels.ctaPrimary}</a>
@@ -125,8 +127,12 @@ export default function DocsInstallCta({ action, command, clientName, signupHref
   return <div className="hero-cta" style={{ marginTop: 24 }}>{plain}</div>;
 }
 
-/** The values to paste, one row each. A message reads as text, a URL or JSON as code. */
-function CopyValues({ title, fields, labels, onCopy }) {
+const isWeb = (href) => /^https?:/i.test(href ?? '');
+/** A web page opens in a new tab. An app link (vscode:) must not: it would leave an empty one behind. */
+const newTab = (href) => (isWeb(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+
+/** The values to paste, one row each. A message reads as text, a URL or JSON as code. Also under the steps of the mailbox guides. */
+export function CopyValues({ title, fields, labels, onCopy }) {
   return (
     <div className="docs-install-copy" data-testid="docs-install-copy">
       {title && <div className="docs-install-copy-title">{title}</div>}

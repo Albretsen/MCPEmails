@@ -6,7 +6,7 @@ const translation = {
     'Koble ChatGPT og OpenAI Codex til Gmail, Outlook, iCloud, Fastmail og IMAP-e-post med MCPEmails',
   content: `Har du e-post på eget domene? Koble [IMAP-postkassen](/connect/imap) til MCPEmails og velg **Any Mailbox** i ChatGPT. For Gmail og Outlook kan du først sjekke om arbeidsområdet allerede har en app som dekker behovet ditt.
 
-To OpenAI-flater er involvert, og de autentiserer på hver sin måte. ChatGPT kjører en OAuth-flyt i nettleseren, så det finnes ingen API-nøkkel å lime inn. OpenAI Codex kjører i terminalen, så den bruker en avgrenset bearer-nøkkel i stedet. Samme endepunkt, samme verktøy.
+To OpenAI-flater er involvert, og de settes opp på hver sin måte. ChatGPT kjører en OAuth-flyt i nettleseren, så det finnes ingen API-nøkkel å lime inn. OpenAI Codex kjører i terminalen og logger også inn i nettleseren, etter én kommando. Samme endepunkt, samme verktøy.
 
 **Hopp til:** [Oppsett i ChatGPT](#steg-2-legg-til-koblingen-i-chatgpt) · [OpenAI Codex](#openai-codex-i-terminalen) · [Feilsøking](#feilsøking)
 
@@ -52,10 +52,10 @@ Koble til mer enn én postkasse hvis planen din tillater det. ChatGPT finner dem
 
 ## Steg 2: Legg til koblingen i ChatGPT
 
-**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. I ChatGPT åpner du **Plugins**, søker etter Any Mailbox, velger **Install plugin** hvis knappen vises, og deretter **Connect**, og logger inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Tillater ikke arbeidsområdet den, legger du til en egendefinert MCP-server med stegene under.
+**Raskeste vei: pluginkatalogen.** Siden 16. november 2026 finnes MCPEmails i pluginkatalogen i ChatGPT som **Any Mailbox**. Åpne [Any Mailbox](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e) i ChatGPT. Lenken fungerer også på mobil. I skrivebordsappen åpner du **Plugins** i sidepanelet og søker etter Any Mailbox. Velg **Install plugin** hvis knappen vises, deretter **Connect**, og logg inn hos MCPEmails. Any Mailbox kan installeres på alle ChatGPT-abonnementer, også Free, Go og Plus. I et Business- eller Enterprise-arbeidsområde kan det hende en administrator må tillate den først. Tillater ikke arbeidsområdet den, legger du til en egendefinert MCP-server med stegene under.
 
-1. På chatgpt.com åpner du **Plugins**, deretter **Personal**, og klikker **Add** øverst til høyre.
-2. Velg **Add custom MCP server** og kall den MCPEmails.
+1. På chatgpt.com åpner du **Plugins**, velger plussknappen og velger **Add custom MCP server**. I et Business-arbeidsområde gjør en administrator eller eier dette.
+2. Kall den MCPEmails.
 3. Lim inn denne URL-en under **Connection**:
 
 \`\`\`
@@ -64,7 +64,7 @@ https://mcpemails.com/api/mcp
 
 4. Velg **OAuth**, kryss av for **I understand and want to continue**, og klikk **Create as a plugin**.
 5. Logg inn med MCPEmails og godkjenn.
-6. I en samtale skriver du **@** og velger MCPEmails. Valget gjelder den ene meldingen, så @-nevn MCPEmails igjen når et oppfølgingsspørsmål trenger e-posten din.
+6. Installer pluginen du nettopp opprettet, start en ny samtale, skriv **@** og velg MCPEmails. Valget gjelder den ene meldingen, så @-nevn MCPEmails igjen når et oppfølgingsspørsmål trenger e-posten din.
 
 Velg OAuth, ikke "ingen autentisering". Denne serveren avviser anonyme kall, så en kobling opprettet uten autentisering ser riktig ut under oppsettet og feiler så ved første verktøykall, som er den forvirrende rekkefølgen. Med OAuth registrerer ChatGPT seg selv og fullfører en authorization code-flyt med PKCE: ingen klient-id å opprette, ingen klienthemmelighet noe sted. OpenAI flytter disse menyene innimellom, så sjekk [oppsettssiden for ChatGPT](/docs/chatgpt) for gjeldende sti.
 
@@ -100,19 +100,19 @@ Hva ChatGPT kan gjøre, avhenger av tilgangen du gir.
 
 ## OpenAI Codex i terminalen
 
-Codex er en annen flate enn ChatGPT-koblinger, og OAuth-flyten i nettleseren er ikke veien der. En terminalklient autentiserer med et bearer-token i stedet:
+Codex er en annen flate enn ChatGPT på nett, og settes opp med en kommando. Terminalen logger nå inn med nettleseren, så det er ingen nøkkel å opprette:
 
-1. I dashbordet åpner du **API-nøkler** og oppretter en nøkkel. Kryss av bare for tilgangene denne agenten trenger.
-2. Kopier nøkkelen med en gang. Den ser ut som \`mcpe_\` etterfulgt av 64 heksadesimale tegn, og vises bare én gang.
-3. Registrer \`https://mcpemails.com/api/mcp\` som en streambar HTTP MCP-server i Codex sin egen MCP-serverkonfigurasjon, og send nøkkelen som en \`Authorization: Bearer\`-header.
+1. Kjør \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`. Codex oppdager at serveren støtter OAuth, og åpner nettleseren.
+2. Logg inn på MCPEmails, velg på samtykkeskjermen hvor mye tilgang Codex får, og klikk **Gi tilgang**.
+3. Åpnet ikke nettleseren seg, kjører du \`codex mcp login mcpemails\`.
 
-Nøkkel- og OAuth-tilkoblinger treffer det samme endepunktet og ser den samme verktøykatalogen. Den eneste forskjellen er hvor tokenet kom fra. For å teste endepunktet først har [veiledningen for rå HTTP](/docs/curl) et \`tools/list\`-kall på én linje, og [OAuth mot API-nøkler](/blog/oauth-vs-api-keys-ai-email-access) forklarer når hver vei er den riktige.
+På en maskin uten nettleser er en nøkkel i en Bearer-header fortsatt veien. I dashbordet åpner du **API-nøkler** og oppretter en nøkkel med bare tilgangene denne agenten trenger. Legg den i en miljøvariabel og gi navnet på variabelen til \`codex mcp add\` med \`--bearer-token-env-var\`. Codex sender da nøkkelen i \`Authorization: Bearer\`-headeren. Nøkkel- og OAuth-tilkoblinger treffer det samme endepunktet og ser den samme verktøykatalogen. Den eneste forskjellen er hvor tokenet kom fra. For å teste endepunktet først har [veiledningen for rå HTTP](/docs/curl) et \`tools/list\`-kall på én linje, og [OAuth mot API-nøkler](/blog/oauth-vs-api-keys-ai-email-access) forklarer når hver vei er den riktige.
 
-Avgrens nøkkelen stramt. Bare lesetilgang er som regel riktig for en kodeagent: en som kan oppsummere en supporttråd er nyttig, en som kan sende e-post uten tilsyn er en helt annen risikokategori.
+Avgrens tilgangen stramt. Bare lesetilgang er som regel riktig for en kodeagent: en som kan oppsummere en supporttråd er nyttig, en som kan sende e-post uten tilsyn er en helt annen risikokategori.
 
 ## Feilsøking
 
-- **Ingen mulighet til å legge til en egen MCP-server.** Egne MCP-servere legges til på chatgpt.com i en nettleser, ikke i mobilappen. OpenAI lister dem for Business og Enterprise/Edu, med lese- og henteverktøy bare på Pro, så i et Business- eller Enterprise-arbeidsområde må en administrator eller eier kanskje legge den til.
+- **Ingen mulighet til å legge til en egen MCP-server.** Egne MCP-servere legges til på chatgpt.com i en nettleser, ikke i mobilappen. OpenAI tilbyr dem bare til arbeidsområder på Business, Enterprise og Edu, og i et Business-arbeidsområde er det en administrator eller eier som oppretter den. På andre abonnementer bruker du Any Mailbox.
 - **Koblingen feiler ved første verktøykall.** Den ble sannsynligvis opprettet uten autentisering. Slett den og opprett den på nytt med OAuth.
 - **Koblingen er opprettet, men ChatGPT svarer uten å røre e-posten din.** Skriv **@** og velg **Any Mailbox** eller navnet på din egen kobling.
 - **Leverandøren avviser passordet ditt.** Kontroller brukernavnet og sjekk om leverandøren krever et app-passord. Noen leverandører utsteder det bare når tofaktorautentisering er slått på.
@@ -125,10 +125,10 @@ Avgrens nøkkelen stramt. Bare lesetilgang er som regel riktig for en kodeagent:
 Gjennom Any Mailbox-pluginen eller en egendefinert MCP-server, ja: lese, søke, sende, svare, videresende, organisere og planlegge, alt begrenset til tilgangene du godkjenner under oppsettet.
 
 **Trenger jeg en API-nøkkel for ChatGPT?**
-Nei. Velg OAuth, så registrerer ChatGPT seg selv og fullfører flyten. API-nøkler er for klienter som ikke kan kjøre en nettleserflyt, som Codex og skript.
+Nei. Velg OAuth, så registrerer ChatGPT seg selv og fullfører flyten. API-nøkler er for skript og for maskiner uten nettleser.
 
 **Settes Codex opp på samme måte?**
-Nei. Codex er en terminalflate, så den bruker en avgrenset API-nøkkel i en \`Authorization: Bearer\`-header i stedet for OAuth-flyten i nettleseren. Samme endepunkt, samme verktøy.
+Nei. Codex settes opp fra terminalen: kjør \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`, så åpner Codex nettleseren for den samme innloggingen. En avgrenset API-nøkkel i en \`Authorization: Bearer\`-header er for maskiner uten nettleser. Samme endepunkt, samme verktøy.
 
 **Lagres e-posten min på serverne deres?**
 MCPEmails henter meldinger ved behov og lagrer påloggingsopplysningene kryptert. Innhold kan lagres i påvente av godkjenning eller planlagt sending. ChatGPT mottar resultatene fra verktøyene.
