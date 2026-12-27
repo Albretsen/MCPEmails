@@ -500,8 +500,11 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
             setManual(DEFAULT_MANUAL);
             setAdvanced(false);
             setEmail(e.target.value);
-            // Another address may be on an account that does have the option.
-            setAppPasswordAnswer((prev) => (prev?.value === 'no' ? null : prev));
+            // Availability can change with the account. The ChatGPT guide also
+            // asks whether they copied a password for this particular address.
+            setAppPasswordAnswer((prev) => (
+              prev?.value === 'no' || (passwordGuide && prev?.kind === 'yahoo') ? null : prev
+            ));
             // A delegated address can have a custom domain. Preserve the
             // explicit work-account choice while its target is edited.
             if (!mobile || choice !== 'microsoft365') setChoice(null);
