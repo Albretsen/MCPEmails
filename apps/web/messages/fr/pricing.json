@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Toutes les formules incluent : e-mails récupérés en direct, jamais stockés · identifiants chiffrés au repos · données stockées dans l'UE (Stockholm)",
-    "business": "Une seule personne gère plusieurs boîtes d'entreprise ? C'est Pro, jusqu'à 10. <business>Voyez comment toutes les boîtes professionnelles tournent sur un seul agent</business>."
+    "business": "Une seule personne gère plusieurs boîtes d'entreprise ? C'est Pro, jusqu'à 10. <business>Voyez comment toutes les boîtes professionnelles tournent sur un seul agent</business>.",
+    "chinaWallets": "En Chine continentale, vous pouvez payer avec Alipay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
+    "chinaWalletsWechat": "En Chine continentale, vous pouvez payer avec WeChat Pay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
+    "chinaWalletsCny": "En Chine continentale, vous pouvez payer avec Alipay ou WeChat Pay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire."
   },
   "enterprise": {
     "title": "Enterprise : parlons-en",

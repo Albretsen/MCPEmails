@@ -20,6 +20,7 @@ import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
 import { usePriceText } from './price-currency';
 import { CheckoutReassurance } from '../CheckoutReassurance';
+import { InboxCapPassLine } from './PersonalPass';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import UpgradeIntervalChoice, {
   annualOfferForPlan,
@@ -864,6 +865,7 @@ function YahooMissing({ kind, provider, onDifferentInbox }) {
 
 function ConnectAttempt({
   taskView = false,
+  workspaceId = null,
   onDifferentInbox,
   // Went on from the first screen: (start, way), see ConnectStart.jsx.
   onStart,
@@ -3994,6 +3996,7 @@ function ConnectAttempt({
                   align={upgradeCopy.dual ? 'center' : 'left'}
                 />
               )}
+              {limitIsNewPurchase && <InboxCapPassLine workspaceId={workspaceId} />}
             </div>
           )}
 

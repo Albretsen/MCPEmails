@@ -1118,6 +1118,12 @@
     "pass": {
       "offerLine": "또는 Personal 3개월을 {price}에 한 번만 결제하세요. 자동 갱신되지 않습니다.",
       "offerUntil": "오늘 구매하면 {date}까지 이용할 수 있으며, 이후 이 워크스페이스는 Free로 돌아갑니다.",
+      "walletsOffer": "해외 결제 카드가 없으신가요? 알리페이로 결제할 수 있습니다. Personal 3개월, {price}, 한 번만 결제하며 자동 갱신되지 않습니다.",
+      "walletsOfferWechat": "해외 결제 카드가 없으신가요? 위챗페이로 결제할 수 있습니다. Personal 3개월, {price}, 한 번만 결제하며 자동 갱신되지 않습니다.",
+      "walletsOfferCny": "해외 결제 카드가 없으신가요? 알리페이나 위챗페이로 결제할 수 있습니다. Personal 3개월, {price}, 한 번만 결제하며 자동 갱신되지 않습니다.",
+      "walletsAnother": "알리페이나 카드로 결제할 수 있습니다.",
+      "walletsAnotherWechat": "위챗페이나 카드로 결제할 수 있습니다.",
+      "walletsAnotherCny": "알리페이, 위챗페이 또는 카드로 결제할 수 있습니다.",
       "offerCta": "{price}에 3개월 이용하기",
       "returnTitle": "Personal: 메일함 3개 연결, 월간 이메일 작업 한도 없음",
       "subscribeMonthly": "월간 구독, 월 {price}",

@@ -180,6 +180,7 @@ Deno.test("the mailbox key is a case-insensitive hash that holds no address", as
 
 Deno.test("built-in queues match provider suffixes and the exact Exmail endpoint", () => {
   assertEquals(connectionCapFor("IMAP.EXMAIL.QQ.COM."), MAX_CONNECTIONS_PER_MAILBOX);
+  assertEquals(connectionCapFor("IMAPHZ.qiye.163.com."), MAX_CONNECTIONS_PER_MAILBOX);
   for (const host of ["imap.mail.yahoo.com", "IMAP.AOL.COM", "imap.mail.att.net.", "imap.mail.us-east-1.awsapps.com"]) {
     assertEquals(connectionCapFor(host), MAX_CONNECTIONS_PER_MAILBOX, host);
   }
@@ -188,6 +189,8 @@ Deno.test("built-in queues match provider suffixes and the exact Exmail endpoint
       "imap.qq.com",
       "other.imap.exmail.qq.com",
       "imap.exmail.qq.com.example.org",
+      "imaphz.qiye.163.com.example.org",
+      "imap.163.com",
       "imap.gmail.com",
       "imap.migadu.com",
       "outlook.office365.com",

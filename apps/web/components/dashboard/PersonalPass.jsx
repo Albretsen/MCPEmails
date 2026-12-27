@@ -1,11 +1,18 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { createContext, useContext, useEffect, useState, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import { FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, PLANS as CATALOGUE } from '@/lib/stripe/plans';
 import { formatPriceCents } from '@/lib/stripe/annual-offer';
+import {
+  browserMainlandTimeZone,
+  chargesCny,
+  chinaPassHref,
+  cnyPassPrice,
+  walletsKey,
+} from '@/lib/stripe/china-wallets';
 import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import { CheckoutReassurance } from '../CheckoutReassurance';
@@ -22,6 +29,10 @@ import { usePassPrice, usePriceText } from './price-currency';
  *
  * Every buy link is a plain <a> to the GET checkout start route, never a
  * next/link (the router would prefetch it and create Stripe sessions).
+ *
+ * In mainland China, while STRIPE_CHINA_WALLETS is on, the same line sells the
+ * pass with Alipay and WeChat Pay, in its own words and in more places
+ * (src/lib/stripe/china-wallets.ts).
  */
 
 /** "3 February 2027", in the reader's language, in UTC like the pass itself. */
@@ -58,6 +69,28 @@ function personalPrices(stripePrices, inCurrency) {
   };
 }
 
+/** What the wallet checkout charges (china-wallets.ts), or `ordinary` (usePassPrice) without it. */
+function priceOfPass(wallets, locale, ordinary) {
+  if (!wallets) return ordinary;
+  return chargesCny(wallets) ? cnyPassPrice(locale) : formatPriceCents(PERSONAL_PASS_3M.priceCents);
+}
+
+/** `{ mode, mainland }` from the server (chinaWalletsForPage), null while the switch is off. */
+export const ChinaWallets = createContext(null);
+
+const neverChanges = () => () => {};
+
+/**
+ * What the wallets sell this visitor (the mode of the switch), null outside
+ * mainland China. The server knows the country. The browser's time zone joins
+ * after hydration, since the server cannot render by it.
+ */
+export function useChinaWallets() {
+  const china = useContext(ChinaWallets);
+  const zone = useSyncExternalStore(neverChanges, browserMainlandTimeZone, () => null);
+  return china && (china.mainland || zone) ? china.mode : null;
+}
+
 /**
  * Ask the server once whether this surface shows the pass. `enabled: false`
  * asks nothing (the surface is not on screen), so no assignment is made for a
@@ -71,14 +104,18 @@ const passOfferAnswers = new Map();
 
 export function usePassOffer(surface, workspaceId, enabled = true) {
   const memoKey = `${surface}|${workspaceId}`;
+  const chinaOn = useContext(ChinaWallets) !== null;
   const [answer, setAnswer] = useState(() => (enabled && workspaceId ? passOfferAnswers.get(memoKey) ?? null : null));
   useEffect(() => {
     if (!enabled || !workspaceId) return undefined;
     let live = true;
+    // Read here and not from a render: the first ask must already say it, or
+    // the server would treat a visitor behind a VPN like everyone else.
+    const timeZone = chinaOn ? browserMainlandTimeZone() : null;
     fetch('/api/billing/pass-offer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ surface, workspaceId }),
+      body: JSON.stringify({ surface, workspaceId, ...(timeZone ? { timeZone } : {}) }),
     })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
@@ -95,7 +132,7 @@ export function usePassOffer(surface, workspaceId, enabled = true) {
     return () => {
       live = false;
     };
-  }, [surface, workspaceId, enabled, memoKey]);
+  }, [surface, workspaceId, enabled, memoKey, chinaOn]);
   return answer;
 }
 
@@ -113,17 +150,33 @@ const linkStyle = {
   whiteSpace: 'nowrap',
 };
 
+/** What the line says the pass is: the wallet offer names what it takes. */
+function offerKey(wallets) {
+  return wallets ? walletsKey('billing.pass.walletsOffer', wallets) : 'billing.pass.offerLine';
+}
+
+/** What stands between two sentences: nothing after a full-width stop (Chinese, Japanese). */
+const gapAfter = (sentence) => (/[。！？]$/.test(sentence) ? '' : ' ');
+
 /** The one quiet line: what the pass is, its end date, and the link. */
 function PassLine({ answer, surface }) {
   const passPrice = usePassPrice();
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
+  const price = priceOfPass(answer.wallets, locale, passPrice);
+  const href = answer.wallets
+    ? chinaPassHref({ locale, surface })
+    : passStartHref({ locale, arm: answer.arm, surface });
+  const offer = t(offerKey(answer.wallets), { price });
+  const until = t('billing.pass.offerUntil', { date: passDate(answer.endsAt, locale) });
   return (
     <p data-pass-offer={surface} style={{ ...lineStyle, margin: 0 }}>
-      {t('billing.pass.offerLine', { price: passPrice })}{' '}
-      {t('billing.pass.offerUntil', { date: passDate(answer.endsAt, locale) })}{' '}
-      <a href={passStartHref({ locale, arm: answer.arm, surface })} style={linkStyle}>
-        {t('billing.pass.offerCta', { price: passPrice })}
+      {offer}
+      {gapAfter(offer)}
+      {until}
+      {gapAfter(until)}
+      <a href={href} style={linkStyle}>
+        {t('billing.pass.offerCta', { price })}
       </a>
       {/* A block-level <p> cannot nest in this one, so the reassurance is
           its own sentence on the next line. */}
@@ -143,16 +196,26 @@ export function PassOfferLine({ surface, workspaceId, enabled = true }) {
   const answer = usePassOffer(surface, workspaceId, enabled);
   if (!answer) return null;
   return (
-    <div style={{ flexBasis: '100%', paddingTop: 10, borderTop: '1px solid var(--border-1)' }}>
+    <div style={{ flexBasis: '100%', gridColumn: '1 / -1', paddingTop: 10, borderTop: '1px solid var(--border-1)' }}>
       <PassLine answer={answer} surface={surface} />
     </div>
   );
 }
 
 /**
+ * The pass line at the inbox limit, in the Inboxes notice and in the connect
+ * dialog, for mainland China only. For everyone else it asks the server nothing.
+ */
+export function InboxCapPassLine({ workspaceId }) {
+  const enabled = useChinaWallets() !== null;
+  return <PassOfferLine surface="inbox_cap" workspaceId={workspaceId} enabled={enabled} />;
+}
+
+/**
  * The dashboard after an abandoned Personal checkout, for the treatment arm
  * only: the two subscription options first (monthly is the primary button),
- * then the pass line underneath. The holdout arm sees nothing new here.
+ * then the pass line underneath. The holdout arm sees nothing new here. In
+ * mainland China it follows any abandoned plan checkout (App.jsx).
  */
 export function CheckoutReturnPassCard({ workspaceId, stripePrices, onDismiss }) {
   const t = useTranslations('dashboard');
@@ -214,6 +277,8 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
   const t = useTranslations('dashboard');
   const { locale } = useAppLocale();
   const prices = personalPrices(stripePrices, inCurrency);
+  const wallets = useChinaWallets();
+  const anotherUntil = t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) });
   const chargeLabel = (interval, price) => {
     // Null when the subscription would charge today (decided server-side).
     const at = passState.firstCharge?.[interval];
@@ -283,10 +348,18 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
       )}
       {passState.canAddPass && (
         <p style={{ ...lineStyle, margin: 0 }}>
-          <a href={passStartHref({ locale, arm: 'holder', surface: 'pass_reminder' })} style={linkStyle}>
-            {t('billing.pass.another', { price: passPrice })}
+          <a
+            href={
+              wallets
+                ? chinaPassHref({ locale, surface: 'pass_reminder' })
+                : passStartHref({ locale, arm: 'holder', surface: 'pass_reminder' })
+            }
+            style={linkStyle}
+          >
+            {t('billing.pass.another', { price: priceOfPass(wallets, locale, passPrice) })}
           </a>{' '}
-          {t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) })}
+          {anotherUntil}
+          {wallets && `${gapAfter(anotherUntil)}${t(walletsKey('billing.pass.walletsAnother', wallets))}`}
         </p>
       )}
     </div>

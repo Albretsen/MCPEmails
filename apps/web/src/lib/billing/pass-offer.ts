@@ -20,6 +20,17 @@
  * The pass always sits below the subscription options and is never
  * preselected; monthly stays the default.
  *
+ * MAINLAND CHINA (STRIPE_CHINA_WALLETS, src/lib/stripe/china-wallets.ts, off by
+ * default). People there can pay for the pass with Alipay or WeChat Pay, and
+ * many hold no card a subscription could charge. So an eligible workspace of a
+ * mainland visitor sees the pass at once: no 72-hour wait, and also on
+ *   inbox_cap        the notice and the dialog at the inbox limit
+ * Its arm is `china`, and it is never assigned to the experiment below. Each
+ * showing is filed under the category `china_wallets`, not under its surface.
+ * That keeps it out of the experiment's exposures, and it is how the emails
+ * and experiment_stats() know the workspace later, when no browser is there
+ * to say where it is.
+ *
  * THE EXPERIMENT. Key `personal_pass_3m` (migration 20261025010100). Unit: the
  * workspace, as a subject id (its uuid without dashes is 32 lowercase hex, the
  * shape the experiments system requires). Variants `holdout` (control, today's
@@ -40,6 +51,16 @@ import type { Database } from '@/types/database.types';
 import { getExperimentVariant, type ExperimentStore } from '@/lib/experiments';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
+import {
+  CHINA_ARM,
+  chinaPassHref,
+  chinaWalletsFor,
+  chinaWalletsMode,
+  mainlandCountry,
+  type ChinaWalletsMode,
+} from '@/lib/stripe/china-wallets';
+import { forceUsdEnabled } from '@/lib/stripe/currency';
+import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
 import { fetchWorkspaceActionAllowance } from '@/lib/usage/allowance';
 import { checkInboxLimit } from '@/lib/plans/check-inbox-limit';
 import {
@@ -77,6 +98,8 @@ export const PASS_OFFER_SURFACES = [
   'paywall_email_3',
   'pass_reminder',
   'free_reset_email',
+  // Mainland China only; hidden from everyone else.
+  'inbox_cap',
 ] as const;
 
 /** Surfaces rendered on the server (emails); a browser never asks for them. */
@@ -90,6 +113,11 @@ const EXPERIMENT_SURFACES: ReadonlySet<PassOfferSurface> = new Set([
   'paywall_email_3',
   'free_reset_email',
 ]);
+
+/** What a wallet offer is filed under, whatever the surface. */
+export const CHINA_SHOWN_CATEGORY = 'china_wallets';
+/** Where `pass_offer_shown` can be filed. */
+export type PassShownCategory = Exclude<PassOfferSurface, 'inbox_cap'> | typeof CHINA_SHOWN_CATEGORY;
 
 export function isPassOfferSurface(value: unknown): value is PassOfferSurface {
   return typeof value === 'string' && (PASS_OFFER_SURFACES as readonly string[]).includes(value);
@@ -232,6 +260,8 @@ export interface PassBillingState {
    * (pass_monthly_not_yet). Yearly always fits.
    */
   monthlyOpensAt: string | null;
+  /** Paid in CNY, which only the wallet checkout of mainland China charges. */
+  paidInCny: boolean;
 }
 
 export function passBillingState(
@@ -252,6 +282,7 @@ export function passBillingState(
     nextPassEndsAt: passEndsAt(active.coveredUntil).toISOString(),
     firstCharge: { month: firstChargeAt('month'), year: firstChargeAt('year') },
     monthlyOpensAt: monthlyOpensAt ? monthlyOpensAt.toISOString() : null,
+    paidInCny: active.current.currency === 'cny',
   };
 }
 
@@ -303,9 +334,11 @@ export async function loadPassBillingState(
 export interface PassOfferAnswer {
   show: boolean;
   /** The arm, for checkout metadata; null when nothing is shown. */
-  arm: PassArm | 'holder' | null;
+  arm: PassArm | 'holder' | typeof CHINA_ARM | null;
   /** The end date a pass bought now would run to, ISO; null when not shown. */
   endsAt: string | null;
+  /** Mainland China only: sell the wallet checkout, at this price. */
+  wallets?: ChinaWalletsMode;
 }
 
 const HIDDEN: PassOfferAnswer = { show: false, arm: null, endsAt: null };
@@ -379,7 +412,7 @@ export async function capBannerDueFor(db: Db, workspaceId: string, now: Date = n
 export async function recordPassOfferShownOnce(
   db: Db,
   workspaceId: string,
-  surface: PassOfferSurface,
+  surface: PassShownCategory,
   now: Date = new Date(),
 ): Promise<boolean> {
   try {
@@ -410,6 +443,84 @@ export async function recordPassOfferShownOnce(
   }
 }
 
+// ---------------------------------------------------------------------------
+// Mainland China
+// ---------------------------------------------------------------------------
+
+/**
+ * What the wallets sell this workspace, or null when it is not in mainland
+ * China or the switch is off. `visitor` is who is asking; an email, with no
+ * visitor, passes the country the workspace signed up from.
+ *
+ * A workspace that was shown the wallet offer once keeps it, wherever the next
+ * visit comes from. Otherwise one trip abroad would assign it to the experiment.
+ *
+ * While the switch is off, nothing is read, here and in the two helpers below.
+ */
+async function chinaWalletsHere(
+  db: Db,
+  workspaceId: string,
+  visitor: { country?: string | null; timeZone?: unknown },
+): Promise<ChinaWalletsMode | null> {
+  if (!chinaWalletsMode(process.env)) return null;
+  const env = await effectiveStripeEnv({ db });
+  const mode = chinaWalletsMode(env, forceUsdEnabled(env));
+  if (!mode || chinaWalletsFor(visitor, env, forceUsdEnabled(env))) return mode;
+  const { data: shown } = await db
+    .from('product_funnel_events')
+    .select('id')
+    .eq('workspace_id', workspaceId)
+    .eq('category', CHINA_SHOWN_CATEGORY)
+    .limit(1)
+    .maybeSingle();
+  return shown ? mode : null;
+}
+
+/**
+ * What a page needs to offer the wallets, or null while they are off or no
+ * pass is on sale: the mode, and whether the visitor's country already says
+ * mainland China. The browser's time zone decides the rest (PersonalPass.jsx).
+ */
+export async function chinaWalletsForPage(
+  country: string | null | undefined,
+): Promise<{ mode: ChinaWalletsMode; mainland: boolean } | null> {
+  if (!chinaWalletsMode(process.env) || !passCheckoutOpen()) return null;
+  const env = await effectiveStripeEnv();
+  const mode = chinaWalletsMode(env, forceUsdEnabled(env));
+  return mode ? { mode, mainland: mainlandCountry(country, env) } : null;
+}
+
+/**
+ * The same for the two notices of an ending pass, so they lead to the checkout
+ * the pass was bought in. Asked by the dispatcher at send time, like the
+ * language: the switch can have changed since the notice was queued. Any
+ * failure is null, which sends the notice everyone else gets.
+ */
+export async function chinaWalletsForPassNotice(
+  db: Db,
+  row: { user_id: string | null; scope_key: string },
+): Promise<ChinaWalletsMode | null> {
+  try {
+    if (!row.user_id || !chinaWalletsMode(process.env)) return null;
+    const [{ data: pass }, { data: workspaces }] = await Promise.all([
+      db.from('user_passes').select('currency').eq('id', row.scope_key).maybeSingle(),
+      db.from('workspaces').select('id, acquisition_country').eq('owner_id', row.user_id).is('deleted_at', null),
+    ]);
+    for (const workspace of workspaces ?? []) {
+      // Only the wallet checkout charges CNY, wherever its buyer signed up.
+      const country = pass?.currency === 'cny' ? 'CN' : workspace.acquisition_country;
+      const wallets = await chinaWalletsHere(db, workspace.id, { country });
+      if (wallets) return wallets;
+    }
+    return null;
+  } catch (err) {
+    console.error('[pass-offer] china check failed, sending the ordinary pass notice', {
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return null;
+  }
+}
+
 /**
  * Should this surface show the pass line for this viewer right now? Runs the
  * eligibility test, the surface trigger, the arm (assigning on the first
@@ -419,11 +530,15 @@ export async function recordPassOfferShownOnce(
  * `checkout_return` trusts the surface: the client only asks after Stripe sent
  * the buyer back with plan=personal, and a forged ask would only show the
  * line to someone the test already counts as eligible.
+ *
+ * `country` and `timeZone` say where the visitor is, for mainland China only.
  */
 export async function evaluatePassOffer(input: {
   userId: string;
   workspaceId: string;
   surface: PassOfferSurface;
+  country?: string | null;
+  timeZone?: unknown;
   now?: Date;
   db?: Db;
   store?: ExperimentStore;
@@ -462,7 +577,6 @@ export async function evaluatePassOffer(input: {
       return { show: true, arm: 'holder', endsAt: state.nextPassEndsAt };
     }
 
-    if (!EXPERIMENT_SURFACES.has(input.surface)) return HIDDEN;
     const eligible = passOfferEligible({
       isOwner: true,
       workspacePlan: workspace.plan,
@@ -471,6 +585,14 @@ export async function evaluatePassOffer(input: {
       active,
     });
     if (!eligible) return HIDDEN;
+    const china = await chinaWalletsHere(db, input.workspaceId, input);
+    if (china) {
+      // At once, and before the arm: these workspaces never enter the experiment.
+      await recordPassOfferShownOnce(db, input.workspaceId, CHINA_SHOWN_CATEGORY, now);
+      return { show: true, arm: CHINA_ARM, endsAt: passEndsAt(now).toISOString(), wallets: china };
+    }
+    // Everyone else: the experiment's surfaces only, so never inbox_cap.
+    if (input.surface === 'inbox_cap' || !EXPERIMENT_SURFACES.has(input.surface)) return HIDDEN;
     if (input.surface === 'cap_banner' && !(await capBannerDueFor(db, input.workspaceId, now))) return HIDDEN;
 
     const arm = await resolvePassArm(input.workspaceId, mode, input.store);
@@ -508,19 +630,22 @@ export function passCheckoutHref(options: {
  * decided the workspace is Free with no subscription (its own eligibility
  * test, at send time); this adds the pass's own conditions and the arm, which
  * is assigned here, at the first eligible render. Null hides the line.
+ *
+ * A workspace in mainland China gets the wallet checkout instead, marked by
+ * `wallets`, and no arm. The caller files the showing under china_wallets.
  */
 export async function paywallEmailPassLine(
   workspaceId: string,
   now: Date = new Date(),
   options: { db?: Db; store?: ExperimentStore; base?: string; surface?: 'paywall_email_3' | 'free_reset_email' } = {},
-): Promise<{ endsOn: string; endsAt: string; url: string } | null> {
+): Promise<{ endsOn: string; endsAt: string; url: string; wallets?: ChinaWalletsMode } | null> {
   const mode = personalPassMode();
   if (mode === 'off') return null;
   try {
     const db = options.db ?? createServiceRoleClient();
     const { data: workspace } = await db
       .from('workspaces')
-      .select('owner_id, plan, deleted_at')
+      .select('owner_id, plan, deleted_at, acquisition_country')
       .eq('id', workspaceId)
       .maybeSingle();
     if (!workspace || workspace.deleted_at || !workspace.owner_id) return null;
@@ -539,8 +664,9 @@ export async function paywallEmailPassLine(
     if (!passOfferEligible({ isOwner: true, workspacePlan: workspace.plan, billing, compedGrant, active })) {
       return null;
     }
-    const arm = await resolvePassArm(workspaceId, mode, options.store);
-    if (arm !== 'pass') return null;
+    const china = await chinaWalletsHere(db, workspaceId, { country: workspace.acquisition_country });
+    const arm = china ? null : await resolvePassArm(workspaceId, mode, options.store);
+    if (!china && arm !== 'pass') return null;
     const base = (options.base ?? process.env.NEXT_PUBLIC_APP_URL ?? 'https://mcpemails.com').replace(/\/+$/, '');
     const endsAt = passEndsAt(now);
     const endsOn = new Intl.DateTimeFormat('en-GB', {
@@ -553,7 +679,9 @@ export async function paywallEmailPassLine(
       endsOn,
       // The same day for the emails that are not in English.
       endsAt: endsAt.toISOString(),
-      url: passCheckoutHref({ base, arm, surface: options.surface ?? 'paywall_email_3' }),
+      ...(china
+        ? { url: chinaPassHref({ base, surface: options.surface ?? 'paywall_email_3' }), wallets: china }
+        : { url: passCheckoutHref({ base, arm, surface: options.surface ?? 'paywall_email_3' }) }),
     };
   } catch (err) {
     console.error('[pass-offer] paywall email line failed', {
