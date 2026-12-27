@@ -85,7 +85,7 @@
     },
     {
       "h": "Sign in from the terminal",
-      "p": "Run <code>openclaw mcp login mcpemails</code>; you can paste it together with the first command. Open the printed link and approve the scopes you want OpenClaw to hold, until the page says you're connected. The next message to your agent can use the mailbox, with no restart. On a version older than 2026.12.1 (check with <code>openclaw --version</code>; 2026.11.x counts as older), run <code>openclaw gateway stop</code> before the two commands and <code>openclaw gateway start</code> after them."
+      "p": "Run <code>openclaw mcp login mcpemails</code>; you can paste it together with the first command. Open the printed link and approve the scopes you want OpenClaw to hold, until the page says you're connected. The page opens on <b>Full access</b>, which includes deleting mail; pick <b>Standard</b> or <b>Read-only</b> if OpenClaw should do less. The next message to your agent can use the mailbox, with no restart. On a version older than 2026.12.1 (check with <code>openclaw --version</code>; 2026.11.x counts as older), run <code>openclaw gateway stop</code> before the two commands and <code>openclaw gateway start</code> after them."
     },
     {
       "h": "Or sign in from the Control UI",

@@ -85,7 +85,7 @@
     },
     {
       "h": "Faça login pelo terminal",
-      "p": "Rode <code>openclaw mcp login mcpemails</code>; dá para colar junto com o primeiro comando. Abra o link mostrado e aprove os escopos que você quer que o OpenClaw tenha, até a página dizer que você está conectado. A próxima mensagem ao seu agente já pode usar a caixa de correio, sem reiniciar. Numa versão anterior à 2026.12.1 (confira com <code>openclaw --version</code>; a 2026.11.x conta como anterior), rode <code>openclaw gateway stop</code> antes dos dois comandos e <code>openclaw gateway start</code> depois."
+      "p": "Rode <code>openclaw mcp login mcpemails</code>; dá para colar junto com o primeiro comando. Abra o link mostrado e aprove os escopos que você quer que o OpenClaw tenha, até a página dizer que você está conectado. A página abre em <b>Acesso total</b>, que inclui excluir e-mails; escolha <b>Padrão</b> ou <b>Somente leitura</b> se quiser que o OpenClaw faça menos. A próxima mensagem ao seu agente já pode usar a caixa de correio, sem reiniciar. Numa versão anterior à 2026.12.1 (confira com <code>openclaw --version</code>; a 2026.11.x conta como anterior), rode <code>openclaw gateway stop</code> antes dos dois comandos e <code>openclaw gateway start</code> depois."
     },
     {
       "h": "Ou faça login pela Control UI",

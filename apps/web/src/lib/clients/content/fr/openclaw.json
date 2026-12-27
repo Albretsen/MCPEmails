@@ -85,7 +85,7 @@
     },
     {
       "h": "Connectez-vous depuis le terminal",
-      "p": "Lancez <code>openclaw mcp login mcpemails</code> ; vous pouvez la coller en même temps que la première commande. Ouvrez le lien affiché et approuvez les autorisations que vous accordez à OpenClaw, jusqu'à ce que la page indique que vous êtes connecté. Le message suivant à votre agent peut utiliser la boîte, sans redémarrage. Sur une version antérieure à la 2026.12.1 (vérifiez avec <code>openclaw --version</code> ; la 2026.11.x compte comme antérieure), lancez <code>openclaw gateway stop</code> avant les deux commandes et <code>openclaw gateway start</code> après."
+      "p": "Lancez <code>openclaw mcp login mcpemails</code> ; vous pouvez la coller en même temps que la première commande. Ouvrez le lien affiché et approuvez les autorisations que vous accordez à OpenClaw, jusqu'à ce que la page indique que vous êtes connecté. La page s'ouvre sur <b>Accès complet</b>, qui inclut la suppression d'e-mails ; choisissez <b>Standard</b> ou <b>Lecture seule</b> si OpenClaw doit en faire moins. Le message suivant à votre agent peut utiliser la boîte, sans redémarrage. Sur une version antérieure à la 2026.12.1 (vérifiez avec <code>openclaw --version</code> ; la 2026.11.x compte comme antérieure), lancez <code>openclaw gateway stop</code> avant les deux commandes et <code>openclaw gateway start</code> après."
     },
     {
       "h": "Ou connectez-vous depuis la Control UI",

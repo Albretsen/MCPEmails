@@ -85,7 +85,7 @@
     },
     {
       "h": "Im Terminal anmelden",
-      "p": "Führen Sie <code>openclaw mcp login mcpemails</code> aus; Sie können den Befehl zusammen mit dem ersten einfügen. Öffnen Sie den ausgegebenen Link und geben Sie die Scopes frei, die OpenClaw erhalten soll, bis die Seite die Verbindung bestätigt. Schon die nächste Nachricht an Ihren Agenten kann das Postfach nutzen, ohne Neustart. Bei einer Version vor 2026.12.1 (prüfen Sie das mit <code>openclaw --version</code>; 2026.11.x gilt als älter) führen Sie vor den beiden Befehlen <code>openclaw gateway stop</code> und danach <code>openclaw gateway start</code> aus."
+      "p": "Führen Sie <code>openclaw mcp login mcpemails</code> aus; Sie können den Befehl zusammen mit dem ersten einfügen. Öffnen Sie den ausgegebenen Link und geben Sie die Scopes frei, die OpenClaw erhalten soll, bis die Seite die Verbindung bestätigt. Die Seite öffnet sich mit <b>Vollzugriff</b>, der auch das Löschen von E-Mails umfasst; wählen Sie <b>Standard</b> oder <b>Nur-Lese-Zugriff</b>, wenn OpenClaw weniger dürfen soll. Schon die nächste Nachricht an Ihren Agenten kann das Postfach nutzen, ohne Neustart. Bei einer Version vor 2026.12.1 (prüfen Sie das mit <code>openclaw --version</code>; 2026.11.x gilt als älter) führen Sie vor den beiden Befehlen <code>openclaw gateway stop</code> und danach <code>openclaw gateway start</code> aus."
     },
     {
       "h": "Oder in der Control UI anmelden",

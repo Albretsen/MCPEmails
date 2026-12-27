@@ -85,7 +85,7 @@
     },
     {
       "h": "在终端登录",
-      "p": "运行 <code>openclaw mcp login mcpemails</code>，可以和上一条命令一起粘贴。打开终端里打印的链接，在 MCPEmails 的授权页面上选好交给 OpenClaw 的权限范围并允许，直到页面显示已经连接。之后发给智能体的下一条消息就能用上邮箱，不用重启。版本早于 2026.12.1 时（用 <code>openclaw --version</code> 查看，2026.11.x 也算旧版本），先运行 <code>openclaw gateway stop</code>，再运行这两条命令，最后运行 <code>openclaw gateway start</code>。"
+      "p": "运行 <code>openclaw mcp login mcpemails</code>，可以和上一条命令一起粘贴。打开终端里打印的链接，在 MCPEmails 的授权页面上选好交给 OpenClaw 的权限范围并允许，直到页面显示已经连接。页面默认选中<b>完全访问</b>，其中包括删除邮件；想让 OpenClaw 少做一些，就改选<b>标准</b>或<b>只读</b>。之后发给智能体的下一条消息就能用上邮箱，不用重启。版本早于 2026.12.1 时（用 <code>openclaw --version</code> 查看，2026.11.x 也算旧版本），先运行 <code>openclaw gateway stop</code>，再运行这两条命令，最后运行 <code>openclaw gateway start</code>。"
     },
     {
       "h": "或者在 Control UI 里登录",

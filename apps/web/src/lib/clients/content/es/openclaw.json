@@ -85,7 +85,7 @@
     },
     {
       "h": "Inicia sesión desde la terminal",
-      "p": "Ejecuta <code>openclaw mcp login mcpemails</code>; puedes pegarlo junto con el primer comando. Abre el enlace que aparece y aprueba los permisos que quieres que tenga OpenClaw, hasta que la página diga que estás conectado. El siguiente mensaje a tu agente ya puede usar el buzón, sin reiniciar nada. En una versión anterior a la 2026.12.1 (compruébalo con <code>openclaw --version</code>; la 2026.11.x cuenta como anterior), ejecuta <code>openclaw gateway stop</code> antes de los dos comandos y <code>openclaw gateway start</code> después."
+      "p": "Ejecuta <code>openclaw mcp login mcpemails</code>; puedes pegarlo junto con el primer comando. Abre el enlace que aparece y aprueba los permisos que quieres que tenga OpenClaw, hasta que la página diga que estás conectado. La página se abre en <b>Acceso completo</b>, que incluye eliminar correos; elige <b>Estándar</b> o <b>Solo lectura</b> si OpenClaw debe poder hacer menos. El siguiente mensaje a tu agente ya puede usar el buzón, sin reiniciar nada. En una versión anterior a la 2026.12.1 (compruébalo con <code>openclaw --version</code>; la 2026.11.x cuenta como anterior), ejecuta <code>openclaw gateway stop</code> antes de los dos comandos y <code>openclaw gateway start</code> después."
     },
     {
       "h": "O inicia sesión desde la Control UI",

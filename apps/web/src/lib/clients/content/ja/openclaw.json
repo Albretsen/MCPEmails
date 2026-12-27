@@ -85,7 +85,7 @@
     },
     {
       "h": "ターミナルからログイン",
-      "p": "<code>openclaw mcp login mcpemails</code>を実行します。1つ目のコマンドと一緒に貼り付けても構いません。表示されたリンクを開き、OpenClawに持たせたいスコープを承認して、接続できたと表示されるまで進めてください。再起動しなくても、エージェントへの次のメッセージからメールボックスを使えます。2026.12.1より前のバージョン（<code>openclaw --version</code>で確認できます。2026.11.xも前のバージョンに含まれます）では、2つのコマンドの前に<code>openclaw gateway stop</code>を、後に<code>openclaw gateway start</code>を実行します。"
+      "p": "<code>openclaw mcp login mcpemails</code>を実行します。1つ目のコマンドと一緒に貼り付けても構いません。表示されたリンクを開き、OpenClawに持たせたいスコープを承認して、接続できたと表示されるまで進めてください。ページは<b>フルアクセス</b>（メールの削除を含みます）が選ばれた状態で開くので、OpenClawに任せる範囲を絞るなら<b>標準</b>か<b>読み取り専用</b>を選んでください。再起動しなくても、エージェントへの次のメッセージからメールボックスを使えます。2026.12.1より前のバージョン（<code>openclaw --version</code>で確認できます。2026.11.xも前のバージョンに含まれます）では、2つのコマンドの前に<code>openclaw gateway stop</code>を、後に<code>openclaw gateway start</code>を実行します。"
     },
     {
       "h": "またはControl UIからログイン",

@@ -85,7 +85,7 @@
     },
     {
       "h": "Logg inn fra terminalen",
-      "p": "Kjør <code>openclaw mcp login mcpemails</code>; du kan lime den inn sammen med den første kommandoen. Åpne lenken som skrives ut, og godkjenn tilgangene du vil at OpenClaw skal ha, til siden sier at du er koblet til. Neste melding til agenten kan bruke postkassen, uten omstart. På en versjon eldre enn 2026.12.1 (sjekk med <code>openclaw --version</code>; 2026.11.x regnes som eldre) kjører du <code>openclaw gateway stop</code> før de to kommandoene og <code>openclaw gateway start</code> etter dem."
+      "p": "Kjør <code>openclaw mcp login mcpemails</code>; du kan lime den inn sammen med den første kommandoen. Åpne lenken som skrives ut, og godkjenn tilgangene du vil at OpenClaw skal ha, til siden sier at du er koblet til. Siden åpner på <b>Full tilgang</b>, som også gir lov til å slette e-post; velg <b>Standard</b> eller <b>Skrivebeskyttet</b> hvis OpenClaw skal kunne gjøre mindre. Neste melding til agenten kan bruke postkassen, uten omstart. På en versjon eldre enn 2026.12.1 (sjekk med <code>openclaw --version</code>; 2026.11.x regnes som eldre) kjører du <code>openclaw gateway stop</code> før de to kommandoene og <code>openclaw gateway start</code> etter dem."
     },
     {
       "h": "Eller logg inn fra Control UI",
