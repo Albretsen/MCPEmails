@@ -258,6 +258,7 @@
     "test:signature-editor-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/signature-editor-ui.test.mjs components/dashboard/signature-editor-lazy.test.mjs components/dashboard/signature-editor-loader.test.mjs components/dashboard/signature-editor-inbox-switch.test.mjs components/dashboard/signature-preview-sanitised.test.mjs",
     "test:app-locale": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/i18n/app-locale-provider.test.mjs components/i18n/locale-ssr-cold.test.mjs components/i18n/locale-hydrate-cold.test.mjs",
     "test:sidebar-invite": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/sidebar-invite-promo.test.mjs",
+    "test:signed-out-tab": "node --test src/lib/auth/signed-out-tab.test.mjs",
     "test:sidebar-signout": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/dashboard/sidebar-signout.test.mjs",
     "test:pricing-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/pricing-client-ui.test.mjs",
     "test:pricing-seasonal-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs components/marketing/pricing-seasonal-ui.test.mjs",
