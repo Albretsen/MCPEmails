@@ -32,26 +32,30 @@ tells the agent how to add the MCP server and how to use its tools well.
    Dashboard, Inboxes. One inbox is free.
 2. Add the MCP server to the agent.
 
-   OpenClaw (stop the Gateway first):
+   OpenClaw (paste both lines; the Gateway can keep running):
 
    ```bash
-   openclaw gateway stop
    openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth
    openclaw mcp login mcpemails
-   openclaw gateway start
    ```
 
-   Hermes Agent:
+   Open the printed link and approve in the browser. On a version older than
+   2026.12.1 (`openclaw --version`), run `openclaw gateway stop` first and
+   `openclaw gateway start` afterwards.
+
+   Hermes Agent (one command, it also signs in):
 
    ```bash
    hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth
-   hermes mcp login mcpemails
    ```
 
-   Then `/reload mcp` in a running Hermes session, or start a new one.
+   Approve in the browser, press Enter in the terminal to enable the tools,
+   then start a new Hermes session or type `/reload mcp` in a running one.
 
-3. Approve the scopes in the browser. Leave `send:email` unticked if the agent
-   should only read and draft. For an agent other people can message, set the
+3. Choose what the agent may do on the approval page. On OpenClaw, untick
+   `send:email` if the agent should only read and draft. On Hermes the page opens
+   on **Read-only**: pick **Standard** or **Full access** there if the agent
+   should draft or send. For an agent other people can message, set the
    inbox's sending rule to **Review before sending** in the MCPEmails dashboard
    (Inboxes, the inbox, Sending rule), so every send waits for a person.
 
@@ -82,8 +86,10 @@ header on the server entry instead of `auth: oauth`.
 ## If the tools are missing
 
 - OpenClaw: `openclaw mcp status --verbose`. `authorization-required` means run
-  `openclaw mcp login mcpemails` again (with the Gateway stopped).
-- Hermes: `hermes mcp test mcpemails`, then `hermes mcp login mcpemails`.
+  `openclaw mcp login mcpemails` again. `pending-authorization` means a sign-in
+  was started and not finished.
+- Hermes: `hermes mcp test mcpemails`. To sign in again or approve more, run
+  `hermes mcp login mcpemails`.
 
 Full guides: https://mcpemails.com/docs/openclaw and
 https://mcpemails.com/docs/hermes. Source: https://github.com/Albretsen/MCPEmails
@@ -99,16 +105,16 @@ MCPEmails 是托管的邮件 MCP 服务器。邮箱先连接到 MCPEmails，智�
 - Outlook 和 Microsoft 365：使用 Microsoft 登录，不需要授权码。
 - 各邮箱的步骤：https://mcpemails.com/zh/connect
 
-**第二步：在 OpenClaw 里添加 MCP 服务器。** 在运行 Gateway 的机器上依次运行：
+**第二步：在 OpenClaw 里添加 MCP 服务器。** 在运行 Gateway 的机器上运行下面两条命令，可以一起粘贴，Gateway 不用停：
 
 ```bash
-openclaw gateway stop
 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth
 openclaw mcp login mcpemails
-openclaw gateway start
 ```
 
-打开终端里打印的授权链接，在浏览器里选好交给智能体的邮箱和权限范围，然后允许。智能体只需要读邮件和写草稿的话，不要勾选 `send:email`。
+打开终端里打印的授权链接，在浏览器里选好交给智能体的邮箱和权限范围，然后允许。智能体只需要读邮件和写草稿的话，取消勾选 `send:email`。授权完成后不用重启，下一条消息就能用邮箱。
+
+OpenClaw 版本低于 2026.12.1 的（用 `openclaw --version` 查看）：先运行 `openclaw gateway stop`，两条命令执行完再运行 `openclaw gateway start`。
 
 - 机器上没有浏览器：在控制台的“API 密钥”页面创建限定权限范围的 API 密钥，保存为 `MCPEMAILS_API_KEY`，用它代替 OAuth 登录。
 - 智能体起草的邮件保存在你自己邮箱的草稿箱里。

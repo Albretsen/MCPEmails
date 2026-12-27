@@ -13,7 +13,8 @@
     "https://github.com/openclaw/openclaw",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-provider.ts",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-store.mutations.ts",
-    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)"
+    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)",
+    "OpenClaw 2026.12.21 on a clean machine, 2026-12-27 (add and login with the Gateway running and stopped)"
   ],
   "meta": {
     "title": "Connect Email to OpenClaw: Remote MCP Server Setup",
@@ -27,7 +28,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "Stop the Gateway with openclaw gateway stop, run openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, then openclaw mcp login mcpemails and approve in the browser. Start the Gateway again with openclaw gateway start."
+    "answer": "With the Gateway running, run openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth and then openclaw mcp login mcpemails. Open the printed link and approve in the browser. No restart is needed. On a version older than 2026.12.1, stop the Gateway first with openclaw gateway stop and start it again afterwards with openclaw gateway start."
   },
   "method": {
     "title": "How OpenClaw connects: OAuth, no API key",
@@ -80,19 +81,19 @@
     },
     {
       "h": "Save the server with OAuth",
-      "p": "On the machine that runs your Gateway, run <code>openclaw gateway stop</code>, then <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. That writes the entry under <code>mcp.servers</code> in <code>~/.openclaw/openclaw.json</code>. OpenClaw refuses to change saved servers while the Gateway is running."
+      "p": "On the machine that runs your Gateway, run <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. That writes the entry under <code>mcp.servers</code> in <code>~/.openclaw/openclaw.json</code>. The Gateway can keep running."
     },
     {
       "h": "Sign in from the terminal",
-      "p": "With the Gateway still stopped, run <code>openclaw mcp login mcpemails</code>. Follow the printed authorization URL and approve the scopes you want OpenClaw to hold. OpenClaw captures the browser callback and saves the credentials, then run <code>openclaw gateway start</code>."
+      "p": "Run <code>openclaw mcp login mcpemails</code>; you can paste it together with the first command. Open the printed link and approve the scopes you want OpenClaw to hold, until the page says you're connected. The next message to your agent can use the mailbox, with no restart. On a version older than 2026.12.1 (check with <code>openclaw --version</code>; 2026.11.x counts as older), run <code>openclaw gateway stop</code> before the two commands and <code>openclaw gateway start</code> after them."
     },
     {
       "h": "Or sign in from the Control UI",
-      "p": "Instead of the terminal login, start the Gateway and open the Control UI on its own loopback address or a public HTTPS address, then go to <b>Settings → MCP</b>. As an administrator, select <b>Sign in</b> for the <code>mcpemails</code> server, approve access in the browser, then return to Settings. On a private or Tailscale-only address, use the terminal login instead."
+      "p": "Instead of the terminal login, open the Control UI at the Gateway's own HTTPS address or its loopback address, then go to <b>Settings → MCP</b>. As an administrator, select <b>Sign in</b> for the <code>mcpemails</code> server, approve access in the browser, then return to Settings."
     },
     {
       "h": "Check the connection",
-      "p": "Run <code>openclaw mcp status --verbose</code>, which works while the Gateway runs. If it reports <code>authorization-required</code>, sign in again. Then ask your agent in any channel to list your inboxes."
+      "p": "Run <code>openclaw mcp status --verbose</code>. <code>authorization-required</code> means sign in again; <code>pending-authorization</code> means a sign-in was started and not finished. Then ask your agent in any channel to list your inboxes."
     }
   ],
   "gotchas": [
@@ -101,8 +102,8 @@
       "p": "When <code>transport</code> is left out of an HTTP entry, OpenClaw uses <code>sse</code>. This server speaks Streamable HTTP, so always pass <code>--transport streamable-http</code>, or pick <b>Streamable HTTP</b> in Settings. In hand-written config, <code>transport: \"streamable-http\"</code> is the spelling OpenClaw reads; a CLI-style <code>type: \"http\"</code> is only accepted through <code>openclaw mcp set</code> or repaired by <code>openclaw doctor --fix</code>."
     },
     {
-      "h": "CLI changes need the Gateway stopped",
-      "p": "<code>openclaw mcp add</code>, <code>login</code>, <code>probe</code> and <code>doctor --probe</code> refuse to run while a local Gateway owns OpenClaw's state, so stop it first and start it again afterwards. If the Gateway runs on a server and your browser is elsewhere, the loopback callback cannot reach it: copy the code from the browser and finish with the printed <code>openclaw mcp login mcpemails --code</code> command."
+      "h": "Browser on another device than the Gateway",
+      "p": "If the Gateway runs on a server and your browser is elsewhere, the last page of the sign-in cannot load. Copy its full address and run <code>openclaw mcp login mcpemails --callback-url 'ADDRESS'</code> with that address inside the quotes, or paste the address into the direct chat where the sign-in was started. With <code>gateway.publicOrigin</code> set, the browser returns to the Gateway's public address and this is not needed. If the Gateway is stopped, take the <code>code</code> value from the address and run <code>openclaw mcp login mcpemails --issuer https://mcpemails.com --code</code> followed by that value."
     },
     {
       "h": "Shared sign-in means shared mailbox",
@@ -121,7 +122,7 @@
   "faq": [
     {
       "q": "How do I connect email to OpenClaw?",
-      "a": "On the Gateway machine, stop the Gateway, run openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, then sign in with openclaw mcp login mcpemails and start the Gateway again. You can also sign in from Settings, MCP in the Control UI. Your agent then has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
+      "a": "On the Gateway machine, run openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, then openclaw mcp login mcpemails, open the printed link and approve in the browser. The Gateway can keep running; only a version older than 2026.12.1 needs it stopped first. You can also sign in from Settings, MCP in the Control UI. Your agent then has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
     },
     {
       "q": "Do I need an API key for OpenClaw?",

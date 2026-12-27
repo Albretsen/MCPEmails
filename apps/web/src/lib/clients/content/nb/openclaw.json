@@ -13,7 +13,8 @@
     "https://github.com/openclaw/openclaw",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-provider.ts",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-store.mutations.ts",
-    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)"
+    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)",
+    "OpenClaw 2026.12.21 on a clean machine, 2026-12-27 (add and login with the Gateway running and stopped)"
   ],
   "meta": {
     "title": "Koble e-post til OpenClaw: oppsett av ekstern MCP-server",
@@ -27,7 +28,7 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Stopp Gateway med openclaw gateway stop, kjør openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, deretter openclaw mcp login mcpemails, og godkjenn i nettleseren. Start Gateway igjen med openclaw gateway start."
+    "answer": "La Gateway kjøre, og kjør openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth og deretter openclaw mcp login mcpemails. Åpne lenken som skrives ut, og godkjenn i nettleseren. Du trenger ikke starte noe på nytt. På en versjon eldre enn 2026.12.1 stopper du Gateway først med openclaw gateway stop og starter den igjen etterpå med openclaw gateway start."
   },
   "method": {
     "title": "Slik kobler OpenClaw seg til: OAuth, ingen API-nøkkel",
@@ -80,19 +81,19 @@
     },
     {
       "h": "Lagre serveren med OAuth",
-      "p": "På maskinen som kjører Gateway, kjører du <code>openclaw gateway stop</code> og deretter <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. Det skriver oppføringen under <code>mcp.servers</code> i <code>~/.openclaw/openclaw.json</code>. OpenClaw nekter å endre lagrede servere mens Gateway kjører."
+      "p": "På maskinen som kjører Gateway, kjører du <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. Det skriver oppføringen under <code>mcp.servers</code> i <code>~/.openclaw/openclaw.json</code>. Gateway kan fortsette å kjøre."
     },
     {
       "h": "Logg inn fra terminalen",
-      "p": "Mens Gateway fortsatt er stoppet, kjører du <code>openclaw mcp login mcpemails</code>. Åpne autorisasjons-URL-en som skrives ut, og godkjenn tilgangene du vil at OpenClaw skal ha. OpenClaw fanger opp callbacken fra nettleseren og lagrer legitimasjonen. Kjør deretter <code>openclaw gateway start</code>."
+      "p": "Kjør <code>openclaw mcp login mcpemails</code>; du kan lime den inn sammen med den første kommandoen. Åpne lenken som skrives ut, og godkjenn tilgangene du vil at OpenClaw skal ha, til siden sier at du er koblet til. Neste melding til agenten kan bruke postkassen, uten omstart. På en versjon eldre enn 2026.12.1 (sjekk med <code>openclaw --version</code>; 2026.11.x regnes som eldre) kjører du <code>openclaw gateway stop</code> før de to kommandoene og <code>openclaw gateway start</code> etter dem."
     },
     {
       "h": "Eller logg inn fra Control UI",
-      "p": "I stedet for innlogging i terminalen kan du starte Gateway og åpne Control UI på dens egen loopback-adresse eller en offentlig HTTPS-adresse, og så gå til <b>Settings → MCP</b>. Som administrator velger du <b>Sign in</b> for <code>mcpemails</code>-serveren, godkjenner tilgangen i nettleseren og går tilbake til Settings. På en privat adresse eller en adresse som bare nås over Tailscale, bruker du innloggingen i terminalen i stedet."
+      "p": "I stedet for innlogging i terminalen kan du åpne Control UI på Gateways egen HTTPS-adresse eller loopback-adressen dens, og så gå til <b>Settings → MCP</b>. Som administrator velger du <b>Sign in</b> for <code>mcpemails</code>-serveren, godkjenner tilgangen i nettleseren og går tilbake til Settings."
     },
     {
       "h": "Sjekk tilkoblingen",
-      "p": "Kjør <code>openclaw mcp status --verbose</code>, som fungerer mens Gateway kjører. Melder den <code>authorization-required</code>, logger du inn på nytt. Be deretter agenten din i en hvilken som helst kanal om å vise innboksene dine."
+      "p": "Kjør <code>openclaw mcp status --verbose</code>. <code>authorization-required</code> betyr at du må logge inn på nytt; <code>pending-authorization</code> betyr at en innlogging er startet, men ikke fullført. Be deretter agenten din i en hvilken som helst kanal om å vise innboksene dine."
     }
   ],
   "gotchas": [
@@ -101,8 +102,8 @@
       "p": "Når <code>transport</code> mangler i en HTTP-oppføring, bruker OpenClaw <code>sse</code>. Denne serveren bruker Streamable HTTP, så angi alltid <code>--transport streamable-http</code>, eller velg <b>Streamable HTTP</b> i Settings. I konfigurasjon skrevet for hånd er <code>transport: \"streamable-http\"</code> skrivemåten OpenClaw leser; en <code>type: \"http\"</code> i CLI-stil godtas bare via <code>openclaw mcp set</code> eller rettes av <code>openclaw doctor --fix</code>."
     },
     {
-      "h": "Endringer fra CLI-en krever at Gateway er stoppet",
-      "p": "<code>openclaw mcp add</code>, <code>login</code>, <code>probe</code> og <code>doctor --probe</code> nekter å kjøre mens en lokal Gateway eier tilstanden til OpenClaw, så stopp den først og start den igjen etterpå. Kjører Gateway på en server og nettleseren din er et annet sted, når ikke loopback-callbacken frem: kopier koden fra nettleseren og fullfør med kommandoen <code>openclaw mcp login mcpemails --code</code> som skrives ut."
+      "h": "Nettleseren er på en annen enhet enn Gateway",
+      "p": "Kjører Gateway på en server og nettleseren din er et annet sted, kan ikke den siste siden i innloggingen lastes. Kopier hele adressen og kjør <code>openclaw mcp login mcpemails --callback-url 'ADDRESS'</code> med adressen mellom anførselstegnene, eller lim adressen inn i direktechatten der innloggingen ble startet. Er <code>gateway.publicOrigin</code> satt, går nettleseren tilbake til den offentlige adressen til Gateway, og dette trengs ikke. Er Gateway stoppet, tar du <code>code</code>-verdien fra adressen og kjører <code>openclaw mcp login mcpemails --issuer https://mcpemails.com --code</code> etterfulgt av den verdien."
     },
     {
       "h": "Delt innlogging betyr delt postkasse",
@@ -121,7 +122,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til OpenClaw?",
-      "a": "På Gateway-maskinen stopper du Gateway, kjører openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, logger deretter inn med openclaw mcp login mcpemails og starter Gateway igjen. Du kan også logge inn fra Settings, MCP i Control UI. Da har agenten din verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
+      "a": "På Gateway-maskinen kjører du openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, deretter openclaw mcp login mcpemails, åpner lenken som skrives ut, og godkjenner i nettleseren. Gateway kan fortsette å kjøre; bare en versjon eldre enn 2026.12.1 må ha den stoppet først. Du kan også logge inn fra Settings, MCP i Control UI. Da har agenten din verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
     },
     {
       "q": "Trenger jeg en API-nøkkel for OpenClaw?",

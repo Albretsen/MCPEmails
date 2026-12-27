@@ -13,7 +13,8 @@
     "https://github.com/openclaw/openclaw",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-provider.ts",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-store.mutations.ts",
-    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)"
+    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)",
+    "OpenClaw 2026.12.21 on a clean machine, 2026-12-27 (add and login with the Gateway running and stopped)"
   ],
   "meta": {
     "title": "OpenClaw 邮箱配置：接入 QQ邮箱、163 邮箱和 Outlook",
@@ -27,7 +28,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "OpenClaw 接入邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再到运行 Gateway 的机器上依次运行 openclaw gateway stop、openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth、openclaw gateway start 和 openclaw mcp login mcpemails，在浏览器里允许访问。163 邮箱常见的 Unsafe Login 拦截由 MCPEmails 自动处理。"
+    "answer": "OpenClaw 接入邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再到运行 Gateway 的机器上运行 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth 和 openclaw mcp login mcpemails，Gateway 不用停。打开终端里打印的链接，在浏览器里允许访问，不用重启。版本早于 2026.12.1 时，先运行 openclaw gateway stop 停止 Gateway，登录完成后再运行 openclaw gateway start。163 邮箱常见的 Unsafe Login 拦截由 MCPEmails 自动处理。"
   },
   "method": {
     "title": "OpenClaw 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -80,19 +81,19 @@
     },
     {
       "h": "用 OAuth 方式保存服务器",
-      "p": "在运行 Gateway 的机器上，先运行 <code>openclaw gateway stop</code>，再运行 <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>。这条命令把条目写到 <code>~/.openclaw/openclaw.json</code> 的 <code>mcp.servers</code> 下。Gateway 运行时，添加命令没法测试新服务器，所以先停掉再添加。"
+      "p": "在运行 Gateway 的机器上运行 <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>。这条命令把条目写到 <code>~/.openclaw/openclaw.json</code> 的 <code>mcp.servers</code> 下。Gateway 不用停。"
     },
     {
       "h": "在终端登录",
-      "p": "运行 <code>openclaw gateway start</code> 启动 Gateway，再运行 <code>openclaw mcp login mcpemails</code>。打开终端里打印的授权链接，在 MCPEmails 的授权页面上选好交给 OpenClaw 的权限范围并允许，直到页面显示已经连接。登录时 Gateway 不用停，登录后也不用重启。如果命令提示要先停止 Gateway，就停掉后再登录一次，登录完再启动。"
+      "p": "运行 <code>openclaw mcp login mcpemails</code>，可以和上一条命令一起粘贴。打开终端里打印的链接，在 MCPEmails 的授权页面上选好交给 OpenClaw 的权限范围并允许，直到页面显示已经连接。之后发给智能体的下一条消息就能用上邮箱，不用重启。版本早于 2026.12.1 时（用 <code>openclaw --version</code> 查看，2026.11.x 也算旧版本），先运行 <code>openclaw gateway stop</code>，再运行这两条命令，最后运行 <code>openclaw gateway start</code>。"
     },
     {
       "h": "或者在 Control UI 里登录",
-      "p": "不想用终端登录的话，启动 Gateway 后，在它本机的回环地址或公网 HTTPS 地址上打开 Control UI，进入 <b>Settings → MCP</b>。以管理员身份为 <code>mcpemails</code> 服务器点击 <b>Sign in</b>，在浏览器里允许访问，再回到 Settings。如果 Control UI 只能通过内网或 Tailscale 地址访问，请改用终端登录。"
+      "p": "不想用终端登录的话，在 Gateway 自己的 HTTPS 地址或回环地址上打开 Control UI，进入 <b>Settings → MCP</b>。以管理员身份为 <code>mcpemails</code> 服务器点击 <b>Sign in</b>，在浏览器里允许访问，再回到 Settings。"
     },
     {
       "h": "检查连接，再交给它一件事",
-      "p": "运行 <code>openclaw mcp status --verbose</code>，Gateway 运行时也能用。如果显示 <code>authorization-required</code>，重新登录一次。然后在任意渠道让智能体列出你的邮箱，或者交给它一件每天要做的事：每天早上把 QQ邮箱和 163 邮箱里前一天的邮件整理成摘要发给你。"
+      "p": "运行 <code>openclaw mcp status --verbose</code>。显示 <code>authorization-required</code>，就重新登录一次；显示 <code>pending-authorization</code>，说明有一次登录开始了但没有完成。然后在任意渠道让智能体列出你的邮箱，或者交给它一件每天要做的事：每天早上把 QQ邮箱和 163 邮箱里前一天的邮件整理成摘要发给你。"
     }
   ],
   "gotchas": [
@@ -101,8 +102,8 @@
       "p": "HTTP 条目里不写 <code>transport</code> 时，OpenClaw 用的是 <code>sse</code>。这个服务器用 Streamable HTTP，所以命令里要带上 <code>--transport streamable-http</code>，在 Settings 里则选 <b>Streamable HTTP</b>。手写配置时，OpenClaw 读取的写法是 <code>transport: \"streamable-http\"</code>；其他客户端常用的 <code>type: \"http\"</code> 要通过 <code>openclaw mcp set</code> 保存，OpenClaw 才接受，也可以用 <code>openclaw doctor --fix</code> 修正。"
     },
     {
-      "h": "Gateway 运行时，有些命令不能用",
-      "p": "Gateway 运行时，<code>probe</code> 和 <code>doctor --probe</code> 不能用，<code>openclaw mcp add</code> 也没法测试新服务器，所以添加之前先停掉 Gateway，添加完再启动；<code>login</code> 不受影响。Gateway 在服务器上、浏览器在另一台电脑上时，最后跳转的页面会打不开：把浏览器地址栏里的完整地址用 --callback-url 参数交给登录命令。如果登录时 Gateway 是停着的，就照终端打印的 <code>openclaw mcp login mcpemails --code</code> 命令，把浏览器里得到的 code 填进去。"
+      "h": "浏览器和 Gateway 不在同一台设备上",
+      "p": "Gateway 在服务器上、浏览器在另一台电脑上时，登录的最后一个页面会打不开。复制它的完整地址，运行 <code>openclaw mcp login mcpemails --callback-url '完整地址'</code>，把地址放在引号里；也可以把地址粘贴到发起登录的那个私聊对话里。设置了 <code>gateway.publicOrigin</code> 时，浏览器会回到 Gateway 的公网地址，不需要这一步。如果 Gateway 是停着的，从地址里取出 <code>code</code> 的值，运行 <code>openclaw mcp login mcpemails --issuer https://mcpemails.com --code</code>，后面跟上这个值。"
     },
     {
       "h": "登录是共用的，邮箱也就共用了",
@@ -121,7 +122,7 @@
   "faq": [
     {
       "q": "OpenClaw 怎么接入 QQ邮箱、163 邮箱或 Outlook？",
-      "a": "先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。然后在运行 Gateway 的机器上停止 Gateway，运行 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth，再启动 Gateway，运行 openclaw mcp login mcpemails 并在浏览器里允许访问。也可以在 Control UI 的 Settings → MCP 里登录。之后智能体就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
+      "a": "先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。然后在运行 Gateway 的机器上运行 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth，再运行 openclaw mcp login mcpemails，打开终端里打印的链接，在浏览器里允许访问。Gateway 不用停，只有早于 2026.12.1 的版本需要先停止。也可以在 Control UI 的 Settings → MCP 里登录。之后智能体就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
       "q": "OpenClaw 配置 163 邮箱被拦截，提示 Unsafe Login，怎么办？",

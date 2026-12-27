@@ -4,7 +4,8 @@
     "https://hermesagent.com/docs/user-guide/features/mcp",
     "https://hermesagent.com/docs/user-guide/features/skills?format=md",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)",
+    "Hermes Agent v1.1.1 on a clean machine, 2026-12-27 (add starts the sign-in by itself; the device flow is refused)"
   ],
   "meta": {
     "title": "Conecta el correo a Hermes Agent: servidor MCP remoto",
@@ -18,7 +19,7 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin contraseña en el disco",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, luego hermes mcp login mcpemails y aprueba el acceso en el navegador. Inicia una sesión nueva, o escribe /reload mcp en una que esté en marcha, y pídele a Hermes que liste tus bandejas."
+    "answer": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth. Se abre la pantalla de consentimiento de MCPEmails: elige el nivel de acceso (se abre en Solo lectura) y aprueba; después pulsa Intro en la terminal para activar las herramientas. Inicia una sesión nueva, o escribe /reload mcp en una que esté en marcha, y pídele a Hermes que liste tus bandejas."
   },
   "method": {
     "title": "Cómo se conecta Hermes: OAuth, sin clave de API",
@@ -70,12 +71,12 @@
       "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
-      "h": "Añade el servidor",
-      "p": "Ejecuta <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Eso escribe una entrada en <code>mcp_servers</code> dentro de <code>~/.hermes/config.yaml</code> con las mismas claves <code>url</code> y <code>auth: oauth</code>, que también puedes añadir a mano."
+      "h": "Ejecuta un solo comando",
+      "p": "Ejecuta <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Abre la pantalla de consentimiento de MCPEmails en tu navegador, muestra también el enlace y se queda esperando. No hace falta ejecutar <code>hermes mcp login</code> aparte."
     },
     {
-      "h": "Inicia sesión desde una terminal",
-      "p": "Ejecuta <code>hermes mcp login mcpemails</code> desde una terminal nueva, sigue la ventana del navegador hasta la pantalla de consentimiento de MCPEmails y aprueba los permisos que quieres que tenga Hermes. En un servidor sin navegador, usa <code>hermes mcp login mcpemails --flow device</code>."
+      "h": "Elige el nivel de acceso y aprueba",
+      "p": "La pantalla se abre en <b>Solo lectura</b>, porque Hermes solo pide lectura. Para que Hermes redacte o envíe, elige <b>Estándar</b>, <b>Acceso completo</b> o <b>Personalizado</b> antes de aprobar. De vuelta en la terminal, Hermes lista las herramientas y pregunta si las activa: pulsa Intro. Eso guarda la entrada en <code>mcp_servers</code> dentro de <code>~/.hermes/config.yaml</code> con <code>url</code> y <code>auth: oauth</code>. Si cierras la terminal o respondes <code>n</code>, no se guarda nada."
     },
     {
       "h": "Cárgalo y comprueba",
@@ -84,12 +85,12 @@
   ],
   "gotchas": [
     {
-      "h": "Inicia sesión desde una terminal, no a mitad de una sesión",
-      "p": "Hermes recarga su configuración desde dentro de una sesión con un tiempo de espera corto, que un inicio de sesión en el navegador puede superar. Ejecuta <code>hermes mcp login mcpemails</code> en su propia terminal y recarga después."
+      "h": "¿La máquina no tiene navegador? Pega la dirección",
+      "p": "Abre el enlace que aparece en un navegador de cualquier ordenador y aprueba. El navegador termina en una página que no puede cargarse. Copia su dirección completa, pégala en la terminal donde Hermes espera y pulsa Intro. Hace falta una terminal interactiva; la alternativa es un túnel SSH."
     },
     {
       "h": "Cualquiera que pueda escribir al agente puede usar el buzón",
-      "p": "El inicio de sesión pertenece al agente, así que cualquiera que pueda escribirle por Telegram, Discord u otro canal puede pedirle que lea tu correo. Limita el agente a canales que solo uses tú, deja <code>send:email</code> sin marcar en la pantalla de consentimiento si solo debe leer, o activa la aprobación humana para la bandeja y cada envío esperará a una persona."
+      "p": "El inicio de sesión pertenece al agente, así que cualquiera que pueda escribirle por Telegram, Discord u otro canal puede pedirle que lea tu correo. Limita el agente a canales que solo uses tú, deja la pantalla de consentimiento en <b>Solo lectura</b> si solo debe leer, o activa la aprobación humana para la bandeja y cada envío esperará a una persona. Para aprobar más adelante, ejecuta <code>hermes mcp login mcpemails</code> y elige un nivel más amplio."
     },
     {
       "h": "Reduce las herramientas si quieres",
@@ -108,7 +109,7 @@
   "faq": [
     {
       "q": "¿Cómo conecto el correo a Hermes Agent?",
-      "a": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, luego hermes mcp login mcpemails y aprueba el acceso en el navegador. Recarga MCP en tu sesión y Hermes tendrá herramientas para leer, buscar, redactar, enviar, responder, reenviar, organizar y programar correo."
+      "a": "Ejecuta hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, elige el nivel de acceso en la pantalla de consentimiento que se abre y aprueba; después pulsa Intro en la terminal para activar las herramientas. Inicia una sesión nueva, o recarga MCP en una que esté en marcha. Hermes podrá entonces leer y buscar en tu correo, y redactar o enviar si elegiste un nivel más amplio."
     },
     {
       "q": "¿Por qué no una skill IMAP con mi contraseña de aplicación?",
@@ -116,7 +117,7 @@
     },
     {
       "q": "¿Puede Hermes enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin él no puede enviar. Un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
+      "a": "Solo si tú lo permites. Hermes solo pide lectura, así que la pantalla de consentimiento se abre en Solo lectura, y el envío depende del permiso send:email, que viene con un nivel más amplio. Un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Qué buzones puede alcanzar?",
