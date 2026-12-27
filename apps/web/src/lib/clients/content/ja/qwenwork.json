@@ -1,0 +1,121 @@
+{
+  "_sources": [
+    "https://docs.qwenwork.ai/desktop/connectors (read 2026-12-26: Extensions, Connectors, + Add, Paste JSON configuration, Import via JSON, Fill in configuration manually, Add MCP Server, Installed tab, Custom section, the built-in Microsoft 365 and macOS Apps connectors, new conversation after a change)",
+    "https://docs.qwenwork.cn/features/connectors (the same guide in Chinese: 扩展, 连接器, + 添加, 粘贴 JSON 配置, 通过 JSON 导入, 导入, 手动填写配置, 添加 MCP 服务器, 已安装, 自定义, 苹果邮件, 连接微软账户)",
+    "https://docs.qwenwork.cn/release-notes/desktop (fixes for the confirmation window and for authorization of custom connectors)",
+    "https://www.alibabacloud.com/help/en/qwenwork/connectors-management (Organization connectors: Add connector, Connector key, Service URL, Authorization method)",
+    "https://www.alibabacloud.com/help/en/qwenwork/qw-connectors (the menu named Skills & extensions in some versions)",
+    "Platform research report p07 and the platform plan, 2026-12-26 (JSON entry, sign-in behaviour, search terms)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "QwenWorkにメールを接続：Gmail・Outlook・IMAPに対応",
+    "description": "QwenWorkにカスタムMCPコネクタとしてメールボックスを追加する手順です。JSONエントリを1つ貼り付けてOAuthでログインすれば、QwenWorkがメールの閲覧、検索、下書き作成、送信をできるようになります。受信トレイ1つは無料。"
+  },
+  "hero": {
+    "eyebrow": "QwenWork + メール",
+    "titleLine1": "QwenWorkに受信トレイを接続",
+    "titleLine2": "カスタムMCPコネクタとして",
+    "lead": "QwenWorkには、Outlookメール用のMicrosoft 365コネクタと、Macでメールを読んで下書きを作るMailコネクタがあります。MCPEmailsはそれ以外のすべてのメールボックスを追加します。Gmail、iCloud、Yahoo、QQ、163、独自ドメイン、任意のIMAPサーバーを複数同時に接続でき、アクセス範囲はメールボックスごとに選べます。必要なら送信前の承認ステップも付けられます。",
+    "meta0": "受信トレイ1つはずっと無料",
+    "meta1": "OAuth認証、APIキー不要",
+    "meta2": "メールはその場で取得、保存はしません",
+    "answer": "QwenWorkにメールを接続するには、QwenWorkのデスクトップアプリでExtensions、Connectorsの順に開き、+ Addをクリックして、Paste JSON configurationを選び、タイプがstreamable-httpでURLが https://mcpemails.com/api/mcp のエントリをインポートします。ブラウザーでMCPEmailsのログインページが開くので、メールボックスと権限を選びます。そのあと、InstalledタブのCustomでコネクタがオンになっていることを確認し、新しい会話を始めます。"
+  },
+  "method": {
+    "title": "QwenWorkの接続方法：OAuth、APIキー不要",
+    "body": "インポートするエントリに入っているのは、名前とサーバーのアドレスだけです。QwenWorkは<b>RFC 7591の動的クライアント登録</b>で自身を登録し、<b>認可コードとPKCE</b>でログインするため、貼り付けるクライアントID、シークレット、キーはありません。MCPEmailsの同意画面では、Read-only、Standard、Full access、Customのいずれかを、すべての受信トレイまたは特定の受信トレイに対して選びます。アクセストークンの有効期間は1時間で、自動で更新されます。接続はダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから取り消せます。"
+  },
+  "setup": [
+    {
+      "h": "無料アカウントを作成してメールボックスを接続",
+      "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
+    },
+    {
+      "h": "デスクトップアプリでConnectorsを開く",
+      "p": "カスタムコネクタはQwenWorkのデスクトップアプリで追加します。左のサイドバーで<b>Extensions</b>、<b>Connectors</b>の順に開き、右上の<b>+ Add</b>をクリックします。<b>Paste JSON configuration</b>を選びます。バージョンによっては、このメニューの名前が<b>Skills & extensions</b>になっています。"
+    },
+    {
+      "h": "MCPEmailsのエントリをインポート",
+      "p": "<b>Import via JSON</b>ダイアログに、この手順の下にある設定を貼り付けて<b>Import</b>をクリックします。内容は<code>mcpemails</code>という名前のサーバー1つで、タイプは<code>streamable-http</code>、アドレスは<code>https://mcpemails.com/api/mcp</code>です。キーは含まれていません。"
+    },
+    {
+      "h": "MCPEmailsにログイン",
+      "p": "QwenWorkがブラウザーでMCPEmailsのログインページを開きます。ログインし、アクセスレベルとQwenWorkが使える受信トレイを選んで承認します。"
+    },
+    {
+      "h": "オンにして新しい会話を始める",
+      "p": "<b>Connectors</b>に戻り、<b>Installed</b>タブを開いて、<b>Custom</b>セクションにある<code>mcpemails</code>を探します。スイッチがオンになっていることを確認します。そのあと新しい会話を始めて、受信トレイの一覧を出すようQwenWorkに頼んでみてください。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "変更が反映されるのは新しい会話だけです",
+      "p": "コネクタをオンまたはオフにしたあとは、新しい会話を始めないと変更が反映されません。すでに開いていた会話には、メールのツールは表示されません。"
+    },
+    {
+      "h": "ログインページが開かない場合",
+      "p": "まずデスクトップアプリをアップデートしてください。リリースノートには、カスタムコネクタの追加時に確認ウィンドウが表示されなかった問題の修正が載っています。次に<b>Installed</b>タブで<code>mcpemails</code>を削除し、もう一度インポートします。それでもブラウザーが開かない場合は、代わりにAPIキーで接続します。次の項目のとおりにサーバーを手動で追加し、<b>Headers (optional)</b>で<b>+ Add Header</b>をクリックして、名前に<code>Authorization</code>、値に<code>Bearer mcpe_YOUR_API_KEY</code>を入力します。キーはダッシュボードの「APIキー」で作成します。"
+    },
+    {
+      "h": "フォームでもJSONと同じ設定ができます",
+      "p": "JSONを貼り付ける代わりに、<b>Fill in configuration manually</b>を選びます。<b>Add MCP Server</b>で、<b>Server type</b>を<b>Streamable HTTP</b>、<b>Server name</b>を<code>mcpemails</code>、<b>Server address</b>を<code>https://mcpemails.com/api/mcp</code>にします。OAuthでログインする場合は<b>Headers (optional)</b>を空のままにして、<b>Add</b>をクリックします。"
+    },
+    {
+      "h": "QwenWorkに組み込みの機能と、これで加わる機能",
+      "p": "QwenWork独自の<b>Microsoft 365</b>コネクタは、Outlookのメールと下書きの閲覧、送信、管理ができます。Macでは、macOS Appsの<b>Mail</b>コネクタがメールを読み、下書きを作成します。Outlookアカウント1つで足りるなら、組み込みのコネクタで十分です。MCPEmailsはそれ以外の場合のためのものです。Gmail、iCloud、Yahoo、QQ、163、独自ドメインの会社メール、任意のIMAPサーバーに対応し、複数のメールボックスを1つのコネクタにまとめ、アクセス範囲をメールボックスごとに選べて、送信を自分の承認まで待たせることができます。"
+    },
+    {
+      "h": "QwenWorkはQwenのチャットアプリとは別物です",
+      "p": "QwenWork（中国本土での名称は千问办公）は、このページのとおりOAuthでログインします。Qwen Chatのデスクトップアプリと千问のデスクトップクライアントは設定方法が異なり、リクエストヘッダーにAPIキーを入れます。その手順はQwenのページ（mcpemails.com/ja/docs/qwen）にあります。コマンドラインエージェントのQwen Codeにも専用のページ（mcpemails.com/ja/docs/qwen-code）があります。"
+    }
+  ],
+  "limits": [
+    "リクエストのレート制限はプランごとに異なり、1分あたりFreeは60件、Personalは120件、Proは300件、Businessは1,000件です。各キーには1時間あたりと1日あたりの上限もあり、プランに応じて大きくなります。",
+    "MCP接続はリクエストとレスポンスだけで動作します。新着メールをアプリに自動で送り込むことはないため、新着メールがエージェントを自動で起動することはありません。届いたメールに反応するには、定期的にポーリングしてください。ProとBusinessでは、Webhookでワークフローやスクリプトを起動することもできます。",
+    "メールは呼び出しのたびにプロバイダーからその場で取得され、保存されることはありません。保存するのは暗号化したOAuthトークンまたはアプリ パスワードだけなので、トークンを取り消すかメールボックスのパスワードを変更すれば、アクセスはすぐに終わります。"
+  ],
+  "faq": [
+    {
+      "q": "QwenWorkにメールを接続するには？",
+      "a": "QwenWorkのデスクトップアプリでExtensions、Connectorsの順に開き、+ Addをクリックして、Paste JSON configurationを選び、タイプがstreamable-httpでアドレスが https://mcpemails.com/api/mcp のサーバーをインポートします。開いたブラウザーウィンドウでMCPEmailsにログインし、InstalledタブのCustomでコネクタがオンになっていることを確認して、新しい会話を始めます。これでQwenWorkは、接続したメールボックスのメールを閲覧、検索、下書き作成、送信、整理できます。"
+    },
+    {
+      "q": "QwenWorkにメール機能は組み込まれていますか？",
+      "a": "一部だけです。Microsoft 365コネクタはOutlookのメールと下書きの閲覧、送信、管理ができ、MacではmacOS AppsのMailコネクタがメールを読み、下書きを作成します。QwenWorkのコネクタガイドには、Gmail、iCloud、Yahoo、通常のIMAPメールボックス用のコネクタは載っていません。MCPEmailsが追加するのはそれらのメールボックスで、Outlookにも対応し、複数のメールボックスを同時に接続できます。"
+    },
+    {
+      "q": "QwenWorkにカスタムMCPサーバーを追加するには？",
+      "a": "デスクトップアプリでExtensions、Connectorsの順に開き、+ Addをクリックします。Paste JSON configurationでは、mcpServersの下にtypeとurlを持つエントリを貼り付けます。Fill in configuration manuallyでは、Server type、Server name、Server addressを入力します。MCPEmailsのようなリモートサーバーでは、タイプはStreamable HTTPです。追加したサーバーはInstalledタブのCustomセクションに表示されます。"
+    },
+    {
+      "q": "APIキーは必要ですか？",
+      "a": "いいえ。QwenWorkはOAuthでログインするので、ブラウザーでアクセスを承認するだけで、貼り付けるものはありません。APIキーは、ログインページが開かない場合の代替手段です。その場合は、サーバーを手動で追加するときにAuthorizationヘッダーとして入力します。"
+    },
+    {
+      "q": "Qwen Chatや千问を接続するのと同じですか？",
+      "a": "いいえ。QwenWork（千问办公）は仕事用のアシスタントで、OAuthでログインします。Qwen Chatのデスクトップアプリと千问のデスクトップクライアントでは、同じサーバーアドレスにヘッダーでAPIキーを付けます。手順はQwenのページ（mcpemails.com/ja/docs/qwen）にあります。"
+    },
+    {
+      "q": "管理者が組織全体に追加できますか？",
+      "a": "QwenWorkの管理コンソールにはOrganization connectorsページがあり、管理者がConnector key、Service URL、Authorization method（OAuthも選べます）を指定してコネクタを追加できます。このページが扱うのは、デスクトップアプリで個人として追加する方法です。"
+    },
+    {
+      "q": "この方法でQwenWorkが使えるメールボックスは？",
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで、QQメールと163メールは各サービスが発行する認証コード（授权码）で接続します。標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。QwenWorkは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得します。"
+    },
+    {
+      "q": "QwenWorkが私の知らないうちにメールを送信することはありますか？",
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、読み取り専用として承認した接続では一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
+    },
+    {
+      "q": "メールはサーバーに保存されますか？",
+      "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままQwenWorkに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけで、保存先のデータリージョンはストックホルムの1か所です。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    }
+  ],
+  "ctaBand": {
+    "title": "いつものメールボックスをQwenWorkに",
+    "sub": "コネクタ1つ、ログイン1回。受信トレイ1つはずっと無料、カード登録は不要です。"
+  }
+}

@@ -254,3 +254,13 @@ test('a keep link for a plan that no longer has a scheduled end opens nothing', 
   await waitFor(() => text(view).includes(pc.title));
   assert.equal(modalOpen(view), false);
 });
+
+test('a yen renewal reads 1,480 yen, not 15', async (t) => {
+  const { view } = await render(t, {
+    '/api/billing/keep': () => respond(200, { ...KEEP_QUOTE, amountCents: 1480, currency: 'jpy' }),
+  });
+  await waitFor(() => text(view).includes(pc.keepMyPlan));
+  buttonWith(view, pc.keepMyPlan).click();
+  await waitFor(() => /1,480/.test(text(view)));
+  assert.doesNotMatch(text(view), /¥\s?15\b/);
+});

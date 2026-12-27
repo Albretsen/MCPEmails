@@ -110,7 +110,7 @@ test('EUR options: prod today without --with-eur, launch rule with it', () => {
   assert.equal(eurOptionFor(byEnv('STRIPE_PRICE_SOLO_MONTHLY'), false), null);
   assert.deepEqual(eurOptionFor(byEnv('STRIPE_PRICE_SOLO_MONTHLY'), true), { unit_amount: 1500, tax_behavior: 'inclusive' });
   assert.deepEqual(eurOptionFor(byEnv('STRIPE_PRICE_JAPAN_ROUTE_YEARLY'), true), { unit_amount: 10800, tax_behavior: 'inclusive' });
-  assert.equal(eurOptionFor(byEnv('STRIPE_PRICE_PERSONAL_PASS_3M'), true), null);
+  assert.deepEqual(eurOptionFor(byEnv('STRIPE_PRICE_PERSONAL_PASS_3M'), true), { unit_amount: 2900, tax_behavior: 'inclusive' });
   assert.equal(eurOptionFor(byEnv('STRIPE_PRICE_PRO_MONTHLY'), true), null);
   // Founder prices carry an exclusive EUR option in prod already.
   assert.deepEqual(eurOptionFor(byEnv('STRIPE_PRICE_BUSINESS_FOUNDER_MONTHLY'), false), { unit_amount: 2900, tax_behavior: 'exclusive' });

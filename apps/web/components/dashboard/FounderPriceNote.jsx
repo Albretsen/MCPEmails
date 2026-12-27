@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { formatAmountCents } from '@/lib/stripe/annual-offer';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
+import { usePriceText } from './price-currency';
 
 /**
  * The Business founder line and places left, on the in-app Business surfaces
@@ -21,6 +22,7 @@ import { useAppLocale } from '../i18n/AppLocaleProvider';
 export default function FounderPriceNote({ founder, size = 'md' }) {
   const tr = useTranslations('dashboardChrome');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   if (!founder) return null;
   const style = {
     fontFamily: 'var(--font-sans)',
@@ -31,11 +33,11 @@ export default function FounderPriceNote({ founder, size = 'md' }) {
   return (
     <div data-founder-note="" style={{ display: 'flex', flexDirection: 'column', gap: 2, marginTop: 6 }}>
       <div style={style}>
-        {tr('founder.line', {
+        {inCurrency(tr('founder.line', {
           price: formatAmountCents(founder.monthlyCents, locale),
           addon: formatAmountCents(founder.addonMonthlyCents, locale),
           total: founder.placesTotal,
-        })}
+        }))}
       </div>
       <div style={style}>
         {tr('founder.places', { left: founder.placesLeft, total: founder.placesTotal })}

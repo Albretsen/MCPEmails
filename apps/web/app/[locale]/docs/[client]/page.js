@@ -4,11 +4,12 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { guidePath } from '@/lib/llms/guide.mjs';
 import { APP_URL, metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
-import { getClient, clientLocales } from '@/lib/clients/clients.mjs';
+import { getClient, clientLocales, localizedClient } from '@/lib/clients/clients.mjs';
 import { getClientContent, clientParams } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
+import { getPost, getPostLocales } from '@/lib/blog/posts';
 import ClientSetupView from '../../../../components/marketing/ClientSetupView';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
@@ -66,6 +67,12 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/** Languages a post is translated into, for the links in the mailbox block. */
+const postLocales = (slug) => {
+  const post = getPost(slug);
+  return post ? getPostLocales(post) : ['en'];
+};
+
 export default async function ClientSetupPage({ params }) {
   const { locale, client: slug } = await params;
   requireLocale(locale);
@@ -84,7 +91,7 @@ export default async function ClientSetupPage({ params }) {
     path: `/docs/${slug}`,
     title: content.meta.title,
     description: content.meta.description,
-    howToName: fill(ui.how.title, { client: client.name }),
+    howToName: fill(ui.how.title, { client: localizedClient(client, locale).name }),
     steps: content.setup.map((s) => ({ h: s.h, p: stripTags(s.p) })),
     faq: (content.faq ?? []).map((f) => ({ q: f.q, a: stripTags(f.a) })),
     connectLabel: ui.breadcrumb,
@@ -97,7 +104,7 @@ export default async function ClientSetupPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
+      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} postLocales={postLocales} />
     </>
   );
 }

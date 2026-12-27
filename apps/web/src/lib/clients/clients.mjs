@@ -22,11 +22,22 @@
 //     cannot complete.
 //
 //  2. The config field names differ per client and are not interchangeable:
-//     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url`
-//     under `mcpServers` in ~/.copilot/mcp-config.json (the older
+//     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url` +
+//     `tools` under `mcpServers` in ~/.copilot/mcp-config.json (the older
 //     .vscode/mcp.json used `servers` and is now labelled deprecated),
 //     Devin Desktop (formerly Windsurf) and Antigravity want `serverUrl`,
 //     Gemini CLI wants `httpUrl`, and Zed wants `url` under `context_servers`.
+//
+// Three optional fields are per language:
+//
+//   localized  { <locale>: { name, guide } } overrides for that language, where
+//              the vendor uses another name or documentation there (Doubao is
+//              豆包工作 in China). Read a client through localizedClient().
+//   originals  locales whose page is its own text, not a translation of the
+//              English one: other links, steps and questions. The parity test
+//              checks such a file for structure instead of sameness.
+//   home       the vendor's home language. The hub lists these clients first
+//              for readers of it (homeFirst).
 //
 // Prose lives in src/lib/clients/content/<locale>/<slug>.json, deliberately
 // NOT in a next-intl namespace: src/i18n/request.ts hands every marketing
@@ -40,12 +51,32 @@
  */
 export { MCP_URL } from './mcp-url.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
+import { INSTALL_COMMANDS, LOCAL_NAMES } from './install-links.mjs';
 
+/** The groups on /docs/clients. Their headings are `hub.groups` in ui.mjs, by id. */
 export const CLIENT_CATEGORIES = [
-  { id: 'assistant', label: 'AI assistants', anchor: 'assistants' },
-  { id: 'editor', label: 'Code editors and IDEs', anchor: 'editors' },
-  { id: 'terminal', label: 'Terminals, CLIs and scripts', anchor: 'terminals' },
+  { id: 'assistant', anchor: 'assistants' },
+  { id: 'editor', anchor: 'editors' },
+  { id: 'terminal', anchor: 'terminals' },
 ];
+
+/** One server under `mcpServers`, as most desktop clients read it. */
+const mcpServersJson = (server) => JSON.stringify({ mcpServers: { "mcpemails": server } }, null, 2);
+
+/**
+ * ~/.copilot/mcp-config.json, which VS Code, Copilot CLI and the GitHub Copilot
+ * app share. GitHub's reference lists `tools` as required for a remote server,
+ * and VS Code writes it too.
+ */
+const sharedCopilotConfig = (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "type": "http",
+      "url": "${url}",
+      "tools": ["*"]
+    }
+  }
+}`;
 
 export const ALL_CLIENTS = [
   {
@@ -87,7 +118,8 @@ export const ALL_CLIENTS = [
     configFile: 'terminal',
     config: (url) => `codex mcp add mcpemails --url ${url}`,
     guide: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    originals: ['zh'],
   },
   {
     slug: 'chatgpt',
@@ -117,7 +149,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'],
   },
   {
     slug: 'gemini',
@@ -130,7 +162,7 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://support.google.com/gemini/answer/17209137',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'grok',
@@ -142,7 +174,23 @@ export const ALL_CLIENTS = [
     auth: 'oauth',
     configFile: null,
     config: null,
-    guide: 'https://docs.x.ai/grok/connectors',
+    guide: 'https://docs.grok.com/grok/connectors',
+    // Grok Build in the terminal.
+    fallbackCommand: INSTALL_COMMANDS.grok,
+    fallbackGuide: 'https://docs.grok.com/build/features/mcp-servers',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+  },
+  {
+    slug: 'grok-bot',
+    name: 'Grok Bot',
+    surface: 'the Grok Bot app, through a prompt link or Connect apps',
+    category: 'assistant',
+    logo: 'grok',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.grok.com/grok-bot/computer-and-apps',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
@@ -164,15 +212,16 @@ export const ALL_CLIENTS = [
     name: 'Muse',
     surface: 'Meta Muse custom connectors and Muse Code',
     category: 'assistant',
+    // A plain letter, in no brand colour: Meta requires approval for its marks.
     logo: 'muse',
-    color: '#0866FF',
+    color: '#1F2937',
     auth: 'oauth',
     configFile: null,
     config: null,
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     fallbackCommand: (url) => `muse mcp add mcpemails --url ${url} --user`,
     fallbackGuide: 'https://dev.meta.ai/docs/muse-code/extending',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'],
   },
   {
     slug: 'perplexity',
@@ -185,12 +234,15 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    // The Perplexity CLI.
+    fallbackCommand: INSTALL_COMMANDS.perplexity,
+    fallbackGuide: 'https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'cursor',
     name: 'Cursor',
-    surface: 'the Cursor editor',
+    surface: 'the Cursor editor, now Grok Build',
     category: 'editor',
     logo: 'cursor',
     color: '#000000',
@@ -216,16 +268,24 @@ export const ALL_CLIENTS = [
     color: '#0078D4',
     auth: 'oauth',
     configFile: '~/.copilot/mcp-config.json',
-    config: (url) => `{
-  "mcpServers": {
-    "mcpemails": {
-      "type": "http",
-      "url": "${url}"
-    }
-  }
-}`,
-    guide: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers',
+    config: sharedCopilotConfig,
+    guide: 'https://code.visualstudio.com/docs/agent-customization/mcp-servers',
     post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'github-copilot',
+    name: 'GitHub Copilot',
+    surface: 'the GitHub Copilot app, VS Code, Visual Studio and other editors with Copilot',
+    category: 'editor',
+    logo: 'githubcopilot',
+    color: '#000000',
+    // The app, VS Code, Visual Studio and the CLI sign in with OAuth. Copilot
+    // on github.com takes a key instead; the page's second block covers it.
+    auth: 'oauth',
+    configFile: '~/.copilot/mcp-config.json',
+    config: sharedCopilotConfig,
+    guide: 'https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app',
     locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
@@ -282,6 +342,20 @@ export const ALL_CLIENTS = [
 }`,
     guide: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
     locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'copilot-cli',
+    name: 'GitHub Copilot CLI',
+    shortName: 'Copilot CLI',
+    surface: 'GitHub Copilot in the terminal',
+    category: 'terminal',
+    logo: 'githubcopilot',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: INSTALL_COMMANDS['copilot-cli'],
+    guide: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers',
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
   },
   {
     slug: 'antigravity',
@@ -382,9 +456,15 @@ export const ALL_CLIENTS = [
     color: '#E05540',
     auth: 'oauth',
     configFile: 'terminal',
-    config: (url) => `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+    // Both lines go in one paste: `add` saves the server, `login` signs in.
+    // Since OpenClaw 2026.12.1 the Gateway keeps running for both.
+    config: (url) => [
+      `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+      'openclaw mcp login mcpemails',
+    ].join('\n'),
     guide: 'https://docs.openclaw.ai/tools/mcp',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    originals: ['zh'],
   },
   // Added 2026-12-07 and held (HELD_CLIENTS below) until a real connection
   // test passes. Steps, field names and auth were read that day from each
@@ -488,7 +568,7 @@ export const ALL_CLIENTS = [
     configFile: 'terminal',
     config: (url) => `hermes mcp add mcpemails --url ${url} --auth oauth`,
     guide: 'https://hermesagent.com/docs/user-guide/features/mcp',
-    locales: ['en', 'nb', 'es', 'fr'],
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
   },
   {
     slug: 'manus',
@@ -503,6 +583,23 @@ export const ALL_CLIENTS = [
     guide: 'https://manus.im/docs/integrations/custom-mcp',
     // Released 2026-12-07: Add MCP by URL, OAuth via DCR, inbox_list called from a task.
     locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'copilot',
+    name: 'Microsoft Copilot',
+    surface: 'Copilot Studio agents and GitHub Copilot; the personal Copilot app takes no custom server',
+    category: 'assistant',
+    logo: 'copilot',
+    color: '#0F6CBD',
+    // The personal app takes no custom server (read 2026-12-26), so the page has
+    // no install action. It says which Copilot does, and those sign in with OAuth.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    // About Copilot's own connectors, so the page must not call it MCP documentation.
+    guide: 'https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services',
+    guideIsMcp: false,
+    locales: ['en', 'nb', 'es', 'fr', 'de'],
   },
   {
     slug: 'copilot-studio',
@@ -532,10 +629,165 @@ export const ALL_CLIENTS = [
     guide: 'https://www.kakaocorp.com/page/detail/11817?lang=ENG',
     locales: ['en', 'nb', 'es', 'fr', 'ko'],
   },
+  // The Chinese assistants. Links, labels and snippets: install-links.mjs.
+  {
+    slug: 'kimi',
+    name: 'Kimi',
+    surface: 'Kimi on the web, Kimi Work and Kimi Code',
+    category: 'assistant',
+    logo: 'kimi',
+    color: '#000000',
+    // The web app registers by DCR and opens the sign-in in a popup. The file
+    // below is Kimi Code's (Windows: %USERPROFILE%\.kimi-code\mcp.json).
+    auth: 'oauth',
+    configFile: '~/.kimi-code/mcp.json',
+    config: (url) => mcpServersJson({ url }),
+    guide: 'https://www.kimi.com/en/help/plugins-and-skills/create',
+    localized: { zh: { guide: 'https://www.kimi.com/help/plugins-and-skills/create' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'ko', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'workbuddy',
+    name: 'WorkBuddy',
+    surface: 'Tencent WorkBuddy custom connectors',
+    category: 'assistant',
+    logo: 'workbuddy',
+    color: '#01C886',
+    auth: 'oauth',
+    configFile: '~/.workbuddy/mcp.json',
+    config: (url) => mcpServersJson({ type: 'streamableHttp', url }),
+    guide: 'https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector',
+    localized: { zh: { guide: 'https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/MCP-Guide' } },
+    // WorkBuddy Code, formerly CodeBuddy.
+    fallbackCommand: INSTALL_COMMANDS.codebuddy,
+    fallbackGuide: 'https://www.codebuddy.ai/docs/cli/mcp',
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'doubao',
+    name: 'Doubao',
+    surface: 'the Doubao Work desktop app, and Dola outside China',
+    category: 'assistant',
+    logo: null,
+    color: '#1F2937',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins',
+    localized: { zh: { name: LOCAL_NAMES.zh.doubao } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'deepseek',
+    name: 'DeepSeek',
+    surface: 'DeepSeek Harness, the DeepSeek desktop agent',
+    category: 'assistant',
+    logo: 'deepseek',
+    color: '#4D6BFE',
+    // The DeepSeek chat app and website take no MCP servers; Harness does.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md',
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwenwork',
+    name: 'QwenWork',
+    surface: 'the QwenWork desktop app',
+    category: 'assistant',
+    logo: 'qwen',
+    color: '#615CED',
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamable-http', url }),
+    guide: 'https://docs.qwenwork.ai/desktop/connectors',
+    localized: { zh: { name: LOCAL_NAMES.zh.qwenwork, guide: 'https://docs.qwenwork.cn/features/connectors' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwen',
+    name: 'Qwen',
+    surface: 'the Qwen desktop apps',
+    category: 'assistant',
+    logo: 'qwen',
+    color: '#615CED',
+    // Both desktop apps document a header only, no browser sign-in.
+    auth: 'apikey',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamable-http', url, headers: { Authorization: 'Bearer mcpe_YOUR_API_KEY' } }),
+    guide: 'https://p.qianwen.com/connector-guide/custom-mcp',
+    localized: { zh: { name: LOCAL_NAMES.zh.qwen } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'qwen-code',
+    name: 'Qwen Code',
+    surface: 'the Qwen Code CLI',
+    category: 'terminal',
+    logo: 'qwen',
+    color: '#615CED',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: INSTALL_COMMANDS['qwen-code'],
+    guide: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/',
+    localized: { zh: { guide: 'https://qwenlm.github.io/qwen-code-docs/zh/users/features/mcp/' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'de', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'trae',
+    name: 'TRAE',
+    surface: 'the TRAE editor, international and China editions',
+    category: 'editor',
+    logo: 'trae',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ url }),
+    guide: 'https://docs.trae.ai/ide/add-mcp-servers',
+    localized: { zh: { guide: 'https://docs.trae.cn/ide_add-mcp-servers' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'ja', 'ko', 'pt'],
+    originals: ['zh'],
+    home: 'zh',
+  },
+  {
+    slug: 'cherry-studio',
+    name: 'Cherry Studio',
+    surface: 'the Cherry Studio desktop app',
+    category: 'assistant',
+    logo: 'cherrystudio',
+    color: '#EA5E5D',
+    // Cherry Studio signs in by OAuth when the server entry has no Authorization
+    // header (src/main/ai/mcp/connections/ExternalMcpConnection.ts, 2026-12-26).
+    auth: 'oauth',
+    configFile: null,
+    config: (url) => mcpServersJson({ type: 'streamableHttp', url }),
+    guide: 'https://cherryai.com/docs/en/advanced-basic/extensions/mcp/',
+    localized: { zh: { guide: 'https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/' } },
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
+    originals: ['zh'],
+    home: 'zh',
+  },
   {
     slug: 'curl',
     name: 'curl and the raw API',
     shortName: 'curl',
+    // The English words would stand in the middle of a translated heading.
+    localized: Object.fromEntries(['nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'].map((l) => [l, { name: 'curl' }])),
     surface: 'any HTTP client, script or backend',
     category: 'terminal',
     logo: 'curl',
@@ -580,9 +832,55 @@ export function clientLocales(slug) {
   return getClient(slug)?.locales ?? [];
 }
 
-/** Clients available in one locale, in registry order. */
+/**
+ * A client as readers of one language know it: its `localized` name and
+ * documentation link, where the entry has them. The same object otherwise.
+ */
+export function localizedClient(client, locale) {
+  const own = client?.localized?.[locale];
+  return own ? { ...client, ...own } : client;
+}
+
+/** Clients available in one locale, under their local names, in registry order. */
 export function clientsForLocale(locale) {
-  return CLIENTS.filter((c) => c.locales.includes(locale));
+  return CLIENTS.filter((c) => c.locales.includes(locale)).map((c) => localizedClient(c, locale));
+}
+
+/** `list` with the clients from this language's home market first, otherwise in the same order. */
+export function homeFirst(list, locale) {
+  return [...list.filter((c) => c.home === locale), ...list.filter((c) => c.home !== locale)];
+}
+
+/**
+ * Pages a reader of one page may need instead: the same product family (five
+ * products are called Copilot), and for the personal Copilot app, which takes
+ * no custom server, the two assistants its page sends people to. Shown beside
+ * the setup steps, in the page's Markdown copy and on the mailbox guides
+ * (client-guides.mjs). The texts name these pages but cannot link them, so this
+ * is the one place the links come from.
+ */
+const SEE_ALSO = {
+  claude: ['claude-code', 'cowork'],
+  chatgpt: ['codex'],
+  codex: ['chatgpt'],
+  gemini: ['gemini-cli', 'antigravity'],
+  'gemini-cli': ['antigravity', 'gemini'],
+  grok: ['grok-bot', 'cursor'],
+  'grok-bot': ['grok', 'cursor'],
+  cursor: ['vscode', 'grok-bot'],
+  vscode: ['github-copilot', 'cursor'],
+  'github-copilot': ['vscode', 'copilot-cli'],
+  'copilot-cli': ['github-copilot', 'claude-code'],
+  copilot: ['copilot-studio', 'github-copilot', 'claude', 'chatgpt'],
+  'copilot-studio': ['copilot'],
+};
+
+/** The see-also pages of one client that exist in `locale`, under their local names. */
+export function seeAlsoClients(slug, locale = 'en') {
+  return (SEE_ALSO[slug] ?? [])
+    .map(getClient)
+    .filter((c) => c?.locales.includes(locale))
+    .map((c) => localizedClient(c, locale));
 }
 
 /**
@@ -592,12 +890,14 @@ export function clientsForLocale(locale) {
  * page reachable only from the sitemap is a page that does not get crawled
  * often enough to rank, so every page seeds the next few in its silo. Rotate
  * by slug so each page in a category seeds a different slice, then top up from
- * the other categories rather than shipping a stub list.
+ * the other categories rather than shipping a stub list. The see-also pages
+ * have a list of their own on the page, so they are left out here.
  */
 export function relatedClients(slug, locale = 'en', limit = 6) {
   const self = getClient(slug);
   if (!self) return [];
-  const pool = clientsForLocale(locale).filter((c) => c.slug !== slug);
+  const listed = [slug, ...(SEE_ALSO[slug] ?? [])];
+  const pool = clientsForLocale(locale).filter((c) => !listed.includes(c.slug));
 
   const rotate = (list) => {
     const start = Math.max(0, list.findIndex((c) => c.slug > slug));

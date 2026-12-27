@@ -1,0 +1,125 @@
+{
+  "_sources": [
+    "https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins (Doubao Work help, 使用插件: 插件·技能·伙伴, + 添加, 新建自定义连接器, 服务器名称, 传输类型, 服务器 URL, 自定义 Headers, 保存, 本地电脑 and 云电脑, 新工作任务; read 2026-12-26)",
+    "https://www.doubao.com/work (web app bundle, read 2026-12-26: 连接器需要授权, 去授权, 授权成功, 授权超时，请重试, 授权页签被浏览器拦截，请允许弹出页签后重试, 连接器运行失败, 自定义连接器仅支持在本地电脑中使用, 请前往豆包电脑版新建自定义连接器)",
+    "https://www.dola.com/chat/ (web app bundle, read 2026-12-26: Create Custom Connector, Server name, Transport type, Server URL, Custom headers, Authorization required, Authorize, Authorization completed, Open the Dola desktop app to create custom connectors; labels not seen in a running Dola app)",
+    "https://open.doubao.com/document/plugin-docs-center/02-mcp/01-mcp-server/integration-and-development-spec (HTTPS, dynamic client registration, public client with PKCE S256)",
+    "https://cli.im/open-api/agent/open-platform-mcp/doubao-work.html (third-party walkthrough of the OAuth route: empty headers, save, authorize in the browser; older sidebar label)",
+    "https://revor.ai/zh/docs/mcp/connect (third-party, same OAuth route)",
+    "https://www.lonntec.com/support/iotube-mcp/doubao/ (third-party, same OAuth route)",
+    "https://zhimayuandi.com/blog/doubao-custom-mcp-connectors/ (third-party: 连接器运行失败 and 重新启动)",
+    "Community Doubao Work manual at crazyowen.cn, connectors chapter (names QQ 邮箱 among the built-in connectors; not a vendor page)",
+    "Platform research report p06 (Doubao, Dola, TRAE, DeepSeek), 2026-12-26",
+    "apps/web/src/lib/clients/content/en/manus.json (shared setup, limits and FAQ copy)",
+    "apps/web/src/lib/connect/content/en/qq.json, netease-163.json, tencent-exmail.json, outlook.json, gmail.json (mailbox credentials)"
+  ],
+  "meta": {
+    "title": "Conecta el correo a Doubao: MCP en Doubao Work",
+    "description": "Añade Gmail, Outlook, QQ Mail o cualquier buzón IMAP a Doubao Work (豆包工作) como conector MCP con OAuth. Solo en la app de escritorio. También con Dola."
+  },
+  "hero": {
+    "eyebrow": "Doubao + correo",
+    "titleLine1": "Conecta tu correo a Doubao",
+    "titleLine2": "en la app de escritorio Doubao Work",
+    "lead": "Doubao Work (豆包工作), la aplicación de escritorio de Doubao, permite añadir un conector MCP personalizado, y MCPEmails es uno. Da a las tareas de Doubao acceso a Gmail, Outlook, QQ Mail, 163 Mail y cualquier buzón IMAP, varios a la vez, y los envíos pueden esperar tu aprobación. El sitio web y la app móvil de Doubao no pueden añadirlo.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Doubao puede leer, buscar, redactar y enviar tu correo a través de la aplicación de escritorio Doubao Work (豆包工作). Abre 插件·技能·伙伴, haz clic en + 添加, elige 新建自定义连接器, pon 传输类型 en HTTP, pega https://mcpemails.com/api/mcp como 服务器 URL y guarda. Después haz clic en 去授权 e inicia sesión en MCPEmails. El sitio web y la app móvil de Doubao no pueden añadir un conector personalizado. Fuera de China, usa la aplicación de escritorio Dola, que también admite un conector personalizado."
+  },
+  "method": {
+    "title": "Cómo se conecta Doubao Work: OAuth, sin clave de API",
+    "body": "Deja <b>自定义 Headers</b> (encabezados personalizados) vacío. Doubao Work se registra solo en este servidor mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear. Al hacer clic en <b>去授权</b> abre tu navegador para el flujo OAuth estándar de MCP con PKCE. Inicias sesión en MCPEmails y eliges los permisos y las bandejas que Doubao puede usar, y el token no lleva nada más. La conexión aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde la revocas."
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre. Hazlo primero: el paso de autorización en Doubao Work tiene un límite de tiempo."
+    },
+    {
+      "h": "Abre la página de plugins en Doubao Work",
+      "p": "Abre la aplicación de escritorio Doubao Work e inicia sesión. En la barra lateral izquierda haz clic en <b>插件·技能·伙伴</b> (plugins, habilidades, compañeros). En la página <b>插件</b> haz clic en <b>+ 添加</b> arriba a la derecha y elige <b>新建自定义连接器</b> (nuevo conector personalizado)."
+    },
+    {
+      "h": "Rellena el conector",
+      "p": "<b>服务器名称</b> (nombre del servidor): <code>mcpemails</code>. <b>传输类型</b> (tipo de transporte): <b>HTTP</b>. <b>服务器 URL</b>: <code>https://mcpemails.com/api/mcp</code>. Deja <b>自定义 Headers</b> vacío y haz clic en <b>保存</b> (guardar)."
+    },
+    {
+      "h": "Haz clic en 去授权 e inicia sesión",
+      "p": "Aparece un cuadro de diálogo titulado <b>连接器需要授权</b> (el conector necesita autorización). Haz clic en <b>去授权</b>. Tu navegador abre MCPEmails: inicia sesión, elige solo lectura u otro nivel más amplio y a qué bandejas puede llegar Doubao, y aprueba. De vuelta en Doubao Work verás <b>授权成功</b> (autorizado)."
+    },
+    {
+      "h": "Úsalo en una tarea",
+      "p": "Inicia una tarea nueva y déjala en <b>本地电脑</b> (ordenador local). Haz clic en <b>插件</b> debajo del cuadro de texto y elige el conector, o escribe / o @ y elígelo ahí. Después pídele a Doubao que liste tus bandejas."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "El sitio web y la app móvil no pueden añadirlo",
+      "p": "Un conector personalizado se crea en la aplicación de escritorio y solo funciona en un ordenador local. El propio cuadro de diálogo lo dice: 自定义连接器仅支持在本地电脑中使用. El sitio web de Doubao te envía a la aplicación de escritorio cuando lo intentas, y la app móvil no tiene esa pantalla. Una tarea que se ejecuta en un ordenador en la nube (云电脑) tampoco puede usar el conector."
+    },
+    {
+      "h": "Guardar no es iniciar sesión, y el inicio de sesión caduca",
+      "p": "Hasta que hagas clic en <b>去授权</b> y termines en el navegador, el conector no se puede usar. Si ves 授权超时，请重试, el paso del navegador tardó demasiado: ten lista tu cuenta de MCPEmails y tu buzón, y haz clic otra vez. Si ves 授权页签被浏览器拦截, tu navegador bloqueó la pestaña nueva: permite las ventanas emergentes y vuelve a intentarlo."
+    },
+    {
+      "h": "Si dice 连接器运行失败",
+      "p": "Ese mensaje significa que el conector no arrancó, e indica el lugar donde puedes reiniciarlo (重新启动). Reinícialo ahí y vuelve a probar la tarea."
+    },
+    {
+      "h": "La entrada de la barra lateral ha tenido otros nombres",
+      "p": "Las versiones anteriores llaman a la entrada 技能 · 连接器 · 伙伴 y ponen un botón 新建 arriba a la derecha. El cuadro de diálogo que se abre y sus campos son los mismos. La entrada puede estar oculta hasta que inicies sesión."
+    },
+    {
+      "h": "Fuera de China, usa Dola",
+      "p": "Dola es la versión de Doubao para usuarios de fuera de China, y su aplicación de escritorio también admite un conector personalizado. Abre la página de plugins, añade un conector personalizado y rellena los mismos datos: un nombre, HTTP como tipo de transporte y la URL del servidor, sin encabezados personalizados. Guárdalo, haz clic en <b>Authorize</b> e inicia sesión en el navegador. Los nombres de los menús están en inglés y pueden variar respecto a los de arriba."
+    },
+    {
+      "h": "Activa la aprobación antes de una tarea larga",
+      "p": "Doubao Work puede ejecutar muchos pasos por su cuenta. Activa la aprobación humana para la bandeja en el panel de MCPEmails, para que cada envío te espere, o elige solo lectura en la pantalla de consentimiento, para que la conexión no tenga el permiso <code>send:email</code>."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Puede Doubao leer y enviar mi correo?",
+      "a": "Sí, en la aplicación de escritorio Doubao Work con un conector MCP de correo añadido. Con MCPEmails conectado, Doubao puede leer, buscar, organizar, redactar, responder y enviar correo. El sitio web y la app móvil de Doubao no pueden añadir un conector personalizado."
+    },
+    {
+      "q": "¿Cómo añado un servidor MCP a Doubao?",
+      "a": "En la aplicación de escritorio Doubao Work, haz clic en 插件·技能·伙伴, luego en + 添加 en la página 插件, y elige 新建自定义连接器. Pon 传输类型 en HTTP, introduce https://mcpemails.com/api/mcp como 服务器 URL, deja 自定义 Headers vacío y guarda. Después haz clic en 去授权, inicia sesión en el navegador y aprueba."
+    },
+    {
+      "q": "¿Funciona con Dola?",
+      "a": "Sí, en la aplicación de escritorio Dola. Añade allí un conector personalizado con los mismos datos que en Doubao Work, guárdalo, haz clic en Authorize e inicia sesión en MCPEmails en el navegador. Los nombres de los menús están en inglés y pueden variar respecto a los de esta página."
+    },
+    {
+      "q": "Doubao Work tiene sus propios plugins. ¿Para qué añadir este?",
+      "a": "Los plugins propios de Doubao Work cubren un servicio cada uno, y la lista cambia. Las guías de la comunidad mencionan QQ Mail entre ellos, así que si tu único buzón es uno que cubre un plugin integrado, ese plugin puede bastar. MCPEmails añade el resto: Gmail, Outlook y Microsoft 365, iCloud, 163 Mail, correo de empresa y cualquier buzón IMAP, varios a través de un solo conector, con el acceso definido por buzón y envíos que pueden esperar tu aprobación."
+    },
+    {
+      "q": "¿Qué buzones puede alcanzar Doubao de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez. QQ Mail y 163 Mail con el código de autorización (授权码) que cada uno emite para clientes de correo. Tencent Exmail con la contraseña del buzón, o con una contraseña específica para clientes cuando Secure Login está activado. Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación, Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación, y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Doubao llama primero a inbox_list para descubrir cada buzón conectado."
+    },
+    {
+      "q": "¿Necesito una clave de API?",
+      "a": "No. Deja 自定义 Headers vacío e inicia sesión con 去授权. Si prefieres una clave, crea una en Panel, Claves de API, haz clic en + 添加 en 自定义 Headers e introduce Authorization como Header 名称 y Bearer, un espacio y tu clave como Header 值."
+    },
+    {
+      "q": "¿Puede Doubao enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una conexión sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu agente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, en la región de datos de Estocolmo, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Doubao los buzones que ya usas",
+    "sub": "Un conector, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

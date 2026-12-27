@@ -4,6 +4,7 @@
 
 ## Find an answer
 - [Choose your AI app](https://mcpemails.com/docs/clients) and [find your mailbox provider](https://mcpemails.com/connect). Each app guide below also has a Markdown version.
+- Documentation, help and mailbox setup pages also have a Markdown version at the same address plus `.md`, for example https://mcpemails.com/docs/api.md and https://mcpemails.com/connect/gmail.md.
 - [Check plans and prices](https://mcpemails.com/pricing) or [compare self-hosting](https://mcpemails.com/self-hosting).
 - [Restrict access to reading](https://mcpemails.com/docs/read-only-access), [review security](https://mcpemails.com/security) or [check data handling](https://mcpemails.com/trust).
 - [Troubleshoot setup](https://mcpemails.com/help), [check service status](https://mcpemails.com/status) or [see recent changes](https://mcpemails.com/changelog).
@@ -15,7 +16,7 @@
 - Tools (29, most take an `action` argument): inbox_list, email_read, email_save_to_cloud, email_organize, email_search_and_move, email_delete, email_compose, folder_list, folder, draft_list, draft, draft_read, draft_editor_hide, schedule_list, schedule, inbox_memory, inbox_review_start, inbox_review_finish, inbox_review_discard, inbox_shortcut_save, inbox_shortcut_remove, inbox_shortcut_use, reminder_list, reminder, signature_get, signature_set, automation_read, automation, contact_search. A full-scope key also lists 8 app-only tools that drive in-chat cards (approval_*, bulk_*, draft_editor_save, card_automation); they are not called by hand. A key with a calendar or address book connected also lists tools for reading them.
 - Privacy: MCPEmails fetches messages from the mail provider on demand and does not keep a copy of the mailbox. Scheduled messages and outgoing mail awaiting approval are stored encrypted, and a few features keep part of a message, such as follow-ups and the automation run log. See the [privacy policy](https://mcpemails.com/privacy) for retention and processing details.
 - Pricing: Free includes one inbox without a credit card. Personal and Pro support multiple inboxes for one person. Business supports teams with private and shared inboxes. See [current pricing](https://mcpemails.com/pricing) for prices and limits.
-- Works with: Claude, Claude Code, OpenAI Codex, ChatGPT, Claude Cowork, Gemini, Grok, Mistral Vibe (Le Chat), Muse, Perplexity, Cursor, VS Code, Cline, Windsurf, Gemini CLI, Antigravity, Zed, JetBrains, Raycast, Warp, n8n, OpenClaw, Kiro, Goose, Open WebUI, LM Studio, Hermes Agent, Manus, Microsoft Copilot Studio, Kakao PlayMCP, and any MCP client. Standard Streamable HTTP with OAuth 2.1, Client ID Metadata Documents, Dynamic Client Registration, and PKCE, so the same inbox works everywhere with no per-app rebuild.
+- Works with: Claude, Claude Code, OpenAI Codex, ChatGPT, Claude Cowork, Gemini, Grok, Grok Bot, Mistral Vibe (Le Chat), Muse, Perplexity, Cursor, VS Code, GitHub Copilot, Cline, Windsurf, Gemini CLI, GitHub Copilot CLI, Antigravity, Zed, JetBrains, Raycast, Warp, n8n, OpenClaw, Kiro, Goose, Open WebUI, LM Studio, Hermes Agent, Manus, Microsoft Copilot Studio, Kakao PlayMCP, Kimi, WorkBuddy, Doubao, DeepSeek, QwenWork, Qwen, Qwen Code, TRAE, Cherry Studio, and any MCP client. Standard Streamable HTTP with OAuth 2.1, Client ID Metadata Documents, Dynamic Client Registration, and PKCE, so the same inbox works everywhere with no per-app rebuild.
 - In the ChatGPT plugin directory, MCPEmails is listed as "Any Mailbox" (developer: MCPEmails): https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e. Installing it and signing in to MCPEmails connects the same mailboxes as the custom MCP server.
 
 ## Agent-safe email workflows
@@ -42,7 +43,7 @@
 - [IMAP and SMTP settings lookup](https://mcpemails.com/tools/email-settings-lookup): Free tool that finds the IMAP and SMTP server names, ports and security for any email address.
 
 ## Use it from your AI app
-- [All supported apps](https://mcpemails.com/docs/clients): Setup guides for every MCP client MCPEmails is tested with.
+- [All supported apps](https://mcpemails.com/docs/clients): One setup guide per app.
 - [Use MCPEmails in Claude](https://mcpemails.com/docs/claude): Setup for claude.ai and Claude Desktop. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/claude.md)
 - [Use MCPEmails in Claude Code](https://mcpemails.com/docs/claude-code): Setup for the Claude Code CLI. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/claude-code.md)
 - [Use MCPEmails in OpenAI Codex](https://mcpemails.com/docs/codex): Setup for the Codex CLI, IDE extension and ChatGPT desktop app. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/codex.md)
@@ -50,14 +51,17 @@
 - [Use MCPEmails in Claude Cowork](https://mcpemails.com/docs/cowork): Setup for Cowork in Claude Desktop and on the web. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/cowork.md)
 - [Use MCPEmails in Gemini](https://mcpemails.com/docs/gemini): Setup for the Gemini app, Customize, Connectors. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/gemini.md)
 - [Use MCPEmails in Grok](https://mcpemails.com/docs/grok): Setup for Grok custom connectors on grok.com. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/grok.md)
+- [Use MCPEmails in Grok Bot](https://mcpemails.com/docs/grok-bot): Setup for the Grok Bot app, through a prompt link or Connect apps. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/grok-bot.md)
 - [Use MCPEmails in Mistral Vibe (Le Chat)](https://mcpemails.com/docs/le-chat): Setup for Mistral Vibe at chat.mistral.ai, formerly Le Chat. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/le-chat.md)
 - [Use MCPEmails in Muse](https://mcpemails.com/docs/muse): Setup for Meta Muse custom connectors and Muse Code. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/muse.md)
 - [Use MCPEmails in Perplexity](https://mcpemails.com/docs/perplexity): Setup for perplexity.ai custom connectors. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/perplexity.md)
-- [Use MCPEmails in Cursor](https://mcpemails.com/docs/cursor): Setup for the Cursor editor. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/cursor.md)
+- [Use MCPEmails in Cursor](https://mcpemails.com/docs/cursor): Setup for the Cursor editor, now Grok Build. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/cursor.md)
 - [Use MCPEmails in VS Code](https://mcpemails.com/docs/vscode): Setup for GitHub Copilot agent mode in VS Code. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/vscode.md)
+- [Use MCPEmails in GitHub Copilot](https://mcpemails.com/docs/github-copilot): Setup for the GitHub Copilot app, VS Code, Visual Studio and other editors with Copilot. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/github-copilot.md)
 - [Use MCPEmails in Cline](https://mcpemails.com/docs/cline): Setup for the Cline extension for VS Code. Connects with an MCPEmails API key in an Authorization header. [Markdown](https://mcpemails.com/data/guides/en/cline.md)
 - [Use MCPEmails in Windsurf](https://mcpemails.com/docs/windsurf): Setup for Cascade in Devin Desktop, formerly Windsurf. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/windsurf.md)
 - [Use MCPEmails in Gemini CLI](https://mcpemails.com/docs/gemini-cli): Setup for the Gemini CLI. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/gemini-cli.md)
+- [Use MCPEmails in GitHub Copilot CLI](https://mcpemails.com/docs/copilot-cli): Setup for GitHub Copilot in the terminal. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/copilot-cli.md)
 - [Use MCPEmails in Antigravity](https://mcpemails.com/docs/antigravity): Setup for Google Antigravity (app, IDE and CLI). Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/antigravity.md)
 - [Use MCPEmails in Zed](https://mcpemails.com/docs/zed): Setup for the Zed Agent Panel. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/zed.md)
 - [Use MCPEmails in JetBrains](https://mcpemails.com/docs/jetbrains): Setup for AI Assistant in any JetBrains IDE that supports it. Connects with an MCPEmails API key in an Authorization header. [Markdown](https://mcpemails.com/data/guides/en/jetbrains.md)
@@ -71,8 +75,18 @@
 - [Use MCPEmails in LM Studio](https://mcpemails.com/docs/lm-studio): Setup for mcp.json in LM Studio 0.3.17 or later. Connects with an MCPEmails API key in an Authorization header. [Markdown](https://mcpemails.com/data/guides/en/lm-studio.md)
 - [Use MCPEmails in Hermes Agent](https://mcpemails.com/docs/hermes): Setup for Hermes Agent by Nous Research. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/hermes.md)
 - [Use MCPEmails in Manus](https://mcpemails.com/docs/manus): Setup for Manus custom MCP servers. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/manus.md)
+- [Use MCPEmails in Microsoft Copilot](https://mcpemails.com/docs/copilot): Setup for Copilot Studio agents and GitHub Copilot; the personal Copilot app takes no custom server. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/copilot.md)
 - [Use MCPEmails in Microsoft Copilot Studio](https://mcpemails.com/docs/copilot-studio): Setup for Copilot Studio agents, published to Microsoft 365 Copilot and Teams. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/copilot-studio.md)
 - [Use MCPEmails in Kakao PlayMCP](https://mcpemails.com/docs/playmcp): Setup for ChatGPT, Claude or OpenClaw, next to your PlayMCP toolbox. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/playmcp.md)
+- [Use MCPEmails in Kimi](https://mcpemails.com/docs/kimi): Setup for Kimi on the web, Kimi Work and Kimi Code. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/kimi.md)
+- [Use MCPEmails in WorkBuddy](https://mcpemails.com/docs/workbuddy): Setup for Tencent WorkBuddy custom connectors. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/workbuddy.md)
+- [Use MCPEmails in Doubao](https://mcpemails.com/docs/doubao): Setup for the Doubao Work desktop app, and Dola outside China. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/doubao.md)
+- [Use MCPEmails in DeepSeek](https://mcpemails.com/docs/deepseek): Setup for DeepSeek Harness, the DeepSeek desktop agent. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/deepseek.md)
+- [Use MCPEmails in QwenWork](https://mcpemails.com/docs/qwenwork): Setup for the QwenWork desktop app. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/qwenwork.md)
+- [Use MCPEmails in Qwen](https://mcpemails.com/docs/qwen): Setup for the Qwen desktop apps. Connects with an MCPEmails API key in an Authorization header. [Markdown](https://mcpemails.com/data/guides/en/qwen.md)
+- [Use MCPEmails in Qwen Code](https://mcpemails.com/docs/qwen-code): Setup for the Qwen Code CLI. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/qwen-code.md)
+- [Use MCPEmails in TRAE](https://mcpemails.com/docs/trae): Setup for the TRAE editor, international and China editions. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/trae.md)
+- [Use MCPEmails in Cherry Studio](https://mcpemails.com/docs/cherry-studio): Setup for the Cherry Studio desktop app. Connects with an OAuth sign-in in the browser. [Markdown](https://mcpemails.com/data/guides/en/cherry-studio.md)
 - [Use MCPEmails in curl and the raw API](https://mcpemails.com/docs/curl): Setup for any HTTP client, script or backend. Connects with an MCPEmails API key in an Authorization header. [Markdown](https://mcpemails.com/data/guides/en/curl.md)
 
 ## Connect a provider
@@ -91,18 +105,28 @@
 - [Yahoo Mail with Claude](https://mcpemails.com/connect/yahoo/claude)
 - [Yahoo Mail with ChatGPT](https://mcpemails.com/connect/yahoo/chatgpt)
 - [Yahoo Mail with Gemini](https://mcpemails.com/connect/yahoo/gemini)
+- [Yahoo Mail with Muse](https://mcpemails.com/connect/yahoo/muse)
+- [Yahoo Mail with Grok](https://mcpemails.com/connect/yahoo/grok)
+- [Yahoo Mail with GitHub Copilot](https://mcpemails.com/connect/yahoo/copilot)
 - [iCloud Mail with Claude](https://mcpemails.com/connect/icloud/claude)
 - [iCloud Mail with ChatGPT](https://mcpemails.com/connect/icloud/chatgpt)
 - [iCloud Mail with Gemini](https://mcpemails.com/connect/icloud/gemini)
+- [iCloud Mail with Muse](https://mcpemails.com/connect/icloud/muse)
+- [iCloud Mail with Grok](https://mcpemails.com/connect/icloud/grok)
+- [iCloud Mail with GitHub Copilot](https://mcpemails.com/connect/icloud/copilot)
 - [Generic IMAP with Claude](https://mcpemails.com/connect/imap/claude)
 - [Generic IMAP with ChatGPT](https://mcpemails.com/connect/imap/chatgpt)
 - [Generic IMAP with Gemini](https://mcpemails.com/connect/imap/gemini)
+- [Generic IMAP with Muse](https://mcpemails.com/connect/imap/muse)
+- [Generic IMAP with Grok](https://mcpemails.com/connect/imap/grok)
+- [Generic IMAP with GitHub Copilot](https://mcpemails.com/connect/imap/copilot)
 - [STRATO with Claude](https://mcpemails.com/connect/strato/claude)
 - [STRATO with ChatGPT](https://mcpemails.com/connect/strato/chatgpt)
 - [GMX with Claude](https://mcpemails.com/connect/gmx/claude)
 - [GMX with ChatGPT](https://mcpemails.com/connect/gmx/chatgpt)
 - [IONOS with Claude](https://mcpemails.com/connect/ionos/claude)
 - [IONOS with ChatGPT](https://mcpemails.com/connect/ionos/chatgpt)
+- [Outlook.com with Gemini](https://mcpemails.com/connect/outlook/gemini)
 
 ## Who it is for
 - [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $39 a month with 10 mailboxes included and members at no extra cost: each person's own mailboxes stay private, and shared addresses are company-wide.

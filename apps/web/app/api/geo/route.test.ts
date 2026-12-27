@@ -17,13 +17,13 @@ function req(country: string | null): Request {
 
 async function answer(country: string | null) {
   const res = await route.GET(req(country));
-  return { res, body: (await res.json()) as { country: string | null; eur: boolean } };
+  return { res, body: (await res.json()) as { country: string | null; eur: boolean; currency: string } };
 }
 
 test('switch off: EU visitors stay on USD', async () => {
   delete process.env.STRIPE_EUR_PRICES;
   const { res, body } = await answer('DE');
-  assert.deepEqual(body, { country: 'DE', eur: false });
+  assert.deepEqual(body, { country: 'DE', eur: false, currency: 'usd' });
   assert.match(res.headers.get('cache-control') ?? '', /no-store/);
   assert.match(res.headers.get('cache-control') ?? '', /private/);
 });
@@ -37,9 +37,23 @@ test('switch on: EU countries, including non-euro members, get EUR', async () =>
     for (const cc of ['US', 'NO', 'GB', 'CH', 'XX', 'EU']) {
       assert.equal((await answer(cc)).body.eur, false, cc);
     }
-    assert.deepEqual((await answer(null)).body, { country: null, eur: false });
+    assert.deepEqual((await answer(null)).body, { country: null, eur: false, currency: 'usd' });
   } finally {
     delete process.env.STRIPE_EUR_PRICES;
+  }
+});
+
+test('Brazil, Japan and India get their own currency, each on its own switch', async () => {
+  const cases = [['BR', 'STRIPE_BRL_PRICES', 'brl'], ['JP', 'STRIPE_JPY_PRICES', 'jpy'], ['IN', 'STRIPE_INR_PRICES', 'inr']];
+  for (const [country, name, currency] of cases) {
+    assert.equal((await answer(country)).body.currency, 'usd', `${country} off`);
+    process.env[name] = 'true';
+    try {
+      assert.deepEqual((await answer(country)).body, { country, eur: false, currency });
+      assert.equal((await answer('US')).body.currency, 'usd');
+    } finally {
+      delete process.env[name];
+    }
   }
 });
 

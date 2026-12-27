@@ -22,6 +22,7 @@ import { ThemeBtn, Spinner, GoogleIcon, GitHubIcon, MicrosoftIcon, SocialButton,
 import { microsoftSignInEnabled } from '@/lib/auth/microsoft-flag.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { localizedHref } from '@/i18n/language-switcher.mjs';
+import { useSocialSignIn } from './useSocialSignIn';
 
 export function LoginApp({ redirectTo = null, connectProvider = null, initialMode = 'password', emailFirst = false }) {
   const t = useTranslations('auth');
@@ -42,7 +43,7 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
   const [mode, setMode] = useState(ssoOn && initialMode === 'sso' ? 'sso' : 'password'); // 'password' | 'magic-link' | 'sso'
   const [step, setStep] = useState('form'); // 'form' | 'submitting' | 'error' | 'sending' | 'sent' | 'redirecting'
   const [serverError, setServerError] = useState('');
-  const [socialLoading, setSocialLoading] = useState(null); // null | 'google' | 'microsoft' | 'github'
+  const { loading: socialLoading, stalled: socialStalled, leave } = useSocialSignIn();
 
   // This page shows no marketing-consent checkbox, so an account it creates
   // (first OAuth login, magic link) must record none. Drop any tick the signup
@@ -108,20 +109,17 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
 
   function handleGoogleSignIn() {
     reportConnectorStep('login_google');
-    setSocialLoading('google');
-    window.location.href = buildOAuthUrl('google');
+    leave('google', buildOAuthUrl('google'));
   }
 
   function handleMicrosoftSignIn() {
     reportConnectorStep('login_microsoft');
-    setSocialLoading('microsoft');
-    window.location.href = buildOAuthUrl('microsoft');
+    leave('microsoft', buildOAuthUrl('microsoft'));
   }
 
   function handleGitHubSignIn() {
     reportConnectorStep('login_github');
-    setSocialLoading('github');
-    window.location.href = buildOAuthUrl('github');
+    leave('github', buildOAuthUrl('github'));
   }
 
   function validateEmail(value) {
@@ -285,11 +283,17 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
       />
     </>
   );
+  // Always in the page, so a screen reader hears the line when it is filled.
+  const socialNote = (
+    <p className="auth-social-note" role="status">
+      {socialStalled && t('shared.socialStalled', { provider: socialStalled })}
+    </p>
+  );
   // Above the form, Google first. Where Google's sign-in page does not load
   // (src/lib/auth/signin-order.mjs) they go below it instead, Google last.
   const socialButtons = emailFirst
-    ? <><OrDivider />{otherButtons}{googleButton}</>
-    : <>{googleButton}{otherButtons}<OrDivider /></>;
+    ? <><OrDivider />{otherButtons}{googleButton}{socialNote}</>
+    : <>{googleButton}{otherButtons}{socialNote}<OrDivider /></>;
 
   const errorBanner = serverError && (
     <div

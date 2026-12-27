@@ -465,3 +465,39 @@ test('a delegated approval covers only one quoted increase for its member and wo
     else process.env.ENCRYPTION_KEY = old;
   }
 });
+
+test('a euro Business customer is quoted the euro rate, not refused', async () => {
+  const { mailboxConsent } = await import('./mailbox-consent.ts');
+  const { stripe } = fakeStripe({ addon: { price: 'price_addon_month', quantity: 1 } });
+  const retrieve = stripe.subscriptions.retrieve;
+  stripe.subscriptions.retrieve = async (id: string) => {
+    const sub = await retrieve(id);
+    sub.items.data[1].current_period_end = 1825919351;
+    return sub;
+  };
+  stripe.invoices = { createPreview: async () => ({ amount_due: 145, currency: 'eur' }) };
+  let options: Record<string, unknown> | undefined = { eur: { unit_amount: 310 } };
+  stripe.prices = {
+    retrieve: async (_id: string, params?: { expand?: string[] }) => ({
+      unit_amount: 300,
+      currency: 'usd',
+      recurring: { interval: 'month' },
+      ...(params?.expand?.includes('currency_options') ? { currency_options: options } : {}),
+    }),
+  };
+  const old = process.env.ENCRYPTION_KEY;
+  process.env.ENCRYPTION_KEY = 'ab'.repeat(32);
+  try {
+    const args = { db: fakeDb({ billing: BUSINESS, inboxes: 11 }), workspaceId: 'ws1', userId: OWNER, target: 'test@example.com', stripe };
+    const { quote } = await mailboxConsent(args);
+    assert.ok(quote);
+    assert.equal(quote.due, '€1.45');
+    assert.match(quote.rate, /^€3\.10 /);
+    assert.ok((await mailboxConsent({ ...args, token: quote.token })).approval, 'the signed euro quote is accepted');
+    options = undefined;
+    assert.ok((await mailboxConsent(args)).error, 'no euro amount on the price: no quote');
+  } finally {
+    if (old === undefined) delete process.env.ENCRYPTION_KEY;
+    else process.env.ENCRYPTION_KEY = old;
+  }
+});

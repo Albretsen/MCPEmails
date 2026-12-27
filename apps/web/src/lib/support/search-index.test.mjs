@@ -65,7 +65,7 @@ test('it holds every released provider, every public client, every article, docs
   const index = await indexFor('en');
   assert.equal(countKind(index, 'provider'), releasedProviders().length);
   assert.equal(countKind(index, 'client'), CLIENTS.length);
-  assert.equal(CLIENTS.length, 31);
+  assert.equal(CLIENTS.length, 44);
   assert.equal(index.find((e) => e.id === 'client:muse')?.href, '/docs/muse');
   const articles = await articlesFor('en', help);
   assert.equal(articles.length >= 7, true);

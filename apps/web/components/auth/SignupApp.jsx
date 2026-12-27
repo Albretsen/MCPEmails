@@ -25,6 +25,7 @@ import { ThemeBtn, Spinner, GoogleIcon, GitHubIcon, MicrosoftIcon, SocialButton,
 import { microsoftSignInEnabled } from '@/lib/auth/microsoft-flag.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { localizedHref } from '@/i18n/language-switcher.mjs';
+import { useSocialSignIn } from './useSocialSignIn';
 
 export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null, emailFirst = false }) {
   const t = useTranslations('auth');
@@ -44,7 +45,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
   const [step, setStep] = useState('form'); // 'form' | 'submitting' | 'sent' | 'error'
   const [serverError, setServerError] = useState('');
   const [loadingMsg, setLoadingMsg] = useState(SIGNUP_LOADING_MESSAGES[0]);
-  const [socialLoading, setSocialLoading] = useState(null); // null | 'google' | 'microsoft' | 'github'
+  const { loading: socialLoading, stalled: socialStalled, leave } = useSocialSignIn();
   // Marketing email consent. UNTICKED by default and never pre-filled: consent
   // under markedsføringsloven § 15 / GDPR has to be an active choice. What the
   // box says is versioned in src/lib/marketing-consent.mjs.
@@ -148,24 +149,21 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'google' });
     reportConnectorStep('google');
-    setSocialLoading('google');
-    window.location.href = buildOAuthUrl('google');
+    leave('google', buildOAuthUrl('google'));
   }
 
   function handleMicrosoftSignIn() {
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'microsoft' });
     reportConnectorStep('microsoft');
-    setSocialLoading('microsoft');
-    window.location.href = buildOAuthUrl('microsoft');
+    leave('microsoft', buildOAuthUrl('microsoft'));
   }
 
   function handleGitHubSignIn() {
     rememberOAuthConsent(marketingConsent);
     trackProductEvent('signup_started', { method: 'github' });
     reportConnectorStep('github');
-    setSocialLoading('github');
-    window.location.href = buildOAuthUrl('github');
+    leave('github', buildOAuthUrl('github'));
   }
 
   function validateEmail(value) {
@@ -312,11 +310,17 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
       />
     </>
   );
+  // Always in the page, so a screen reader hears the line when it is filled.
+  const socialNote = (
+    <p className="auth-social-note" role="status">
+      {socialStalled && t('shared.socialStalled', { provider: socialStalled })}
+    </p>
+  );
   // Above the form, Google first. Where Google's sign-in page does not load
   // (src/lib/auth/signin-order.mjs) they go below it instead, Google last.
   const socialButtons = emailFirst
-    ? <><OrDivider />{otherButtons}{googleButton}</>
-    : <>{googleButton}{otherButtons}<OrDivider /></>;
+    ? <><OrDivider />{otherButtons}{googleButton}{socialNote}</>
+    : <>{googleButton}{otherButtons}{socialNote}<OrDivider /></>;
 
   return (
     <div className="auth-shell auth-entry">

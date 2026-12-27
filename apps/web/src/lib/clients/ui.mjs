@@ -26,6 +26,14 @@ const EN = {
     genericSub: 'Any client that speaks Streamable HTTP MCP works. The endpoint, the handshake and the tool catalogue are in the docs.',
     genericCta: 'Read the docs',
     breadcrumb: 'MCP clients',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Docs',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'AI assistants',
+      editor: 'Code editors and IDEs',
+      terminal: 'Terminals, CLIs and scripts',
+    },
     authOauth: 'OAuth',
     authKey: 'API key',
   },
@@ -55,7 +63,7 @@ const EN = {
     how: {
       eyebrow: 'Setup',
       title: 'How to connect {client} to your inbox',
-      sub: 'Four steps. The first two are the same for every client, the rest are specific to this one.',
+      sub: 'Follow the steps in order. They are written for this client.',
     },
     config: {
       title: 'Configuration',
@@ -79,8 +87,12 @@ const EN = {
       link: 'Connect {client}',
       all: 'All MCP client setup guides',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Related setup guides',
     guideLink: {
       intro: 'Official {client} documentation for remote MCP servers:',
+      // For an app whose official page is about something else (`guideIsMcp: false` in clients.mjs).
+      plain: 'Official {client} documentation:',
     },
     postLink: {
       intro: 'Prefer a full walkthrough?',
@@ -113,6 +125,14 @@ const NB = {
     genericSub: 'Alle klienter som snakker Streamable HTTP MCP fungerer. Endepunktet, håndtrykket og verktøykatalogen står i dokumentasjonen.',
     genericCta: 'Les dokumentasjonen',
     breadcrumb: 'MCP-klienter',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Dokumentasjon',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'AI-assistenter',
+      editor: 'Kodeeditorer og IDE-er',
+      terminal: 'Terminaler, CLI-er og skript',
+    },
     authOauth: 'OAuth',
     authKey: 'API-nøkkel',
   },
@@ -142,7 +162,7 @@ const NB = {
     how: {
       eyebrow: 'Oppsett',
       title: 'Slik kobler du {client} til innboksen din',
-      sub: 'Fire steg. De to første er like for alle klienter, resten gjelder bare denne.',
+      sub: 'Følg stegene i rekkefølge. De er skrevet for denne klienten.',
     },
     config: {
       title: 'Konfigurasjon',
@@ -166,8 +186,11 @@ const NB = {
       link: 'Koble til {client}',
       all: 'Alle oppsettsguider for MCP-klienter',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Relaterte oppsettsguider',
     guideLink: {
       intro: 'Offisiell dokumentasjon fra {client} for eksterne MCP-servere:',
+      plain: 'Offisiell dokumentasjon fra {client}:',
     },
     postLink: {
       intro: 'Vil du ha en fullstendig gjennomgang?',
@@ -200,6 +223,14 @@ const ES = {
     genericSub: 'Funciona cualquier cliente que hable MCP sobre Streamable HTTP. El endpoint, el handshake y el catálogo de herramientas están en la documentación.',
     genericCta: 'Lee la documentación',
     breadcrumb: 'Clientes MCP',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Documentación',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'Asistentes de IA',
+      editor: 'Editores de código e IDE',
+      terminal: 'Terminales, CLI y scripts',
+    },
     authOauth: 'OAuth',
     authKey: 'Clave de API',
   },
@@ -229,7 +260,7 @@ const ES = {
     how: {
       eyebrow: 'Configuración',
       title: 'Cómo conectar {client} a tu bandeja',
-      sub: 'Cuatro pasos. Los dos primeros son iguales para todos los clientes, el resto son propios de este.',
+      sub: 'Sigue los pasos en orden. Están escritos para este cliente.',
     },
     config: {
       title: 'Configuración',
@@ -253,8 +284,11 @@ const ES = {
       link: 'Conecta {client}',
       all: 'Todas las guías de clientes MCP',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Guías de configuración relacionadas',
     guideLink: {
       intro: 'Documentación oficial de {client} sobre servidores MCP remotos:',
+      plain: 'Documentación oficial de {client}:',
     },
     postLink: {
       intro: '¿Prefieres una guía completa?',
@@ -287,6 +321,14 @@ const FR = {
     genericSub: 'Tout client compatible MCP en Streamable HTTP fonctionne. Le point de terminaison, la poignée de main et le catalogue d’outils sont dans la documentation.',
     genericCta: 'Lire la documentation',
     breadcrumb: 'Clients MCP',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Docs',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'Assistants IA',
+      editor: 'Éditeurs de code et IDE',
+      terminal: 'Terminaux, CLI et scripts',
+    },
     authOauth: 'OAuth',
     authKey: 'Clé API',
   },
@@ -316,7 +358,7 @@ const FR = {
     how: {
       eyebrow: 'Configuration',
       title: 'Comment connecter {client} à votre boîte',
-      sub: 'Quatre étapes. Les deux premières sont les mêmes pour tous les clients, les suivantes sont propres à celui-ci.',
+      sub: 'Suivez les étapes dans l’ordre. Elles sont rédigées pour ce client.',
     },
     config: {
       title: 'Configuration',
@@ -340,8 +382,11 @@ const FR = {
       link: 'Connecter {client}',
       all: 'Tous les guides de configuration des clients MCP',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Guides de configuration associés',
     guideLink: {
       intro: 'Documentation officielle de {client} sur les serveurs MCP distants :',
+      plain: 'Documentation officielle de {client} :',
     },
     postLink: {
       intro: 'Vous préférez un guide complet ?',
@@ -363,47 +408,55 @@ const FR = {
 const ZH = {
   hub: {
     eyebrow: 'MCP 客户端',
-    title: '把你的收件箱连接到任意 MCP 客户端',
-    lead: '一个托管的 MCP 服务器，{count} 份配置指南。选择你真正在用的客户端，按照专门为它编写的步骤操作，而不是套用通用模板。',
-    answer: 'MCPEmails 是一个托管的邮件 MCP 服务器。你只需连接一次邮箱，然后把一个 URL 粘贴到你已经在用的客户端中。这里的 {count} 个客户端中有 {oauth} 个使用浏览器 OAuth 流程，完全不需要 API 密钥；其余客户端则在 Authorization 标头中使用一个限定范围的 API 密钥。',
+    title: '把邮箱接入任意 AI 应用和 MCP 客户端',
+    lead: '一个托管的 MCP 服务器，{count} 份配置指南。找到你在用的客户端，按它自己的步骤操作。',
+    answer: 'MCPEmails 是托管的邮箱 MCP 服务器。邮箱只需连接一次，然后把一个地址粘贴到你在用的客户端里。这里的 {count} 个客户端中，{oauth} 个在浏览器中用 OAuth 登录，不需要 API 密钥；其余的在 Authorization 请求头中填入限定权限范围的 API 密钥。',
     meta: {
-      title: '将邮件连接到 Claude、Cursor、ChatGPT 等 {count} 个 MCP 客户端',
-      description: 'MCPEmails MCP 服务器的分客户端配置指南。将真实收件箱连接到 Claude、Claude Code、Cursor、VS Code、ChatGPT、Cline、Windsurf、Gemini CLI、Zed、JetBrains、Raycast、Warp 或 curl。',
+      title: 'Kimi、豆包工作、Claude 等 {count} 个 AI 应用接入邮箱',
+      description: '把 QQ邮箱、163邮箱、Outlook 或企业邮箱接入你在用的 AI 应用：Kimi、WorkBuddy、豆包工作、DeepSeek、千问办公、TRAE、Claude、ChatGPT、Cursor、VS Code 等，每个应用都有单独的 MCP 配置指南。',
     },
-    genericTitle: '没有找到你的客户端？',
-    genericSub: '任何支持 Streamable HTTP MCP 的客户端都能使用。端点、握手流程和工具目录都在文档中。',
-    genericCta: '阅读文档',
+    genericTitle: '没找到你用的客户端？',
+    genericSub: '支持 Streamable HTTP 的 MCP 客户端都可以连接。服务器地址、握手流程和全部工具都写在文档里。',
+    genericCta: '查看文档',
     breadcrumb: 'MCP 客户端',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: '文档',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'AI 助手',
+      editor: '代码编辑器和 IDE',
+      terminal: '终端、命令行工具和脚本',
+    },
     authOauth: 'OAuth',
     authKey: 'API 密钥',
   },
   page: {
     // The one-click install in the hero (install-links.mjs), on pages whose client has one.
     install: {
-      after: '{client} 会打开并预先填好 MCPEmails。确认后，在随后打开的浏览器页面中创建账户并选择收件箱。',
-      command: '或者在终端中运行',
+      after: '{client} 会打开，并已填好 MCPEmails。确认后，在接下来打开的浏览器页面中创建账户并选择邮箱。',
+      command: '也可以在终端中运行',
       copy: '复制',
       copied: '已复制',
     },
     breadcrumb: 'MCP 客户端',
-    ctaPrimary: '连接你的收件箱',
-    ctaSecondary: '阅读文档',
+    ctaPrimary: '连接邮箱',
+    ctaSecondary: '查看文档',
     endpoint: {
-      title: '你唯一需要的值',
-      sub: '本页的所有内容，都是把这个 URL 填入 {client} 的方法。',
-      colField: '字段',
-      colValue: '值',
-      fieldUrl: 'MCP 服务器 URL',
+      title: '只需要这一个地址',
+      sub: '本页的每一步，都是为了把这个地址填进 {client}。',
+      colField: '项目',
+      colValue: '内容',
+      fieldUrl: 'MCP 服务器地址',
       fieldTransport: '传输方式',
       transport: 'Streamable HTTP (MCP 2025-06-18)',
-      fieldAuth: '认证',
-      authOauth: 'OAuth 2.1，带 PKCE 的授权码流程。无需 API 密钥。',
-      authKey: 'Authorization: Bearer，使用你在仪表盘中创建的限定范围的 API 密钥。',
+      fieldAuth: '身份验证',
+      authOauth: 'OAuth 2.1，OAuth 授权码加 PKCE。不需要 API 密钥。',
+      authKey: 'Authorization: Bearer，使用在控制台创建的限定权限范围的 API 密钥。',
     },
     how: {
-      eyebrow: '设置',
-      title: '如何将 {client} 连接到你的收件箱',
-      sub: '共四步。前两步对所有客户端都一样，其余步骤专门针对这个客户端。',
+      eyebrow: '配置步骤',
+      title: '{client} 怎么连接邮箱',
+      sub: '按顺序完成下面的步骤。这些步骤是按这个客户端写的。',
     },
     config: {
       title: '配置',
@@ -412,37 +465,40 @@ const ZH = {
     },
     gotchas: {
       eyebrow: '开始之前',
-      title: '使用 {client} 时容易踩的坑',
+      title: '配置 {client} 时容易出错的地方',
     },
     limits: {
-      title: '值得了解的限制',
+      title: '需要了解的限制',
     },
     faq: {
       eyebrow: '常见问题',
-      title: '{client} 与邮件：常见问题解答',
+      title: '{client} 连接邮箱的常见问题',
     },
     related: {
-      title: '设置另一个客户端',
-      sub: '同一个收件箱，同一个 URL。想连接多少个客户端都可以。',
-      link: '连接 {client}',
-      all: '所有 MCP 客户端配置指南',
+      title: '连接其他客户端',
+      sub: '同一个邮箱，同一个地址。可以连接任意多个客户端。',
+      link: '{client} 连接邮箱',
+      all: '全部 MCP 客户端配置指南',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: '相关配置指南',
     guideLink: {
-      intro: '{client} 关于远程 MCP 服务器的官方文档：',
+      intro: '{client} 官方的远程 MCP 服务器文档：',
+      plain: '{client} 官方文档：',
     },
     postLink: {
-      intro: '想看完整教程？',
-      claude: '如何将 Claude 连接到你的邮箱',
-      chatgpt: '如何将 ChatGPT 连接到你的邮箱',
-      editors: '在 Cursor、Cline 和 VS Code 中为 AI 智能体接入邮件',
+      intro: '想看完整的教程？',
+      claude: 'Claude 怎么连接邮箱',
+      chatgpt: 'ChatGPT 怎么连接邮箱',
+      editors: '在 Cursor、Cline 和 VS Code 中让 AI 智能体使用邮箱',
     },
     providers: {
       intro: '不确定先连接哪个邮箱？',
-      label: '查看邮箱服务商兼容性对照表',
+      label: '查看邮箱服务商兼容性一览表',
     },
     connect: {
-      intro: '要连接某个特定邮箱？',
-      label: '邮箱服务商配置指南',
+      intro: '要连接某一种邮箱？',
+      label: '各邮箱服务商的连接指南',
     },
   },
 };
@@ -461,6 +517,14 @@ const DE = {
     genericSub: 'Jeder Client, der MCP über Streamable HTTP spricht, funktioniert. Endpunkt, Handshake und Tool-Katalog finden Sie in der Dokumentation.',
     genericCta: 'Zur Dokumentation',
     breadcrumb: 'MCP-Clients',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Doku',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'KI-Assistenten',
+      editor: 'Code-Editoren und IDEs',
+      terminal: 'Terminals, CLIs und Skripte',
+    },
     authOauth: 'OAuth',
     authKey: 'API-Schlüssel',
   },
@@ -490,7 +554,7 @@ const DE = {
     how: {
       eyebrow: 'Setup',
       title: 'So verbinden Sie {client} mit Ihrem Postfach',
-      sub: 'Vier Schritte. Die ersten beiden sind bei jedem Client gleich, die übrigen gelten speziell für diesen.',
+      sub: 'Folgen Sie den Schritten der Reihe nach. Sie sind für diesen Client geschrieben.',
     },
     config: {
       title: 'Konfiguration',
@@ -514,8 +578,11 @@ const DE = {
       link: '{client} verbinden',
       all: 'Alle Setup-Anleitungen für MCP-Clients',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Verwandte Setup-Anleitungen',
     guideLink: {
       intro: 'Offizielle Dokumentation von {client} zu entfernten MCP-Servern:',
+      plain: 'Offizielle Dokumentation von {client}:',
     },
     postLink: {
       intro: 'Lieber eine ausführliche Anleitung?',
@@ -548,6 +615,14 @@ const PT = {
     genericSub: 'Qualquer cliente que fale MCP via Streamable HTTP funciona. O endpoint, o handshake e o catálogo de ferramentas estão na documentação.',
     genericCta: 'Ler a documentação',
     breadcrumb: 'Clientes MCP',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Docs',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'Assistentes de IA',
+      editor: 'Editores de código e IDEs',
+      terminal: 'Terminais, CLIs e scripts',
+    },
     authOauth: 'OAuth',
     authKey: 'Chave de API',
   },
@@ -577,7 +652,7 @@ const PT = {
     how: {
       eyebrow: 'Configuração',
       title: 'Como conectar o {client} à sua caixa de entrada',
-      sub: 'Quatro passos. Os dois primeiros são iguais para todos os clientes, os demais são específicos deste.',
+      sub: 'Siga os passos na ordem. Eles foram escritos para este cliente.',
     },
     config: {
       title: 'Configuração',
@@ -601,8 +676,11 @@ const PT = {
       link: 'Conectar o {client}',
       all: 'Todos os guias de configuração de clientes MCP',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Guias de configuração relacionados',
     guideLink: {
       intro: 'Documentação oficial do {client} sobre servidores MCP remotos:',
+      plain: 'Documentação oficial do {client}:',
     },
     postLink: {
       intro: 'Prefere um passo a passo completo?',
@@ -635,6 +713,14 @@ const JA = {
     genericSub: 'Streamable HTTPでMCPに対応したクライアントなら動作します。エンドポイント、ハンドシェイク、ツールの一覧はドキュメントに記載しています。',
     genericCta: 'ドキュメントを読む',
     breadcrumb: 'MCPクライアント',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'ドキュメント',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'AIアシスタント',
+      editor: 'コードエディタとIDE',
+      terminal: 'ターミナル、CLI、スクリプト',
+    },
     authOauth: 'OAuth',
     authKey: 'APIキー',
   },
@@ -664,7 +750,7 @@ const JA = {
     how: {
       eyebrow: 'セットアップ',
       title: '{client}を受信トレイに接続する方法',
-      sub: '手順は4つです。最初の2つはどのクライアントでも同じで、残りはこのクライアント固有の手順です。',
+      sub: '順番に進めてください。このクライアント向けの手順です。',
     },
     config: {
       title: '設定',
@@ -688,8 +774,11 @@ const JA = {
       link: '{client}を接続',
       all: 'MCPクライアントのセットアップガイド一覧',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: '関連するセットアップガイド',
     guideLink: {
       intro: 'リモートMCPサーバーに関する{client}の公式ドキュメント：',
+      plain: '{client}の公式ドキュメント：',
     },
     postLink: {
       intro: '詳しい手順をまとめた記事もあります。',
@@ -716,12 +805,20 @@ const IT = {
     answer: 'MCPEmails è un server MCP gestito per l\'email. Colleghi una casella di posta una volta, poi incolli un URL nel client in cui lavori già. {oauth} dei {count} client di questa pagina usano il flusso OAuth nel browser e non richiedono nessuna chiave API; gli altri usano una chiave API con scope limitati in un\'intestazione Authorization.',
     meta: {
       title: 'Collega l\'email a Claude, ChatGPT e {count} client MCP',
-      description: 'Guide alla configurazione, client per client, del server MCP di MCPEmails: collega una casella vera a Claude, Claude Code, Cursor, VS Code, ChatGPT, n8n e altri.',
+      description: 'Guide di configurazione, client per client, del server MCP di MCPEmails: collega una casella vera a Claude, Claude Code, Cursor, VS Code, ChatGPT, n8n e altri.',
     },
     genericTitle: 'Il tuo client non è in elenco?',
     genericSub: 'Funziona qualsiasi client che supporti MCP su Streamable HTTP. L\'endpoint, l\'handshake e il catalogo degli strumenti sono nella documentazione.',
     genericCta: 'Leggi la documentazione',
     breadcrumb: 'Client MCP',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: 'Documentazione',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'Assistenti AI',
+      editor: 'Editor di codice e IDE',
+      terminal: 'Terminali, CLI e script',
+    },
     authOauth: 'OAuth',
     authKey: 'Chiave API',
   },
@@ -751,7 +848,7 @@ const IT = {
     how: {
       eyebrow: 'Configurazione',
       title: 'Come collegare {client} alla tua casella',
-      sub: 'Quattro passaggi. I primi due sono uguali per tutti i client, gli altri valgono solo per questo.',
+      sub: 'Segui i passaggi in ordine. Sono scritti per questo client.',
     },
     config: {
       title: 'Configurazione',
@@ -775,8 +872,11 @@ const IT = {
       link: 'Collega {client}',
       all: 'Tutte le guide alla configurazione dei client MCP',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: 'Guide alla configurazione correlate',
     guideLink: {
       intro: 'Documentazione ufficiale di {client} sui server MCP remoti:',
+      plain: 'Documentazione ufficiale di {client}:',
     },
     postLink: {
       intro: 'Preferisci una guida passo passo completa?',
@@ -809,6 +909,14 @@ const KO = {
     genericSub: 'Streamable HTTP MCP를 지원하는 클라이언트라면 모두 사용할 수 있습니다. 엔드포인트, 핸드셰이크, 도구 목록은 문서에 있습니다.',
     genericCta: '문서 보기',
     breadcrumb: 'MCP 클라이언트',
+    // The word for "Docs" in the breadcrumb, as this language's site menu has it (home.json nav.docs).
+    breadcrumbDocs: '문서',
+    // Headings of the three groups on /docs/clients, by category id (CLIENT_CATEGORIES in clients.mjs).
+    groups: {
+      assistant: 'AI 어시스턴트',
+      editor: '코드 에디터와 IDE',
+      terminal: '터미널, CLI, 스크립트',
+    },
     authOauth: 'OAuth',
     authKey: 'API 키',
   },
@@ -838,7 +946,7 @@ const KO = {
     how: {
       eyebrow: '설정',
       title: '{client}을(를) 메일함에 연결하는 방법',
-      sub: '네 단계입니다. 처음 두 단계는 모든 클라이언트에서 같고, 나머지는 이 클라이언트에만 해당합니다.',
+      sub: '순서대로 따라 하세요. 이 클라이언트에 맞춘 단계입니다.',
     },
     config: {
       title: '구성',
@@ -862,8 +970,11 @@ const KO = {
       link: '{client} 연결',
       all: 'MCP 클라이언트 설정 가이드 전체 보기',
     },
+    // Heading over a block of links to related setup pages.
+    seeAlso: '관련 설정 가이드',
     guideLink: {
       intro: '원격 MCP 서버에 관한 {client} 공식 문서:',
+      plain: '{client} 공식 문서:',
     },
     postLink: {
       intro: '처음부터 끝까지 따라 하는 안내가 필요하신가요?',

@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + メール",
     "titleLine1": "受信トレイをGrokに接続",
     "titleLine2": "カスタムMCPコネクタとして",
-    "lead": "grok.comのConnectorsにURLを1つ追加すれば、Grokが接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えるようになります。",
+    "lead": "GrokにはGmailとOutlookの組み込みコネクタがあります。MCPEmailsは、iCloud、Yahoo、IMAP対応のあらゆるアドレスなど、それらが扱わないメールボックスを追加し、複数の受信トレイを1つの接続にまとめます。grok.comのConnectorsにURLを1つ追加すれば、Grokが接続済みのすべての受信トレイで、メールの閲覧、検索、送信、返信、転送、予約送信、整理を行えるようになります。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "grok.com/connectorsを開き、New Connectorをクリックして、Customを選び、MCPサーバーURLとしてhttps://mcpemails.com/api/mcpを貼り付けます。Grokに求められたらMCPEmailsにログインし、スコープを承認します。Grok BusinessとEnterpriseでは、先にチーム管理者がクラウドコンソールでサーバーを追加します。"
+    "answer": "grok.com/connectorsを開き、New Connectorをクリックして、Customを選びます。NameにMCPEmails、Server URLに https://mcpemails.com/api/mcp を入力し、Add MCPをクリックします。続いて、Grokが開くポップアップでMCPEmailsにログインし、スコープを承認します。Grok BusinessとEnterpriseでは、先にチーム管理者がクラウドコンソールでサーバーを追加します。"
   },
   "method": {
     "title": "Grokの接続方法：OAuth、APIキー不要",
@@ -32,21 +37,40 @@
     },
     {
       "h": "grok.comでConnectorsを開く",
-      "p": "Grokにログインした状態で<code>grok.com/connectors</code>にアクセスします。"
+      "p": "Grokにログインした状態で<code>grok.com/connectors</code>にアクセスします。Grokのドキュメントによると、コネクタはすべてのGrokユーザーが使えます。"
     },
     {
       "h": "カスタムコネクタを追加",
-      "p": "<b>New Connector</b>（新しいコネクタ）をクリックし、<b>Custom</b>（カスタム）を選びます。MCPサーバーURLとして<code>https://mcpemails.com/api/mcp</code>を貼り付けます。"
+      "p": "<b>New Connector</b>（新しいコネクタ）をクリックし、<b>Custom</b>（カスタム）を選びます。<b>Name</b>にMCPEmailsと入力し、<b>Server URL</b>に<code>https://mcpemails.com/api/mcp</code>を貼り付けます。<b>Headers</b>は空のままにして、<b>Add MCP</b>をクリックします。"
     },
     {
       "h": "ログインして承認",
-      "p": "Grokが求める認証を完了します。MCPEmailsに移動するので、ログインしてGrokに持たせたいスコープを承認します。その後、Grokがサーバーの提供するツールを検出します。"
+      "p": "Grokが求める認証を完了します。ポップアップでMCPEmailsが開くので、ログインしてGrokに持たせたいスコープを承認します。その後、Grokがサーバーの提供するツールを検出します。"
     },
     {
       "h": "メールについて聞いてみる",
       "p": "チャットを始めて、「受信トレイはいくつある？」や「未読メールを要約して」のように聞いてみてください。Grokは質問がコネクタに関係するときに、そのツールを使います。"
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "ターミナルでGrok Buildにメールを追加する",
+    "sub": "Grok Build（<code>grok</code>コマンド）はMCPサーバーを独自の設定から読み込むため、そちらにもMCPEmailsを追加します。",
+    "steps": [
+      {
+        "h": "サーバーを追加",
+        "p": "<code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>を実行します。"
+      },
+      {
+        "h": "ログイン",
+        "p": "<code>grok</code>を起動して<code>/mcps</code>と入力し、サーバーを選んで<code>i</code>キーを押します。ブラウザーでアクセスを承認します。"
+      },
+      {
+        "h": "接続を確認",
+        "p": "<code>grok mcp list</code>を実行するとサーバーが表示されます。接続できない場合は<code>grok mcp doctor</code>を実行します。"
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "BusinessとEnterpriseでは、先に管理者が追加する",
@@ -54,7 +78,7 @@
     },
     {
       "h": "設定はWebで",
-      "p": "xAIのドキュメントには、カスタムコネクタの追加方法が<code>grok.com/connectors</code>でのものしかなく、iOSやAndroidアプリでの手順はありません。コネクタはブラウザーから追加してください。"
+      "p": "Grokのドキュメントには、カスタムコネクタの追加方法が<code>grok.com/connectors</code>でのものしかなく、iOSやAndroidアプリでの手順はありません。コネクタはパソコンのブラウザーから追加してください。"
     },
     {
       "h": "読み取り専用は現実的な選択肢で、最初の一歩として適していることが多い",
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Grokにメールを接続するには？",
-      "a": "grok.com/connectorsを開き、New Connectorをクリックして、Customを選び、https://mcpemails.com/api/mcpを貼り付けます。次にMCPEmailsにログインしてスコープを承認します。これでGrokに、メールの閲覧、検索、送信、返信、転送、整理、予約送信のツールが加わります。"
+      "a": "grok.com/connectorsを開き、New Connectorをクリックして、Customを選びます。NameにMCPEmails、Server URLに https://mcpemails.com/api/mcp を入力してAdd MCPをクリックし、MCPEmailsにログインしてスコープを承認します。これでGrokに、メールの閲覧、検索、送信、返信、転送、整理、予約送信のツールが加わります。"
     },
     {
       "q": "GrokにはAPIキーが必要ですか？",
@@ -77,7 +101,7 @@
     },
     {
       "q": "Grokに組み込みのGmailコネクタと同じものですか？",
-      "a": "いいえ。Grokに組み込みのGmailとOutlookのコネクタは、その2つのプロバイダーにつながります。MCPEmailsはカスタムコネクタで、Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、任意のIMAPメールボックスに1つの接続でつながり、スコープを自分で選べるほか、送信に人による承認を付けることもできます。"
+      "a": "いいえ。Grokに組み込みのGmailとOutlookのコネクタは、その2つのプロバイダーにつながります。GrokのドキュメントがOutlookのログインについて説明しているのは、Microsoftの職場または学校のアカウントの場合です。MCPEmailsはカスタムコネクタで、Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、任意のIMAPメールボックスに1つの接続でつながり、スコープを自分で選べるほか、送信に人による承認を付けることもできます。"
     },
     {
       "q": "この方法でGrokが使えるメールボックスは？",

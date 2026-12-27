@@ -1,0 +1,116 @@
+{
+  "_sources": [
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/ (read 2026-12-26: Settings, MCP, MCP Servers, Add, Quick Create, Import from JSON, Export as JSON, enabling a server and reviewing its tools, binding a server to an Agent)",
+    "https://cherryai.com.cn/docs/zh-cn/advanced-basic/extensions/mcp/ (the same guide in Chinese: 设置, MCP, MCP 服务器, 添加, 快速创建, 从 JSON 导入, 导出为 JSON, 工作, 编辑)",
+    "https://cherryai.com/docs/en/advanced-basic/extensions/mcp/troubleshooting/ (401 and 403, an Agent that cannot find the tools, send a new message after a change)",
+    "https://github.com/CherryHQ/cherry-studio at v2.2.12 (src/renderer/components/mcp/AddMcpServerModal.tsx, confirmMcpImportTrust.tsx and src/renderer/types/mcp.ts: JSON shape and server types; src/main/ai/mcp/oauth/provider.ts: OAuth sign-in for remote servers; interface strings: Trust and Connect, Sign in required, Sign in, Connected, 信任并连接, 待授权, 去授权, 已连接; src/shared/data/presets/mcpServers.ts: built-in servers)",
+    "Platform research reports c02 and c08 and the platform plan, 2026-12-26 (search terms, page plan)",
+    "apps/web/src/lib/clients/content/en/manus.json and cline.json (shared limits, FAQ and API key copy)",
+    "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
+  ],
+  "meta": {
+    "title": "Koble e-post til Cherry Studio: MCP for alle innbokser",
+    "description": "Legg postkassen din til i Cherry Studio som ekstern MCP-server: importer én JSON-oppføring, logg inn med OAuth og knytt den til en Agent. Gmail, Outlook, IMAP."
+  },
+  "hero": {
+    "eyebrow": "Cherry Studio + e-post",
+    "titleLine1": "Koble innboksen din til Cherry Studio",
+    "titleLine2": "som ekstern MCP-server",
+    "lead": "De innebygde MCP-serverne i Cherry Studio har ingen postkasse, så en Agent når e-post gjennom en server du legger til. MCPEmails er den serveren for alle leverandører: Gmail, Outlook, iCloud, Yahoo, QQ, 163, eget domene eller en hvilken som helst IMAP-postkasse, flere samtidig, med tilgang valgt per postkasse og et godkjenningssteg før sending hvis du vil ha det.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth, ingen API-nøkkel nødvendig",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "For å koble e-post til Cherry Studio åpner du Settings, deretter MCP, deretter MCP Servers, klikker Add og velger Import from JSON. Lim inn en oppføring av typen streamableHttp med URL-en https://mcpemails.com/api/mcp, klikk Trust and Connect, og logg inn på MCPEmails i nettleseren. Aktiver deretter serveren for Agenten din under Work, Agentens meny, Edit, MCP, og send en ny melding."
+  },
+  "method": {
+    "title": "Slik kobler Cherry Studio seg til: OAuth, eller en API-nøkkel i en header",
+    "body": "Når oppføringen ikke har noen <code>Authorization</code>-header, logger Cherry Studio inn med OAuth: den åpner nettleseren og venter på svaret på en lokal adresse, og du trenger ikke opprette noen klient-ID eller hemmelighet. På samtykkeskjermen til MCPEmails velger du Read-only, Standard, Full access eller Custom, for alle innbokser eller bestemte. Tilkoblingen vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller den. Vil du heller bruke en nøkkel, legger du til en <code>headers</code>-blokk med en API-nøkkel fra MCPEmails, så sender Cherry Studio den i stedet."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Åpne listen over MCP-servere",
+      "p": "I Cherry Studio åpner du <b>Settings</b>, deretter <b>MCP</b>, deretter <b>MCP Servers</b>. Klikk <b>Add</b> og velg <b>Import from JSON</b>."
+    },
+    {
+      "h": "Lim inn oppføringen og stol på den",
+      "p": "Lim inn konfigurasjonen som vises under disse stegene: én server med navnet <code>mcpemails</code>, typen <code>streamableHttp</code> og URL-en <code>https://mcpemails.com/api/mcp</code>. Cherry Studio spør deretter <b>Trust and connect imported MCP?</b> Klikk <b>Trust and Connect</b>."
+    },
+    {
+      "h": "Logg inn på MCPEmails",
+      "p": "Cherry Studio åpner nettleseren for innloggingen. Viser serveren <b>Sign in required</b> i stedet, klikker du <b>Sign in</b>. I nettleseren velger du et tilgangsnivå og innboksene Cherry Studio kan bruke, og godkjenner. Statusen endres til <b>Connected</b>, og detaljene til serveren viser e-postverktøyene."
+    },
+    {
+      "h": "Aktiver den for Agenten din",
+      "p": "En server knyttes ikke automatisk til hver Agent. Åpne <b>Work</b>, Agentens meny, <b>Edit</b> og deretter <b>MCP</b>, og aktiver serveren for den Agenten. Send en ny melding så den laster verktøyene, og be den liste innboksene dine."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Typen er streamableHttp",
+      "p": "Cherry Studio kjenner tre servertyper: <code>stdio</code>, <code>sse</code> og <code>streamableHttp</code>. MCPEmails er en Streamable HTTP-server, så behold linjen med <code>type</code> fra konfigurasjonen. Bruker du <b>Quick Create</b> i stedet for JSON, velger du <b>Streamable HTTP (streamableHttp)</b> under <b>Type</b> og limer inn <code>https://mcpemails.com/api/mcp</code> under <b>URL</b>."
+    },
+    {
+      "h": "Tilkoblet, men Agenten finner ingen e-postverktøy",
+      "p": "Serveren må være aktivert for den Agenten: <b>Work</b>, Agentens meny, <b>Edit</b>, <b>MCP</b>. En server som ikke kjører, kan ikke knyttes til, og etter enhver endring trenger Agenten en ny melding før den ser verktøyene."
+    },
+    {
+      "h": "Hvis du heller vil bruke en API-nøkkel",
+      "p": "Opprett en nøkkel i Dashbord, API-nøkler og importer denne oppføringen i stedet: <code>{\"mcpServers\":{\"mcpemails\":{\"type\":\"streamableHttp\",\"url\":\"https://mcpemails.com/api/mcp\",\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}</code>. Med headeren på plass blir det ingen innlogging i nettleseren. En 401- eller 403-feil betyr da at nøkkelen mangler, er feilskrevet eller er tilbakekalt."
+    },
+    {
+      "h": "Export as JSON tar med nøkkelen din",
+      "p": "<b>Export as JSON</b> i Cherry Studio beholder forespørselsheadere som de er, API-nøkkelen inkludert. Ikke del en eksportert konfigurasjon som inneholder en nøkkel. En oppføring som logger inn med OAuth, har ingen nøkkel i seg."
+    },
+    {
+      "h": "Hva Cherry Studio har innebygd, og hva dette legger til",
+      "p": "De innebygde MCP-serverne i Cherry Studio dekker ting som nettsøk, henting av sider, minne og lokale filer. Ingen av dem åpner en postkasse. Det legger MCPEmails til: alle e-postleverandører, flere postkasser bak én server, tilgang valgt per postkasse og sendinger som kan vente på godkjenningen din."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan kobler jeg e-post til Cherry Studio?",
+      "a": "Åpne Settings, deretter MCP, deretter MCP Servers, klikk Add og velg Import from JSON. Lim inn en oppføring av typen streamableHttp med URL-en https://mcpemails.com/api/mcp, klikk Trust and Connect og logg inn på MCPEmails i nettleseren. Aktiver serveren for Agenten din under Work, Agentens meny, Edit, MCP. Da kan Agenten lese, søke i, skrive utkast til, sende og arkivere e-post i postkassene du har koblet til."
+    },
+    {
+      "q": "Hvordan legger jeg til en ekstern MCP-server i Cherry Studio?",
+      "a": "Under Settings, MCP, MCP Servers klikker du Add. Import from JSON tar en oppføring under mcpServers med en type, en url og valgfrie headers. Quick Create er et skjema med Name, Type, URL og Headers. For en ekstern server er typen sse eller streamableHttp, avhengig av serveren. MCPEmails bruker streamableHttp."
+    },
+    {
+      "q": "Støtter Cherry Studio OAuth for MCP-servere?",
+      "a": "Ja. For en ekstern server som ber om innlogging, viser MCP-innstillingene i Cherry Studio Sign in required med en Sign in-knapp, og selve innloggingen skjer i nettleseren. Slik kobler MCPEmails seg til når oppføringen ikke har noen Authorization-header, så du trenger ingen API-nøkkel."
+    },
+    {
+      "q": "Hvorfor finner ikke Agenten min e-postverktøyene?",
+      "a": "Som oftest er serveren tilkoblet, men ikke aktivert for den Agenten. Åpne Work, Agentens meny, Edit, MCP, aktiver den og send en ny melding. Sjekk også statusen til serveren i MCP Servers: den må være Connected, ikke Sign in required."
+    },
+    {
+      "q": "Kan jeg bruke en API-nøkkel i stedet for OAuth?",
+      "a": "Ja. Opprett en nøkkel i Dashbord, API-nøkler med bare de tilgangene du trenger, og legg den til i oppføringen som en header med navnet Authorization og verdien Bearer etterfulgt av nøkkelen. Husk at Export as JSON skriver ut den nøkkelen i sin helhet."
+    },
+    {
+      "q": "Hvilke postkasser kan Cherry Studio nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; QQ Mail og 163 Mail med autorisasjonskoden (授权码) som disse tjenestene utsteder; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+    },
+    {
+      "q": "Kan Cherry Studio sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en tilkobling som er godkjent som skrivebeskyttet, kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til Cherry Studio. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, i én dataregion, Stockholm, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Gi Cherry Studio postkassene du allerede bruker",
+    "sub": "Én server, én innlogging. Én innboks gratis for alltid, uten kort."
+  }
+}

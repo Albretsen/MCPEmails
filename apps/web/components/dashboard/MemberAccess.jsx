@@ -17,6 +17,7 @@ import {
   whoCanReach,
   withEveryone,
 } from './member-access.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * Members page: who can reach which mailbox and how (MCPE-3, MCPE-5), and
@@ -68,7 +69,7 @@ function Dialog({ id, title, onClose, children, width = 460 }) {
   useEffect(() => {
     const opener = document.activeElement;
     ref.current?.querySelector('button, select, [href], input')?.focus();
-    const onKey = (e) => { if (e.key === 'Escape') closeRef.current?.(); };
+    const onKey = (e) => { if (isKey(e, 'Escape')) closeRef.current?.(); };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);

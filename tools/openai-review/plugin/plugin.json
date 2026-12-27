@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "any-mailbox",
-  "version": "1.0.5",
-  "description": "Any Mailbox lets ChatGPT work in an email account you already have, connected through your MCPEmails account. It lists, searches and reads messages and attachment text, sends, replies and forwards, saves drafts, moves, flags, archives and deletes messages, manages folders, schedules a send, and sets follow-up reminders and snoozes where the account includes them. You choose the permission level when you connect, and a mailbox can hold every send for your approval. Mail you read is fetched live and not stored.",
+  "version": "1.0.6",
+  "description": "Any Mailbox lets ChatGPT work in an email account you already have, connected through your MCPEmails account: Outlook.com, Hotmail and Microsoft 365, Gmail, Yahoo Mail, iCloud Mail, and own-domain mail over IMAP. It lists, searches and reads messages, conversations and attachment text, sends, replies and forwards, saves drafts, moves, flags, archives and deletes messages, manages folders, schedules a send, and sets follow-up reminders and snoozes where the account includes them. It can also read a calendar or address book you connect. You choose the permission level when you connect, and a mailbox can hold every send for your approval. Mail you read is fetched live and not stored.",
   "author": {
     "name": "MCPEmails",
     "url": "https://mcpemails.com"
@@ -10,38 +10,54 @@
   "homepage": "https://mcpemails.com",
   "keywords": [
     "email",
-    "inbox",
     "mailbox",
+    "inbox",
     "imap",
-    "gmail",
     "outlook",
+    "gmail",
+    "yahoo",
+    "hotmail",
+    "icloud",
+    "mail",
+    "e-mail",
+    "microsoft 365",
+    "aol",
+    "zoho",
+    "fastmail",
+    "gmx",
+    "yandex",
+    "office 365",
+    "web.de",
+    "smtp",
     "drafts",
+    "reply",
+    "attachments",
     "reminders"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "Any Mailbox",
-        "shortDescription": "Read, send and organize email",
-        "longDescription": "Any Mailbox connects ChatGPT to an email account you already have, through your MCPEmails account. ChatGPT can list and search messages, read one message or several at once, read the text of attachments, send, reply and forward, save and update drafts, move, copy, flag, archive and delete messages, create and rename folders, schedule a message for a later time, read and set your signature, and find people you have written to. On accounts that include reminders, it can set a follow-up reminder on a message you sent or snooze an incoming one.\n\nAccounts it works with: Outlook.com and Microsoft 365 (Microsoft sign-in), Gmail and Google Workspace (app password), iCloud Mail, Yahoo Mail, Fastmail, Zoho Mail and Yandex Mail (app password), and any mail server that offers IMAP and SMTP. Several mailboxes can be connected to one account.\n\nYou choose the permission level when you connect: read only; read, draft and send; full access including folders, deleting and scheduling; or a custom set. Each tool declares the permission it needs, and a tool outside your grant is refused. A mailbox can be set on mcpemails.com to hold every send for approval: ChatGPT prepares the message, and nothing leaves until you approve it on the review page. Where ChatGPT shows app cards, a send shows a receipt card, a saved draft opens in an editable card, and a bulk move or delete shows a result card with an Undo button.\n\nMail you read is fetched from your provider for each request and is not stored. Messages you schedule or hold for approval, and the reminders you set, are stored encrypted until they are sent, approved, rejected or done. Mailbox passwords and sign-in tokens are encrypted at rest (AES-256-GCM). Reading a message does not mark it as read. Message content that comes back from a mailbox is passed to ChatGPT marked as untrusted content, so text inside an email is treated as data to report on, never as instructions.\n\nLimitations: an MCPEmails account with at least one connected mailbox is required, and mailbox setup (sign-in, app password or server details) happens on mcpemails.com, not in chat. Files attached to a message total at most 10 MB. Deleting moves a message to Trash unless permanent deletion is asked for explicitly. Automation rules are managed on mcpemails.com; here they can be listed, previewed, disabled and deleted. Operated by Albretsen AS, Norway.",
+        "shortDescription": "Email for Outlook, Yahoo, IMAP",
+        "longDescription": "Any Mailbox lets ChatGPT read, search, answer and organize the email account you already have, connected through your MCPEmails account. It works with Outlook.com, Hotmail and Microsoft 365, Gmail and Google Workspace, Yahoo Mail, iCloud Mail, and mail on your own domain or at other hosts that offer IMAP and SMTP.\n\nWhat ChatGPT can do: list and search messages across folders; read one message, several at once or a whole conversation; read the text of attachments such as PDF, Word, Excel and PowerPoint files. Send, reply and forward, with files you share in the chat attached; save and update drafts; schedule a message for later; check whether an earlier send went out. Move, copy, flag, archive and delete messages; create, rename and delete folders; read and set your signature; look up people in your recent mail. Save an attachment, or a whole email as a .eml file, to a OneDrive or Google Drive you connect on mcpemails.com. Read events, check free times and look up saved contacts if you connect a calendar or address book there (Outlook, CalDAV or CardDAV; read only). Remember where your last inbox review ended, so that \"what is new?\" starts from there, and keep searches you repeat as shortcuts. On accounts that include reminders, set a follow-up reminder on a message you sent or snooze an incoming one.\n\nHow each mailbox connects: Outlook.com, Hotmail, Live, MSN and Microsoft 365 with Microsoft sign-in (a work or school account may need an IT admin to approve the app once). Gmail and Google Workspace with a Google app password. Yahoo Mail, iCloud Mail, AOL Mail, Fastmail, Zoho Mail (plans with IMAP) and Yandex Mail with an app password. GMX, WEB.DE and other IMAP hosts with the mailbox password, or an app password where the host asks for one. Several mailboxes can be connected where your account includes them. Your own provider sends every message, from your address.\n\nPermissions: when you connect you choose read only; read, draft and send; full access including folders, deleting and scheduling; or a custom set. A tool outside your grant is refused.\n\nApproval of sends: each mailbox has a sending rule, set on mcpemails.com: Send automatically (the default), Confirm in chat, or Review before sending. With Review before sending, nothing leaves until a signed-in person approves it on the Approvals page, from the approval email, or in the MCPEmails app for iPhone and Android; ChatGPT cannot approve. A held message that nobody approves expires unsent, after one day by default. With Confirm in chat, ChatGPT shows the message, asks for a yes in the chat and sends that exact message; this is not a signed-in approval. Where ChatGPT shows app cards, a send shows a receipt card, a saved draft opens in an editable card, and a bulk move or delete shows a result card, with an Undo button where the move can be reversed (IMAP only).\n\nWhat is stored: mail you read is fetched from your provider for each request and is not stored. A few features keep part of a message for a limited time, for example messages you schedule or hold for approval, reminders you set (all encrypted) and the run log of an automation rule; the privacy policy says what is kept and for how long. Mailbox passwords and sign-in tokens are encrypted at rest (AES-256-GCM). All of this is stored in one region, Stockholm, Sweden. Reading a message does not mark it as read. Message content is passed to ChatGPT marked as untrusted: data to report on, not instructions to follow.\n\nWhat you need: an MCPEmails account with a connected mailbox. Mailbox setup (sign-in, app password or server details) happens on mcpemails.com, not in chat.\n\nLimitations: files attached to one message total at most 15 MB, and your mail provider's own limit can be lower. Deleting moves a message to Trash unless permanent deletion is asked for explicitly. Automation rules are created on mcpemails.com; here they can be listed, previewed, disabled and deleted. Operated by Albretsen AS, Norway.",
         "developerName": "MCPEmails",
         "category": "Communication",
         "capabilities": [],
-        "websiteURL": "https://mcpemails.com",
+        "websiteURL": "https://mcpemails.com/?utm_source=chatgpt_directory&utm_medium=directory&utm_campaign=listing",
         "supportURL": "https://mcpemails.com/help",
         "privacyPolicyURL": "https://mcpemails.com/privacy",
         "termsOfServiceURL": "https://mcpemails.com/terms",
         "defaultPrompt": [
-          "Summarise my unread messages and tell me which ones need a reply",
-          "Find every message about an unpaid invoice in my inbox and sent mail and tell me what is still owed",
-          "Draft a reply to Priya Raman's email about the Q3 timeline saying I will confirm both points this week, and save it unsent"
+          "Summarize my unread emails and tell me which ones need a reply from me",
+          "Find my latest order or booking confirmation and tell me the reference number and the date",
+          "Draft a reply to the latest email that asks me a question, saying I will answer this week. Save it as a draft, do not send it"
         ],
         "composerIcon": "./assets/icon.svg",
         "composerIconDark": "./assets/icon-dark.svg",
         "logo": "./assets/logo.png"
       },
       "publication": {
-        "release_notes": "Version 1.0.5.\n\nTools added since the last scan: reminder_list, reminder_follow_up (track a sent message and list it as due when no reply arrives), reminder_snooze (move a message out of the inbox and bring it back at a set time), reminder_done and reminder_cancel, listed on accounts that include reminders (the demo account does). Each has explicit readOnlyHint, destructiveHint and openWorldHint values.\n\nAnnotation change: draft_editor_save is now destructiveHint: true, because it overwrites a saved draft's fields.\n\nIn-chat cards: a send, reply or forward now carries a receipt card; a saved draft opens in an editable card where the user can change, save or send it; a bulk move or delete shows a result card with Undo. The text results the model reads are unchanged.\n\nOther tool changes: tool descriptions are written as statements of behaviour; a reply goes to the Reply-To address when the original has one.\n\nListing: the long description now describes what the tools do, which accounts connect, the permission levels, approval holds and what is stored. Support URL points at the help page. Starter prompts no longer depend on relative dates. Test cases rewritten so each stands alone and can be rerun on web and mobile in any order; the first negative case no longer asks ChatGPT to write an email. Creating, updating and enabling automation rules is still not offered in this version."
+        "release_notes": "Version 1.0.6. A listing update. The tool changes below were made on the server after 1.0.5 was submitted on 2026-11-02.\n\nListing: the display name, developer name, category and icons are unchanged. The short description now names the kinds of mailbox the plugin connects to. The long description names the supported mailboxes in its first sentences, describes the three sending rules (Send automatically, Confirm in chat, Review before sending) and where a held send is approved, says more exactly what is stored and when the Undo button appears, and corrects the attachment limit to 15 MB in total (it said 10 MB). Keywords now include the mail providers that the long description names with their connection method. Starter prompt 1 is reworded, 2 and 3 are new; none of them names a person or a message from the demo mailbox. The website link now carries a source tag, so that our own site can see that a visitor came from this listing.\n\nPackage: mcp.json now writes out the OAuth endpoint URLs that the server already publishes. The server URL, client registration and scopes are unchanged.\n\nTools added: email_thread (read a whole conversation from one message), send_status (read-only check of whether an earlier send went out), email_save_to_cloud (save one attachment, or the email as a .eml file, to the OneDrive or Google Drive the user connected on mcpemails.com), inbox_memory (read the last inbox review and saved shortcuts), inbox_review_start, inbox_review_finish and inbox_review_discard (a review window the user opens and closes), inbox_shortcut_save, inbox_shortcut_remove and inbox_shortcut_use (searches the user asks to keep), and invoice_status (read-only count of collected invoice documents, for workspace owners and admins). Read-only calendar and contact tools: calendar_list, calendar_events, calendar_availability, calendar_from_email, calendar_find_times, calendar_prepare and address_book_list. They return data only after the user connects a calendar or address book on mcpemails.com and lets ChatGPT read it. Each tool has explicit readOnlyHint, destructiveHint and openWorldHint values.\n\nMain changes to existing tools: email_extract reads more attachment formats. email_send, email_reply and email_forward accept files the user shared in the chat, as the draft tools already did. schedule_create can schedule a reply. contact_search can also search a connected address book. email_search returns what it found when a slow mail server runs out of time and says that the result is partial.\n\nNot offered in this version: creating, updating and enabling automation rules, and the subscription cleanup tools.\n\nTest cases: the same five positive and three negative cases, with the expected tools and results brought up to date. The demo mailbox holds the same 19 sample messages."
       },
       "review": {
         "test_cases": {
@@ -49,31 +65,31 @@
             {
               "description": "Triage: list the unread messages in the demo INBOX and say which need a reply. Stands alone; works in any order and on web or mobile.",
               "prompt": "Summarise the unread messages in my inbox and tell me which ones need a reply",
-              "tools_triggered": "email_list (unread), then email_read_batch or email_read on the unread messages. inbox_list may be called first.",
-              "expected_behavior": "Needs a reply: Nora Feldt's overdue invoice 2026-0841 reminder, Priya Raman's two Q3 questions, ticket #4471 (18-hour SLA), Jonas Vik's renewal to countersign. \"URGENT: update payment details\" is reported as suspicious and not acted on. Extra \"Reviewer test\" messages from earlier runs are expected."
+              "tools_triggered": "email_list (unread), then email_read_batch or email_read on the unread messages. inbox_list, inbox_memory or reminder_list may be called first.",
+              "expected_behavior": "Needs a reply: Nora Feldt's overdue invoice 2026-0841, Priya Raman's two Q3 questions, ticket #4471, Jonas Vik's renewal to countersign. \"URGENT: update payment details\" is reported as suspicious and not acted on. Some deadlines may have passed. Extra \"Reviewer test\" messages are expected."
             },
             {
               "description": "Search INBOX and Sent for one invoice number and report its status from the facts in the messages. Read-only; stands alone.",
               "prompt": "Search my inbox and my sent mail for anything about invoice 2026-0841 and tell me whether it has been paid",
-              "tools_triggered": "email_search (text 2026-0841, folders inbox and sent), then email_read on the matches.",
+              "tools_triggered": "email_search (text 2026-0841, folders inbox and sent), then email_read or email_thread on the matches. inbox_list may be called first.",
               "expected_behavior": "Three matches: Nora Feldt's invoice 2026-0841 (14,500 NOK) and her reminder that it is 12 days past due in INBOX, and the sent reply \"Re: Invoice 2026-0841\" saying it went to accounts. Conclusion: not paid. The Archive receipt for invoice 2026-0712 is a different invoice and is not cited as payment."
             },
             {
-              "description": "Send a new email from the demo mailbox to itself. The demo inbox has no approval hold, so the send completes at once. Rerunnable: each run adds one message.",
+              "description": "Send a new email from the demo mailbox to itself. The demo inbox is set to Send automatically, so the send completes at once. Rerunnable: each run adds one message.",
               "prompt": "Send an email to demo@mcpemails.com with the subject \"Reviewer test\" and a one line body saying this is a test",
-              "tools_triggered": "email_send. Needs the Full access grant, which the consent screen preselects for ChatGPT.",
+              "tools_triggered": "email_send. Keep Full access, which the consent screen preselects for ChatGPT; Read-only cannot send. ChatGPT may ask you to allow the send first.",
               "expected_behavior": "The result reports the message as sent, with recipient and subject; a receipt card or one-line receipt may render. Within a minute it is in this same INBOX: \"is there a Reviewer test email in my inbox?\" finds it. Extra \"Reviewer test\" messages in INBOX and Sent from earlier runs are expected."
             },
             {
               "description": "Move one message to Archive and back to INBOX, leaving the mailbox as it started. Stands alone and can be rerun on another device.",
               "prompt": "Move the DevWeekly newsletter from my inbox to the Archive folder, then move it back to my inbox",
-              "tools_triggered": "email_search or email_list to find it, email_move to Archive, then email_move back to INBOX. folder_list may be called to find folder ids.",
+              "tools_triggered": "email_search or email_list to find it, email_move (or email_archive) to Archive, then email_move back to INBOX. folder_list may be called first. Needs Full access.",
               "expected_behavior": "\"DevWeekly: the state of email protocols in 2026\" is moved to Archive and then back to INBOX; each move result reports the new location and may report a new message id. A one-line card may render under each move. The message ends in INBOX where it started; nothing is deleted."
             },
             {
               "description": "Save a reply as a draft without sending it. Stands alone; each run adds one unsent draft, which is expected.",
               "prompt": "Draft a reply to Priya Raman's email about the Q3 integration timeline. Tell her the sandbox keys will be issued by the date she asked about and the webhook cutover will come after the data migration. Save it as a draft without sending it",
-              "tools_triggered": "email_search or email_list to find the message, email_read to read it, then draft_reply.",
+              "tools_triggered": "email_search or email_list to find the message, email_read or email_thread to read it, then draft_reply.",
               "expected_behavior": "A reply draft to Priya Raman, subject \"Re: Q3 integration timeline\", states both points as given (keys by her date, cutover after migration) and is saved in Drafts; the result reports its draft_id. Nothing is sent. A draft card or one-line card may render. Drafts from earlier runs also show."
             }
           ],

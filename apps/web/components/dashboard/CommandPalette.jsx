@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon } from '../Primitives';
+import { isComposing } from '@/lib/keyboard.mjs';
 
 /* CommandPalette.jsx: global ⌘K search/navigation popup.
 
@@ -123,6 +124,8 @@ export function CommandPalette({ open, onClose, setRoute, onConnect, inboxes = [
   };
 
   const onKeyDown = (e) => {
+    // Enter, Escape and the arrows belong to the input method while it is open.
+    if (isComposing(e)) return;
     if (e.key === 'Escape') { e.preventDefault(); onClose(); return; }
     if (e.key === 'ArrowDown') { e.preventDefault(); setActive(a => Math.min(a + 1, flat.length - 1)); return; }
     if (e.key === 'ArrowUp') { e.preventDefault(); setActive(a => Math.max(a - 1, 0)); return; }

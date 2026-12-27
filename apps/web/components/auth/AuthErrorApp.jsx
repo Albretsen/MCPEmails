@@ -3,7 +3,8 @@
 import { connectorLogin } from '@/lib/auth/connector-return.mjs';
 import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { localizedHref } from '@/i18n/language-switcher.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
 
@@ -17,6 +18,7 @@ import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
 export function AuthErrorApp({ messageKey }) {
   const t = useTranslations('auth');
   useDocumentTitle(t('error.metaTitle'));
+  const locale = useLocale();
   const resume = useConnectorReturn();
   const message = t(`error.${messageKey}`);
   // Told to use SSO: the button goes to SSO sign-in, not back to the method
@@ -26,7 +28,7 @@ export function AuthErrorApp({ messageKey }) {
   return (
     <div className="auth-shell">
       <div className="auth-wrap">
-        <a className="auth-back" href="/">
+        <a className="auth-back" href={localizedHref(locale, '/')}>
           {/* Inline SVG arrow, matches MIcon "arrow" without a client import */}
           <svg
             width="14"

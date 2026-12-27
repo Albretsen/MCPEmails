@@ -50,6 +50,61 @@ export const ENTRIES = [
       'The approval page for your AI assistant now lists the permissions in your language, and the ready-made prompts on the Workflows page, the signature editor, the dates in the dashboard and the page-not-found screen follow it too. Before, much of this stayed in English whichever language you had chosen.',
   },
   {
+    date: '2026-12-27',
+    kind: 'added',
+    title: 'Setup guides for GitHub Copilot, Microsoft Copilot and Grok Bot',
+    body:
+      'GitHub Copilot, GitHub Copilot CLI and Grok Bot now have their own setup guides, with buttons that open the GitHub Copilot app, VS Code, Visual Studio or Grok Bot with the MCPEmails details filled in. The Microsoft Copilot guide shows which Copilot products can use your mailbox.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
+    title: '"Add to Muse" opens Muse with the message already typed',
+    body:
+      'The "Add to Muse" button in the Muse setup guides now opens Muse with the message that adds MCPEmails already typed in, so you check it and send it; before, you copied the message, opened Muse and pasted it. The Muse guide is now also in Italian and Korean.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Saved drafts are shown in the chat where there is no draft card',
+    body:
+      'In assistants that do not show the editable draft card, such as Muse, Kimi and Perplexity, the assistant now shows you the recipients, the subject and the full text of a draft it saves, in the chat. Before, it could point you to a card that was not there, so you did not see what had been saved.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Signing out closes the dashboard in every tab',
+    body: 'After you sign out, the Back button and any other open dashboard tab now take you to the sign-in page. Before, they could still show the dashboard, although you were signed out and nothing in it worked.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Busy NetEase business mailboxes stay connected',
+    body:
+      'When NetEase business mail turns away sign-ins because many requests arrive at once, MCPEmails now waits and tries again. Before, those requests failed and the inbox could be shown as needing to be reconnected although its password was right.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Yahoo Mail addresses from Taiwan, Hong Kong and more of Asia are recognised',
+    body:
+      "The email settings lookup now recognises Yahoo Mail addresses from Taiwan, Hong Kong, Singapore and other countries in Asia, shows Yahoo's servers and says that Yahoo needs an app password. Before, it found no settings for an address such as name@yahoo.com.tw.",
+  },
+  {
+    date: '2026-12-26',
+    kind: 'fixed',
+    title: 'Perplexity Enterprise and the GitHub Copilot app can connect',
+    body:
+      'The enterprise version of Perplexity and the GitHub Copilot app now get the approval page when they connect and return to the app afterwards, and the page shows WorkBuddy, TRAE and Grok Bot under their own names. Before, Perplexity Enterprise and the Copilot app were refused with an error about the address, and Grok Bot, for example, appeared as "Cursor".',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'added',
+    title: 'Setup guides and connect buttons for more AI assistants',
+    body:
+      'Kimi, WorkBuddy, Doubao, DeepSeek Harness, QwenWork, Qwen, Qwen Code, TRAE and Cherry Studio now have their own setup guides. For Kimi, TRAE and Gemini a button opens the app with the MCPEmails details filled in, and for the others you copy the server address, configuration or command from the same place.',
+  },
+  {
     date: '2026-12-26',
     kind: 'fixed',
     title: 'Searching QQ Mail in Chinese finds the right emails',
@@ -62,6 +117,13 @@ export const ENTRIES = [
     title: 'The dashboard opens faster',
     body:
       'The dashboard and its panels now load their data side by side, so every page opens sooner. Before, each lookup waited for the one before it.',
+  },
+  {
+    date: '2026-12-26',
+    kind: 'improved',
+    title: 'Chinese mailboxes get the right servers and steps',
+    body:
+      "When you connect QQ, NetEase (163 and 126), Sina, 139 and other Chinese mailboxes, or company mail on Tencent, Alibaba, NetEase or Feishu, setup now fills in the servers and says whether to paste an authorization code or your password. Before, some of these addresses got an empty form, and companies on NetEase business mail could get the servers of its free mail service.",
   },
   {
     date: '2026-12-26',

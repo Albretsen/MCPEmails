@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Icon, Btn } from '../Primitives';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /**
  * CheckoutCancelFeedback: one optional question on return from a cancelled
@@ -69,7 +70,7 @@ export function CheckoutCancelFeedback({ onDismiss }) {
 
   useEffect(() => {
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') onDismiss();
+      if (isKey(e, 'Escape')) onDismiss();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);

@@ -2,7 +2,8 @@
 //
 // Kept next to the page rather than in messages/: a messages/ namespace is
 // serialised into every marketing page, and this copy is only read here.
-// en, nb, es, fr, de and zh are written out; other locales render English.
+// en, nb, es, fr, de and zh are written out; other locales render English and
+// are left out of hreflang and the sitemap (TRUST_LOCALES) until they have a text.
 //
 // EVERY CLAIM HERE IS CHECKED AGAINST THE CODE (2026-12-08). Change the code
 // and this copy together:
@@ -522,6 +523,9 @@ const TRUST_PAGE_COPY = {
     "contactBody": "安全方面的问题和问卷请发送至"
   }
 };
+
+/** The languages this page is written in. */
+export const TRUST_LOCALES = Object.keys(TRUST_PAGE_COPY);
 
 export function trustPageCopy(locale) {
   return TRUST_PAGE_COPY[locale] ?? TRUST_PAGE_COPY.en;

@@ -6,7 +6,7 @@ const translation = {
     'ChatGPT und OpenAI Codex mit Gmail, Outlook, iCloud, Fastmail und IMAP-E-Mail verbinden, mit MCPEmails',
   content: `Für eine eigene Domain folgen Sie der [IMAP-Anleitung für ChatGPT](/connect/imap/chatgpt). Verbinden Sie Ihr Postfach mit MCPEmails und wählen Sie in ChatGPT **Any Mailbox**. Prüfen Sie bei Gmail und Outlook zunächst, ob Ihr Arbeitsbereich den nötigen Zugriff schon anbietet.
 
-Zwei Oberflächen von OpenAI sind beteiligt, und sie authentifizieren sich unterschiedlich. ChatGPT durchläuft einen OAuth-Ablauf im Browser, Sie müssen also keinen API-Schlüssel einfügen. OpenAI Codex läuft in Ihrem Terminal und nutzt stattdessen einen Bearer-Schlüssel mit eingeschränkten Berechtigungen. Gleicher Endpunkt, gleiche Tools.
+Zwei Oberflächen von OpenAI sind beteiligt, und sie werden unterschiedlich eingerichtet. ChatGPT durchläuft einen OAuth-Ablauf im Browser, Sie müssen also keinen API-Schlüssel einfügen. OpenAI Codex läuft in Ihrem Terminal und meldet sich nach einem einzigen Befehl ebenfalls im Browser an. Gleicher Endpunkt, gleiche Tools.
 
 **Direkt zu:** [Einrichtung in ChatGPT](#schritt-2-konnektor-in-chatgpt-hinzufügen) · [OpenAI Codex](#openai-codex-im-terminal) · [Fehlerbehebung](#fehlerbehebung)
 
@@ -52,10 +52,10 @@ Verbinden Sie mehr als ein Postfach, wenn Ihr Tarif das erlaubt. ChatGPT findet 
 
 ## Schritt 2: Konnektor in ChatGPT hinzufügen
 
-**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie in ChatGPT **Plugins**, suchen Sie nach Any Mailbox, wählen Sie **Install plugin**, falls es angezeigt wird, dann **Connect**, wenn Sie dazu aufgefordert werden, und melden Sie sich bei MCPEmails an. Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben. Erlaubt Ihr Workspace es nicht, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
+**Am schnellsten: das Plugin-Verzeichnis.** Seit dem 16. November 2026 ist MCPEmails im Plugin-Verzeichnis von ChatGPT als **Any Mailbox** gelistet. Öffnen Sie [Any Mailbox](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e) in ChatGPT. Der Link funktioniert auch auf dem Smartphone. In der Desktop-App öffnen Sie **Plugins** in der Seitenleiste und suchen nach Any Mailbox. Wählen Sie **Install plugin**, falls es angezeigt wird, dann **Connect**, wenn Sie dazu aufgefordert werden, und melden Sie sich bei MCPEmails an. Any Mailbox lässt sich in jedem ChatGPT-Tarif installieren, auch in Free, Go und Plus. In einem Business- oder Enterprise-Workspace muss ein Admin das Plugin möglicherweise erst freigeben. Erlaubt Ihr Workspace es nicht, fügen Sie mit den folgenden Schritten einen benutzerdefinierten MCP-Server hinzu.
 
-1. Öffnen Sie auf chatgpt.com **Plugins**, dann **Persönlich**, und klicken Sie oben rechts auf **Hinzufügen**.
-2. Wählen Sie **Benutzerdefinierten MCP-Server hinzufügen** und nennen Sie ihn MCPEmails.
+1. Öffnen Sie auf chatgpt.com **Plugins**, wählen Sie die Plus-Schaltfläche und dann **Benutzerdefinierten MCP-Server hinzufügen**. In einem Business-Workspace erledigt das ein Admin oder Owner.
+2. Nennen Sie ihn MCPEmails.
 3. Fügen Sie unter **Verbindung** diese URL ein:
 
 \`\`\`
@@ -64,7 +64,7 @@ https://mcpemails.com/api/mcp
 
 4. Wählen Sie **OAuth**, setzen Sie das Häkchen bei **Ich verstehe und möchte fortfahren** und klicken Sie auf **Als Plugin erstellen**.
 5. Melden Sie sich bei MCPEmails an und bestätigen Sie.
-6. Tippen Sie in einem Chat **@** und wählen Sie MCPEmails. Die Auswahl gilt für diese eine Nachricht. Erwähnen Sie MCPEmails also erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht.
+6. Installieren Sie das gerade erstellte Plugin, öffnen Sie einen neuen Chat, tippen Sie **@** und wählen Sie MCPEmails. Die Auswahl gilt für diese eine Nachricht. Erwähnen Sie MCPEmails also erneut mit @, wenn eine Folgefrage Ihre E-Mails braucht.
 
 Wählen Sie OAuth, nicht „keine Authentifizierung“. Dieser Server lehnt anonyme Aufrufe ab. Ein Konnektor ohne Authentifizierung sieht bei der Einrichtung also gut aus und scheitert dann beim ersten Tool-Aufruf, was verwirrend ist. Mit OAuth registriert sich ChatGPT selbst und durchläuft einen Authorization-Code-Ablauf mit PKCE: keine Client-ID zu erstellen, nirgends ein Client-Secret. OpenAI verschiebt diese Menüs von Zeit zu Zeit. Den aktuellen Weg finden Sie auf der [Einrichtungsseite für ChatGPT](/docs/chatgpt).
 
@@ -100,19 +100,19 @@ Eine Grenze sollten Sie einplanen: Im Chat sieht ChatGPT nach neuen E-Mails, wen
 
 ## OpenAI Codex im Terminal
 
-Codex ist eine andere Oberfläche als die Konnektoren von ChatGPT, und der OAuth-Ablauf im Browser ist dort nicht der richtige Weg. Ein Terminal-Client authentifiziert sich stattdessen mit einem Bearer-Token:
+Codex ist eine andere Oberfläche als ChatGPT im Web und wird mit einem Befehl eingerichtet. Das Terminal meldet sich inzwischen über den Browser an, Sie müssen also keinen Schlüssel erstellen:
 
-1. Öffnen Sie im Dashboard **API-Schlüssel** und erstellen Sie einen Schlüssel. Wählen Sie nur die Berechtigungen aus, die dieser Agent braucht.
-2. Kopieren Sie ihn sofort. Der Schlüssel sieht aus wie \`mcpe_\` gefolgt von 64 Hex-Zeichen und wird nur einmal angezeigt.
-3. Registrieren Sie \`https://mcpemails.com/api/mcp\` in der MCP-Konfiguration von Codex als Streamable-HTTP-MCP-Server und übergeben Sie den Schlüssel als \`Authorization: Bearer\`-Header.
+1. Führen Sie \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\` aus. Codex erkennt, dass der Server OAuth unterstützt, und öffnet Ihren Browser.
+2. Melden Sie sich bei MCPEmails an, wählen Sie auf dem Zustimmungsbildschirm, wie viel Zugriff Codex erhält, und klicken Sie auf **Zugriff erlauben**.
+3. Hat sich der Browser nicht geöffnet, führen Sie \`codex mcp login mcpemails\` aus.
 
-Verbindungen per Schlüssel und per OAuth treffen denselben Endpunkt und sehen denselben Tool-Katalog. Der einzige Unterschied ist, woher das Token stammt. Um den Endpunkt vorab zu prüfen, enthält die [Anleitung für rohes HTTP](/docs/curl) einen einzeiligen \`tools/list\`-Aufruf, und [OAuth oder API-Schlüssel](/blog/oauth-vs-api-keys-ai-email-access) erklärt, wann welcher Weg passt.
+Auf einem Rechner ohne Browser bleibt ein Schlüssel als Bearer-Header der Weg. Öffnen Sie im Dashboard **API-Schlüssel** und erstellen Sie einen Schlüssel nur mit den Berechtigungen, die dieser Agent braucht. Speichern Sie ihn in einer Umgebungsvariable und übergeben Sie deren Namen mit \`--bearer-token-env-var\` an \`codex mcp add\`. Codex sendet den Schlüssel dann im Header \`Authorization: Bearer\`. Verbindungen per Schlüssel und per OAuth treffen denselben Endpunkt und sehen denselben Tool-Katalog. Der einzige Unterschied ist, woher das Token stammt. Um den Endpunkt vorab zu prüfen, enthält die [Anleitung für rohes HTTP](/docs/curl) einen einzeiligen \`tools/list\`-Aufruf, und [OAuth oder API-Schlüssel](/blog/oauth-vs-api-keys-ai-email-access) erklärt, wann welcher Weg passt.
 
-Schränken Sie den Schlüssel eng ein. Für einen Coding-Agenten ist Nur-Lese-Zugriff meist richtig: Einer, der einen Support-Verlauf zusammenfassen kann, ist nützlich, einer, der unbeaufsichtigt E-Mails senden kann, ist eine ganz andere Risikoklasse.
+Schränken Sie den Zugriff eng ein. Für einen Coding-Agenten ist Nur-Lese-Zugriff meist richtig: Einer, der einen Support-Verlauf zusammenfassen kann, ist nützlich, einer, der unbeaufsichtigt E-Mails senden kann, ist eine ganz andere Risikoklasse.
 
 ## Fehlerbehebung
 
-- **Keine Option, einen benutzerdefinierten MCP-Server hinzuzufügen.** Benutzerdefinierte MCP-Server werden auf chatgpt.com im Browser hinzugefügt, nicht in der Mobil-App. OpenAI führt sie für Business und Enterprise/Edu auf, mit Lese- und Abruf-Tools nur in Pro, sodass in einem Business- oder Enterprise-Workspace unter Umständen ein Admin oder Owner ihn hinzufügen muss.
+- **Keine Option, einen benutzerdefinierten MCP-Server hinzuzufügen.** Benutzerdefinierte MCP-Server werden auf chatgpt.com im Browser hinzugefügt, nicht in der Mobil-App. OpenAI bietet sie nur Business-, Enterprise- und Edu-Workspaces an, und in einem Business-Workspace erstellt ihn ein Admin oder Owner. In den anderen Tarifen nutzen Sie Any Mailbox.
 - **Der Konnektor scheitert beim ersten Tool-Aufruf.** Er wurde vermutlich ohne Authentifizierung erstellt. Löschen Sie ihn und erstellen Sie ihn mit OAuth neu.
 - **Der Konnektor ist erstellt, aber ChatGPT antwortet, ohne Ihre E-Mails anzufassen.** Tippen Sie **@** und wählen Sie **Any Mailbox** oder den Namen, den Sie Ihrem eigenen Server gegeben haben.
 - **Der Anbieter lehnt Ihr Passwort ab.** Prüfen Sie den Anmeldenamen und ob Ihr Anbieter ein App-Passwort verlangt. Manche Anbieter stellen eines erst aus, wenn die Zwei-Faktor-Authentifizierung aktiv ist.
@@ -125,10 +125,10 @@ Schränken Sie den Schlüssel eng ein. Für einen Coding-Agenten ist Nur-Lese-Zu
 Über das Plugin Any Mailbox oder einen benutzerdefinierten MCP-Server, ja: lesen, suchen, senden, antworten, weiterleiten, organisieren und planen, jeweils beschränkt auf die Berechtigungen, die Sie bei der Einrichtung genehmigen.
 
 **Brauche ich für ChatGPT einen API-Schlüssel?**
-Nein. Wählen Sie OAuth, dann registriert sich ChatGPT selbst und schließt den Ablauf ab. API-Schlüssel sind für Clients gedacht, die keinen Ablauf im Browser durchlaufen können, etwa Codex und Skripte.
+Nein. Wählen Sie OAuth, dann registriert sich ChatGPT selbst und schließt den Ablauf ab. API-Schlüssel sind für Skripte und für Rechner ohne Browser gedacht.
 
 **Wird Codex genauso eingerichtet?**
-Nein. Codex ist eine Terminal-Oberfläche und nutzt deshalb einen API-Schlüssel mit eingeschränkten Berechtigungen in einem \`Authorization: Bearer\`-Header statt des OAuth-Ablaufs im Browser. Gleicher Endpunkt, gleiche Tools.
+Nein. Codex wird im Terminal eingerichtet: Führen Sie \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\` aus, dann öffnet Codex den Browser für dieselbe Anmeldung. Ein API-Schlüssel mit eingeschränkten Berechtigungen in einem \`Authorization: Bearer\`-Header ist für Rechner ohne Browser gedacht. Gleicher Endpunkt, gleiche Tools.
 
 **Werden meine E-Mails auf Ihren Servern gespeichert?**
 MCPEmails ruft Nachrichten bei Bedarf von Ihrem Anbieter ab. Es speichert die Zugangsdaten der Postfächer verschlüsselt und kann Inhalte aufbewahren, die Funktionen wie ausstehende Freigaben und geplante Sendungen brauchen. ChatGPT erhält die Tool-Ergebnisse gemäß den Dateneinstellungen Ihres Arbeitsbereichs.

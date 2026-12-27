@@ -362,6 +362,11 @@
     "it": "Italiano",
     "ko": "한국어"
   },
+  "languageBar": {
+    "text": "Esta página está disponible en español.",
+    "action": "Leer en español",
+    "close": "Cerrar"
+  },
   "preview": {
     "eyebrow": "Vista del producto",
     "title": "Ve toda tu operación MCP de un vistazo.",

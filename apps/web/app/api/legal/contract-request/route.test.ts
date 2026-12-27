@@ -214,7 +214,7 @@ test('the receipt is Chinese from the Chinese form; the notice to support and th
     assert.equal((await post(body({ locale: 'zh', kind, cancelType: undefined }))).status, 201);
     const mail = sends.find((s) => s.payload.to === 'kari@example.com');
     assert.equal(mail?.payload.subject, '已收到你的撤回申请（MCPE-1001）');
-    assert.match(String(mail?.payload.text), /14 天内.*全额退回/);
+    assert.match(String(mail?.payload.text), /14 天内.*全额原路退回/);
     assert.ok(String(mail?.payload.text).includes('生效时间：立即生效'));
   }
 

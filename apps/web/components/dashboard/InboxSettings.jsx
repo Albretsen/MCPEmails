@@ -55,6 +55,7 @@ import {
   HOLDING_REVIEW_MODES,
 } from './Pages';
 import { formatDate, formatLastUsed } from './dates.mjs';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /* ── Layout ───────────────────────────────────────────────────────────────── */
 
@@ -419,7 +420,7 @@ export function InboxSettingsPanel(rawProps) {
   useEffect(() => { closeRef.current = onClose; });
   useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape' && !e.defaultPrevented) closeRef.current?.();
+      if (isKey(e, 'Escape') && !e.defaultPrevented) closeRef.current?.();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);

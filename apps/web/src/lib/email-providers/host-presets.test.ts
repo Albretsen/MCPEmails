@@ -8,6 +8,7 @@ import {
   findMxAccountHost,
   isYahooJapanAddress,
   prefillFromEmail,
+  providerNameIn,
 } from './host-presets.ts';
 
 test('every host in the recorded failure data is recognised', () => {
@@ -140,7 +141,10 @@ test('UOL Host is labelled as UOL Host, on the hosts that actually listen', () =
 });
 
 test('Yahoo country domains are Yahoo; Yahoo! JAPAN is its own provider with no app password', () => {
-  for (const domain of ['yahoo.com.br', 'yahoo.com.ar', 'yahoo.com.mx', 'yahoo.es', 'yahoo.it', 'yahoo.ca']) {
+  for (const domain of [
+    'yahoo.com.br', 'yahoo.com.ar', 'yahoo.com.mx', 'yahoo.es', 'yahoo.it', 'yahoo.ca',
+    'yahoo.com.tw', 'kimo.com', 'yahoo.com.hk', 'yahoo.com.sg', 'yahoo.com.my', 'yahoo.co.in', 'yahoo.com.au',
+  ]) {
     const preset = findMailHostPreset({ email: `a@${domain}` });
     assert.equal(preset?.id, 'yahoo', domain);
     assert.equal(preset?.requiresAppPassword, true, domain);
@@ -499,6 +503,8 @@ test('MX names for Yahoo, AOL and Infomaniak custom domains find their provider'
   assert.equal(findMailHostPresetByMx('mx-biz.mail.am0.yahoodns.net')?.id, 'yahoo');
   assert.equal(findMailHostPresetByMx('mx-aol.mail.gm0.yahoodns.net')?.id, 'aol');
   assert.equal(findMailHostPresetByMx('mx-eu.mail.am0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-tw.mail.gm0.yahoodns.net')?.id, 'yahoo');
+  assert.equal(findMailHostPresetByMx('mx-apac.mail.gm0.yahoodns.net')?.id, 'yahoo');
   // AT&T and Rogers are hosted on Yahoo's platform under am0 but are not Yahoo.
   assert.equal(findMailHostPresetByMx('mx-att.mail.am0.yahoodns.net')?.id, 'att');
   assert.equal(findMailHostPresetByMx('mx-rogers.mail.am0.yahoodns.net'), null);
@@ -527,4 +533,71 @@ test('mailbox.org recognises primary addresses and hosted MX records without for
   assert.equal(preset?.requiresAppPassword, false);
   assert.equal(findMailHostPresetByMx('mx1.mailbox.org.')?.id, 'mailbox-org');
   assert.equal(findMailHostPresetByMx('mx1.notmailbox.org'), null);
+});
+
+test('Chinese consumer mail: each address gets its own servers, at once', () => {
+  // [address domain, preset, server name after imap./smtp., takes a code instead of the password]
+  const cases: [string, string, string, boolean][] = [
+    ['163.com', 'netease-163', '163.com', true],
+    ['126.com', 'netease-126', '126.com', true],
+    ['yeah.net', 'netease-yeah', 'yeah.net', true],
+    ['vip.163.com', 'netease-vip-163', 'vip.163.com', true],
+    ['vip.126.com', 'netease-vip-126', 'vip.126.com', true],
+    ['188.com', 'netease-188', '188.com', true],
+    ['sina.com', 'sina', 'sina.com', true],
+    ['sina.cn', 'sina-cn', 'sina.cn', true],
+    ['vip.sina.com', 'sina-vip', 'vip.sina.com', true],
+    ['139.com', 'china-mobile-139', '139.com', true],
+    ['qq.com', 'qq', 'qq.com', true],
+    ['foxmail.com', 'qq', 'qq.com', true],
+    ['vip.qq.com', 'qq', 'qq.com', true],
+    ['189.cn', 'china-telecom-189', '189.cn', false],
+    ['sohu.com', 'sohu', 'sohu.com', false],
+    ['aliyun.com', 'aliyun-personal', 'aliyun.com', false],
+  ];
+  for (const [domain, id, server, code] of cases) {
+    const found = prefillFromEmail(`someone@${domain}`);
+    assert.equal(found?.provider, id, domain);
+    assert.deepEqual(
+      [found?.imapHost, found?.imapPort, found?.imapSecurity, found?.smtpHost, found?.smtpPort, found?.smtpSecurity],
+      [`imap.${server}`, 993, 'tls', `smtp.${server}`, 465, 'tls'],
+      domain,
+    );
+    assert.equal(found?.requiresAppPassword, code, domain);
+    // A typed host finds the same row, so the steps fit there too.
+    assert.equal(findMailHostPreset({ host: `imap.${server}` })?.id, id, server);
+  }
+});
+
+test('Chinese company mail is found by its MX, never as the free service next door', () => {
+  const cases: [string, string, string, string][] = [
+    ['mx.qiye.163.com', 'netease-qiye-north', 'imap.qiye.163.com', 'smtp.qiye.163.com'],
+    ['mx2.qiye.163.com', 'netease-qiye-north', 'imap.qiye.163.com', 'smtp.qiye.163.com'],
+    ['qiye163mx01.mxmail.netease.com', 'netease-qiye-north', 'imap.qiye.163.com', 'smtp.qiye.163.com'],
+    ['qiye163mx02.mxmail.netease.com', 'netease-qiye-north', 'imap.qiye.163.com', 'smtp.qiye.163.com'],
+    ['hzmx01.mxmail.netease.com', 'netease-qiye', 'imaphz.qiye.163.com', 'smtphz.qiye.163.com'],
+    ['hzmx02.mxmail.netease.com', 'netease-qiye', 'imaphz.qiye.163.com', 'smtphz.qiye.163.com'],
+    ['mx1.feishu.cn', 'feishu', 'imap.feishu.cn', 'smtp.feishu.cn'],
+    ['mx3.feishu.cn', 'feishu', 'imap.feishu.cn', 'smtp.feishu.cn'],
+    ['mxbiz1.qq.com', 'tencent-exmail', 'imap.exmail.qq.com', 'smtp.exmail.qq.com'],
+    ['mxn.mxhichina.com', 'alibaba-mail', 'imap.qiye.aliyun.com', 'smtp.qiye.aliyun.com'],
+  ];
+  for (const [exchange, id, imapHost, smtpHost] of cases) {
+    const preset = findMailHostPresetByMx(exchange);
+    assert.deepEqual([preset?.id, preset?.imapHost, preset?.smtpHost], [id, imapHost, smtpHost], exchange);
+  }
+  assert.equal(findMailHostPreset({ host: 'imap.qiye.163.com' })?.id, 'netease-qiye-north');
+  assert.equal(findMailHostPreset({ host: 'imaphz.qiye.163.com' })?.id, 'netease-qiye');
+});
+
+test('a Chinese reader gets the names those services go by', () => {
+  assert.equal(providerNameIn('zh', 'QQ Mail'), 'QQ邮箱');
+  assert.equal(providerNameIn('en', 'QQ Mail'), 'QQ Mail');
+  assert.equal(providerNameIn('zh', 'Fastmail'), 'Fastmail');
+  for (const id of ['qq', 'netease-163', 'netease-126', 'netease-yeah', 'netease-vip-163', 'netease-vip-126', 'netease-188', 'sina', 'sina-cn',
+    'sina-vip', 'sohu', 'china-mobile-139', 'china-telecom-189', 'aliyun-personal', 'alibaba-mail', 'tencent-exmail', 'netease-qiye',
+    'netease-qiye-north', 'feishu']) {
+    const label = MAIL_HOST_PRESETS.find((preset) => preset.id === id)?.label ?? '';
+    assert.match(providerNameIn('zh', label), /邮箱$/, id);
+  }
 });

@@ -1,0 +1,141 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (Customize, MCP, Installed; servers from Copilot CLI and repositories appear by themselves; read 2026-12-26)",
+    "https://github.com/mcp/com.mcpemails/emails (our registry listing; its install button builds the same ghapp://mcp/install link for the GitHub Copilot app)",
+    "https://github.com/github/app/blob/main/changelog.md (the install link opens a prefilled review form)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client metadata document first, dynamic registration as fallback)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Global, then Copilot Global; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers (Agent, Tools, plus button, Add custom MCP server, Authentication Required, Authenticate, tools disabled by default, Extensions > MCP Registries, CodeLens option; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (JetBrains, Xcode, Eclipse: MCP Registry, and mcp.json with requestInit headers; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (copilot mcp add --transport http, /mcp auth, ~/.copilot/mcp-config.json; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise; personal servers on github.com: key only, cloud sessions only, COPILOT_MCP_ secrets, no query parameters; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/cloud-agent/extend-cloud-agent-with-mcp (repository servers: Settings, Copilot, MCP servers, Save MCP configuration; no OAuth; tools used without asking; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/vscode.json and manus.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "GitHub Copilot MCP 接入邮箱：Copilot 应用、CLI 和编辑器配置",
+    "description": "GitHub Copilot 接入邮箱：在 Copilot 应用、VS Code、Visual Studio、JetBrains 和 Xcode 里添加邮箱 MCP 服务器，OAuth 登录，QQ邮箱、163 邮箱、Outlook、Gmail 都可以。"
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot + 邮箱",
+    "titleLine1": "把邮箱接入 GitHub Copilot",
+    "titleLine2": "应用、CLI 和编辑器里都能用",
+    "lead": "GitHub Copilot 没有自带的 Gmail、Yahoo、iCloud 或 IMAP 邮箱连接器。MCPEmails 可以把任何邮箱接入 GitHub Copilot 应用、VS Code、Visual Studio、JetBrains IDE、Xcode 和 Copilot CLI，QQ邮箱、163 邮箱和公司邮箱也可以，还能同时接入多个。每个邮箱给多大权限由你选择，每封邮件都可以先等人批准再发出。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "GitHub Copilot 通过 MCPEmails 服务器 https://mcpemails.com/api/mcp 读取和发送邮件。GitHub Copilot 应用、VS Code 和 Visual Studio：点击本页的安装链接，在应用里确认，再到浏览器里登录 MCPEmails。在终端里，运行 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp。JetBrains IDE、Xcode 和 Eclipse 在 Copilot Chat 的 MCP Registry 里安装；github.com 上的 Copilot 用 API 密钥。"
+  },
+  "method": {
+    "title": "GitHub Copilot 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "GitHub Copilot 应用、VS Code、Visual Studio 和 Copilot CLI 对这个服务器走标准的 MCP OAuth 流程。它们用<b>客户端 ID 元数据文档</b>或 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。github.com 上的 Copilot 是例外：云端会话和仓库级服务器不支持 OAuth，要用限定权限范围的 API 密钥。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "打开对应应用的安装链接",
+      "p": "在本页顶部，选择 <b>GitHub Copilot 应用</b>、<b>VS Code</b> 或 <b>Visual Studio</b> 对应的链接。应用打开时，服务器名称和地址已经填好。核对后确认。"
+    },
+    {
+      "h": "或者手动添加",
+      "p": "GitHub Copilot 应用：打开侧边栏的 <b>Customize</b>，选择 <b>MCP</b>，添加一个自定义服务器，地址填 <code>https://mcpemails.com/api/mcp</code>。Visual Studio：在 Copilot Chat 里选择 <b>Agent</b>，点击 <b>Tools</b>，再点击加号按钮和 <b>Add custom MCP server</b>，填写名称和地址。VS Code：运行 <b>MCP: Add Server</b>，选择 HTTP，粘贴地址，服务器 ID 填 <code>mcpemails</code>，选 <b>Global</b>，再选 <b>Copilot Global</b>。"
+    },
+    {
+      "h": "JetBrains IDE、Xcode 和 Eclipse：用 MCP Registry",
+      "p": "JetBrains 和 Eclipse：在 Copilot Chat 里点击 MCP 图标，在 <b>MCP Registry</b> 窗口里点击 MCPEmails 旁边的 <b>Install</b>。Xcode：打开 Copilot Chat 的设置，进入 <b>Tools</b> 标签页，点击 <b>Browse MCP Servers</b>，再点击 <b>Install</b>。"
+    },
+    {
+      "h": "登录并允许访问",
+      "p": "在打开的浏览器页面里登录 MCPEmails，选择访问级别和 Copilot 可以访问的邮箱。在 Visual Studio 里，如果没有打开登录页面，点击 <code>.mcp.json</code> 文件里这个服务器上方的 <b>Authentication Required</b>，再点击 <b>Authenticate</b>。"
+    },
+    {
+      "h": "问问你的邮件",
+      "p": "问 Copilot“我连接了哪些邮箱？”或者“总结今天的未读邮件”。Copilot 会先调用 <code>inbox_list</code> 找到你连接的邮箱，不用粘贴任何 id。"
+    }
+  ],
+  "fallback": {
+    "eyebrow": "github.com 上的 Copilot",
+    "title": "云端会话和仓库用 API 密钥",
+    "sub": "github.com 上的 Copilot 云端智能体不支持用 OAuth 登录 MCP 服务器。在那里添加的个人服务器只在云端会话里生效，用一个保存为 secret 的密钥来认证。",
+    "steps": [
+      {
+        "h": "创建限定权限范围的密钥",
+        "p": "在 MCPEmails 控制台打开“API 密钥”页面，创建密钥。除非智能体需要发信，否则只选只读的权限范围：云端智能体使用工具时不会先请你批准。"
+      },
+      {
+        "h": "保存为 secret",
+        "p": "在 GitHub 打开 <code>github.com/settings/copilot/agent-secrets</code> 的 <b>Personal MCP server secrets</b>，添加一个 secret，名称以 <code>COPILOT_MCP_</code> 开头，例如 <code>COPILOT_MCP_MCPEMAILS_KEY</code>。它的值填 <code>Bearer</code>、一个空格，再加密钥。"
+      },
+      {
+        "h": "添加服务器",
+        "p": "在 github.com 的 Copilot 主页上打开 <b>Customize</b>，点击 <b>Add</b>，再选择 <b>MCP server</b>。填写名称，传输方式选 HTTP，地址填 <code>https://mcpemails.com/api/mcp</code>，<code>Authorization</code> 请求头的值用这个 secret。"
+      },
+      {
+        "h": "给整个仓库使用",
+        "p": "仓库不能使用你的个人 secret，所以仓库管理员要先在 <b>Settings</b> → <b>Secrets and variables</b> → <b>Agents</b> 里添加一个名称和值都相同的 secret，然后打开 <b>Settings</b> → <b>Copilot</b> → <b>MCP servers</b>，粘贴一段 JSON 配置：<code>type</code> 设为 <code>http</code>，加上服务器地址、<code>tools</code> 列表和请求头 <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>，然后点击 <b>Save MCP configuration</b>。"
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Visual Studio 里工具默认是关闭的",
+      "p": "Visual Studio 默认关闭新 MCP 服务器的工具。登录之后，打开 Copilot Chat 的工具选择器，把邮件工具开启。如果服务器上方没有 <b>Authentication Required</b> 这一行，在 <b>Tools</b> → <b>Options</b> → <b>Text Editor</b> → <b>CodeLens</b> 里开启 CodeLens。"
+    },
+    {
+      "h": "Copilot Business 和 Enterprise 由策略决定",
+      "p": "<b>MCP servers in Copilot</b> 这项策略对组织默认关闭。管理员开启之前，成员不能在 Copilot 里使用 MCPEmails 或其他任何 MCP 服务器。Copilot Free、Pro、Pro+ 和 Max 不受它约束。"
+    },
+    {
+      "h": "一台电脑，一份共用的配置文件",
+      "p": "Copilot CLI 和 VS Code 里的 <b>Copilot Global</b> 都把服务器保存在 <code>~/.copilot/mcp-config.json</code> 里，GitHub Copilot 应用会自动把 Copilot CLI 的服务器显示在 <b>Installed</b> 下。MCPEmails 添加一次就够了，再添加之前，先看看其他应用里是不是已经有了。"
+    },
+    {
+      "h": "JetBrains、Xcode 和 Eclipse 可能需要密钥",
+      "p": "GitHub 的文档里，这三个都是在 <code>mcp.json</code> 里写 API 密钥，而不是用浏览器登录。如果安装后没有打开登录页面，在控制台的“API 密钥”页面创建限定权限范围的密钥，把服务器写成 <code>{\"servers\":{\"mcpemails\":{\"url\":\"https://mcpemails.com/api/mcp\",\"requestInit\":{\"headers\":{\"Authorization\":\"Bearer mcpe_YOUR_API_KEY\"}}}}}</code>。这个文件不要放进仓库。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
+  ],
+  "faq": [
+    {
+      "q": "GitHub Copilot 怎么连接邮箱？",
+      "a": "把 MCPEmails 服务器 https://mcpemails.com/api/mcp 添加到你用的那个 Copilot 里。GitHub Copilot 应用、VS Code 和 Visual Studio 用本页的安装链接；Copilot CLI 用一条命令；JetBrains IDE、Xcode 和 Eclipse 在 Copilot Chat 的 MCP Registry 里安装。然后登录 MCPEmails，选择 Copilot 可以做什么。"
+    },
+    {
+      "q": "GitHub Copilot 有 Gmail、Yahoo 或 iCloud 连接器吗？",
+      "a": "没有。GitHub 自己的已验证连接器列表里没有 Gmail、Yahoo、iCloud 或 IMAP 邮箱。它的 Work IQ 连接器可以访问工作账户的 Microsoft 365 数据，包括邮件。其余的由 MCPEmails 补上：Outlook、Gmail、Yahoo、iCloud、QQ邮箱、163 邮箱和任何 IMAP 邮箱，可以同时连接多个。"
+    },
+    {
+      "q": "GitHub Copilot 需要 API 密钥吗？",
+      "a": "在 GitHub Copilot 应用、VS Code、Visual Studio 和 Copilot CLI 里不需要：它们在浏览器里用 OAuth 登录。github.com 上的 Copilot 需要一个保存为 secret 的密钥，因为云端会话和仓库级服务器不支持 OAuth。JetBrains IDE、Xcode 和 Eclipse 在 GitHub 的文档里是在 mcp.json 里写密钥。"
+    },
+    {
+      "q": "VS Code 的设置方法和 GitHub Copilot 应用一样吗？",
+      "a": "服务器和登录方式相同，菜单不同。VS Code 和 Copilot CLI 各有单独的页面，写了每一步。在同一台电脑上，它们共用 ~/.copilot/mcp-config.json，在一处添加的服务器，另一处也会出现。"
+    },
+    {
+      "q": "GitHub Copilot 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 GitHub Copilot：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
+    },
+    {
+      "q": "GitHub Copilot 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的密钥或令牌不能发信。工作区所有者或管理员还可以在控制台把邮箱的“发送规则”设为“发送前审批”，之后发送、回复、转发、发送草稿和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 GitHub Copilot。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "让 GitHub Copilot 用上你现有的邮箱",
+    "sub": "一个服务器，一次登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}

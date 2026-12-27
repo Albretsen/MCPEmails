@@ -18,6 +18,7 @@ import { switchAccount } from '@/lib/auth/switch-account';
 import { scopeTextKey } from '@/lib/oauth/scope-display.mjs';
 import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { useDocumentTitle } from '../i18n/useDocumentTitle';
+import { isKey } from '@/lib/keyboard.mjs';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
 const AuthorizeInboxStep = dynamic(() => import('./AuthorizeInboxStep'), { ssr: false });
@@ -162,7 +163,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
             onClick={() => { if (!disabled) onSelect(p.id); }}
             onKeyDown={(e) => {
               if (disabled) return;
-              if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect(p.id); }
+              if (e.key === ' ' || isKey(e, 'Enter')) { e.preventDefault(); onSelect(p.id); }
               else handleKeyDown(e, p.id);
             }}
           >
@@ -189,7 +190,7 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
         className={'az-preset' + (mode === 'custom' ? ' is-selected' : '')}
         onClick={() => onSelect('custom')}
         onKeyDown={(e) => {
-          if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); onSelect('custom'); }
+          if (e.key === ' ' || isKey(e, 'Enter')) { e.preventDefault(); onSelect('custom'); }
           else handleKeyDown(e, 'custom');
         }}
       >

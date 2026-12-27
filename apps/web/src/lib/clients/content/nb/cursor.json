@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "Koble e-post til Cursor: MCP-server i mcp.json",
-    "description": "Gi Cursor en ekte innboks med fire linjer i mcp.json. Cursor ber om OAuth-innlogging, ingen API-nøkkel. Les, søk og send e-post. Én innboks gratis."
+    "title": "Koble e-post til Cursor (Grok Build): oppsett i mcp.json",
+    "description": "Gi Cursor, som nå heter Grok Build, en ekte innboks med installasjonslenken eller fire linjer i mcp.json. OAuth-innlogging, ingen API-nøkkel."
   },
   "hero": {
-    "eyebrow": "Cursor + e-post",
+    "eyebrow": "Cursor (Grok Build) + e-post",
     "titleLine1": "Koble innboksen din til Cursor",
     "titleLine2": "med fire linjer i mcp.json",
-    "lead": "Gi editoren en ekte postkasse. Svar på en feilrapport fra filen som forårsaket den, send kunden rettelsen på e-post, eller rydd en innboks uten å bytte vindu.",
+    "lead": "Gi editoren en ekte postkasse. Svar på en feilrapport fra filen som forårsaket den, send kunden rettelsen på e-post, eller rydd en innboks uten å bytte vindu. Cursor heter nå Grok Build, og oppsettet er det samme under begge navnene.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Legg til én oppføring under mcpServers i ~/.cursor/mcp.json med url-en https://mcpemails.com/api/mcp. Cursor ber deg deretter logge inn via OAuth, og ingen API-nøkkel er involvert."
+    "answer": "Bruk installasjonslenken på denne siden og bekreft i appen, eller legg til én oppføring under mcpServers i ~/.cursor/mcp.json med url-en https://mcpemails.com/api/mcp. Cursor, som nå heter Grok Build, ber deg deretter logge inn via OAuth, og ingen API-nøkkel er involvert."
   },
   "method": {
     "title": "Slik kobler Cursor seg til: OAuth, ingen API-nøkkel",
@@ -32,8 +36,8 @@
       "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Åpne mcp.json",
-      "p": "Rediger <code>~/.cursor/mcp.json</code> for alle prosjekter, eller <code>.cursor/mcp.json</code> inne i ett enkelt prosjekt."
+      "h": "Bruk installasjonslenken, eller åpne mcp.json",
+      "p": "Velg installasjonslenken øverst på denne siden og bekreft i appen. Vil du gjøre det for hånd, redigerer du <code>~/.cursor/mcp.json</code> for alle prosjekter, eller <code>.cursor/mcp.json</code> inne i ett enkelt prosjekt."
     },
     {
       "h": "Legg til serveren",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til Cursor?",
-      "a": "Legg til en oppføring under mcpServers i ~/.cursor/mcp.json med url-en https://mcpemails.com/api/mcp, og fullfør OAuth-innloggingen Cursor ber om. Da har Cursor verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post på tvers av alle postkassene du har koblet til."
+      "a": "Bruk installasjonslenken på denne siden, eller legg til en oppføring under mcpServers i ~/.cursor/mcp.json med url-en https://mcpemails.com/api/mcp, og fullfør OAuth-innloggingen Cursor ber om. Da har Cursor verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post på tvers av alle postkassene du har koblet til."
     },
     {
       "q": "Trenger jeg en API-nøkkel for Cursor?",
@@ -74,7 +78,7 @@
     },
     {
       "q": "Hvorfor heter feltet url her og serverUrl i Windsurf?",
-      "a": "Fordi de to klientene har valgt ulike konfigurasjonsskjemaer for den samme ideen. Cursor leser url under mcpServers, Windsurf leser serverUrl, VS Code vil ha type og url under servers, og Gemini CLI vil ha httpUrl. Endepunktet er identisk i alle fire; bare nøkkelnavnet er forskjellig, og å kopiere en snutt mellom klienter er den vanlige grunnen til at et oppsett stille og rolig ikke gjør noe."
+      "a": "Fordi de to klientene har valgt ulike konfigurasjonsskjemaer for den samme ideen. Cursor leser url under mcpServers, Windsurf leser serverUrl, VS Code vil ha type og url i ~/.copilot/mcp-config.json, og Gemini CLI vil ha httpUrl. Endepunktet er identisk i alle fire; bare nøkkelnavnet er forskjellig, og å kopiere en snutt mellom klienter er den vanlige grunnen til at et oppsett stille og rolig ikke gjør noe."
     },
     {
       "q": "Hvilke postkasser kan Cursor nå på denne måten?",
@@ -87,6 +91,10 @@
     {
       "q": "Lagres e-posten min på serverne deres?",
       "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    },
+    {
+      "q": "Er Cursor det samme som Grok Build?",
+      "a": "Ja. Cursor har byttet navn til Grok Build. Installasjonslenken, banene til ~/.cursor/mcp.json og innloggingen er uendret, så denne siden gjelder for begge navnene. I terminalappen Grok Build kjører du grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp, skriver deretter /mcps, velger serveren og trykker i for å logge inn."
     }
   ],
   "ctaBand": {

@@ -13,7 +13,8 @@
     "https://github.com/openclaw/openclaw",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-provider.ts",
     "https://github.com/openclaw/openclaw/blob/main/src/agents/mcp-oauth-store.mutations.ts",
-    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)"
+    "apps/web/app/authorize/page.js (no scope param: full scope menu offered)",
+    "OpenClaw 2026.12.21 on a clean machine, 2026-12-27 (add and login with the Gateway running and stopped)"
   ],
   "meta": {
     "title": "Conecte o e-mail ao OpenClaw: servidor MCP remoto",
@@ -27,7 +28,7 @@
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth, sem chave de API",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Pare o Gateway com openclaw gateway stop, rode openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, depois openclaw mcp login mcpemails e aprove no navegador. Inicie o Gateway de novo com openclaw gateway start."
+    "answer": "Com o Gateway rodando, rode openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth e depois openclaw mcp login mcpemails. Abra o link mostrado e aprove no navegador. Não precisa reiniciar. Numa versão anterior à 2026.12.1, pare o Gateway antes com openclaw gateway stop e inicie de novo depois com openclaw gateway start."
   },
   "method": {
     "title": "Como o OpenClaw se conecta: OAuth, sem chave de API",
@@ -80,19 +81,19 @@
     },
     {
       "h": "Salve o servidor com OAuth",
-      "p": "Na máquina que roda o seu Gateway, rode <code>openclaw gateway stop</code> e depois <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. Isso grava a entrada em <code>mcp.servers</code> no <code>~/.openclaw/openclaw.json</code>. O OpenClaw se recusa a alterar servidores salvos enquanto o Gateway está rodando."
+      "p": "Na máquina que roda o seu Gateway, rode <code>openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth</code>. Isso grava a entrada em <code>mcp.servers</code> no <code>~/.openclaw/openclaw.json</code>. O Gateway pode continuar rodando."
     },
     {
       "h": "Faça login pelo terminal",
-      "p": "Com o Gateway ainda parado, rode <code>openclaw mcp login mcpemails</code>. Siga a URL de autorização mostrada e aprove os escopos que você quer que o OpenClaw tenha. O OpenClaw captura o callback do navegador e salva as credenciais; depois rode <code>openclaw gateway start</code>."
+      "p": "Rode <code>openclaw mcp login mcpemails</code>; dá para colar junto com o primeiro comando. Abra o link mostrado e aprove os escopos que você quer que o OpenClaw tenha, até a página dizer que você está conectado. A página abre em <b>Acesso total</b>, que inclui excluir e-mails; escolha <b>Padrão</b> ou <b>Somente leitura</b> se quiser que o OpenClaw faça menos. A próxima mensagem ao seu agente já pode usar a caixa de correio, sem reiniciar. Numa versão anterior à 2026.12.1 (confira com <code>openclaw --version</code>; a 2026.11.x conta como anterior), rode <code>openclaw gateway stop</code> antes dos dois comandos e <code>openclaw gateway start</code> depois."
     },
     {
       "h": "Ou faça login pela Control UI",
-      "p": "Em vez do login pelo terminal, inicie o Gateway e abra a Control UI no próprio endereço de loopback dela ou num endereço HTTPS público, depois vá em <b>Settings → MCP</b>. Como administrador, selecione <b>Sign in</b> no servidor <code>mcpemails</code>, aprove o acesso no navegador e volte para Settings. Num endereço privado ou só do Tailscale, use o login pelo terminal."
+      "p": "Em vez do login pelo terminal, abra a Control UI no endereço HTTPS do próprio Gateway ou no endereço de loopback dele, depois vá em <b>Settings → MCP</b>. Como administrador, selecione <b>Sign in</b> no servidor <code>mcpemails</code>, aprove o acesso no navegador e volte para Settings."
     },
     {
       "h": "Confira a conexão",
-      "p": "Rode <code>openclaw mcp status --verbose</code>, que funciona com o Gateway rodando. Se aparecer <code>authorization-required</code>, faça login de novo. Depois peça ao seu agente, em qualquer canal, que liste suas caixas de entrada."
+      "p": "Rode <code>openclaw mcp status --verbose</code>. <code>authorization-required</code> significa que é preciso fazer login de novo; <code>pending-authorization</code> significa que um login foi iniciado e não foi concluído. Depois peça ao seu agente, em qualquer canal, que liste suas caixas de entrada."
     }
   ],
   "gotchas": [
@@ -101,8 +102,8 @@
       "p": "Quando <code>transport</code> fica de fora de uma entrada HTTP, o OpenClaw usa <code>sse</code>. Este servidor usa Streamable HTTP, então sempre passe <code>--transport streamable-http</code>, ou escolha <b>Streamable HTTP</b> em Settings. Numa configuração escrita à mão, <code>transport: \"streamable-http\"</code> é a grafia que o OpenClaw lê; um <code>type: \"http\"</code> no estilo do CLI só é aceito via <code>openclaw mcp set</code> ou corrigido por <code>openclaw doctor --fix</code>."
     },
     {
-      "h": "Mudanças pelo CLI exigem o Gateway parado",
-      "p": "<code>openclaw mcp add</code>, <code>login</code>, <code>probe</code> e <code>doctor --probe</code> se recusam a rodar enquanto um Gateway local controla o estado do OpenClaw, então pare-o antes e inicie de novo depois. Se o Gateway roda num servidor e o seu navegador está em outro lugar, o callback de loopback não chega até ele: copie o código do navegador e conclua com o comando <code>openclaw mcp login mcpemails --code</code> mostrado."
+      "h": "Navegador em outro dispositivo, longe do Gateway",
+      "p": "Se o Gateway roda num servidor e o seu navegador está em outro lugar, a última página do login não carrega. Copie o endereço completo dela e rode <code>openclaw mcp login mcpemails --callback-url 'ADDRESS'</code> com esse endereço entre as aspas, ou cole o endereço no chat direto em que o login foi iniciado. Com <code>gateway.publicOrigin</code> definido, o navegador volta para o endereço público do Gateway e isso não é necessário. Se o Gateway estiver parado, pegue o valor de <code>code</code> no endereço e rode <code>openclaw mcp login mcpemails --issuer https://mcpemails.com --code</code> seguido desse valor."
     },
     {
       "h": "Login compartilhado significa caixa de correio compartilhada",
@@ -121,7 +122,7 @@
   "faq": [
     {
       "q": "Como conecto o e-mail ao OpenClaw?",
-      "a": "Na máquina do Gateway, pare o Gateway, rode openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, depois faça login com openclaw mcp login mcpemails e inicie o Gateway de novo. Você também pode fazer login em Settings, MCP, na Control UI. Seu agente passa a ter ferramentas para ler, pesquisar, rascunhar, enviar, responder, encaminhar, organizar e agendar e-mails."
+      "a": "Na máquina do Gateway, rode openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth, depois openclaw mcp login mcpemails, abra o link mostrado e aprove no navegador. O Gateway pode continuar rodando; só uma versão anterior à 2026.12.1 precisa que ele seja parado antes. Você também pode fazer login em Settings, MCP, na Control UI. Seu agente passa a ter ferramentas para ler, pesquisar, rascunhar, enviar, responder, encaminhar, organizar e agendar e-mails."
     },
     {
       "q": "Preciso de uma chave de API para o OpenClaw?",

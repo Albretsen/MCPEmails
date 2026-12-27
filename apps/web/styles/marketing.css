@@ -330,7 +330,7 @@ pre.code { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-1); w
   background: var(--cobalt-50); padding: 2px 8px; border-radius: 999px;
 }
 .step h4 { margin: 12px 0 6px; font-family: var(--font-sans); font-size: 18px; font-weight: 600; }
-.step p  { margin: 0; font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); line-height: 1.55; }
+.step p  { margin: 0; font-family: var(--font-sans); font-size: 14px; color: var(--fg-3); line-height: 1.55; overflow-wrap: anywhere; }
 
 /* === Tools list === */
 .tools {
@@ -485,7 +485,7 @@ pre.code { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-1); w
 /* Pointer from a connect page to its long-form guide, so the pair reads as
    product page plus walkthrough rather than two pages chasing one query. */
 .how-guide-link {
-  margin: 28px 0 0; font-size: 15px; color: var(--fg-3);
+  margin: 28px 0 0; font-size: 15px; color: var(--fg-3); overflow-wrap: anywhere;
 }
 .how-guide-link a { color: var(--cobalt-600); font-weight: 500; }
 .pricing-page-cards {
@@ -958,6 +958,39 @@ a.review-source:hover { color: var(--fg-1); text-decoration: none; }
   font-size: 13.5px; line-height: 1.55; color: var(--fg-3);
 }
 .docs-install-command { max-width: 620px; margin: 20px 0 0; }
+/* The values to paste into a client that no link can fill in. */
+.docs-install-copy {
+  max-width: 620px; margin: 20px 0 0; text-align: start; overflow: hidden;
+  background: var(--bg-surface); border: 1px solid var(--border-1); border-radius: 12px;
+}
+.docs-install-copy-title { padding: 12px 16px; font-size: 14px; font-weight: 600; color: var(--fg-1); }
+.docs-install-copy-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 16px;
+  padding: 12px 16px;
+}
+.docs-install-copy > * + * { border-top: 1px solid var(--border-1); }
+.docs-install-copy-label { font-size: 12.5px; color: var(--fg-3); }
+.docs-install-copy-row :is(code, p) { grid-column: 1; margin: 0; color: var(--fg-1); overflow-wrap: anywhere; }
+.docs-install-copy-row code { font-family: var(--font-mono); font-size: 13px; line-height: 1.55; white-space: pre-wrap; }
+.docs-install-copy-row p { font-size: 14px; line-height: 1.55; }
+.docs-install-copy-row .copy-btn { grid-area: 1 / 2 / span 2; min-height: 36px; }
+@media (max-width: 680px) { .docs-install-copy-row .copy-btn { min-height: 44px; } }
+
+/* Beside the steps: other setup pages of the same product family. */
+.docs-see-also { margin-top: 36px; }
+.docs-see-also a { box-sizing: border-box; height: 100%; }
+.docs-see-also h3 { margin: 0 0 12px; font-size: 16.5px; font-weight: 600; line-height: 1.45; color: var(--fg-1); }
+
+/* /docs/chatgpt: one line per mailbox, with a link to its own page. */
+.docs-mailboxes { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--border-1); }
+.docs-mailboxes li {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 6px 32px;
+  padding: 20px 0; border-top: 1px solid var(--border-1); overflow-wrap: anywhere;
+}
+.docs-mailboxes h3 { margin: 0; font-size: 16.5px; font-weight: 600; line-height: 1.45; color: var(--fg-1); }
+.docs-mailboxes p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--fg-2); }
+.docs-mailboxes a { font-size: 15px; line-height: 1.6; font-weight: 500; color: var(--cobalt-600); }
+@media (max-width: 860px) { .docs-mailboxes li { grid-template-columns: minmax(0, 1fr); } }
 
 /* Endpoint section */
 .docs-endpoint-grid {
@@ -1620,7 +1653,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-sub {
   font-family: var(--font-sans); font-size: 15px; line-height: 1.6;
-  color: var(--fg-3); max-width: 760px; margin: 0 0 24px;
+  color: var(--fg-3); max-width: 760px; margin: 0 0 24px; overflow-wrap: anywhere;
 }
 /* Prose cell: the failure descriptions are sentences, not glyphs, so they get
    a reading measure and top alignment rather than the centred treatment the
@@ -1642,7 +1675,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .providers-conn-tbl .feat-name a { color: var(--fg-1); font-weight: 600; }
 .providers-conn-tbl .feat-name a:hover { text-decoration: underline; }
-/* The "which way fits you" table (ConnectProviderView `routes`): its cells are
+/* The "which way fits you" table (ConnectProviderView `routes`, ClientSetupView `comparison`): its cells are
    sentences, so on a phone each row stacks into a card instead of scrolling
    the useful columns off screen. */
 .connect-routes tbody th {
@@ -1722,7 +1755,7 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 }
 .connect-faq-item[open] summary::after { content: '\2013'; }
 .connect-faq-item p {
-  margin: 0 0 16px; font-size: 14.5px; line-height: 1.7; color: var(--fg-2);
+  margin: 0 0 16px; font-size: 14.5px; line-height: 1.7; color: var(--fg-2); overflow-wrap: anywhere;
 }
 
 /* The block under a /docs/<client> hero: endpoint table, auth fold, example. */
@@ -2019,3 +2052,60 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
 .connect-guide-setup .num { position: absolute; left: 0; top: 22px; }
 .connect-guide-setup h3 { margin: 0 0 6px; }
 .connect-guide-setup .step p { font-size: 16px; color: var(--fg-2); }
+
+/* The line under the Google and GitHub buttons on /signup and /login when the
+   provider did not open (components/auth/useSocialSignIn.js). */
+.auth-social-note { margin: 0; font: 400 13px/1.5 var(--font-sans); color: var(--fg-2); }
+.auth-social-note:not(:empty) { margin: 4px 0 12px; }
+
+/* "This page exists in your language" (components/marketing/LanguageBar.jsx).
+   Over the page, never in it, so it moves nothing when it appears. */
+.language-bar {
+  position: fixed; inset: auto 16px max(16px, env(safe-area-inset-bottom)) 16px; z-index: 50;
+  box-sizing: border-box; width: fit-content; max-width: min(560px, calc(100% - 32px)); margin-inline: auto;
+  display: flex; align-items: center; gap: 4px 14px;
+  padding: 4px 4px 4px 18px;
+  background: var(--bg-surface); color: var(--fg-1);
+  border: 1px solid var(--border-2); border-radius: 12px; box-shadow: var(--shadow-3);
+  font: 400 14px/1.5 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+}
+.language-bar p { margin: 0; }
+.language-bar a {
+  display: inline-flex; align-items: center; min-height: 44px; flex-shrink: 0;
+  color: var(--cobalt-600); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
+}
+.language-bar button {
+  width: 44px; height: 44px; flex-shrink: 0; padding: 0;
+  background: none; border: 0; border-radius: 8px; color: var(--fg-2); font-size: 20px; line-height: 1; cursor: pointer;
+}
+.language-bar :is(a, button):hover { color: var(--fg-1); }
+.language-bar :is(a, button):focus-visible { outline: 3px solid var(--brand); outline-offset: -2px; border-radius: 8px; }
+html[data-theme="dark"] .language-bar a { color: var(--cobalt-300); }
+html[data-theme="dark"] .language-bar :is(a, button):hover { color: var(--fg-1); }
+@media print { .language-bar { display: none; } }
+
+/* Chinese. Its glyphs come from the reader's own system: Geist has none, and
+   the display face is a Latin italic, so the browser slanted the characters and
+   the tight Latin tracking pushed them together. The classes of the Air design
+   that need the same are at the end of air/foundation.css, and the font tokens
+   for Chinese are in colors_and_type.css. !important, because
+   every design sets these per component. An element marked as another language
+   inside a Chinese page is not matched. */
+:root:lang(zh) {
+  line-break: strict;
+  word-break: normal;
+}
+:lang(zh):is(h1, h2, h3, h4, h5, h6, em, i, cite, blockquote, summary, .accent, .com,
+  .quote .text, .eu-badge, .marquee-item, .pricing-cta-h, .proof-quote p, .cl-entry-title,
+  .page-title, .review-subject, .sig-preview-empty) {
+  font-style: normal !important;
+  letter-spacing: 0 !important;
+}
+:lang(zh):is(h1, h2) { line-height: 1.25 !important; }
+:lang(zh):is(h1, h2, h3, .pricing-cta-h, .quote .text) { text-wrap: balance; }
+/* Headings from components/marketing/wholeWords.jsx, which puts a <wbr> between
+   their words, wrap there and never inside a word. Not for every heading: one
+   without a <wbr> would leave its last character on a line of its own. */
+.whole-words { word-break: keep-all; overflow-wrap: anywhere; }
+em:lang(zh) { font-weight: 600; }
+:lang(zh):is(h1, h2, h3) :is(em, .accent) { font-weight: inherit !important; }

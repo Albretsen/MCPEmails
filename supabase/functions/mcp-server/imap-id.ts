@@ -20,6 +20,12 @@ export const IMAP_CLIENT_ID =
 /** NetEase mail domains, matched on the IMAP host at a dot boundary. */
 const NETEASE_DOMAINS = ["163.com", "126.com", "yeah.net", "188.com", "netease.com"];
 
+/** True for a mail host NetEase runs itself. */
+export function isNeteaseHost(host: string): boolean {
+  const h = host.trim().toLowerCase().replace(/\.$/, "");
+  return NETEASE_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`));
+}
+
 /**
  * True when this server refuses SELECT until the client has sent ID: a
  * NetEase host (imap.163.com, imap.vip.126.com, imap.qiye.163.com, ...) or any
@@ -27,7 +33,6 @@ const NETEASE_DOMAINS = ["163.com", "126.com", "yeah.net", "188.com", "netease.c
  * is also what many Chinese company mail systems run under their own domain.
  */
 export function imapServerWantsId(host: string, greeting: string): boolean {
-  const h = host.trim().toLowerCase().replace(/\.$/, "");
-  if (NETEASE_DOMAINS.some((d) => h === d || h.endsWith(`.${d}`))) return true;
+  if (isNeteaseHost(host)) return true;
   return /\bcoremail\b/i.test(greeting);
 }

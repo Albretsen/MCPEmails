@@ -6,7 +6,6 @@ import {
   INR_AMOUNTS,
   INR_MANDATE_CEILING,
   inrCandidate,
-  inrDisplayFor,
   inrUnitAmount,
   upiMandateOptions,
 } from './inr.ts';
@@ -38,8 +37,6 @@ test('only India, only with the switch on, never under STRIPE_FORCE_USD', () => 
   assert.equal(inrCandidate('IN', on, true), false);
   assert.equal(inrCandidate('NO', { ...on, STRIPE_INR_TEST_COUNTRIES: 'no' }), true);
   assert.equal(inrCandidate('NO', { STRIPE_INR_TEST_COUNTRIES: 'NO' }), false);
-  assert.equal(inrDisplayFor('IN', {}), null);
-  assert.equal(inrDisplayFor('IN', on)?.personal.monthly, 49900);
 });
 
 test('the INR amount comes from Stripe, and any failure means USD', async () => {
