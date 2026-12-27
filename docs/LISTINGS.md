@@ -15,7 +15,7 @@ The one source every external listing is synced from. Each fact below was read f
 
 This is the `server.json` description verbatim. Keep them identical.
 
-Published to the registry as 1.0.8 on 2026-10-20 (`isLatest: true`, title "MCPEmails"), so the registry carries this one-liner. The next change needs a new `version` in `server.json` (see the registry note in project memory for auth).
+Published to the registry as 1.0.9 on 2026-12-26 (`isLatest: true`, title "MCPEmails", npm package 1.1.0), so the registry carries this one-liner. The next change needs a new `version` in `server.json` (see the registry note in project memory for auth).
 
 ## Short description (297 chars)
 
@@ -90,14 +90,14 @@ UTM scheme: `utm_source=<directory>&utm_medium=directory&utm_campaign=listing`. 
 | Directory | Listing | How it is edited | Landing URL | Followed links? |
 | --- | --- | --- | --- | --- |
 | Official MCP registry | https://registry.modelcontextprotocol.io/v0/servers?search=com.mcpemails/emails (API only, no page) | `mcp-publisher publish` of `server.json` with a new `version` | `websiteUrl` stays https://mcpemails.com (no UTM: it is an identity field) | n/a |
-| npm | https://www.npmjs.com/package/mcpemails | `npm publish` of `packages/mcpemails` (README + `homepage`). Blocked: no TOTP | https://mcpemails.com/docs/clients?utm_source=npm&utm_medium=directory&utm_campaign=listing | no (nofollow) |
+| npm | https://www.npmjs.com/package/mcpemails (1.1.0 since 2026-12-26) | `npm publish` of `packages/mcpemails` (README + `homepage`); the owner has to approve it | https://mcpemails.com/docs/clients?utm_source=npm&utm_medium=directory&utm_campaign=listing | no (nofollow) |
 | Glama | https://glama.ai/mcp/servers/Albretsen/MCPEmails | Glama Admin > Profile (GitHub sign-in), then Sync Server; also re-reads README | https://mcpemails.com/docs/clients?utm_source=glama&utm_medium=directory&utm_campaign=listing | no (ugc nofollow) |
 | Smithery | https://smithery.ai/servers/bjellanda/mcpemails | smithery.ai dashboard (WorkOS: GitHub, then emailed code). Re-scan with every scope ticked | https://mcpemails.com/docs/clients?utm_source=smithery&utm_medium=directory&utm_campaign=listing | YES |
 | LobeHub | https://lobehub.com/mcp/albretsen-mcpemails | `lhm plugin update` from `lhm.plugin.json` (its `homepage` is the landing URL). The README copy is a GitHub crawl from first publish: there is no re-sync command, and a `readme` field in the update payload is accepted but not shown (tested 2026-10-19) | https://mcpemails.com/docs/clients?utm_source=lobehub&utm_medium=directory&utm_campaign=listing | YES |
 | PulseMCP | https://www.pulsemcp.com/servers/mcpemails | No self-serve editor found; request changes from PulseMCP | https://mcpemails.com/docs/clients?utm_source=pulsemcp&utm_medium=directory&utm_campaign=listing | YES |
 | freemcp.space | https://freemcp.space/asgeiralbretsen/mcpemails | Owner API with the owner token (no edit UI). Never click Deploy / Try in Sandbox | https://mcpemails.com/docs/clients?utm_source=freemcp&utm_medium=directory&utm_campaign=listing (its homepage link pointed at /api/mcp, a 405) | yes |
-| mcp.so | https://mcp.so/servers/mcpemails | Owner edit form: Edit link on the listing (signed in as owner), /settings/submissions/<id>/edit | https://mcpemails.com/docs/clients?utm_source=mcp.so&utm_medium=directory&utm_campaign=listing (`mcp.so` with the dot; `mcp_so` records as other) | no (nofollow ugc) |
-| mcpservers.org | https://mcpservers.org/servers/mcpemails-com | "Request update" on the page, or reply to contact@mcpservers.org | https://mcpemails.com/docs/clients?utm_source=mcpservers&utm_medium=directory&utm_campaign=listing | no (nofollow) |
+| mcp.so | https://mcp.so/servers/MCPEmails (Chinese section, transport streamable-http, read 2026-12-26) | Owner edit form: Edit link on the listing (signed in with Google as owner), /settings/submissions/<id>/edit. Its "Fetch tools" asks for access to a mailbox, so the page still shows an old tool list | https://mcpemails.com/docs/clients?utm_source=mcp.so&utm_medium=directory&utm_campaign=listing (`mcp.so` with the dot; `mcp_so` records as other) | no (nofollow ugc) |
+| mcpservers.org | https://mcpservers.org/servers/mcpemails-com and https://mcpservers.org/zh-CN/servers/mcpemails-com (new description live 2026-12-26). They do not change titles, so it stays "MCP Emails" | "Request update" on the page, or reply to contact@mcpservers.org | https://mcpemails.com/docs/clients?utm_source=mcpservers&utm_medium=directory&utm_campaign=listing | no (nofollow) |
 | mcpservers.org (duplicate) | https://mcpservers.org/servers/albretsen/mcpemails | Same contact. Ask them to merge it into `mcpemails-com`, or sync it to the same text | same as above | no (nofollow) |
 | punkpeye/awesome-mcp-servers | https://github.com/punkpeye/awesome-mcp-servers | PR editing our one line | https://mcpemails.com/docs/clients?utm_source=github_punkpeye&utm_medium=directory&utm_campaign=listing | no (GitHub nofollows) |
 | TensorBlock/awesome-mcp-servers | https://github.com/TensorBlock/awesome-mcp-servers (`docs/communication--messaging.md`) | PR editing our line | https://mcpemails.com/docs/clients?utm_source=github_tensorblock&utm_medium=directory&utm_campaign=listing | no (GitHub nofollows) |
@@ -106,6 +106,28 @@ UTM scheme: `utm_source=<directory>&utm_medium=directory&utm_campaign=listing`. 
 | Claude Directory | claude.ai/directory (sign-in only); submission at claude.ai/admin-settings/directory/submissions/emails, in review | Submission form (editable in review). "Sync from server" refreshes tool and prompt NAMES only | https://mcpemails.com/docs/claude?utm_source=claude_directory&utm_medium=directory&utm_campaign=listing | n/a (behind sign-in) |
 | OpenAI plugin directory (ChatGPT and Codex) | Listed 2026-11-16 as "Any Mailbox" (developer MCPEmails): https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e | New ZIP from `tools/openai-review/plugin` (steps in its README), reviewed by OpenAI | https://mcpemails.com/?utm_source=chatgpt_directory&utm_medium=directory&utm_campaign=listing (home page: OpenAI asks for the product website. In the package from 1.0.6; 1.0.5 has no tag) | unknown |
 | Cursor directory | https://cursor.directory/plugins/mcpemails | PR to https://github.com/cursor/community-plugins | https://mcpemails.com/docs/cursor?utm_source=cursor_directory&utm_medium=directory&utm_campaign=listing | unknown |
+
+### Chinese directories and AI apps
+
+Added 2026-12-26. Texts and exact form fields are in the listing kit outside the repository. Nothing here was paid for; do not buy placements or links.
+
+| Directory | Listing | How it is edited | State |
+| --- | --- | --- | --- |
+| Plugin repository | https://github.com/Albretsen/mcpemails-agent-plugins (Kimi, WorkBuddy and CodeBuddy, DeepSeek Harness, Qwen Code) | Push to `main`; its "Install check" workflow installs it with the vendors' own programs | Live |
+| npm `dsh-mcpemails` | https://www.npmjs.com/package/dsh-mcpemails (DeepSeek Harness plugin) | `npm publish` from the plugin repository; the owner has to approve it | Live, 1.0.0 |
+| ClawHub (OpenClaw) | https://clawhub.ai/albretsen/skills/mcpemails | Upload `skills/mcpemails` as a new version (GitHub sign-in). Raise `version` in its `SKILL.md` first. ClawHub checks every version itself and shows "Pending publication" to the owner until it is done, a few minutes | Live, 1.0.1 since 2026-12-27. 1.0.2 (shorter setup) is being published, 1.0.3 (which access level to pick) follows |
+| Kimi plugin marketplace | No public page yet | Only in the Kimi app for Mac or Windows: plugin page, envelope, "User Feedback", "Apply to publish to the official marketplace". The web version has no form | Applied 2026-12-26, the answer comes by email |
+| mcpmarket.cn | https://mcpmarket.cn/server/6a7029aa1777cecabfb6f44f | Support ticket (GitHub sign-in); owners cannot edit their page | Correction asked for 2026-12-26 |
+| AIbase | No public page yet | https://mcp.aibase.com/zh/submit; state under 用户中心, 提交管理 | Submitted 2026-12-26 |
+| AICPB | No public page yet | https://www.aicpb.com/zh/submit; no account and no edit page, a change is a new submission | Submitted 2026-12-26 |
+| yzfly/Awesome-MCP-ZH | https://github.com/yzfly/Awesome-MCP-ZH/pull/2029 | Push to the PR branch | Open |
+| EmbraceAGI/awesome-chatgpt-zh | https://github.com/EmbraceAGI/awesome-chatgpt-zh/pull/392 | Push to the PR branch | Open |
+| YSGStudyHards/Awesome-Tools | https://github.com/YSGStudyHards/Awesome-Tools/pull/580 | Push to the PR branch | Open |
+| HelloGitHub | https://github.com/521xueweihan/HelloGitHub/issues/5387 | Comment on the issue | Open |
+| DSH Plugin | https://github.com/dshplugin/dsh-plugin-hub/issues/1312 | Comment on the issue | Open |
+| DeepChat (built-in preset) | https://github.com/ThinkInAIXYZ/deepchat/pull/2822 | Push to the PR branch; one commit, body lines under 100 characters | Approved 2026-12-27, waiting to be merged |
+
+Not worth another try: mcpso.cn (an old copy of mcp.so nobody can edit), OSCHINA (its sign-in fails on their side), MCPHello (answers 500; free, one field, https://mcphello.com/submit).
 
 ## What the UTMs record
 

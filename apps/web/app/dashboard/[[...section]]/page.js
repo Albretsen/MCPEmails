@@ -19,6 +19,7 @@ import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
 import { shouldStampDeviceOnDashboard, stampAcquisitionDevice } from '@/lib/acquisition-device-stamp';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { dashboardPriceCurrency, pricesInEur } from '@/lib/stripe/dashboard-currency';
 import { stampAcquisitionCountry } from '@/lib/acquisition-country-stamp';
 import { stampArabicGuideBrowserLanguage } from '@/lib/acquisition-browser-language';
 import { PENDING_INBOX_COLUMNS, selectTolerantly } from '@/lib/approvals/columns';
@@ -30,9 +31,8 @@ import { resolvePlanLimits } from '../../../src/lib/stripe/plans';
 import { retentionDays } from '../../../src/lib/analytics/retention';
 import { calendarMonthWindow } from '../../../src/lib/usage/billing-window';
 import { fetchWorkspaceActionAllowance } from '../../../src/lib/usage/allowance';
-import { fetchStripePrices } from '../../../src/lib/stripe/getPrices';
-import { inrDisplayFor } from '@/lib/stripe/inr';
-import { forceUsdEnabled } from '@/lib/stripe/currency';
+import { fetchPassAmounts, fetchStripePrices } from '../../../src/lib/stripe/getPrices';
+import { isLocalCurrency, localAmountPairs } from '@/lib/stripe/plan-currency';
 import { getActiveSeasonalOffers } from '../../../src/lib/stripe/seasonal-offer-server';
 import { getSeasonalSwitchOffer, mayOfferSeasonalSwitch } from '../../../src/lib/stripe/seasonal-switch';
 import { withSeasonalOffers } from '../../../src/lib/billing/seasonal-offer-view.mjs';
@@ -44,7 +44,7 @@ import {
   withFounderSubscriberPrices,
 } from '../../../src/lib/stripe/founder-display';
 import { withBusinessSeatPrices } from '../../../src/lib/stripe/business-seat-display';
-import { loadPassBillingState } from '@/lib/billing/pass-offer';
+import { chinaWalletsForPage, loadPassBillingState } from '@/lib/billing/pass-offer';
 import { inboxAlertMode } from '@/lib/retention/inbox-alert';
 import { loadInboxAlertArm } from '@/lib/retention/inbox-alert-store';
 import { clientOnboardingVariant, getOnboardingVariant, onboardingSubject } from '@/lib/onboarding/variant';
@@ -821,7 +821,7 @@ function fetchAccount(supabase, userId) {
     // leaves it null, and null shows no banner.
     supabase
       .from('user_billing')
-      .select('subscription_status, last_decline_code')
+      .select('subscription_status, last_decline_code, stripe_subscription_id')
       .eq('user_id', userId)
       .maybeSingle(),
   ]);
@@ -1022,6 +1022,13 @@ export default async function DashboardPage({ params, searchParams }) {
     ? eager(fetchReviewAskDue(service, user.id, workspace.id, dismissedNoticeList(user.user_metadata)))
     : null;
   const priceReads = eager(Promise.all([fetchStripePrices(), getActiveSeasonalOffers()]));
+  // The currency a click on an upgrade will charge this viewer in.
+  const priceCurrencyRead = eager(headers().then((h) => dashboardPriceCurrency({
+    subscriptionStatus: ownBilling?.subscription_status ?? null,
+    subscriptionId: ownBilling?.stripe_subscription_id ?? null,
+    country: countryFromHeaders(h),
+  })));
+  const passAmountsRead = eager(fetchPassAmounts());
   const passRead = eager(loadPassBillingState(service, user.id, isWorkspaceOwner));
 
   // Gmail via Google sign-in for NEW connections (src/lib/oauth/gmail-oauth-gate.ts):
@@ -1379,39 +1386,27 @@ export default async function DashboardPage({ params, searchParams }) {
   // Business billed per person (pricing_switches.business_seat_pricing): an
   // account not on Business yet sees $29 a person and picks how many people
   // to buy for. A Business subscriber keeps seeing the price they are on.
-  const pricesBeforeInr =
+  const pricesBeforeCurrency =
     (await founderSubscriberRead)
       ? await withFounderSubscriberPrices(offeredPrices)
       : plan !== 'pro' && !compedScale
         ? await withBusinessSeatPrices(offeredPrices)
         : offeredPrices;
 
-  // India (src/lib/stripe/inr.ts): with STRIPE_INR_PRICES on and the viewer
-  // in India, the Personal and Pro cards also print the INR price checkout
-  // will charge. Off (the default) or anywhere else: no `inr`, no line. Only
-  // for an owner with no live subscription (Free, including the signup grace
-  // that reads as Personal): a subscriber changes plan in the currency they
-  // already pay in, so quoting INR to them would be wrong.
-  // A new map, never an edit of `pricesBeforeInr`: that can be the shared
-  // cached map, and an INR line must not leak to the next viewer.
-  const liveSubscription = ['active', 'trialing', 'past_due', 'unpaid', 'paused', 'incomplete'].includes(
-    ownBilling?.subscription_status ?? '',
-  );
-  const inr =
-    workspace?.owner_id === user.id && !compedScale && !liveSubscription
-      ? inrDisplayFor(countryFromHeaders(await headers()), process.env, forceUsdEnabled())
-      : null;
-  // The amounts are the ones the Stripe prices carry (getPrices.ts), so the
-  // line only appears once both intervals really sell in INR.
-  const stripePrices = inr
-    ? Object.fromEntries(
-        Object.entries(pricesBeforeInr).map(([id, p]) =>
-          (id === 'personal' || id === 'solo') && p?.inrMonthlyOption && p?.inrYearlyOption
-            ? [id, { ...p, inr: { monthlyCents: p.inrMonthlyOption, yearlyCents: p.inrYearlyOption } }]
-            : [id, p],
-        ),
-      )
-    : pricesBeforeInr;
+  // The currency a click will charge this viewer in. In BRL, JPY or INR the
+  // price map stays in dollars and the page swaps each Personal and Pro amount
+  // for the one the Stripe price carries (plan-currency.ts); Business has none
+  // and stays in dollars. A price without the currency is sold in dollars, so
+  // then everything is shown in dollars.
+  const wantedCurrency = await priceCurrencyRead;
+  const localPrices = isLocalCurrency(wantedCurrency) ? localAmountPairs(pricesBeforeCurrency, wantedCurrency) : null;
+  const planCurrency = isLocalCurrency(wantedCurrency) && !localPrices ? 'usd' : wantedCurrency;
+  const passAmounts = await passAmountsRead;
+  const passPrice = passAmounts?.[wantedCurrency]
+    ? { minor: passAmounts[wantedCurrency], currency: wantedCurrency }
+    : null;
+  const priceCurrency = { currency: planCurrency, amounts: localPrices, pass: passPrice };
+  const stripePrices = planCurrency === 'eur' ? pricesInEur(pricesBeforeCurrency) : pricesBeforeCurrency;
 
   // Onboarding Flow B (src/lib/onboarding/flow-b-server.ts): the plan
   // summary, grace-end note and usage meter on the Overview. Null, with no
@@ -1451,6 +1446,13 @@ export default async function DashboardPage({ params, searchParams }) {
   // until {date}" and the ways to keep it. Null for everyone else, and for a
   // member viewing someone else's workspace. Tolerant: a failed read is null.
   const passState = await passRead;
+
+  // Mainland China (src/lib/stripe/china-wallets.ts): the pass with Alipay and
+  // WeChat Pay. Null while STRIPE_CHINA_WALLETS is off, which is the default.
+  // A pass paid in CNY is renewed there too, wherever its holder is now.
+  const chinaWallets = await chinaWalletsForPage(
+    passState?.paidInCny ? 'CN' : countryFromHeaders(await headers()),
+  );
 
   // The monthly-to-annual card (billing page) and notice (Overview), or null.
   // Behind ANNUAL_SWITCH_CARD_ENABLED; reads Stripe only for an owner on a
@@ -1575,7 +1577,9 @@ export default async function DashboardPage({ params, searchParams }) {
       actionAllowance={actionAllowance}
       inboxesGrandfathered={inboxesGrandfathered}
       stripePrices={stripePrices}
+      priceCurrency={priceCurrency}
       passState={passState}
+      chinaWallets={chinaWallets}
       overviewStats={overviewStats}
       activityFeed={activityFeed}
       inboxes={inboxesForView}

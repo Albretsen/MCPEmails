@@ -456,7 +456,12 @@ export const ALL_CLIENTS = [
     color: '#E05540',
     auth: 'oauth',
     configFile: 'terminal',
-    config: (url) => `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+    // Both lines go in one paste: `add` saves the server, `login` signs in.
+    // Since OpenClaw 2026.12.1 the Gateway keeps running for both.
+    config: (url) => [
+      `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+      'openclaw mcp login mcpemails',
+    ].join('\n'),
     guide: 'https://docs.openclaw.ai/tools/mcp',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
     originals: ['zh'],

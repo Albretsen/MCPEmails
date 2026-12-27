@@ -18,7 +18,9 @@ import { inboxCapOffer, splitSharedFeatures } from '@/lib/billing/inbox-cap-offe
 import { formatAmountCents, formatPriceCents } from '@/lib/stripe/annual-offer';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePriceText } from './price-currency';
 import { CheckoutReassurance } from '../CheckoutReassurance';
+import { InboxCapPassLine } from './PersonalPass';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
 import UpgradeIntervalChoice, {
   annualOfferForPlan,
@@ -807,6 +809,7 @@ function YahooMissing({ kind, provider, onDifferentInbox }) {
 
 function ConnectAttempt({
   taskView = false,
+  workspaceId = null,
   onDifferentInbox,
   onClose,
   onConnect,
@@ -860,6 +863,7 @@ function ConnectAttempt({
   const airDashboard = useAirDashboard();
   const [showPlanFeatures, setShowPlanFeatures] = useState(false);
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   /**
    * A check this modal should pick up from a previous one (see checkMemory):
    * read once, on mount, and only for an ordinary connect. Seeds the initial
@@ -3689,7 +3693,7 @@ function ConnectAttempt({
                       color: 'var(--fg-3)',
                       lineHeight: 1.5,
                     }}>
-                      {tr(capCopy.bodyKey)}
+                      {inCurrency(tr(capCopy.bodyKey))}
                     </div>}
                     {!upgradeCopy.dual && (
                       <ProPriceAppNotice plans={[upgradeCopy.plan]} style={{ marginTop: 6 }} />
@@ -3781,7 +3785,7 @@ function ConnectAttempt({
                             lineHeight: 1.5,
                             marginBottom: 2,
                           }}>
-                            {tr(o.pitchKey)}
+                            {inCurrency(tr(o.pitchKey))}
                           </div>}
                           {dualFeatures.byPlan[o.plan].slice(0, airDashboard ? 1 : undefined).map(fKey => (
                             <div key={fKey} style={{
@@ -3796,7 +3800,7 @@ function ConnectAttempt({
                               <span style={{ flexShrink: 0, paddingTop: 2 }}>
                                 <Icon name="check" size={12} color="var(--mint-600)" />
                               </span>
-                              {tr(fKey)}
+                              {inCurrency(tr(fKey))}
                             </div>
                           ))}
                           {/* `marginTop: auto` pins the button to the bottom
@@ -3817,9 +3821,9 @@ function ConnectAttempt({
                                 color: 'var(--fg-3)',
                                 lineHeight: 1.4,
                               }}>
-                                {tr('connect.intervalAnnualNote', {
+                                {inCurrency(tr('connect.intervalAnnualNote', {
                                   price: formatPriceCents(planAnnual.yearlyPriceCents),
-                                })}
+                                }))}
                               </div>
                             )}
                             <PlanCheckoutLink
@@ -3852,7 +3856,7 @@ function ConnectAttempt({
                         color: 'var(--fg-3)',
                       }}>
                         <Icon name="check" size={12} color="var(--mint-600)" />
-                        {tr(fKey)}
+                        {inCurrency(tr(fKey))}
                       </div>
                     ))}
                   </div>}
@@ -3872,7 +3876,7 @@ function ConnectAttempt({
                   color: 'var(--fg-2)',
                 }}>
                   <Icon name="check" size={13} color="var(--mint-600)" />
-                  {tr(fKey)}
+                  {inCurrency(tr(fKey))}
                 </div>
               ))}
 
@@ -3898,12 +3902,12 @@ function ConnectAttempt({
                   {upgradeCopy.dual && upgradeCopy.offers.map(o => (
                     <div key={o.plan}>
                       <strong>{planDisplayName(o.plan)}</strong>
-                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => tr(key)).join(' · ')}
+                      {' '}{dualFeatures.byPlan[o.plan].slice(1).map(key => inCurrency(tr(key))).join(' · ')}
                     </div>
                   ))}
                   {(upgradeCopy.dual ? dualFeatures.shared : upgradeCopy.featureKeys)
                     .filter(key => !(limitIsNewPurchase && key === 'connect.featureTeam'))
-                    .map(key => <div key={key}>{tr(key)}</div>)}
+                    .map(key => <div key={key}>{inCurrency(tr(key))}</div>)}
                 </Disclosure>
               )}
 
@@ -3915,6 +3919,7 @@ function ConnectAttempt({
                   align={upgradeCopy.dual ? 'center' : 'left'}
                 />
               )}
+              {limitIsNewPurchase && <InboxCapPassLine workspaceId={workspaceId} />}
             </div>
           )}
 

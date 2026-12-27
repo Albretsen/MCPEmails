@@ -117,3 +117,16 @@ test('localized Markdown preserves public steps, answers and pasteable config', 
     assert.doesNotMatch(md, /<\/?(?:b|code)>|\{client\}|_sources|undefined/);
   }
 });
+
+test('the OpenClaw guide gives both commands, add and sign in, in one code block', () => {
+  const both = [
+    `openclaw mcp add mcpemails --url ${MCP_URL} --transport streamable-http --auth oauth`,
+    'openclaw mcp login mcpemails',
+  ].join('\n');
+  const client = getClient('openclaw');
+  for (const locale of client.locales) {
+    const content = JSON.parse(readFileSync(new URL(`../clients/content/${locale}/openclaw.json`, import.meta.url), 'utf8'));
+    const md = guideMarkdown(locale, client, content, 'https://mcpemails.com/docs/openclaw');
+    assert.ok(md.includes(['```', both, '```'].join('\n')), locale);
+  }
+});

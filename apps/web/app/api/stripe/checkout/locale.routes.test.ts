@@ -18,6 +18,8 @@
 import assert from 'node:assert/strict';
 import test, { mock, beforeEach } from 'node:test';
 
+import { chinaPassHref } from '@/lib/stripe/china-wallets';
+
 /** `mock.module` post-dates the pinned @types/node, same cast as checkout-core.test.ts. */
 const nodeMock = mock as unknown as {
   module: (specifier: string, options: { namedExports?: Record<string, unknown> }) => void;
@@ -164,6 +166,22 @@ test('GET product=personal_pass_3m runs the pass checkout, with the language, ar
   assert.equal(response.headers.get('location'), SESSION_URL);
   assert.equal(calls.length, 0, 'never the subscription checkout');
   assert.deepEqual(passCalls, [{ locale: 'de', experimentArm: 'treatment', surface: 'cap_banner' }]);
+});
+
+test('GET a wallet link hands its time zone to the core, and keeps it through /login', async () => {
+  const link = chinaPassHref({ locale: 'zh', surface: 'inbox_cap' });
+  const query = link.slice(link.indexOf('?'));
+  await GET(getRequest(query));
+  assert.deepEqual(passCalls, [
+    { locale: 'zh', experimentArm: 'china', surface: 'inbox_cap', timeZone: 'Asia/Shanghai' },
+  ]);
+  nextOutcome = { kind: 'error', reason: 'unauthenticated', status: 401, message: 'Unauthorized' };
+  const res = await GET(getRequest(query));
+  const login = new URL(res.headers.get('location') ?? '');
+  assert.equal(login.pathname, '/login');
+  const back = new URL(login.searchParams.get('redirect') ?? '', 'https://mcpemails.test');
+  assert.equal(back.searchParams.get('product'), 'personal_pass_3m');
+  assert.equal(back.searchParams.get('tz'), 'Asia/Shanghai');
 });
 
 test('GET a refused pass lands on the billing screen with its reason', async () => {

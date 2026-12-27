@@ -4,10 +4,10 @@ import { calendarEnabled } from '../../../../supabase/functions/mcp-server/calen
 import { useState, useEffect, useRef } from 'react';
 import { directoryCopy } from '../../app/dashboard/contacts/directory-copy.mjs';
 import { useLocale, useTranslations } from 'next-intl';
-import { useRouter } from 'next/navigation';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Avatar } from '../Primitives';
 import { createClient } from '@/lib/supabase/client';
+import { openFresh } from '@/lib/auth/signed-out-tab.mjs';
 import { CreateWorkspaceModal } from './CreateWorkspaceModal';
 import { sectionToPath } from './routes';
 import { planDisplayName } from '@/lib/stripe/plans';
@@ -71,7 +71,6 @@ function NavIcon({ id, fallback }) {
 export function Sidebar({ route, setRoute, counts, user, workspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, referralVisible = false, isOpen, onClose }) {
   const air = useAirDashboard();
   const tr = useTranslations('dashboardChrome');
-  const router = useRouter();
   const [wsMenuOpen, setWsMenuOpen] = useState(false);
   const [showCreateWorkspace, setShowCreateWorkspace] = useState(false);
   const [switching, setSwitching] = useState(false);
@@ -143,8 +142,9 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
       // Server-side revocation failed (e.g. 503). The local tokens have already
       // been cleared by supabase-js before the network call, so we continue.
     }
-    // Always redirect home — no usable session remains in the browser.
-    router.push('/');
+    // Always go home: no usable session remains in the browser. A new document,
+    // not the app router, or Back brings the signed-out dashboard back.
+    openFresh('/');
   }
 
   function handleNavClick(e, id) {

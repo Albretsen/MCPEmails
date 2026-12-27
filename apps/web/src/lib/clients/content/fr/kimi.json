@@ -6,7 +6,7 @@
     "https://www.kimi.com/en/help/plugins-and-skills/overview (where plugins work, Kimi Claw and Kimi Plus, credits, the + and / entry points)",
     "https://www.kimi.com/features/plugins (Kimi's own Email, Outlook and Gmail plugins)",
     "https://www.kimi.com/code/docs/en/kimi-code-cli/customization/mcp.html (~/.kimi-code/mcp.json, /mcp-config login, /mcp, Ask When Needed mode)",
-    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Custom, Install, Connect, Connected, Use in chat, both connection error messages, the 120 second wait for the sign-in window)",
+    "Kimi web app interface strings on www.kimi.ai and www.kimi.com, read 2026-12-26 (Custom plugin, Created by me, 自定义, Install, Install MCPEmails, MCPEmails installed, App, Connect, Connected, Use in chat, the model menu with Instant, K3.2 Flash and K3.1 Pro, Switched to an available model, both connection error messages, the 120 second wait for the sign-in window)",
     "Platform research report p11 and the platform plan, 2026-12-26 (sign-in methods on kimi.ai and kimi.com, the prompt text)",
     "apps/web/src/lib/clients/content/en/manus.json (shared limits and FAQ copy)",
     "apps/web/src/lib/connect/content/zh/qq.json, netease-163.json and tencent-exmail.json (where each mailbox issues its authorization code or client password)"
@@ -23,7 +23,7 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Pour connecter l'e-mail à Kimi, ouvrez Plugins sur kimi.ai (kimi.com en Chine continentale), cliquez sur Custom plugin et envoyez à Kimi l'URL du serveur MCP https://mcpemails.com/api/mcp, en précisant qu'il utilise une connexion OAuth et aucune clé API. Installez le plugin créé par Kimi, cliquez sur Connect et approuvez l'accès sur la page MCPEmails dans les deux minutes. Kimi Work crée le plugin de la même façon, et Kimi Code prend l'URL dans ~/.kimi-code/mcp.json, suivie de /mcp-config login mcpemails."
+    "answer": "Pour connecter l'e-mail à Kimi, ouvrez Plugins sur kimi.ai (kimi.com en Chine continentale), cliquez sur Custom plugin, choisissez K3.2 Flash dans le menu des modèles et envoyez à Kimi l'URL du serveur MCP https://mcpemails.com/api/mcp, en précisant qu'il utilise une connexion OAuth et aucune clé API. Cliquez sur Install sur la carte à la fin de la réponse de Kimi et approuvez l'accès sur la page MCPEmails dans les deux minutes. Si cette page ne s'ouvre pas d'elle-même, cliquez sur Connect. Kimi Work crée le plugin de la même façon, et Kimi Code prend l'URL dans ~/.kimi-code/mcp.json, suivie de /mcp-config login mcpemails."
   },
   "method": {
     "title": "Comment Kimi se connecte : OAuth, sans clé API",
@@ -41,15 +41,15 @@
     },
     {
       "h": "Demandez à Kimi de créer le plugin",
-      "p": "Connectez-vous sur <code>kimi.ai</code> (<code>kimi.com</code> en Chine continentale), ouvrez <b>Plugins</b> et cliquez sur <b>Custom plugin</b>. Une conversation s'ouvre avec <b>Help me create a plugin. The requirement or source is:</b> déjà saisi. Ajoutez <code>https://mcpemails.com/api/mcp</code> et précisez qu'il s'agit d'un serveur MCP distant avec connexion OAuth et sans clé API, ou utilisez plutôt le message ci-dessous, puis envoyez. Si vous êtes arrivé sur Kimi par le bouton de cette page, le message est déjà dans la zone de saisie : vérifiez que vous êtes connecté et envoyez-le. Si Kimi répond sans créer de plugin, revenez à <b>Plugins</b> et repartez de <b>Custom plugin</b>."
+      "p": "Connectez-vous sur <code>kimi.ai</code> (<code>kimi.com</code> en Chine continentale), ouvrez <b>Plugins</b> et cliquez sur <b>Custom plugin</b>. Une conversation s'ouvre avec <b>Help me create a plugin. The requirement or source is:</b> déjà saisi. Ajoutez <code>https://mcpemails.com/api/mcp</code> et précisez qu'il s'agit d'un serveur MCP distant avec connexion OAuth et sans clé API, ou utilisez plutôt le message ci-dessous. Avant d'envoyer, choisissez <b>K3.2 Flash</b> dans le menu des modèles, en bas à droite de la zone de saisie. Il fonctionne aussi avec un compte gratuit. Avec <b>Instant</b>, Kimi rédige le plugin mais ne peut pas le publier, et il n'y a donc rien à installer. Si vous êtes arrivé sur Kimi par le bouton de cette page, le message est déjà dans la zone de saisie : vérifiez que vous êtes connecté, choisissez le modèle et envoyez-le. Si Kimi répond sans créer de plugin, revenez à <b>Plugins</b> et repartez de <b>Custom plugin</b>."
     },
     {
       "h": "Installez le plugin",
-      "p": "Ouvrez de nouveau <b>Plugins</b> et trouvez le nouveau plugin sous <b>Custom</b> (les pages d'aide de Kimi appellent cet onglet <b>Personal</b>). Cliquez sur <b>Install</b>."
+      "p": "La réponse de Kimi se termine par une carte du nouveau plugin. Cliquez sur <b>Install</b> sur cette carte, puis de nouveau sur <b>Install</b> dans la boîte de dialogue <b>Install MCPEmails</b>. Le plugin figure aussi dans <b>Plugins</b>, dans le dernier onglet, <b>Created by me</b> (<b>自定义</b> dans l'interface en chinois)."
     },
     {
       "h": "Connectez dans les deux minutes",
-      "p": "Une boîte de dialogue indique que le plugin est installé. Cliquez sur <b>Connect</b>. Une fenêtre pop-up s'ouvre sur <code>mcpemails.com</code> : connectez-vous, choisissez la lecture seule ou un niveau plus large et les boîtes que Kimi peut atteindre, puis approuvez. Kimi attend deux minutes, puis affiche <b>Connection failed. Please try again.</b> Dans ce cas, cliquez une nouvelle fois sur <b>Connect</b>."
+      "p": "La fenêtre d'approbation MCPEmails peut s'ouvrir d'elle-même juste après l'installation. Sinon, cliquez sur <b>Connect</b>, dans la boîte de dialogue <b>MCPEmails installed</b> ou sur la page du plugin, dans la section <b>App</b>. Dans la fenêtre <code>mcpemails.com</code>, connectez-vous et choisissez la lecture seule ou un niveau plus large. Toutes vos boîtes connectées sont sélectionnées par défaut. Pour que Kimi n'en utilise qu'une, modifiez ce choix ici avant d'approuver, ou plus tard dans le tableau de bord MCPEmails, sous Clés API. Kimi attend deux minutes, puis affiche <b>Connection failed. Please try again.</b> Dans ce cas, cliquez une nouvelle fois sur <b>Connect</b>."
     },
     {
       "h": "Utilisez-le dans une conversation",
@@ -93,8 +93,8 @@
       "p": "La boutique de plugins de Kimi propose ses propres plugins Email, Outlook et Gmail, et ce que vous voyez dépend de votre région et de votre compte. Pour une seule boîte, ils peuvent suffire. MCPEmails sert pour le reste : plusieurs boîtes dans un seul plugin, tout fournisseur compatible IMAP comme iCloud, Yahoo, QQ, 163 ou un domaine personnalisé, un accès choisi boîte par boîte et une étape de validation avant qu'un message ne parte."
     },
     {
-      "h": "Si le plugin n'apparaît pas, vérifiez le modèle et le mode",
-      "p": "L'aide de Kimi indique que les plugins ne sont pas pris en charge dans les conversations Kimi Claw ou Kimi Plus, et qu'ils fonctionnent avec K3.1 Pro, K3 et d'autres modèles, avec Agent Swarm et dans les scénarios Deep Research, Build et PPT. Sur téléphone, les plugins s'ouvrent depuis <b>+</b> ou <code>/</code> dans la zone de saisie, alors que la création d'un plugin personnalisé n'est décrite que pour le web et Kimi Work. L'aide précise aussi que certains appels de plugins consomment des crédits d'abonnement."
+      "h": "Si aucun plugin n'apparaît, quittez Instant et vérifiez le mode",
+      "p": "Avec <b>Instant</b>, Kimi rédige le plugin mais ne peut pas le publier, et rien n'apparaît à installer. Choisissez <b>K3.2 Flash</b> dans le menu des modèles et refaites la demande. Avec un compte gratuit, <b>K3.1 Pro</b> peut répondre que trop de personnes discutent en ce moment et qu'un abonnement donne la priorité. Quand une conversation change de modèle pour un plugin, Kimi affiche <b>Switched to an available model</b>, ce qui est normal. L'aide de Kimi indique que les plugins ne sont pas pris en charge dans les conversations Kimi Claw ou Kimi Plus, et qu'ils fonctionnent avec K3.1 Pro, K3 et d'autres modèles, avec Agent Swarm et dans les scénarios Deep Research, Build et PPT. Sur téléphone, les plugins s'ouvrent depuis <b>+</b> ou <code>/</code> dans la zone de saisie, alors que la création d'un plugin personnalisé n'est décrite que pour le web et Kimi Work. L'aide précise aussi que certains appels de plugins consomment des crédits d'abonnement."
     },
     {
       "h": "Kimi Code demande d'abord, sauf si vous changez de mode",
@@ -109,7 +109,7 @@
   "faq": [
     {
       "q": "Comment connecter l'e-mail à Kimi ?",
-      "a": "Ouvrez Plugins sur kimi.ai (kimi.com en Chine continentale), cliquez sur Custom plugin et envoyez à Kimi https://mcpemails.com/api/mcp, en précisant qu'il utilise une connexion OAuth et aucune clé API. Installez le plugin qu'il crée, cliquez sur Connect et approuvez l'accès sur la page MCPEmails dans les deux minutes. Kimi peut alors lire, rechercher, rédiger, envoyer et classer des e-mails dans les boîtes que vous avez connectées."
+      "a": "Ouvrez Plugins sur kimi.ai (kimi.com en Chine continentale), cliquez sur Custom plugin, choisissez K3.2 Flash dans le menu des modèles et envoyez à Kimi https://mcpemails.com/api/mcp, en précisant qu'il utilise une connexion OAuth et aucune clé API. Cliquez sur Install sur la carte à la fin de sa réponse et approuvez l'accès sur la page MCPEmails dans les deux minutes. Si cette page ne s'ouvre pas d'elle-même, cliquez sur Connect. Kimi peut alors lire, rechercher, rédiger, envoyer et classer des e-mails dans les boîtes que vous avez connectées."
     },
     {
       "q": "Kimi a déjà des plugins Gmail, Outlook et Email. Pourquoi ajouter ceci ?",

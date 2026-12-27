@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "All plans include: email fetched live, never stored · credentials encrypted at rest · data stored in the EU (Stockholm)",
-    "business": "One person running several company mailboxes? That is Pro, for up to 10. <business>See how every work mailbox runs on one agent</business>."
+    "business": "One person running several company mailboxes? That is Pro, for up to 10. <business>See how every work mailbox runs on one agent</business>.",
+    "chinaWallets": "In mainland China you can pay with Alipay: <pass>3 months of Personal for {price}</pass>. One payment, nothing renews, no international card needed.",
+    "chinaWalletsWechat": "In mainland China you can pay with WeChat Pay: <pass>3 months of Personal for {price}</pass>. One payment, nothing renews, no international card needed.",
+    "chinaWalletsCny": "In mainland China you can pay with Alipay or WeChat Pay: <pass>3 months of Personal for {price}</pass>. One payment, nothing renews, no international card needed."
   },
   "enterprise": {
     "title": "Enterprise: talk to us",

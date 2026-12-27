@@ -10,8 +10,9 @@
 //   1. call `auth.signOut({ scope: 'local' })`: local scope, so the session is
 //      cleared on this device without waiting for (or depending on) Supabase's
 //      server-side revocation, which can answer 503;
-//   2. THEN send the person to `/` with the app router, and do that whether the
-//      call resolved, resolved with an error, or threw.
+//   2. THEN load `/` as a new document (never the app router, which keeps the
+//      dashboard one press of Back away), and do that whether the call
+//      resolved, resolved with an error, or threw.
 //
 // Getting the order wrong sends someone home still signed in. Dropping the
 // navigation leaves them staring at a dashboard whose session is gone.
@@ -53,19 +54,9 @@ mock.module(new URL('../../scripts/test-stubs/supabase-client.mjs', import.meta.
   },
 });
 
-// The navigation stub has more exports than the router (next-intl re-exports
-// several by name), so keep all of them and replace only `useRouter`.
-const navigationStub = new URL('../../scripts/test-stubs/next-navigation.mjs', import.meta.url).href;
-const realNavigation = await import(navigationStub);
-const router = {
-  push: (...args) => { events.push(['push', ...args]); },
-  replace: (...args) => { events.push(['replace', ...args]); },
-  refresh: () => { events.push(['refresh']); },
-  back: () => {},
-  forward: () => {},
-  prefetch: () => {},
-};
-mock.module(navigationStub, { namedExports: { ...realNavigation, useRouter: () => router } });
+mock.module(new URL('../../src/lib/auth/signed-out-tab.mjs', import.meta.url).href, {
+  namedExports: { openFresh: (...args) => { events.push(['open', ...args]); } },
+});
 
 const { NextIntlClientProvider } = await import('next-intl');
 const { Sidebar } = await import('./Sidebar.jsx');
@@ -96,7 +87,7 @@ async function renderSidebar(t) {
   return { ...view, button };
 }
 
-const pushes = () => events.filter((e) => Array.isArray(e) && e[0] === 'push');
+const opens = () => events.filter((e) => Array.isArray(e) && e[0] === 'open');
 const signOuts = () => events.filter((e) => Array.isArray(e) && e[0] === 'signOut');
 
 test('the sign-out control is one button in the account footer, titled from the catalog', async (t) => {
@@ -120,19 +111,19 @@ test('rendering the sidebar does not sign anyone out or build a client', async (
   await renderSidebar(t);
   await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
   assert.deepEqual(signOuts(), []);
-  assert.deepEqual(pushes(), []);
+  assert.deepEqual(opens(), []);
 });
 
-test('click: signOut({ scope: "local" }) is called once, then the router pushes "/"', async (t) => {
+test('click: signOut({ scope: "local" }) is called once, then "/" is loaded fresh', async (t) => {
   const { button } = await renderSidebar(t);
   await flush(() => button.click());
-  await waitFor(() => pushes().length > 0, { message: 'the navigation home' });
+  await waitFor(() => opens().length > 0, { message: 'the navigation home' });
 
   assert.equal(clientsCreated, 1, 'one browser client is built for the sign-out');
   assert.deepEqual(events, [
     'createClient',
     ['signOut', { scope: 'local' }],
-    ['push', '/'],
+    ['open', '/'],
   ], 'same client call, same argument, then the same navigation, in that order');
 });
 
@@ -143,11 +134,11 @@ test('order: the navigation waits for signOut to settle', async (t) => {
   await flush(() => button.click());
   await waitFor(() => signOuts().length === 1, { message: 'signOut to be called' });
   await flush(() => new Promise((resolve) => setTimeout(resolve, 30)));
-  assert.deepEqual(pushes(), [], 'nobody is sent home while the session is still being cleared');
+  assert.deepEqual(opens(), [], 'nobody is sent home while the session is still being cleared');
 
   await flush(() => { release(); });
-  await waitFor(() => pushes().length === 1, { message: 'the navigation after signOut settles' });
-  assert.deepEqual(pushes(), [['push', '/']]);
+  await waitFor(() => opens().length === 1, { message: 'the navigation after signOut settles' });
+  assert.deepEqual(opens(), [['open', '/']]);
 });
 
 test('error path: signOut THROWING (e.g. a 503 from revocation) still navigates home', async (t) => {
@@ -159,8 +150,8 @@ test('error path: signOut THROWING (e.g. a 503 from revocation) still navigates 
   t.after(() => process.off('unhandledRejection', onUnhandled));
 
   await flush(() => button.click());
-  await waitFor(() => pushes().length > 0, { message: 'the navigation home after a failed signOut' });
-  assert.deepEqual(events, ['createClient', ['signOut', { scope: 'local' }], ['push', '/']]);
+  await waitFor(() => opens().length > 0, { message: 'the navigation home after a failed signOut' });
+  assert.deepEqual(events, ['createClient', ['signOut', { scope: 'local' }], ['open', '/']]);
   await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
   assert.deepEqual(unhandled, [], 'the failure is swallowed, not left as an unhandled rejection');
 });
@@ -169,25 +160,14 @@ test('error path: signOut RESOLVING with an error still navigates home', async (
   const { button } = await renderSidebar(t);
   signOutImpl = async () => ({ error: { message: 'session_not_found', status: 403 } });
   await flush(() => button.click());
-  await waitFor(() => pushes().length > 0, { message: 'the navigation home' });
-  assert.deepEqual(events, ['createClient', ['signOut', { scope: 'local' }], ['push', '/']]);
-});
-
-test('sign-out uses the app router and nothing else: no replace, no refresh, no full-page load', async (t) => {
-  const { button } = await renderSidebar(t);
-  const before = window.location.href;
-  await flush(() => button.click());
-  await waitFor(() => pushes().length > 0, { message: 'the navigation home' });
-  await flush(() => new Promise((resolve) => setTimeout(resolve, 20)));
-  assert.deepEqual(events.filter((e) => Array.isArray(e) && ['replace', 'refresh'].includes(e[0])), []);
-  assert.equal(pushes().length, 1, 'exactly one navigation');
-  assert.equal(window.location.href, before, 'the document itself is not navigated');
+  await waitFor(() => opens().length > 0, { message: 'the navigation home' });
+  assert.deepEqual(events, ['createClient', ['signOut', { scope: 'local' }], ['open', '/']]);
 });
 
 test('two clicks are two independent sign-outs, each ending in its own navigation', async (t) => {
   const { button } = await renderSidebar(t);
   await flush(() => { button.click(); button.click(); });
-  await waitFor(() => pushes().length === 2, { message: 'both navigations' });
+  await waitFor(() => opens().length === 2, { message: 'both navigations' });
   assert.equal(signOuts().length, 2);
   assert.deepEqual(signOuts(), [['signOut', { scope: 'local' }], ['signOut', { scope: 'local' }]]);
 });

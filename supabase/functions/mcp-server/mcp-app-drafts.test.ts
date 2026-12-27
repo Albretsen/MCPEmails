@@ -40,6 +40,7 @@ import {
   DRAFT_NO_CARD_NOTICE,
   DRAFT_NO_UI_NOTICE,
   draftCardHostDeclaredAbsent,
+  draftCardHostNeverDeclared,
   draftIsThreaded,
   buildDraftEditorEnvelope,
   buildPlainDraftRead,
@@ -3292,7 +3293,7 @@ Deno.test("SCOPE: the same update WITH read:email gets the deferred envelope and
 const UI_CAPS = { extensions: { "io.modelcontextprotocol/ui": { mimeTypes: ["text/html;profile=mcp-app"] } } };
 
 Deno.test("draftCardHostDeclaredAbsent: only a 2026-07-28 request without the UI extension, and not ChatGPT", () => {
-  // Legacy request: capabilities unknown here, so the card note stays.
+  // Legacy request: capabilities unknown here, draftCardHostNeverDeclared answers.
   assertEquals(draftCardHostDeclaredAbsent(null, false), false);
   assertEquals(draftCardHostDeclaredAbsent(null, true), false);
   // Modern request that declares the UI extension: unchanged.
@@ -3303,6 +3304,32 @@ Deno.test("draftCardHostDeclaredAbsent: only a 2026-07-28 request without the UI
   assertEquals(draftCardHostDeclaredAbsent({ extensions: { "io.modelcontextprotocol/tasks": {} } }, false), true);
   // ...unless it is an OpenAI client, which draws the card without declaring it.
   assertEquals(draftCardHostDeclaredAbsent({ extensions: { "openai/elicitation": {} } }, true), false);
+});
+
+Deno.test("draftCardHostNeverDeclared: a legacy key none of whose clients ever declared the card", () => {
+  const openAi = (name: string | null) => name === "openai-mcp";
+  const row = (client_name: string | null, supports_ui: boolean | null) => ({ client_name, supports_ui });
+  // Muse, Kimi and Perplexity as production records them.
+  for (const name of ["muse-custom-connector", "MCPEmails-oauth-client", "mcp", null]) {
+    assertEquals(draftCardHostNeverDeclared([row(name, false)], openAi), true, String(name));
+  }
+  assertEquals(draftCardHostNeverDeclared([row("Manus", false), row("mcp", null)], openAi), true);
+  // One client that declared it is enough: claude.ai and Claude Code open some
+  // sessions without it on keys whose other sessions draw the card.
+  assertEquals(draftCardHostNeverDeclared([row("claude-code", false), row("claude-code", true)], openAi), false);
+  assertEquals(draftCardHostNeverDeclared([row("WorkBuddy Connector", true)], openAi), false);
+  // ChatGPT draws the card without declaring it.
+  assertEquals(draftCardHostNeverDeclared([row("openai-mcp", false)], openAi), false);
+  assertEquals(draftCardHostNeverDeclared([row("mcp", false), row("openai-mcp", false)], openAi), false);
+  // Cursor and Claude's own apps draw it too, and the last handshake may be one that did not say so.
+  for (const name of ["Cursor", "cursor-vscode", "Cursor (via mcp-remote 0.15.2)", "claude-ai", "claude-desktop-3p", "Anthropic/ClaudeAI"]) {
+    assertEquals(draftCardHostNeverDeclared([row(name, false)], openAi), false, name);
+  }
+  // Claude Code in a terminal draws nothing.
+  assertEquals(draftCardHostNeverDeclared([row("claude-code", false)], openAi), true);
+  // Nothing on record, or a failed lookup: the card note stays, as before.
+  assertEquals(draftCardHostNeverDeclared([], openAi), false);
+  assertEquals(draftCardHostNeverDeclared(undefined, openAi), false);
 });
 
 Deno.test("no card host: the write result carries the body inline, an inline v1 envelope, and the show-it note", () => {

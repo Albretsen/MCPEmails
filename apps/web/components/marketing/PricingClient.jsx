@@ -14,8 +14,9 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { usePricingView } from '@/lib/analytics/use-pricing-view.mjs';
 import { destinationLimit, plans as invoicePlans, previewLimit } from '@/lib/invoices/limits';
 import { LOCALES as invoiceLocales, PATH as invoicePath } from '@/lib/invoices/landing.mjs';
-import { PLANS as CATALOGUE } from '@/lib/stripe/plans';
-import { formatAmountCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
+import { PERSONAL_PASS_3M, PLANS as CATALOGUE } from '@/lib/stripe/plans';
+import { formatAmountCents, formatPriceCents, formatUsdCopy } from '@/lib/stripe/annual-offer';
+import { chargesCny, cnyPassPrice, walletsKey } from '@/lib/stripe/china-wallets';
 import { BLACK_WEEK_2026 } from '@/lib/stripe/seasonal-offer';
 import {
   seasonalOfferForPlan,
@@ -25,8 +26,8 @@ import {
 import ProPriceNotice, { useProPriceNoticeVisible } from '../ProPriceNotice';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { proPriceNoticeCopy } from '@/lib/stripe/pro-price-notice-copy.mjs';
-import { euroizeAmounts, eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
-import { useDisplayCurrency } from './useDisplayCurrency';
+import { eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { useDisplayMoney } from './useDisplayCurrency';
 
 /* ─── Plan data ─────────────────────────────────────────────── */
 // The value metric is CONNECTED INBOXES. Free is one inbox, Personal is three
@@ -360,10 +361,9 @@ function SeasonalOfferLine({ offer, planKey }) {
   );
 }
 
-function FounderNote({ founder, currency }) {
+function FounderNote({ founder, money }) {
   const t = useTranslations('pricing');
   const locale = useLocale();
-  const money = (text) => currency === 'eur' ? euroizeAmounts(text, locale) : text;
   return (
     <>
       <p className="price-annual-note" data-founder-line="">
@@ -390,14 +390,14 @@ const HIGHLIGHTS = {
   pro: [1, 2, 3],
 };
 
-function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currency = 'usd', seasonalOffers = null, businessSeat = null }) {
+function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currency = 'usd', money, seasonalOffers = null, businessSeat = null }) {
   const air = useAir();
   const t = useTranslations('pricing');
   const locale = useLocale();
   // EUR (an EU visitor, STRIPE_EUR_PRICES on): same digits, euro sign in the
-  // reader's format, VAT included. USD keeps today's rendering exactly.
+  // reader's format, VAT included. BRL, JPY and INR go through `money`, which
+  // knows each plan's own amount. USD keeps today's rendering exactly.
   const eur = currency === 'eur';
-  const money = (text) => (eur ? euroizeAmounts(text, locale) : text);
   // No entitlement is read here any more. The Personal CTA used to become a
   // non-interactive status line for a visitor holding `unlimited_inboxes`,
   // matching a 409 in checkout-core. Both are gone: the grant lifts only
@@ -446,6 +446,7 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
               : annual && yearlyCents
               ? formatUsdCopy(Math.round(yearlyCents / 12), locale)
               : formatUsdCopy(monthlyCents, locale);
+          priceDisplay = money(priceDisplay);
         }
 
         // The message writes its own currency sign, so it gets the bare amount
@@ -520,7 +521,7 @@ function PlanCards({ compact, annual, stripePrices, user, highlightPlan, currenc
               {annual && seasonalOffers && (
                 <SeasonalOfferLine offer={seasonalOfferForPlan(seasonalOffers, plan.key)} planKey={plan.key} />
               )}
-              {!compact && founder && <FounderNote founder={founder} currency={currency} />}
+              {!compact && founder && <FounderNote founder={founder} money={money} />}
               {air ? null : compact ? (
                 <p className="price-tagline">{t(`compact.${plan.key}`)}</p>
               ) : (
@@ -613,7 +614,7 @@ function TableCell({ value, role }) {
   return <td role={role} className="tbl-val">{value}</td>;
 }
 
-function ComparisonTable({ currency = 'usd', businessSeat = null }) {
+function ComparisonTable({ money, businessSeat = null }) {
   const t = useTranslations('pricing');
   const locale = useLocale();
   const air = useAir();
@@ -625,12 +626,12 @@ function ComparisonTable({ currency = 'usd', businessSeat = null }) {
   // "then $3 a month each" follows the visitor's currency like the cards do.
   // A `{ text }` cell is literal copy (Business per person, see seatTableSections).
   const cell = (v) => {
-    if (v && typeof v === 'object') return currency === 'eur' ? euroizeAmounts(v.text, locale) : v.text;
+    if (v && typeof v === 'object') return money(v.text);
     if (typeof v !== 'string') return v;
     const text = v === 'values.invoicePreview'
       ? t('comparison.values.invoicePreview', { count: previewLimit })
       : t(`comparison.${v}`);
-    return currency === 'eur' ? euroizeAmounts(text, locale) : text;
+    return money(text);
   };
   const sections = seatTableSections(TABLE_SECTIONS, businessSeat?.pricing ?? null);
 
@@ -711,8 +712,11 @@ function FaqItem({ q, a }) {
  * `eurEnabled` is STRIPE_EUR_PRICES as the server read it. Off (the default),
  * the page never asks for the visitor's country and renders USD exactly as
  * before. On, an EU visitor sees the same digits in EUR with "incl. VAT".
+ * `chinaWallets` is the mode of STRIPE_CHINA_WALLETS on the Chinese page while
+ * the pass can be paid with Alipay or WeChat Pay in mainland China, and null
+ * everywhere else.
  */
-export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null }) {
+export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null, chinaWallets = null }) {
   // Annual is the default selection, not just an available option. Which
   // interval is preselected swings the annual mix far more than the size of
   // the discount does, and annual prepay is the cheapest working capital a
@@ -741,10 +745,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
   }, []);
   const t = useTranslations('pricing');
   const locale = useLocale();
-  const currency = useDisplayCurrency(eurEnabled);
-  // Prices inside sentences follow the cards: the same digits, in EUR, for an
-  // EU visitor while the switch is on. Identity for everyone else.
-  const money = (text) => (currency === 'eur' ? euroizeAmounts(text, locale) : text);
+  const { currency, money } = useDisplayMoney(eurEnabled, stripePrices);
   // The dated Pro price question joins the FAQ only while the notice above
   // the cards is up, so the two can never disagree about whether it applies.
   const proPriceNotice = useProPriceNoticeVisible();
@@ -758,7 +759,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
     ? [proPriceNoticeCopy(locale).faq, ...baseFaqItems]
     : baseFaqItems;
   const faqItems =
-    currency === 'eur'
+    currency !== 'usd'
       ? rawFaqItems.map((item) => ({ ...item, a: money(item.a) }))
       : rawFaqItems;
 
@@ -812,14 +813,28 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
             className="pricing-footnote"
             style={{ margin: '0 0 24px', maxWidth: 720, color: 'var(--fg-2)' }}
           />
-          <PlanCards compact={compact} annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} currency={currency} seasonalOffers={seasonalOffers} businessSeat={businessSeat} />
+          <PlanCards compact={compact} annual={annual} stripePrices={stripePrices} user={user} highlightPlan={highlightPlan} currency={currency} money={money} seasonalOffers={seasonalOffers} businessSeat={businessSeat} />
           {compact && stripePrices?.pro?.founder && (
             <aside className="compact-founder">
               <strong>{t('plans.pro.name')}</strong>
-              <FounderNote founder={stripePrices.pro.founder} currency={currency} />
+              <FounderNote founder={stripePrices.pro.founder} money={money} />
             </aside>
           )}
           {air && !compact && <a className="fare-compare" href="#compare">{t('compact.compare')} <span aria-hidden>↓</span></a>}
+          {/* Billing shows the offer itself (PersonalPass.jsx), so a new
+              account lands there after signup. */}
+          {chinaWallets && (
+            <p className="pricing-footnote" style={{ marginTop: 24 }}>
+              {t.rich(walletsKey('cardsFootnote.chinaWallets', chinaWallets), {
+                price: chargesCny(chinaWallets) ? cnyPassPrice(locale) : formatPriceCents(PERSONAL_PASS_3M.priceCents),
+                pass: (chunks) => (
+                  <a href={user ? '/dashboard/settings#settings-billing' : withReadingLang('/signup?redirect=%2Fdashboard%2Fsettings%23settings-billing', locale)}>
+                    {chunks}
+                  </a>
+                ),
+              })}
+            </p>
+          )}
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
             {t('cardsFootnote.all')}
           </p>
@@ -854,7 +869,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
       {compact ? (
         <details id="compare" className="container compact-comparison">
           <summary>{t('compact.compare')}</summary>
-          <ComparisonTable currency={currency} businessSeat={businessSeat} />
+          <ComparisonTable money={money} businessSeat={businessSeat} />
         </details>
       ) : (
         <section className="section" id="compare" style={{ paddingTop: 80, paddingBottom: 80 }}>
@@ -864,7 +879,7 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
               <h2 style={{ fontSize: 36 }}>{t('comparison.title')}</h2>
               {air && lead}
             </div>
-            <ComparisonTable currency={currency} businessSeat={businessSeat} />
+            <ComparisonTable money={money} businessSeat={businessSeat} />
           </div>
         </section>
       )}

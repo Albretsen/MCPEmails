@@ -38,7 +38,10 @@ export interface FixtureOptions {
   pauseResumesAt?: number | null;
   cancelAt?: number | null;
   cancelAtPeriodEnd?: boolean;
+  /** USD cents on the price object, whatever the subscription is billed in. */
   amount?: number;
+  /** The subscription's currency. The price object stays USD, as in Stripe. */
+  currency?: string;
   extraItem?: boolean;
   customer?: string;
   id?: string;
@@ -52,6 +55,7 @@ export function subscriptionFixture(options: FixtureOptions = {}) {
       id: 'si_plan',
       price: {
         id: price,
+        currency: 'usd',
         unit_amount: options.amount ?? 1500,
         recurring: { interval: price.endsWith('_y') ? 'year' : 'month', interval_count: 1 },
       },
@@ -68,7 +72,7 @@ export function subscriptionFixture(options: FixtureOptions = {}) {
     object: 'subscription' as const,
     customer: options.customer ?? 'cus_test',
     status: options.status ?? 'active',
-    currency: 'usd',
+    currency: options.currency ?? 'usd',
     billing_cycle_anchor: sec(options.anchor ?? options.periodStart ?? '2026-10-10T12:00:00Z'),
     cancel_at: options.cancelAt ?? null,
     cancel_at_period_end: options.cancelAtPeriodEnd ?? false,

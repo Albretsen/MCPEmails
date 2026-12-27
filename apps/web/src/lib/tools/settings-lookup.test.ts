@@ -314,6 +314,18 @@ test('Italian and Czech sibling domains are answered from the table and link the
   assert.deepEqual([atlas.r.imap.host, atlas.r.smtp.host], ['imap.atlas.cz', 'smtp.centrum.cz']);
 });
 
+test('Yahoo addresses from Taiwan, Hong Kong and the rest of Asia get Yahoo servers', async () => {
+  // The ISPDB does not know these domains, so they used to end as "not found".
+  for (const domain of ['yahoo.com.tw', 'kimo.com', 'yahoo.com.hk', 'yahoo.com.sg']) {
+    const { r, calls } = await run(`a@${domain}`);
+    assert.equal(r.kind, 'found', domain);
+    if (r.kind !== 'found') return;
+    assert.deepEqual([r.imap.host, r.smtp.host], ['imap.mail.yahoo.com', 'smtp.mail.yahoo.com'], domain);
+    assert.equal(r.requiresAppPassword, true, domain);
+    assert.equal(calls.length, 0, domain);
+  }
+});
+
 test('Yahoo! JAPAN is answered from the table, with no app-password claim', async () => {
   const { r, calls } = await run('a@yahoo.co.jp');
   assert.equal(r.kind, 'found');

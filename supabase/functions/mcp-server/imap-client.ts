@@ -78,6 +78,7 @@ import { decodeModifiedUtf7, encodeModifiedUtf7 } from "./utf7.ts";
 import { parseCopyUid } from "./imap-copyuid.ts";
 import { imapSelectCommand } from "./imap-read-only.ts";
 import { IMAP_CLIENT_ID, imapServerWantsId } from "./imap-id.ts";
+import { isThrottledNeteaseLogin } from "./netease-login.ts";
 import {
   chooseImapPasswordMechanism,
   shouldRetryPlainWithLogin,
@@ -376,6 +377,11 @@ export interface ImapConnectConfig {
    * RelayMode). Absent means "auto", what every caller had before.
    */
   relayMode?: RelayMode;
+  /**
+   * Did this mailbox sign in within the last few minutes? Asked only when a
+   * NetEase server refuses a login without saying why (netease-login.ts).
+   */
+  signedInRecently?: () => Promise<boolean>;
 }
 
 export interface ImapAddress {
@@ -1431,6 +1437,14 @@ export class ImapClient {
         throw new ImapConnectionLimitError(
           `IMAP connection refused at auth: ${text}`,
         );
+      }
+      // client-api keeps its own answer: nobody should sit through the back-off there.
+      if (
+        firstPartyContext.getStore() === undefined &&
+        await isThrottledNeteaseLogin(cfg.host, resp.text, cfg.signedInRecently)
+      ) {
+        console.warn("[imap] login throttled", { host: cfg.host, mechanism });
+        throw new ImapConnectionLimitError(`IMAP connection refused at auth: ${text}`);
       }
       // The server's own words for a refused login were never kept anywhere,
       // so "wrong password" could not be told from "not from your address"
