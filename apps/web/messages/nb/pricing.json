@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "Alle planer inkluderer: e-post hentes i sanntid, lagres aldri · legitimasjon kryptert i hvile · data lagret i EU (Stockholm)",
+    "all": "<dpa>Databehandleravtalen</dpa> gjelder alle abonnementer, også gratisversjonen · legitimasjon kryptert i hvile · data lagret i EU (Stockholm)",
     "business": "Én person som har flere firmapostkasser? Det er Pro, for opptil 10. <business>Se hvordan alle jobbpostkassene kjører på én agent</business>.",
     "chinaWallets": "I Fastlands-Kina kan du betale med Alipay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
     "chinaWalletsWechat": "I Fastlands-Kina kan du betale med WeChat Pay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: snakk med oss",
-    "body": "<dpa>Databehandleravtale</dpa>, betaling mot faktura og hjelp til å få Microsoft 365 godkjent av IT-administratoren. Skriv til <contact>hello@mcpemails.com</contact>.",
+    "body": "For fakturabetaling eller hjelp med å få Microsoft 365 godkjent av IT-administratoren, skriv til <contact>hello@mcpemails.com</contact>.",
     "trust": "Skal du gjøre en sikkerhetsvurdering? Start i <trust>tillitssenteret</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Personvern og sikkerhet",
         "rows": {
-          "neverStored": "E-post hentes i sanntid, lagres aldri",
+          "liveAccess": "Tilgang til e-post i sanntid",
           "encrypted": "Legitimasjon kryptert i hvile"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Grunnleggerpris: ${price} i måneden, og den beholder du så lenge abonnementet løper. Gjelder de {total} første selskapene eller frem til 31. desember 2026, det som kommer først. Ekstra postkasser koster ${addon} i måneden hver.",
     "places": "{left} av {total} plasser igjen"
   },
-  "mostPopular": "Mest populær"
+  "mostPopular": "Mest populær",
+  "securityPlans": {
+    "title": "Sikkerhet per abonnement",
+    "all": "Alle abonnementer",
+    "yes": "Inkludert",
+    "no": "Ikke inkludert",
+    "read": "Gi KI-assistenten kun lesetilgang",
+    "deletion": "Hindre KI-assistenten i å slette e-post",
+    "approval": "Godkjenn sendinger fra KI-assistenten manuelt",
+    "audit": "Revisjonslogg og CSV-eksport for eiere og administratorer",
+    "dpa": "Databehandleravtale (DPA)",
+    "team": "Administratorgodkjenning for bedriftens postbokser",
+    "setup": "Når du kobler til ChatGPT, velg «Skrivebeskyttet» eller slå av sletting av e-post i de tilpassede tillatelsene. For å kreve godkjenning ved innlogging, velg «Se gjennom før sending» for hver postboks og sett regler uten godkjenning på pause. Bekreftelse i chatten er bare en instruks til assistenten."
+  }
 }

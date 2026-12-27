@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "Todos los planes incluyen: el correo se obtiene en vivo, nunca se almacena · credenciales cifradas en reposo · datos almacenados en la UE (Estocolmo)",
+    "all": "El <dpa>acuerdo de tratamiento de datos (DPA)</dpa> se aplica a todos los planes, incluido el gratuito · credenciales cifradas en reposo · datos almacenados en la UE (Estocolmo)",
     "business": "¿Una persona que lleva varios buzones de empresa? Eso es Pro, hasta 10. <business>Mira cómo todos los buzones de trabajo funcionan en un solo agente</business>.",
     "chinaWallets": "En China continental puedes pagar con Alipay: <pass>Personal durante 3 meses, {price}</pass>. Un solo pago, no se renueva nada y no hace falta tarjeta internacional.",
     "chinaWalletsWechat": "En China continental puedes pagar con WeChat Pay: <pass>Personal durante 3 meses, {price}</pass>. Un solo pago, no se renueva nada y no hace falta tarjeta internacional.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: hablemos",
-    "body": "Un <dpa>acuerdo de tratamiento de datos (DPA)</dpa>, pago por factura y ayuda para que tu administrador de TI apruebe Microsoft 365. Escribe a <contact>hello@mcpemails.com</contact>.",
+    "body": "Para pagar por factura o recibir ayuda con la aprobación de Microsoft 365 por parte del administrador de TI, escribe a <contact>hello@mcpemails.com</contact>.",
     "trust": "¿Vas a hacer una revisión de seguridad? Empieza por el <trust>centro de confianza</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Privacidad y seguridad",
         "rows": {
-          "neverStored": "El correo se obtiene en vivo, nunca se almacena",
+          "liveAccess": "Acceso al correo en tiempo real",
           "encrypted": "Credenciales cifradas en reposo"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Precio fundador: ${price} al mes, que mantienes mientras sigas suscrito. Para las primeras {total} empresas o hasta el 31 de diciembre de 2026, lo que ocurra antes. Cada buzón adicional cuesta ${addon} al mes.",
     "places": "Plazas disponibles: {left} de {total}"
   },
-  "mostPopular": "Más popular"
+  "mostPopular": "Más popular",
+  "securityPlans": {
+    "title": "Seguridad por plan",
+    "all": "Todos los planes",
+    "yes": "Incluido",
+    "no": "No incluido",
+    "read": "Acceso de solo lectura para la IA",
+    "deletion": "Impedir que la IA elimine correos",
+    "approval": "Aprobar manualmente los envíos de la IA",
+    "audit": "Registro de auditoría y exportación CSV para propietarios y administradores",
+    "dpa": "Acuerdo de tratamiento de datos (DPA)",
+    "team": "Aprobación por un administrador para buzones de empresa",
+    "setup": "Al conectar ChatGPT, elige «Solo lectura» o desactiva la eliminación de correos en los permisos personalizados. Para exigir la aprobación con sesión iniciada, elige «Revisar antes de enviar» en cada buzón y pausa las reglas sin aprobación. La confirmación en el chat solo da una instrucción al asistente."
+  }
 }

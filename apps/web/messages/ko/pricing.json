@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "모든 요금제 공통: 이메일은 실시간으로 가져오며 저장하지 않습니다 · 인증 정보는 저장 시 암호화 · 데이터는 EU(스톡홀름)에 저장",
+    "all": "<dpa>데이터 처리 계약(DPA)</dpa>은 무료 요금제를 포함한 모든 요금제에 적용됩니다 · 인증 정보는 저장 시 암호화 · 데이터는 EU(스톡홀름)에 저장",
     "business": "혼자서 회사 메일함 여러 개를 관리하시나요? 최대 10개까지 Pro로 충분합니다. <business>업무용 메일함 전체를 에이전트 하나로 운영하는 방법 보기</business>.",
     "chinaWallets": "중국 본토에서는 알리페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
     "chinaWalletsWechat": "중국 본토에서는 위챗페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: 문의해 주세요",
-    "body": "<dpa>DPA</dpa>, 청구서 결제, 그리고 IT 관리자의 Microsoft 365 승인 절차를 도와드립니다. <contact>hello@mcpemails.com</contact>으로 연락해 주세요.",
+    "body": "청구서 결제 또는 IT 관리자의 Microsoft 365 승인 관련 도움이 필요하면 <contact>hello@mcpemails.com</contact>으로 연락해 주세요.",
     "trust": "보안 검토를 진행 중이신가요? <trust>신뢰 센터</trust>에서 시작하세요."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "개인정보 보호 및 보안",
         "rows": {
-          "neverStored": "이메일은 실시간으로 가져오며 저장하지 않습니다",
+          "liveAccess": "실시간 이메일 액세스",
           "encrypted": "인증 정보는 저장 시 암호화"
         }
       },
@@ -275,5 +275,18 @@
     "line": "파운더 가격: 월 ${price}, 구독을 유지하는 동안 계속 적용됩니다. 선착순 {total}개 회사 또는 2026년 12월 31일 중 먼저 도래하는 시점까지 제공됩니다. 추가 메일함은 개당 월 ${addon}입니다.",
     "places": "{total}자리 중 {left}자리 남음"
   },
-  "mostPopular": "가장 인기"
+  "mostPopular": "가장 인기",
+  "securityPlans": {
+    "title": "요금제별 보안 기능",
+    "all": "모든 요금제",
+    "yes": "포함",
+    "no": "미포함",
+    "read": "AI에 읽기 전용 권한 부여",
+    "deletion": "AI의 이메일 삭제 차단",
+    "approval": "AI의 이메일 전송 수동 승인",
+    "audit": "소유자 및 관리자의 감사 로그와 CSV 내보내기",
+    "dpa": "데이터 처리 계약(DPA)",
+    "team": "회사 메일함에 대한 팀 관리자 승인",
+    "setup": "ChatGPT를 연결할 때 “읽기 전용”을 선택하거나 사용자 지정 권한에서 이메일 삭제를 해제하세요. 로그인 후 승인이 필요하면 각 메일함에서 “전송 전 검토”를 선택하고 승인 생략 규칙을 일시 중지하세요. 채팅에서의 확인은 어시스턴트에게 주는 지시일 뿐입니다."
+  }
 }

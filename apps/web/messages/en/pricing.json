@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "All plans include: email fetched live, never stored · credentials encrypted at rest · data stored in the EU (Stockholm)",
+    "all": "The <dpa>Data Processing Agreement</dpa> applies to every plan, including Free · credentials encrypted at rest · data stored in the EU (Stockholm)",
     "business": "One person running several company mailboxes? That is Pro, for up to 10. <business>See how every work mailbox runs on one agent</business>.",
     "chinaWallets": "In mainland China you can pay with Alipay: <pass>3 months of Personal for {price}</pass>. One payment, nothing renews, no international card needed.",
     "chinaWalletsWechat": "In mainland China you can pay with WeChat Pay: <pass>3 months of Personal for {price}</pass>. One payment, nothing renews, no international card needed.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: talk to us",
-    "body": "A <dpa>DPA</dpa>, invoice billing, and help getting Microsoft 365 approved by your IT admin. Write to <contact>hello@mcpemails.com</contact>.",
+    "body": "For invoice billing or help getting Microsoft 365 approved by your IT admin, write to <contact>hello@mcpemails.com</contact>.",
     "trust": "Running a security review? Start with the <trust>trust center</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Privacy & security",
         "rows": {
-          "neverStored": "Email fetched live, never stored",
+          "liveAccess": "Live mailbox access",
           "encrypted": "Credentials encrypted at rest"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Founder price: ${price} a month, kept for as long as you stay subscribed. Open to the first {total} companies or until 31 December 2026, whichever comes first. Extra mailboxes are ${addon} a month each.",
     "places": "{left} of {total} places left"
   },
-  "mostPopular": "Most popular"
+  "mostPopular": "Most popular",
+  "securityPlans": {
+    "title": "Security by plan",
+    "all": "All plans",
+    "yes": "Included",
+    "no": "Not included",
+    "read": "Read-only access for your AI",
+    "deletion": "Block your AI from deleting email",
+    "approval": "Require approval before your AI sends email",
+    "audit": "Audit log and CSV export for owners and admins",
+    "dpa": "Data Processing Agreement (DPA)",
+    "team": "Team admin approval for company mailboxes",
+    "setup": "Start with “Read-only” when connecting ChatGPT. To allow sending, use custom permissions and leave deletion off. For manual approval, select “Review before sending” on each mailbox and pause any no-approval rules. A chat confirmation only asks the assistant to check with you."
+  }
 }

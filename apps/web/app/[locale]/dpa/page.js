@@ -7,6 +7,8 @@ import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { LEGAL_ENTITY_NAME, LEGAL_ORG_NUMBER, LEGAL_POSTAL_ADDRESS } from '@/lib/email/legal';
 import { Nav, Footer } from '../../../components/marketing/Sections';
 import { DPA_DOCUMENT, DPA_PDF_PATH, dpaPageCopy, fillDpaText } from './content.mjs';
+import { signingMode, signingPath } from './sign/config.mjs';
+import { signingCopy } from './sign/copy.mjs';
 import { DPA_DOCUMENT_DE } from './content.de.mjs';
 import { requireLocale } from '@/i18n/require-locale';
 import '../../../styles/dpa.css';
@@ -96,6 +98,7 @@ export default async function DpaPage({ params }) {
   requireLocale(locale);
   setRequestLocale(locale);
   const c = dpaPageCopy(locale);
+  const signPath = signingPath(locale);
   const doc = locale === 'de' ? DPA_DOCUMENT_DE : DPA_DOCUMENT;
   const lang = locale === 'de' ? 'de' : 'en';
   const entity = locale === 'de' ? { ...ENTITY, address: LEGAL_POSTAL_ADDRESS.replace(/Norway$/, 'Norwegen') } : ENTITY;
@@ -114,6 +117,7 @@ export default async function DpaPage({ params }) {
           {c.notice && <p className="dpa-notice">{c.notice}</p>}
           <p className="dpa-download">
             <a href={DPA_PDF_PATH} download>{c.pdf}</a>
+            {signPath && <a href={signPath}>{signingCopy(locale)[signingMode()]}</a>}
           </p>
         </div>
       </section>

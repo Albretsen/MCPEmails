@@ -97,6 +97,7 @@ const MARKETING_PATHS = new Set([
   '/withdrawal',
   // The Data Processing Agreement. Part of the terms, so public like them.
   '/dpa',
+  '/dpa/sign',
   // The German provider identification (§ 5 DDG). de only; other locales 404.
   '/impressum',
   // The trust summary for business buyers (MCPE-14).

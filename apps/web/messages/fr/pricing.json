@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "Toutes les formules incluent : e-mails récupérés en direct, jamais stockés · identifiants chiffrés au repos · données stockées dans l'UE (Stockholm)",
+    "all": "L’<dpa>accord de traitement des données (DPA)</dpa> s’applique à toutes les offres, y compris la formule gratuite · identifiants chiffrés au repos · données stockées dans l'UE (Stockholm)",
     "business": "Une seule personne gère plusieurs boîtes d'entreprise ? C'est Pro, jusqu'à 10. <business>Voyez comment toutes les boîtes professionnelles tournent sur un seul agent</business>.",
     "chinaWallets": "En Chine continentale, vous pouvez payer avec Alipay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
     "chinaWalletsWechat": "En Chine continentale, vous pouvez payer avec WeChat Pay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise : parlons-en",
-    "body": "Un <dpa>accord de traitement des données (DPA)</dpa>, le paiement sur facture et de l'aide pour faire approuver Microsoft 365 par votre administrateur informatique. Écrivez à <contact>hello@mcpemails.com</contact>.",
+    "body": "Pour le paiement sur facture ou l’aide à l’approbation de Microsoft 365 par votre administrateur informatique, écrivez à <contact>hello@mcpemails.com</contact>.",
     "trust": "Vous menez une évaluation de sécurité ? Commencez par le <trust>centre de confiance</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Confidentialité et sécurité",
         "rows": {
-          "neverStored": "E-mails récupérés en direct, jamais stockés",
+          "liveAccess": "Accès en direct à la messagerie",
           "encrypted": "Identifiants chiffrés au repos"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Prix fondateur : {price} $ par mois, conservé tant que votre abonnement reste actif. Réservé aux {total} premières entreprises ou jusqu'au 31 décembre 2026, selon ce qui arrive en premier. Chaque boîte supplémentaire coûte {addon} $ par mois.",
     "places": "Places restantes : {left} sur {total}"
   },
-  "mostPopular": "Le plus populaire"
+  "mostPopular": "Le plus populaire",
+  "securityPlans": {
+    "title": "Sécurité par formule",
+    "all": "Toutes les formules",
+    "yes": "Inclus",
+    "no": "Non inclus",
+    "read": "Accès en lecture seule pour l’IA",
+    "deletion": "Bloquer la suppression d’e-mails par l’IA",
+    "approval": "Approuver manuellement les envois de l’IA",
+    "audit": "Journal d’audit et export CSV pour les propriétaires et administrateurs",
+    "dpa": "Accord de traitement des données (DPA)",
+    "team": "Approbation par un administrateur pour les boîtes d’entreprise",
+    "setup": "Lors de la connexion à ChatGPT, choisissez « Lecture seule » ou désactivez la suppression des e-mails dans les autorisations personnalisées. Pour une approbation authentifiée, activez « Vérifier avant l’envoi » sur chaque boîte et suspendez les règles sans approbation. La confirmation dans le chat est une simple consigne donnée à l’assistant."
+  }
 }

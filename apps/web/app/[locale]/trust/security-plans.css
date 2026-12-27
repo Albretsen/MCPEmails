@@ -1,0 +1,44 @@
+.security-plans {
+  --plan-line: var(--air-line, var(--border-1));
+  --plan-ink: var(--air-ink, var(--fg-1));
+  --plan-blue: var(--air-blue, var(--accent, #2455d6));
+  scroll-margin-top: 104px;
+  color: var(--plan-ink);
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+section.security-plans h2 {
+  margin: 0 0 20px;
+  font: 600 clamp(24px, 2.25vw, 32px)/1.2 var(--font-sans);
+  letter-spacing: -.036em;
+}
+
+.security-plans table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  width: 100%;
+}
+
+.security-plans tr, .security-plans dl div {
+  border-bottom: 1px solid var(--plan-line);
+}
+
+.security-plans :is(th, td) { padding: 11px 8px; text-align: center; }
+.security-plans th:first-child { width: 43%; text-align: start; padding-inline-start: 0; }
+.security-plans thead th { font-size: 14px; font-weight: 600; }
+.security-plans tbody th { font-weight: 450; }
+.security-plans tbody tr:hover { background: var(--air-wash, var(--bg-muted)); }
+.security-plans .security-plans-mark { display: inline-flex; vertical-align: middle; }
+.security-plans-mark[data-included="true"] { color: var(--plan-blue); }
+.security-plans a { color: var(--plan-blue); text-underline-offset: 4px; text-decoration: underline; }
+.security-plans dl { display: none; }
+section.security-plans p { margin: 18px 0 0; font-size: 14px; line-height: 1.6; color: var(--air-body, var(--fg-2)); }
+
+@media (max-width: 719px) {
+  .security-plans table { display: none; }
+  .security-plans dl { hyphens: auto; display: block; margin: 0; border-top: 1px solid var(--plan-line); }
+  .security-plans dl div { display: grid; grid-template-columns: 1fr 36%; gap: 12px; padding-block: 13px; }
+  .security-plans dd { margin: 0; font-size: 14px; font-weight: 550; color: var(--plan-blue); text-align: end; }
+}

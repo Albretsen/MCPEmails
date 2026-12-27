@@ -4,7 +4,7 @@
   font-size: 15px; color: var(--fg-1); background: var(--bg-surface);
   border: 1px solid var(--border-1); border-radius: 8px; padding: 12px 16px; margin: 20px 0 0;
 }
-.dpa-download { margin: 16px 0 0; font-size: 15px; }
+.dpa-download { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 0; font-size: 15px; }
 .dpa-download a { color: var(--cobalt-600); text-decoration: underline; text-underline-offset: 2px; }
 
 .dpa-body { font-family: var(--font-sans); color: var(--fg-1); line-height: 1.7; }
