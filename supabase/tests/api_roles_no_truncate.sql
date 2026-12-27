@@ -36,6 +36,7 @@ WHERE c.relnamespace = 'public'::regnamespace
 -- Tables where service_role deliberately holds only the rights the app needs.
 CREATE TEMP VIEW _service_role_restricted AS
 SELECT unnest(ARRAY[
+  'public.dpa_signatures',
   'public.calendar_rollout', 'public.google_early_access',
   'public.growth_projections', 'public.growth_projection_days',
   'public.newsletter_rollout', 'public.a2a_reply_handoffs', 'public.email_watches', 'public.email_watch_items'
