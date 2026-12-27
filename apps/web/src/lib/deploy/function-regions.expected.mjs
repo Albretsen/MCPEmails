@@ -142,7 +142,7 @@ export const ROUTES = [
   ['app/[locale]/cancel/page.js', 'arn1', '0', '-'],
   ['app/[locale]/withdrawal/page.js', 'arn1', '0', '-'],
   ['app/[locale]/dpa/page.js', 'arn1', '0', '-'],
-  ['app/[locale]/dpa/sign/page.js', 'arn1', '0', 'browser-only preview or link to the approved signing template'],
+  ['app/[locale]/dpa/sign/page.js', 'arn1', '0', 'native signing form'],
   ['app/[locale]/impressum/page.js', 'arn1', '0', '-'],
   ['app/[locale]/trust/page.js', 'arn1', '0', '-'],
   ['app/[locale]/billing/feedback/page.js', 'arn1', '0', '-'],
@@ -215,6 +215,7 @@ export const ROUTES = [
   // MCPE-33: Google Drive / OneDrive connections for email_save_to_cloud.
   ['app/api/cloud-storage/route.ts', 'arn1', '3 (auth, workspace, list)', '-'],
   ['app/api/cloud-storage/[provider]/route.ts', 'arn1', '4 (auth, workspace, read, delete)', 'Google revoke endpoint (global), Drive only'],
+  ['app/api/dpa/sign/route.ts', 'arn1', '4 (auth, rate limit, lookup, insert)', '-'],
   ['app/api/email/unsubscribe/route.ts', 'arn1', '3', '-'],
   // Reads one request header and the EUR switch. From the launch date that
   // switch includes the launch flag, one pricing_switches read cached 60 s

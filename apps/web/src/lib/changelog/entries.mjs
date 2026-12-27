@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'added',
+    title: 'Sign the standard Data Processing Agreement online',
+    body: 'Sign in with a verified email, review the agreement and sign for your organization. Albretsen AS countersigns automatically. Download the PDF immediately or return to the signing page for another copy.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'added',
     title: 'A downloadable security questionnaire in ten languages',
     body: 'Search 25 questions in the Trust Center or download a dated PDF for your records. You can check where we process mail, what we retain and how to restrict what your AI assistant can do.',
   },

@@ -194,6 +194,7 @@
     "test:inbox-alert-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/dashboard/inbox-alert-banner-ui.test.mjs",
     "test:inbox-alert-route": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/api/internal/inbox-alert/dispatch/route.test.ts",
     "test:black-week-email": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/email/black-week-email.test.ts",
+    "test:dpa-native": "node --test --experimental-strip-types --import ./scripts/register-ts-alias.mjs src/lib/dpa/record.test.ts src/lib/dpa/document.test.ts",
     "test:trust": "node --import ./scripts/register-dom-tests.mjs --test 'app/[[]locale[]]/trust/questionnaire.test.mjs' 'app/[[]locale[]]/trust/review.test.mjs' 'app/[[]locale[]]/dpa/sign/signing.test.mjs'",
     "test": "node scripts/run-tests.mjs",
     "check:built-output": "node --test --test-concurrency=1 scripts/built-output/visible-text.check.mjs scripts/built-output/fonts.check.mjs scripts/built-output/fonts-self-hosted.check.mjs scripts/built-output/message-payload.check.mjs scripts/built-output/client-first.check.mjs",
@@ -314,6 +315,7 @@
   },
   "dependencies": {
     "@hyzyla/pdfium": "3.0.1",
+    "@pdf-lib/fontkit": "^1.1.1",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.118.0",
     "@tesseract.js-data/chi_sim": "1.0.0",
