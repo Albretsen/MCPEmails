@@ -165,11 +165,11 @@
     {
       "id": "use-workflow-prompts",
       "title": "Einen fertigen Workflow ausführen",
-      "summary": "Kopieren Sie eine Routine aus Workflows in Ihren Assistenten, zum Beispiel Morning inbox triage.",
+      "summary": "Kopieren Sie eine Routine aus Workflows in Ihren Assistenten, zum Beispiel Posteingang am Morgen sichten.",
       "keywords": "workflows prompts routinen vorlagen morgens posteingang sichten nachfassen entscheidungen aufräumen prompt kopieren morning triage follow-up radar decision tracker",
       "steps": [
         "Öffnen Sie Workflows.",
-        "Wählen Sie bei einer Routine Copy prompt.",
+        "Wählen Sie bei einer Routine Prompt kopieren.",
         "Fügen Sie den Text in Ihren KI-Assistenten ein und füllen Sie die eckigen Klammern aus."
       ],
       "body": [
@@ -185,14 +185,14 @@
     {
       "id": "stop-bulk-run",
       "title": "Einen laufenden Massenvorgang stoppen",
-      "summary": "Workflows listet laufende Massenvorgänge zum Verschieben und Markieren. Stop hält Arbeit an, die noch nicht begonnen hat.",
+      "summary": "Workflows listet laufende Massenvorgänge zum Verschieben und Markieren. Stoppen hält Arbeit an, die noch nicht begonnen hat.",
       "keywords": "massenvorgang stoppen abbrechen große aufgaben fortschritt massenhaft verschieben markieren bulk run stop cancel large-work controls progress",
       "steps": [
-        "Öffnen Sie Workflows und scrollen Sie zu Large-work controls.",
-        "Wählen Sie in der laufenden Zeile Stop."
+        "Öffnen Sie Workflows und scrollen Sie zu Große Aufgaben steuern.",
+        "Wählen Sie in der laufenden Zeile Stoppen."
       ],
       "body": [
-        "Stop macht Nachrichten, die schon geändert wurden, nicht rückgängig. In Claude hat die Ergebniskarte nach massenhaftem Verschieben oder Löschen bei IMAP-Postfächern 24 Stunden lang die Schaltfläche Undo."
+        "Stoppen macht Nachrichten, die schon geändert wurden, nicht rückgängig. In Claude hat die Ergebniskarte nach massenhaftem Verschieben oder Löschen bei IMAP-Postfächern 24 Stunden lang die Schaltfläche Undo."
       ],
       "links": [
         {

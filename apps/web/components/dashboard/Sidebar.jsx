@@ -201,7 +201,7 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
       <aside
         id="dashboard-sidebar"
         className={'sidebar' + (isOpen ? ' sidebar-open' : '')}
-        aria-label="Dashboard navigation"
+        aria-label={tr('sidebar.navigationLabel')}
       >
         {/* A plain link, not next/link: the homepage only stays put for a
             signed-in visitor when the request carries this page as its Referer
@@ -473,7 +473,7 @@ export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sid
     keys:     tr('sidebar.navKeys'),
     members:  tr('sidebar.navMembers'),
     usage:    tr('sidebar.navUsage'),
-    workflows: air ? tr('sidebar.navWorkflows') : 'Workflows',
+    workflows: tr('sidebar.navWorkflows'),
     approvals: tr('sidebar.navApprovals'),
     contacts: tools.contacts,
     calendars: tools.calendar,

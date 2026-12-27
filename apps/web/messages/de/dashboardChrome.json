@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Dashboard",
+    "loading": "Dashboard wird geladen…",
     "connectedSuccess": "{provider}-Postfach erfolgreich verbunden.",
     "inboxLimitReached": "Sie haben das Postfach-Limit im Tarif {plan} erreicht. Upgraden Sie, um weitere Postfächer mit demselben Agenten zu verbinden.",
     "tokenExchangeFailed": "Das Postfach konnte nicht verbunden werden. Der Token-Austausch mit dem Anbieter ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
@@ -162,6 +164,7 @@
     "signOut": "Abmelden",
     "openMenu": "Navigationsmenü öffnen",
     "closeMenu": "Navigationsmenü schließen",
+    "navigationLabel": "Dashboard-Navigation",
     "workspaceFallback": "Workspace",
     "searchPlaceholder": "Seiten, Postfächer, Mitglieder suchen…",
     "openSearch": "Suche öffnen (Befehlstaste K)",
@@ -780,6 +783,7 @@
     "close": "Schließen"
   },
   "adminConsentResult": {
+    "metaTitle": "Genehmigung für Microsoft 365",
     "grantedTitle": "Genehmigt",
     "grantedBody": "Ihr Team kann Outlook jetzt in MCPEmails verbinden. Weitere Genehmigungen sind nicht nötig: Jede Person meldet sich mit Microsoft an, wenn sie ihr eigenes Postfach verbindet.",
     "cancelledTitle": "Nicht genehmigt",

@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-27',
+    kind: 'improved',
+    title: 'Permissions, prompts and dates follow your language',
+    body:
+      'The approval page for your AI assistant now lists the permissions in your language, and the ready-made prompts on the Workflows page, the signature editor, the dates in the dashboard and the page-not-found screen follow it too. Before, much of this stayed in English whichever language you had chosen.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'added',
     title: 'Setup guides for GitHub Copilot, Microsoft Copilot and Grok Bot',
     body:

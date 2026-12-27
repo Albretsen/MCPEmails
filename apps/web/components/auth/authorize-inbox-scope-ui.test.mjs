@@ -29,7 +29,7 @@ async function render(t, inboxes, options = {}) {
       createElement(AuthorizeApp, {
         client: { client_id: 'dyn_test', client_name: 'Test Client' },
         workspaceName: 'Acme',
-        requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read', desc: '' }],
+        requestedScopes: [{ scope: 'read:email', icon: 'inbox' }],
         inboxes,
         redirectUri: 'https://client.example.test/cb',
         oauthState: 's',
@@ -93,7 +93,7 @@ test('an inbox in error starts unticked in Specific mode', async (t) => {
 
 const airOptions = {
   air: true, chatEnabled: true,
-  requestedScopes: [{ scope: 'send:email', icon: 'mail', title: 'Send', desc: '' }],
+  requestedScopes: [{ scope: 'send:email', icon: 'mail' }],
   clientRequestedScopes: ['send:email'],
 };
 const sender = { id: 'ib', email_address: 'sender@example.test', status: 'active', reviewMode: 'off', canEditReview: true };
@@ -189,7 +189,7 @@ test('phone starts narrow for a step-up limited client and explicitly confirms f
     id, email_address: id + '@example.test', status:'active', provider:'imap',
   })), { phoneSetup:true, clientCannotStepUp:true,
     requestedScopes: ['read:email','search:email','send:email','manage:drafts','manage:contacts','delete:email','manage:folders','schedule:email','manage:automations']
-      .map(scope => ({ scope, title:scope, icon:'inbox' })) });
+      .map(scope => ({ scope, icon:'inbox' })) });
   assert.match(footer(container), /Read-only/);
   assert.equal(allowButton(container).disabled, true);
   container.querySelector('input[name="az-inbox-mode"]').click();

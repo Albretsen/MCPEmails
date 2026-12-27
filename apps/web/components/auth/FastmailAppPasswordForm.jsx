@@ -3,6 +3,7 @@
 import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { Icon, Btn } from '../Primitives';
 
 /**
@@ -21,6 +22,7 @@ import { Icon, Btn } from '../Primitives';
 
 export function FastmailAppPasswordForm() {
   const t = useTranslations('auth');
+  useDocumentTitle(t('fastmail.title'));
   const [email, setEmail] = useState('');
   const [appPassword, setAppPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);

@@ -3,8 +3,8 @@
  * (app/error.js, app/not-found.js, app/global-error.js).
  *
  * No next-intl here on purpose: global-error.js replaces the root layout and
- * has no providers, so the label comes in as a prop (English by default, which
- * matches the English-only error pages). `LinkComponent` lets a caller pass a
+ * has no providers, so the label and the address come in as props, in the
+ * page's language (English by default). `LinkComponent` lets a caller pass a
  * locale-aware Link instead of a plain anchor.
  */
 

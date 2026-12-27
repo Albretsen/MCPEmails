@@ -169,6 +169,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
   ref,
 ) {
   const t = useTranslations('dashboard');
+  const tb = useTranslations('dashboard.inboxes.detail.signature.toolbar');
   const fileInputRef = useRef(null);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState('');
@@ -301,7 +302,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
 
   const setLink = () => {
     const prev = editor.getAttributes('link').href || '';
-    const url = window.prompt('Link URL (http(s):// or mailto:)', prev);
+    const url = window.prompt(t('inboxes.detail.signature.linkPrompt'), prev);
     if (url === null) return; // cancelled
     if (url === '') {
       editor.chain().focus().extendMarkRange('link').unsetLink().run();
@@ -309,7 +310,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
     }
     const trimmed = url.trim();
     if (!/^(https?:|mailto:)/i.test(trimmed)) {
-      setUploadError('Links must start with http://, https:// or mailto:');
+      setUploadError(t('inboxes.detail.signature.linkInvalid'));
       return;
     }
     editor
@@ -333,11 +334,11 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
 
     setUploadError('');
     if (!IMAGE_ACCEPT.split(',').includes(file.type)) {
-      setUploadError('Unsupported image type. Use PNG, JPEG, GIF or WebP.');
+      setUploadError(t('inboxes.detail.signature.imageType'));
       return;
     }
     if (file.size > MAX_IMAGE_BYTES) {
-      setUploadError('Image is too large (max 2 MB).');
+      setUploadError(t('inboxes.detail.signature.imageTooLarge'));
       return;
     }
 
@@ -357,14 +358,14 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
       }
       if (!res.ok || !data.url) {
         const msg =
-          typeof data?.error === 'string' ? data.error : 'Image upload failed.';
+          typeof data?.error === 'string' ? data.error : t('inboxes.detail.signature.imageFailed');
         setUploadError(msg);
         return;
       }
       editor.chain().focus().setImage({ src: data.url }).run();
       if (onChange) onChange();
     } catch {
-      setUploadError('Image upload failed. Please try again.');
+      setUploadError(t('inboxes.detail.signature.imageFailedRetry'));
     } finally {
       setUploading(false);
     }
@@ -432,9 +433,9 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
         </div>
       ) : (
         <>
-          <div className="sig-toolbar" role="toolbar" aria-label="Signature formatting">
+          <div className="sig-toolbar" role="toolbar" aria-label={tb('label')}>
             <ToolbarButton
-              title="Bold"
+              title={tb('bold')}
               active={editor.isActive('bold')}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleBold().run()}
@@ -442,7 +443,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               <span style={{ fontWeight: 700 }}>B</span>
             </ToolbarButton>
             <ToolbarButton
-              title="Italic"
+              title={tb('italic')}
               active={editor.isActive('italic')}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleItalic().run()}
@@ -450,7 +451,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               <span style={{ fontStyle: 'italic' }}>I</span>
             </ToolbarButton>
             <ToolbarButton
-              title="Underline"
+              title={tb('underline')}
               active={editor.isActive('underline')}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleUnderline().run()}
@@ -461,7 +462,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
             <span className="sig-tb-sep" aria-hidden />
 
             <ToolbarButton
-              title="Heading"
+              title={tb('heading')}
               active={editor.isActive('heading', { level: 2 })}
               disabled={disabled}
               onClick={() =>
@@ -471,7 +472,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               H
             </ToolbarButton>
             <ToolbarButton
-              title="Bullet list"
+              title={tb('bulletList')}
               active={editor.isActive('bulletList')}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleBulletList().run()}
@@ -479,7 +480,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               &bull;
             </ToolbarButton>
             <ToolbarButton
-              title="Numbered list"
+              title={tb('numberedList')}
               active={editor.isActive('orderedList')}
               disabled={disabled}
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
@@ -490,7 +491,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
             <span className="sig-tb-sep" aria-hidden />
 
             <ToolbarButton
-              title="Align left"
+              title={tb('alignLeft')}
               active={editor.isActive({ textAlign: 'left' })}
               disabled={disabled}
               onClick={() => editor.chain().focus().setTextAlign('left').run()}
@@ -498,7 +499,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               &#8676;
             </ToolbarButton>
             <ToolbarButton
-              title="Align center"
+              title={tb('alignCenter')}
               active={editor.isActive({ textAlign: 'center' })}
               disabled={disabled}
               onClick={() => editor.chain().focus().setTextAlign('center').run()}
@@ -506,7 +507,7 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
               &#8677;&#8676;
             </ToolbarButton>
             <ToolbarButton
-              title="Align right"
+              title={tb('alignRight')}
               active={editor.isActive({ textAlign: 'right' })}
               disabled={disabled}
               onClick={() => editor.chain().focus().setTextAlign('right').run()}
@@ -517,28 +518,28 @@ const SignatureRichEditor = forwardRef(function SignatureRichEditor(
             <span className="sig-tb-sep" aria-hidden />
 
             <ToolbarButton
-              title="Add / edit link"
+              title={tb('link')}
               active={editor.isActive('link')}
               disabled={disabled}
               onClick={setLink}
             >
               &#128279;
             </ToolbarButton>
-            <label className="sig-tb-btn sig-tb-color" title="Text color">
+            <label className="sig-tb-btn sig-tb-color" title={tb('textColor')}>
               <span style={{ color: currentColor, fontWeight: 700 }}>A</span>
               <input
                 type="color"
                 value={/^#[0-9a-f]{6}$/i.test(currentColor) ? currentColor : '#0b1020'}
                 onChange={setColor}
                 disabled={disabled}
-                aria-label="Text color"
+                aria-label={tb('textColor')}
               />
             </label>
 
             <span className="sig-tb-sep" aria-hidden />
 
             <ToolbarButton
-              title="Insert image"
+              title={tb('image')}
               disabled={disabled || uploading}
               onClick={onPickImage}
             >

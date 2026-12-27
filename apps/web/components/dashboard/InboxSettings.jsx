@@ -27,7 +27,7 @@
 
 import { choiceFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Badge, Btn, ProviderLogo } from '../Primitives';
 import { lastErrorForDisplay } from '@/lib/inboxes/health';
@@ -49,13 +49,12 @@ import {
   SignatureEditor,
   DraftEditorInboxPreference,
   InboxVisibilityControl,
-  formatDate,
-  formatLastUsed,
   folderChoiceAvailable,
   inboxInstructionsAvailable,
   resolveReviewMode,
   HOLDING_REVIEW_MODES,
 } from './Pages';
+import { formatDate, formatLastUsed } from './dates.mjs';
 import { isKey } from '@/lib/keyboard.mjs';
 
 /* ── Layout ───────────────────────────────────────────────────────────────── */
@@ -82,6 +81,7 @@ function statusOf(inbox, t) {
  * connection actions. Everything about "is this inbox working" in one place.
  */
 function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, canManageInbox, manageNote, historyDays, t, headingId, closeButton = null }) {
+  const locale = useLocale();
   const status = statusOf(inbox, t);
   const usesOauth = !inbox.hasImap || !!inbox.imapOAuth;
   const facts = [
@@ -91,8 +91,8 @@ function InboxHealthHeader({ inbox, checking, onCheck, onReconnect, canCheck, ca
     ...((inbox.connectionMode === 'smtp' || inbox.connectionMode === 'imap')
       ? [[t('inboxes.detail.accessMode'), inbox.connectionMode === 'smtp' ? t('inboxes.detail.accessSendOnly') : t('inboxes.detail.accessReceiveOnly')]]
       : []),
-    [t('inboxes.detail.connectedOn'), formatDate(inbox.createdAt)],
-    [t('inboxes.detail.lastCall'), inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t) : t('inboxes.detail.lastCallNone', { days: historyDays })],
+    [t('inboxes.detail.connectedOn'), formatDate(inbox.createdAt, locale)],
+    [t('inboxes.detail.lastCall'), inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t, locale) : t('inboxes.detail.lastCallNone', { days: historyDays })],
   ];
 
   return (
@@ -167,7 +167,7 @@ function CompatibilityNote({ inbox, t }) {
       <ul>
         {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
       </ul>
-      <div className="inbox-compat-profile">{compatibility.profile} · connector semantics</div>
+      <div className="inbox-compat-profile">{t('inboxes.settings.compatProfile', { profile: compatibility.profile })}</div>
     </details>
   );
 }

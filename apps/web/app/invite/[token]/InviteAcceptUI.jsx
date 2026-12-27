@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
+import { useDocumentTitle } from '../../../components/i18n/useDocumentTitle';
 
 /**
  * InviteAcceptUI: client component for the /invite/[token] accept page.
@@ -40,6 +42,8 @@ export function InviteAcceptUI({
 }) {
   const router = useRouter();
   const t = useTranslations('auth');
+  useDocumentTitle(t('invite.metaTitle'));
+  const locale = useLocale();
   const [accepting, setAccepting] = useState(false);
   const [error, setError]         = useState(null);
 
@@ -121,8 +125,8 @@ export function InviteAcceptUI({
 
         <div style={{ fontSize: 14, color: 'var(--fg-2, #475569)', lineHeight: 1.6, marginBottom: 28 }}>
           {t.rich('invite.body', {
-            inviter: inviterName,
-            workspace: workspaceName,
+            inviter: inviterName || t('invite.fallbackTeammate'),
+            workspace: workspaceName || t('invite.fallbackWorkspace'),
             role: roleLabel,
             strong: (c) => <strong style={{ color: 'var(--fg-1, #0f172a)' }}>{c}</strong>,
             role_tag: (c) => (
@@ -237,7 +241,7 @@ export function InviteAcceptUI({
         {expiresAt && (
           <div style={{ marginTop: 20, textAlign: 'center', fontSize: 12, color: 'var(--fg-3, #94a3b8)' }}>
             {t('invite.expires', {
-              date: new Date(expiresAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+              date: new Date(expiresAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'long', day: 'numeric', year: 'numeric' }),
             })}
           </div>
         )}

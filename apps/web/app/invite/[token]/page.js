@@ -117,8 +117,8 @@ export default async function InvitePage({ params }) {
   return (
     <InviteAcceptUI
       token={rawToken}
-      workspaceName={workspaceName ?? 'the workspace'}
-      inviterName={inviterName ?? 'A teammate'}
+      workspaceName={workspaceName}
+      inviterName={inviterName}
       role={invite.role}
       expiresAt={invite.expires_at}
       isLoggedIn={!!user}

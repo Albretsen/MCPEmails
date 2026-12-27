@@ -18,6 +18,7 @@
 'use client';
 
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import ContactSkeleton from './contacts/ContactSkeleton';
 import CalendarSkeleton from './calendars/CalendarSkeleton';
 import './calendars/management.css';
@@ -29,7 +30,8 @@ import '../../styles/theme.css';
 
 export default function DashboardLoading() {
   const pathname = usePathname()?.replace(/\/$/, '');
-  return <SkeletonDashboardShell>
+  const t = useTranslations('dashboardChrome');
+  return <SkeletonDashboardShell label={t('app.loading')}>
     {pathname === '/dashboard/contacts' ? <ContactSkeleton/> : pathname === '/dashboard/calendars' ? <CalendarSkeleton />
       : pathname === '/dashboard/invoices' ? <InvoiceLoading /> : null}
   </SkeletonDashboardShell>;

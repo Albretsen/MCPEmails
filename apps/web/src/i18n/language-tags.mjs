@@ -1,11 +1,11 @@
 /**
  * Which of our languages a browser language tag means.
  *
- * One table for both ends of the first paint. In the browser, LocaleCore reads
- * navigator.languages. On the server, the layouts of the sign-in screens read
- * the same preference from the Accept-Language header, so those screens can be
- * in the visitor's language before any script has run. The two have to agree,
- * or the page would change language while someone is reading it.
+ * One table for both ends of the first paint. In the browser, visitor-locale
+ * reads navigator.languages. On the server, the layouts of the sign-in screens
+ * read the same preference from the Accept-Language header, so those screens
+ * can be in the visitor's language before any script has run. The two have to
+ * agree, or the page would change language while someone is reading it.
  *
  * Plain .mjs: client components, server layouts and node:test import it as is.
  */

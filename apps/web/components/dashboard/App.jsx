@@ -43,6 +43,7 @@ import { trackProductEvent } from '@/lib/analytics.mjs';
 import { parseUpgradeIntent } from '@/lib/billing/upgrade-intent.mjs';
 import { pricesWithFounder } from '@/lib/stripe/founder-offer';
 import { useAppLocale } from '../i18n/AppLocaleProvider';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { isBusinessShapedWorkspace } from '@/lib/segment/consumer-domains.mjs';
 import { applySavedAccess } from './member-access.mjs';
 import {
@@ -70,14 +71,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
 
 // SEED_KEYS removed: API keys are now fetched server-side and passed as props.
 
-const SEED_ACTIVITY = [
-  { tool: "email_read",     account: "work-gmail",   time: "just now", ok: true },
-  { tool: "email_read",     account: "work-gmail",   time: "12s ago",  ok: true },
-  { tool: "email_compose",  account: "personal",     time: "1m ago",   ok: true },
-  { tool: "email_read",     account: "work-gmail",   time: "3m ago",   ok: true },
-  { tool: "email_organize", account: "ops-fastmail", time: "8m ago",   ok: false },
-  { tool: "email_compose",  account: "personal",     time: "14m ago",  ok: true },
-];
+// SEED_ACTIVITY removed: recent calls are now fetched server-side and passed as props.
 
 /**
  * The name a person would recognise for a transport security mode.
@@ -192,6 +186,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
+  useDocumentTitle(tr('app.tabTitle'));
   // The Business founder price, when the server attached it: priced in here,
   // once, for the viewer's language (zh keeps the normal price), so every
   // surface below quotes what checkout charges.
@@ -1837,7 +1832,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? []} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
           noticeOnArrival,
           serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
           brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
