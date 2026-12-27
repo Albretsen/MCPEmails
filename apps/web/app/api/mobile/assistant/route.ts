@@ -11,8 +11,24 @@ const headers = {
   'X-Content-Type-Options': 'nosniff',
 };
 
+// Builds 11 and 14 reject the entire snapshot on an unfamiliar client ID.
+// Their "gemini" means Gemini CLI. Keep new apps connected as "other" without
+// attributing their activity to a named native guide.
+const namedClients = new Set([
+  'claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'muse',
+  'windsurf', 'zed', 'raycast', 'warp', 'cline', 'jetbrains', 'curl',
+]);
+function mobileId(client: string | null | undefined) {
+  if (client === 'gemini_cli') return 'gemini';
+  return client && namedClients.has(client) ? client : 'other';
+}
+
 function clientId(name: string | undefined) {
-  return name && /\bcodex\b/i.test(name) ? 'codex' : chipClientFromHandshakeName(name) ?? 'other';
+  if (name && /\bcodex\b/i.test(name)) return 'codex';
+  const client = chipClientFromHandshakeName(name);
+  // The previous web matcher returned "gemini" for both the app and the CLI.
+  if (client === 'gemini' && name && /gemini[-_ ]cli/i.test(name)) return 'gemini';
+  return mobileId(client);
 }
 
 // Historical completion persists across disconnects. Live status separately
@@ -76,7 +92,8 @@ export async function GET(request: Request) {
     function vendor(id: string) {
       // The Claude Code metadata document shares claude.ai with the web app.
       if (id === "https://claude.ai/oauth/claude-code-client-metadata") return "claude_code";
-      return identifyStepUpLimitedClient({ clientId: id, redirectUri: null }) ?? chipClientFromUrl(id);
+      const client = identifyStepUpLimitedClient({ clientId: id, redirectUri: null }) ?? chipClientFromUrl(id);
+      return client ? mobileId(client) : null;
     }
     // A client this person authorized, none of whose access is usable now.
     // Clients we cannot name, and manual keys, prove nothing.
@@ -85,7 +102,7 @@ export async function GET(request: Request) {
     const lost = new Set<string>();
     for (const key of redeemed) {
       const client = vendor(key.oauth_refresh_tokens[0].client_id);
-      if (client && !using.has(client)) lost.add(client);
+      if (client && client !== 'other' && !using.has(client)) lost.add(client);
     }
     const ended = (live: (string | undefined)[] = []) => {
       const disconnected = [...lost].filter(client => !live.includes(client));
