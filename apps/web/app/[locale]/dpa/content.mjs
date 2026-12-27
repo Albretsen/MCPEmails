@@ -26,8 +26,8 @@
 // Block types: { p }, { table: { head, rows } }, { ol: [{ label, text }] },
 // { h3 }.
 
-export const DPA_VERSION = '2026-12-26';
-export const DPA_EFFECTIVE = 'Effective 26 December 2026';
+export const DPA_VERSION = '2026-12-27';
+export const DPA_EFFECTIVE = 'Corrected 27 December 2026. Existing customer rights are unchanged';
 export const DPA_PDF_PATH = `/legal/mcpemails-dpa-${DPA_VERSION}.pdf`;
 
 export const DPA_DOCUMENT = {
@@ -239,7 +239,7 @@ export const DPA_DOCUMENT = {
           ol: [
             {
               label: 'Not subprocessors.',
-              text: 'The Customer\'s mail provider and AI client are chosen by the Customer and are not engaged by MCPEmails. Resend sends account emails (sign-in links, receipts, notices) and Stripe handles payments; both process only MCPEmails\' own account and billing data, never mail content, and are covered by the Privacy Policy.',
+              text: 'The Customer chooses its own mail provider, AI client and any Slack integration. Stripe processes payments. Resend delivers account emails and generic approval notices that link to the dashboard. These notices contain no details of the held message. The Privacy Policy covers this account data.',
             },
             {
               label: 'Terms.',
@@ -262,8 +262,9 @@ export const DPA_DOCUMENT = {
       h: '6. International transfers (GDPR Chapter V)',
       blocks: [
         {
-          p: 'Stored data stays in the EU, and email is processed live in the EU (Frankfurt, Germany, and Stockholm, Sweden). Transfers outside the EEA can still take place. Supabase\'s contracting entity is in Singapore and Vercel Inc. is in the United States, and either can have access from outside the EEA, for example to give support. Both receive requests on global networks, so a request can enter at, have its TLS connection terminated at and pass through a location outside the EU in transit.',
+          p: 'The MCPEmails database is in the EU, and email is processed live in the EU (Frankfurt, Germany, and Stockholm, Sweden). Transfers outside the EEA can still take place. Supabase\'s contracting entity is in Singapore and Vercel Inc. is in the United States, and either can have access from outside the EEA, for example to give support. Both receive requests on global networks, so a request can enter at, have its TLS connection terminated at and pass through a location outside the EU in transit.',
         },
+        { p: 'Correction about earlier approval notices. Resend (Plus Five Five, Inc.) sends notifications from Ireland and stores them and delivery logs in the United States. Earlier approval emails could include the sending mailbox, recipients, subject, attachment count and up to 4,000 characters of the message. Forward notices could include rule names and destination addresses. Resend processed these details as a subprocessor under the EU Standard Contractual Clauses. Previously sent notices remain subject to Resend’s retention periods. This correction does not retroactively authorise past transfers.' },
         {
           ol: [
             {
@@ -272,7 +273,7 @@ export const DPA_DOCUMENT = {
             },
             {
               label: 'Supplementary measures.',
-              text: 'Mail content is not stored in the United States or at any other location a request passes through in transit. Stored credentials are decrypted in the EU (Frankfurt, Germany, and Stockholm, Sweden), only in memory and only for the length of a request, and the key is kept apart from the database.',
+              text: 'When retrieving mail, we do not store a copy at locations a request passes through in transit. Stored credentials are decrypted in the EU (Frankfurt, Germany, and Stockholm, Sweden), only in memory and only for the length of a request, and the key is kept apart from the database.',
             },
             {
               label: 'Customer outside the EEA.',
@@ -332,7 +333,7 @@ export const DPA_DOCUMENT = {
               [
                 'Sends held for approval',
                 'Message, recipients and subject encrypted with AES-256-GCM',
-                'Held for at most 24 hours waiting for a decision. The message is erased 7 days after the send is decided or expires, and the approval record is deleted after 90 days',
+                'The default approval window is 24 hours. Owners or admins can select up to 14 days. Automated forwards get at least 7 days. Message content is erased 7 days after a decision or expiry. The approval record, including encrypted recipients and subject, is deleted after 90 days',
               ],
               [
                 'Activity log',

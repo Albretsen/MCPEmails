@@ -100,7 +100,7 @@ No Pro e no Business, uma única chamada pode pesquisar todas as caixas de uma v
 
 ## Mantenha uma pessoa no botão de enviar
 
-Defina a **Regra de envio** de uma caixa como **Revisar antes de enviar** e todo envio, resposta, encaminhamento, envio de rascunho e envio agendado a partir dela espera uma aprovação com login: na página **Aprovações** do painel, pelo e-mail de aprovação ou no app do MCPEmails para celular. A configuração é por caixa, então a caixa de notas fiscais pode ficar retida enquanto a sua envia livremente. Está incluída em todos os planos, inclusive no Free. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+Defina a **Regra de envio** de uma caixa como **Revisar antes de enviar** e todo envio, resposta, encaminhamento, envio de rascunho e envio agendado a partir dela espera uma aprovação com login: na página **Aprovações** do painel ou no app do MCPEmails para celular. A configuração é por caixa, então a caixa de notas fiscais pode ficar retida enquanto a sua envia livremente. Está incluída em todos os planos, inclusive no Free. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 
 ## Quantas caixas cada plano conecta
 

@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Hvor du godkjenner",
-        "body": "På siden <b>Godkjenninger</b> i dashbordet, fra godkjennings-e-posten eller i MCPEmails-appen for iPhone og Android. Et arbeidsområde kan også få en Slack-melding for hver tilbakeholdte sending fra en firmapostkasse som er delt med alle: koble til på siden Godkjenninger under <b>Innstillinger</b>, <b>Slack-kanal</b>."
+        "body": "På siden <b>Godkjenninger</b> i dashbordet eller i MCPEmails-appen for iPhone og Android. Et arbeidsområde kan også få en Slack-melding for hver tilbakeholdte sending fra en firmapostkasse som er delt med alle: koble til på siden Godkjenninger under <b>Innstillinger</b>, <b>Slack-kanal</b>."
       },
       "expiry": {
         "heading": "Hvor lenge en tilbakeholdt sending venter",

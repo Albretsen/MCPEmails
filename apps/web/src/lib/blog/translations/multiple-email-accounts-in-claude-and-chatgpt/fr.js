@@ -100,7 +100,7 @@ Avec Pro et Business, un seul appel peut chercher dans toutes les boîtes à la 
 
 ## Garder un humain sur le bouton d'envoi
 
-Réglez la **Règle d’envoi** d'une boîte sur **Vérifier avant l’envoi**, et chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié depuis cette boîte attend l'approbation d'une personne connectée : sur la page **Approbations** du tableau de bord, depuis l'e-mail d'approbation ou dans l'application mobile MCPEmails. Le réglage se fait boîte par boîte : la boîte des factures peut être retenue pendant que la vôtre envoie librement. Il est inclus dans toutes les offres, y compris l'offre gratuite. Voir [la validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends).
+Réglez la **Règle d’envoi** d'une boîte sur **Vérifier avant l’envoi**, et chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié depuis cette boîte attend l'approbation d'une personne connectée : sur la page **Approbations** du tableau de bord ou dans l'application mobile MCPEmails. Le réglage se fait boîte par boîte : la boîte des factures peut être retenue pendant que la vôtre envoie librement. Il est inclus dans toutes les offres, y compris l'offre gratuite. Voir [la validation humaine des envois par un agent IA](/blog/approve-ai-agent-email-sends).
 
 ## Combien de boîtes chaque offre connecte
 

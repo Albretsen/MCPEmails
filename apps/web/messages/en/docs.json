@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Where to approve",
-        "body": "On the <b>Approvals</b> page in the dashboard, from the approval email, or in the MCPEmails app for iPhone and Android. A workspace can also get a Slack message for each held send from a company mailbox shared with everyone: connect it on the Approvals page under <b>Settings</b>, <b>Slack channel</b>."
+        "body": "On the <b>Approvals</b> page in the dashboard or in the MCPEmails app for iPhone and Android. A workspace can also get a Slack message for each held send from a company mailbox shared with everyone: connect it on the Approvals page under <b>Settings</b>, <b>Slack channel</b>."
       },
       "expiry": {
         "heading": "How long a held send waits",

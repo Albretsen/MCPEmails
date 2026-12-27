@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Wo Sie freigeben",
-        "body": "Auf der Seite <b>Freigaben</b> im Dashboard, über die Freigabe-E-Mail oder in der MCPEmails-App für iPhone und Android. Ein Workspace kann außerdem für jede zurückgehaltene Sendung aus einem Firmenpostfach, das mit allen geteilt ist, eine Slack-Nachricht bekommen: Verbinden Sie Slack auf der Seite Freigaben unter <b>Einstellungen</b>, <b>Slack-Kanal</b>."
+        "body": "Auf der Seite <b>Freigaben</b> im Dashboard oder in der MCPEmails-App für iPhone und Android. Ein Workspace kann außerdem für jede zurückgehaltene Sendung aus einem Firmenpostfach, das mit allen geteilt ist, eine Slack-Nachricht bekommen: Verbinden Sie Slack auf der Seite Freigaben unter <b>Einstellungen</b>, <b>Slack-Kanal</b>."
       },
       "expiry": {
         "heading": "Wie lange eine zurückgehaltene Sendung wartet",

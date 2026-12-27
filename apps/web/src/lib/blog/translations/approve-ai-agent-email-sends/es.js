@@ -36,7 +36,7 @@ Un [equipo de contabilidad](/for/accountants) puede hacer esta prueba antes de p
 Todas las vías terminan con una persona con la sesión iniciada que toma la decisión.
 
 - **La página Aprobaciones** del panel. Haz clic en **Revisar y aprobar** y luego en **Aprobar y enviar**, o haz clic en **Rechazar**.
-- **El correo de aprobación.** Alrededor de un minuto después de que se retenga un envío, las personas que pueden decidirlo reciben un correo con botones para aprobar y para rechazar. Cada botón abre una página donde confirmas con la sesión iniciada. Los enlaces dejan de funcionar cuando el envío se decide o caduca. Los reenvíos de una automatización llegan en un correo por automatización, con un enlace a **Aprobaciones** en lugar de botones.
+- **Avisos por correo.** El aviso enlaza a **Aprobaciones** en el panel. Inicia sesión para leer el mensaje y decidir si se envía. El aviso no incluye datos del buzón ni el contenido del mensaje.
 - **Slack**, para los buzones de empresa compartidos con todo el espacio de trabajo. Un propietario o administrador abre **Aprobaciones**, luego **Ajustes**, **Canal de Slack** y **Conectar**, y pega una URL del webhook entrante de Slack. El canal recibe un mensaje por cada envío retenido, con botones que abren MCPEmails. Los envíos de buzones privados y de buzones compartidos con personas elegidas nunca se publican en Slack.
 - **La aplicación MCPEmails** para iPhone y Android. Revisa, edita, aprueba o rechaza un envío retenido, de uno en uno o varios a la vez, con notificaciones push opcionales. La aplicación es gratuita y los enlaces están al pie de todas las páginas de mcpemails.com.
 
