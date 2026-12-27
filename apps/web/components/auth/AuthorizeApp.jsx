@@ -947,6 +947,7 @@ export function AuthorizeApp({
               </p>
               <AuthorizeInboxStep
                 client={inboxStep.client}
+                passwordGuide={inboxStep.passwordGuide}
                 userEmail={inboxStep.userEmail}
                 workspaceId={inboxStep.workspaceId}
                 returnTo={inboxStep.returnTo}

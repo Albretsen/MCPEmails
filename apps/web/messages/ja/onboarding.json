@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "{provider}のAccount Security（アカウントセキュリティ）を開きます。",
         "step1Link": "Account Securityを開く",
+        "copiedTitle": "英字16文字をコピーしましたか？",
+        "copiedYes": "はい、コピーしました",
+        "optionMissing": "作成する項目が見つかりません",
         "askTitle": "そのページにCreate app password（アプリ パスワードを作成）はありますか？",
         "askYes": "はい、あります",
         "askNo": "いいえ、ありません",
@@ -169,6 +172,7 @@
         "open": "{provider}の設定を開く"
       },
       "password": {
+        "chatGptGuide": "この画面に戻ってアプリ パスワードを貼り付けてください。普段のパスワードは入力しないでください。ChatGPT にはパスワードを送らないでください。",
         "labelApp": "アプリ パスワード",
         "labelCode": "認証コード",
         "labelMailbox": "パスワード",

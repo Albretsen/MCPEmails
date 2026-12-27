@@ -19,7 +19,7 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * appPasswordAnswer / onAppPasswordAnswer (Yahoo and AOL: null until they say
  * whether the option is there, then 'yes' or 'no').
  */
-export function ProviderPanel({ onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
+export function ProviderPanel({ passwordGuide = false, onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
@@ -31,9 +31,15 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
     </a>
   ) : null);
 
+  const guidedYahoo = passwordGuide && kind === 'yahoo';
+  const guideNote = passwordGuide
+    ? <p className="onb-strong">{t('password.chatGptGuide')}</p>
+    : null;
+
   if (kind === 'gmail' || kind === 'google_workspace') {
     return (
       <div className="onb-provider" data-kind={kind}>
+        {guideNote}
         <ol className="onb-checklist">
           <li><strong>{t('gmail.step1Title')}</strong> {t('gmail.step1Body')} {ext('two_step', links.two_step, t('gmail.step1Link'))}</li>
           <li><strong>{t('gmail.step2Title')}</strong> {t('gmail.step2Body')} {ext('app_passwords', links.app_passwords, t('gmail.step2Link'))}</li>
@@ -64,23 +70,22 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
   if (kind === 'yahoo' || kind === 'aol') {
     return (
       <div className="onb-provider" data-kind={kind}>
+        {guidedYahoo && guideNote}
         <ol className="onb-checklist">
           <li><strong>{t('yahoo.step1Title', { provider })}</strong> {ext('app_passwords', links.app_passwords, t('yahoo.step1Link'))}</li>
-          {appPasswordAnswer === 'yes' && (
-            <>
-              <li><strong>{t('yahoo.step2Title')}</strong> {t('yahoo.step2Body')}</li>
-              <li><strong>{t('yahoo.step3Title')}</strong></li>
-            </>
+          {(appPasswordAnswer === 'yes' || (guidedYahoo && !appPasswordAnswer)) && (
+            <li><strong>{t('yahoo.step2Title')}</strong> {t('yahoo.step2Body')}</li>
           )}
+          {appPasswordAnswer === 'yes' && <li><strong>{t('yahoo.step3Title')}</strong></li>}
         </ol>
         {/* Yahoo no longer offers app passwords on many accounts (help.yahoo.com
             SLN15241). Ask before showing a password field they cannot fill. */}
         {!appPasswordAnswer && (
           <div className="onb-note" data-testid="onb-yahoo-ask">
-            <p className="onb-strong">{t('yahoo.askTitle')}</p>
+            <p className="onb-strong">{t(guidedYahoo ? 'yahoo.copiedTitle' : 'yahoo.askTitle')}</p>
             <div className="onb-actions">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('yes')} data-testid="onb-yahoo-yes">{t('yahoo.askYes')}</button>
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('no')} data-testid="onb-yahoo-no">{t('yahoo.askNo')}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('yes')} data-testid="onb-yahoo-yes">{t(guidedYahoo ? 'yahoo.copiedYes' : 'yahoo.askYes')}</button>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => onAppPasswordAnswer?.('no')} data-testid="onb-yahoo-no">{t(guidedYahoo ? 'yahoo.optionMissing' : 'yahoo.askNo')}</button>
             </div>
           </div>
         )}
