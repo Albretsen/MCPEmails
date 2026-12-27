@@ -110,6 +110,11 @@ export function priceIn(locale: EmailLocale, cents: number, currency: string | n
 
 export { minorUnitDivisor };
 
+/** The Intl tag an email language formats numbers with. */
+export function emailIntlTag(locale: EmailLocale): string {
+  return locale === 'en' ? 'en-US' : INTL_TAG[locale];
+}
+
 /**
  * A charged amount in a language other than English. USD and EUR follow the
  * site's own copy (priceIn); any other currency (Adaptive Pricing charges in

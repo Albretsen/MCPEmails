@@ -26,7 +26,8 @@ test('a live subscription decides, wherever the viewer is', async () => {
     );
   assert.equal(await ask('eur', 'US'), 'eur');
   assert.equal(await ask('usd', 'DE'), 'usd');
-  assert.equal(await ask('inr', 'DE'), 'usd');
+  assert.equal(await ask('inr', 'DE'), 'inr');
+  assert.equal(await ask('cny', 'DE'), 'usd', 'a currency no plan is quoted in');
   assert.equal(await ask('usd', 'DE', 'past_due'), 'usd');
   assert.equal(await ask('usd', 'DE', 'canceled'), 'eur', 'an ended one buys through checkout again');
 });
