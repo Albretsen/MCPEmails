@@ -39,6 +39,18 @@ test('the app has one opening screen, without a progress bar', () => {
   assert.doesNotMatch(app, /<Launch/);
 });
 
+test('the sign-in flight, slow opening and resume share the Flight header', () => {
+  const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
+  const opening = readFileSync(new URL('../src/ui/Opening.tsx', import.meta.url), 'utf8');
+  const tabs = readFileSync(new URL('../src/attention/SkyScrollView.tsx', import.meta.url), 'utf8');
+  assert.match(tabs, /<FlightHeader \/>/);
+  assert.match(opening, /FlightHeader as OpeningBackdrop/);
+  assert.match(opening, /leaving \? <SkyBackdrop \/> : <OpeningBackdrop \/>/);
+  assert.match(opening, /!showSky && <OpeningBackdrop \/>/);
+  assert.match(app, /<OpeningBackdrop \/>\s*\{provider \?[\s\S]*?<PaperFlight [\s\S]*?: <CloudSky /);
+  assert.match(app, /home && auth\.resumed && <View[^>]+>\s*<OpeningBackdrop \/>/);
+});
+
 test('the first frame already knows about Reduce Motion, and the sign-in page is faded to', () => {
   const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8');
   assert.match(app, /const atStart = useMotionAtStart\(\);\n  const \[reducedMotion, setReducedMotion\] = useState\(atStart\)/);

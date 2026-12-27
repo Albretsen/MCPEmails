@@ -25,20 +25,25 @@ export function MessageText({ text, size = 18, line = 27, color, lines = 0, id, 
   return <Words text={text} size={size} line={line} ink={color ?? air.ink} blue={air.blue} lines={lines} id={id} label={label} links={links} />;
 }
 
+/** How wide the last text was. The next one mostly is too, and then it has its height at once: a page that is built
+ * again in front of somebody, after a save, would show a gap that closes. */
+let usual = 0;
+
 // iOS can only copy all of a `<Text selectable>`, so this is a text view of its own.
 // It is given the height of its text before the first frame, so nothing around it moves.
 function NativeText({ text, size, line, ink, blue, lines, id, label, links }: Look) {
   const { fontScale } = useWindowDimensions();
   const frame = useRef<ComponentRef<typeof View>>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => { setWidth(frame.current!.getBoundingClientRect().width); }, []);
+  const [width, setWidth] = useState(usual);
+  const fit = (wide: number) => { setWidth(wide); usual = wide || usual; };
+  useLayoutEffect(() => { fit(frame.current!.getBoundingClientRect().width); }, []);
   const look = { size: size * fontScale, line: line * fontScale, right: !!fromRight(text), lines };
   const room = useMemo(() => ({ height: width ? textHeight!(text, width, look.size, look.line, look.right, lines) : 0 }),
     [text, width, look.size, look.line, look.right, lines]);
   // What the view itself says it needs, should that ever be something else.
-  const [real, setReal] = useState({ room, height: 0 });
+  const [real, setReal] = useState<{ room?: typeof room; height: number }>({ height: 0 });
   const places = useMemo(() => links.map(link => ({ start: link.start, end: link.end, ...described(link) })), [links]);
-  return <View ref={frame} onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}>
+  return <View ref={frame} onLayout={({ nativeEvent }) => fit(nativeEvent.layout.width)}>
     {!!width && TextView && <TextView testID={id} style={{ height: real.room === room ? real.height : room.height }}
       text={text} label={label} links={places} {...look} ink={ink} blue={blue}
       onHeight={({ nativeEvent }) => setReal({ room, height: nativeEvent.height })}

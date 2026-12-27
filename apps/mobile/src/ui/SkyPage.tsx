@@ -1,12 +1,13 @@
-import { useState } from 'react';
+import { porcelain } from './porcelain.ts';
 import { type ScrollViewProps, StyleSheet, useColorScheme, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import Animated, { type AnimatedRef, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SkyBackdrop } from './SkyBackdrop';
 import { ClockEdge } from './ClockEdge';
 import { CloudSky } from './CloudSky';
 import { SKY_PAGE, skyLayout } from './skyLayout.ts';
 
-// The pages before a person is signed in lie under the clouds and the glider.
+// The pages before a person is signed in lie under the glider.
 // Air.tsx draws them too, so nothing here may come from it.
 
 /** The system's bar at the top of the page: `solid` with the page below it, `clear` over the page, or none. */
@@ -28,27 +29,28 @@ export function useSkyPage({ shares, gap, bar, height }: {
   return { beside, sky, start, column: { width: '100%', ...column } as const };
 }
 
-// The two ends of the sky (CloudSky.tsx), with the haze it has by day.
-const ends = { day: ['#75c3ff', '#79beff'], night: ['#13284e', '#26436f'] } as const;
-
 /** `sky`: how high the glider's part of it is. `inset`: the glider starts in the middle, clear of a back button. */
-export function SkyPage({ scroller, sky, inset, bar, children, ...props }: ScrollViewProps & {
-  scroller: AnimatedRef<Animated.ScrollView>; sky: number; inset?: boolean; bar?: Bar;
+export function SkyPage({ scroller, sky, beside, inset, bar, children, ...props }: ScrollViewProps & {
+  scroller: AnimatedRef<Animated.ScrollView>; sky: number; beside?: boolean; inset?: boolean; bar?: Bar;
 }) {
   const dark = useColorScheme() === 'dark';
-  const { width, height } = useWindowDimensions();
+  const { width } = useWindowDimensions();
+  const { right } = useSafeAreaInsets();
   const offset = useScrollOffset(scroller);
-  const [top, bottom] = ends[dark ? 'night' : 'day'];
-  const [shown, setShown] = useState<number>();
-  // Pulled past its ends, the page shows more of the same sky.
-  return <View collapsable={false} onLayout={({ nativeEvent }) => setShown(nativeEvent.layout.height)} style={{ flex: 1, backgroundColor: top, experimental_backgroundImage: `linear-gradient(${top} 50%, ${bottom} 50%)` }}>
+  const { page } = dark ? porcelain.night : porcelain.day;
+  return <View collapsable={false} style={{ flex: 1, backgroundColor: page }}>
     <Animated.ScrollView ref={scroller} contentInsetAdjustmentBehavior="never" {...props}>
       <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
         style={StyleSheet.absoluteFill}>
-        <CloudSky width={width} canvas={height} height={sky} dark={dark} offset={offset} shown={shown} insetFlight={inset} />
+        <View style={{ height: sky + 36, marginRight: beside ? SKY_PAGE + Math.max(0, right - 24) : 0, overflow: 'hidden' }}>
+          <SkyBackdrop />
+          <View style={{ position: 'absolute', bottom: 0, width: '100%', height: 36, backgroundColor: page,
+            borderCurve: 'continuous', borderTopLeftRadius: 36, borderTopRightRadius: 36 }} />
+        </View>
+        <CloudSky width={width} height={sky} dark={dark} offset={offset} insetFlight={inset} />
       </View>
       {children}
     </Animated.ScrollView>
-    {bar !== 'solid' && <ClockEdge y={offset} color={top} bar={!!bar} />}
+    {bar !== 'solid' && <ClockEdge y={offset} color={page} bar={!!bar} />}
   </View>;
 }

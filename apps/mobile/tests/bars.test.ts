@@ -1,8 +1,9 @@
+import { porcelain } from '../src/ui/porcelain.ts';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { languages, translate } from '../src/i18n/index.ts';
 import {
-  barOf, CARD, cardLayout, cardScale, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, horizon, isLow, margin, PAGE, settledAt, sized, skyAt, smallTitle,
+  barOf, CARD, cardLayout, cardScale, collapsedAt, COLUMN, docks, edge, FADE, fade, firstLine, goneAt, isLow, margin, PAGE, settledAt, sized, smallTitle,
 } from '../src/ui/bars.ts';
 import { textWidth } from '../src/ui/scale.ts';
 
@@ -154,22 +155,11 @@ test('the bar offers the search when what is left of it lies in the fade, and ne
   assert.ok(goneAt(low.height + 4 + 46, low) > 24);
 });
 
-test('the edge has the color of the sky behind it, from the clock down to the page', () => {
-  const day = { sky: '#c1e6ff', page: '#f2f7fc', top: 62, height: 874 };
-  assert.equal(skyAt(0, day), day.sky);
-  assert.equal(skyAt(62, day), day.sky);
-  assert.equal(skyAt(340, day), day.page);
-  assert.equal(skyAt(700, day), day.page);
-  assert.equal(skyAt(201, day), '#daeffe');
-  // On its side the sky ends halfway down, so most of the page has its own color.
-  assert.equal(horizon(402), 201);
-  assert.equal(skyAt(201, { ...day, top: 0, height: 402 }), day.page);
-});
-
-test('the fade starts as the color above it and ends as nothing', () => {
-  const { colors, locations } = fade('#c1e6ff', '#cbe9fe');
-  assert.equal(colors[0], '#c1e6ff');
-  assert.equal(colors[3], '#cbe9fe00');
-  assert.equal(colors.length, locations.length);
-  for (const color of colors) assert.match(color, /^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+test('the bar fades into the same Porcelain canvas in both appearances', () => {
+  for (const { page } of [porcelain.day, porcelain.night]) {
+    const { colors, locations } = fade(page);
+    assert.deepEqual(colors, [page, page + 'bd', page + '42', page + '00']);
+    assert.equal(colors.length, locations.length);
+    for (const color of colors) assert.match(color, /^#[0-9a-f]{6}([0-9a-f]{2})?$/);
+  }
 });

@@ -1,11 +1,11 @@
-import { LinearGradient } from 'expo-linear-gradient';
-import { type ReactNode, type Ref, useCallback, useRef } from 'react';
+import { type Ref, useCallback, useRef } from 'react';
 import {
-  type NativeScrollEvent, type NativeSyntheticEvent, Platform, type ScrollViewProps, StyleSheet, useWindowDimensions, View,
+  type NativeScrollEvent, type NativeSyntheticEvent, Platform, type ScrollViewProps, View,
 } from 'react-native';
 import Animated, { useAnimatedRef, useDerivedValue, useScrollOffset } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { horizon, settledAt } from '../ui/bars.ts';
+import { settledAt } from '../ui/bars.ts';
+import { FlightHeader } from '../ui/SkyBackdrop';
 import { ClockEdge } from '../ui/ClockEdge';
 import { BarProvider, TopBar, useTopBar } from '../ui/Header';
 import { useReducedMotion } from '../ui/Motion';
@@ -18,8 +18,6 @@ type Props = ScrollViewProps & {
   ref?: Ref<Scroller>;
   /** The paper plane pull to refresh. */
   refresh?: Refresh;
-  /** Scrolls with the page, behind the plane. */
-  backdrop?: ReactNode;
   /** The first page of a tab: the sky, below its bar and above the tab bar. */
   page?: boolean;
   /** Keeps scrolled text out of the status bar, on a page that draws its own title. */
@@ -27,26 +25,11 @@ type Props = ScrollViewProps & {
 };
 type Scrolled = NativeSyntheticEvent<NativeScrollEvent>;
 
-/** The sky at the top of a page without a bar. One color behind the clock, the same as what a pull uncovers above the page:
- * the gradient starts below it. */
-export function Sky({ children }: { children?: ReactNode }) {
-  const air = useAttention();
-  const { top } = useSafeAreaInsets();
-  return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { overflow: 'hidden' }]}>
-    <View style={{ height: top, backgroundColor: air.sky }} />
-    {children ?? <LinearGradient style={{ height: 340 - top }} colors={[air.sky, air.page]} />}
-  </View>;
-}
-
-// The first page of a tab lies over a sky that stays where it is, so the bar
-// can fade the page out into it. Any other page brings its own and covers two
-// fixed colors at rest: native bounce exposes only the matching edge.
 // The scroll view must be the first native child, inside a view that is not
 // flattened away. The tab bar looks for it there to scroll to the top.
-export function SkyScrollView({ refresh, page, clock, backdrop, contentContainerStyle, children, ref, ...props }: Props) {
+export function SkyScrollView({ refresh, page, clock, contentContainerStyle, children, ref, ...props }: Props) {
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
   const reduced = useReducedMotion();
   const own: ScrollViewProps = page ? { contentInsetAdjustmentBehavior: 'never', automaticallyAdjustContentInsets: false } : {};
   const reader = useScreenReader();
@@ -86,16 +69,16 @@ export function SkyScrollView({ refresh, page, clock, backdrop, contentContainer
         minHeight: wrap ? '100.1%' : undefined }}>
       <Animated.View style={[{ flexGrow: 1 }, page ? {
         gap: bar.low ? space[16] : space[24], paddingTop: inset.top + bar.above.start, paddingBottom: inset.bottom + space[20], paddingHorizontal: bar.side,
-      } : { backgroundColor: air.page }, contentContainerStyle, pulled]}>
-        {backdrop}{drawing}<BarProvider value={page ? bar.above : null}>{children}</BarProvider>
+      } : null, contentContainerStyle, pulled]}>
+        {drawing}<BarProvider value={page ? bar.above : null}>{children}</BarProvider>
       </Animated.View>
     </Animated.ScrollView>
   );
   return (
-    <View collapsable={false} style={{ flex: 1, backgroundColor: air.page, experimental_backgroundImage: page
-      ? `linear-gradient(${air.sky} ${inset.top}px, ${air.page} ${horizon(height)}px)` : `linear-gradient(${air.sky} 50%, ${air.page} 50%)` }}>
+    <View collapsable={false} style={{ flex: 1, backgroundColor: air.page }}>
       {wrap ? <wrap.View style={{ flex: 1 }} gap={wrap.gap} onPull={wrap.onPull}>{list}</wrap.View> : list}
-      {page ? <TopBar y={y} bar={bar} toTop={() => go(0)} /> : clock && <ClockEdge y={y} color={air.sky} />}
+      <FlightHeader />
+      {page ? <TopBar y={y} bar={bar} toTop={() => go(0)} /> : clock && <ClockEdge y={y} color={air.page} />}
     </View>
   );
 }

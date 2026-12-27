@@ -1,6 +1,6 @@
 import { requireNativeView, requireOptionalNativeModule } from 'expo';
 import { type ComponentType, createContext, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { type AccessibilityActionEvent, Platform, StyleSheet, Text, useWindowDimensions, View, type ViewProps } from 'react-native';
+import { type AccessibilityActionEvent, AppState, Platform, type PressableProps, StyleSheet, Text, useWindowDimensions, View, type ViewProps } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, { Easing, type SharedValue, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -32,8 +32,8 @@ const HoldMenu = requireOptionalNativeModule<{ ready?: boolean }>('HoldMenu')?.r
 
 /** Which row of the list this is (TabList). A name for a row that outlives it. */
 export const RowKey = createContext<string | undefined>(undefined);
-const Named = createContext<Pick<ViewProps, 'accessibilityActions' | 'onAccessibilityAction'>>({});
-/** Everything the swipes and the menu do, by name, for a screen reader. Goes on the part that is read as the row. */
+const Named = createContext<Pick<PressableProps, 'accessibilityActions' | 'onAccessibilityAction' | 'onLongPress' | 'delayLongPress'>>({});
+/** The hold gesture and named screen reader actions go on the same Pressable as the tap. */
 export const useRowActions = () => useContext(Named);
 
 type Row = { key?: string; close: () => void };
@@ -82,8 +82,8 @@ function Behind({ id, action, side, x, settled, room, stands, press }: {
   </Animated.View>;
 }
 
-/** A row that can be swiped both ways and held for a menu. A screen reader gets the same actions by name.
- * The menu holds everything the swipes do, so nobody has to know about swiping.
+/** A row that can be swiped both ways and held to select it, or for a menu if there's no selection.
+ * A screen reader gets all the actions by name.
  * Give it a `key` that changes with what the row shows: a swipe or a menu then never acts on something newer than what was seen. */
 export function RowActions({ id, lead, trail, menu, off = false, children }: {
   /** For tests: the row itself is `id`, its actions `id-<action id>`. */
@@ -92,9 +92,9 @@ export function RowActions({ id, lead, trail, menu, off = false, children }: {
   lead?: RowAction;
   /** Swiped to the left. All the way does it at once. */
   trail?: RowAction;
-  /** Held. */
+  /** Available actions. If present, Select takes over the hold gesture. */
   menu?: RowAction[];
-  /** Nothing to swipe or hold, while rows are being selected. */
+  /** No swipes or menus while selecting. */
   off?: boolean;
   children: ReactNode;
 }) {
@@ -230,13 +230,21 @@ export function RowActions({ id, lead, trail, menu, off = false, children }: {
   const moved = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
   const [leadColor, trailColor] = [color(lead), color(trail)];
   const uncovered = useAnimatedStyle(() => ({ backgroundColor: x.value > 0 ? leadColor : x.value < 0 ? trailColor : 'transparent' }));
+  const selectable = menu?.some(action => action.id === 'select');
   const named = useMemo(() => {
-    if (off) return {};
+    // Keep this handler mounted through the switch to selection. Pressability
+    // checks for it on release to suppress the tap that would uncheck the row.
+    const hold = selectable ? { delayLongPress: 390, onLongPress: () => {
+      if (open || busy.current || AppState.currentState !== 'active') return;
+      haptic.select();
+      chosen('select');
+    } } : {};
+    if (off) return hold;
     const all = [...menu ?? [], lead, trail].filter((action, i, list) => action && list.findIndex(other => other?.id === action.id) === i) as RowAction[];
-    return all.length ? { accessibilityActions: all.map(({ id, label }) => ({ name: id, label })),
+    return all.length ? { ...hold, accessibilityActions: all.map(({ id, label }) => ({ name: id, label })),
       onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => chosen(nativeEvent.actionName) } : {};
-  }, [off, lead, trail, menu, chosen]);
-  const items = off || open ? [] : [...menu ?? []].sort((a, b) => Number(a.kind === 'destructive') - Number(b.kind === 'destructive'))
+  }, [off, open, selectable, lead, trail, menu, chosen]);
+  const items = selectable || off || open ? [] : [...menu ?? []].sort((a, b) => Number(a.kind === 'destructive') - Number(b.kind === 'destructive'))
     .map(({ id, label, icon, kind, stays }): Item => ({ id, label, icon: typeof icon === 'string' ? icon : icon.ios ?? '', red: kind === 'destructive',
       moves: !stays && (id === lead?.id || id === trail?.id) }));
   const content = <Named.Provider value={named}>{children}</Named.Provider>;
@@ -245,7 +253,7 @@ export function RowActions({ id, lead, trail, menu, off = false, children }: {
     {touched && trail && <Behind id={id} action={trail} side={-1} x={x} settled={settled} room={trailRoom} stands={open === -1} press={() => { haptic.press(); act(trail, -1); }} />}
     <GestureDetector gesture={pan}>
       <Animated.View collapsable={false} style={[{ backgroundColor: air.paper }, moved]}>
-        {HoldMenu ? <HoldMenu items={items} radius={panel.borderRadius} style={{ backgroundColor: air.paper }}
+        {HoldMenu && !selectable ? <HoldMenu items={items} radius={panel.borderRadius} style={{ backgroundColor: air.paper }}
           onPick={({ nativeEvent }) => chosen(nativeEvent.id)}>{content}</HoldMenu> : content}
         {!!open && <Touch accessible={false} importantForAccessibility="no" style={StyleSheet.absoluteFill} onPress={() => row.current.close()} />}
       </Animated.View>

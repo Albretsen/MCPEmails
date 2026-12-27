@@ -2,10 +2,8 @@
 export default {
   "Discarded": ["Forkastet","Descartado","Supprimé","已舍弃","Verworfen","Descartado","破棄しました","Eliminata","삭제함"],
   "{count} discarded": ["{count} forkastet","Descartados: {count}","Supprimés : {count}","已舍弃 {count} 封","{count} verworfen","Descartados: {count}","{count}件を破棄しました","Eliminate: {count}","{count}개 삭제함"],
-  "Asking for approval…": ["Ber om godkjenning…","Pidiendo aprobación…","Demande d’approbation…","正在请求审批…","Freigabe wird angefragt…","Pedindo aprovação…","承認を依頼しています…","Richiesta in corso…","승인을 요청하는 중…"],
   "Discard {count}": ["Forkast {count}","Descartar ({count})","Supprimer ({count})","舍弃 {count} 封","{count} verwerfen","Descartar ({count})","{count}件を破棄","Elimina ({count})","{count}개 삭제"],
   "Send {count}": ["Send {count}","Enviar ({count})","Envoyer ({count})","发送 {count} 封","{count} senden","Enviar ({count})","{count}件を送信","Invia ({count})","{count}개 보내기"],
-  "Sending {count} emails…": ["Sender {count} e-poster…","Enviando {count} correos…","Envoi de {count} e-mails…","正在发送 {count} 封邮件…","{count} E-Mails werden gesendet…","Enviando {count} e-mails…","{count}件のメールを送信しています…","Invio di {count} email…","이메일 {count}개를 보내는 중…"],
   "{count} must be opened before sending.": ["{count} må åpnes før sending.","Hay que abrir antes de enviar: {count}.","À ouvrir avant l’envoi : {count}.","{count} 封需先打开再发送。","{count} vor dem Senden öffnen.","Abra antes de enviar: {count}.","{count}件は、送信前に開いて確認する必要があります。","Da aprire prima dell’invio: {count}.","{count}개는 보내기 전에 열어 확인해야 합니다."],
   "Add recipients": ["Legg til mottakere","Añadir destinatarios","Ajouter des destinataires","添加收件人","Empfänger hinzufügen","Adicionar destinatários","宛先を追加","Aggiungi destinatari","받는 사람 추가"],
   "Write your message": ["Skriv meldingen","Escribe tu mensaje","Écrivez votre message","输入正文","Nachricht schreiben","Escreva sua mensagem","本文を入力","Scrivi il tuo messaggio","내용을 입력하세요"],

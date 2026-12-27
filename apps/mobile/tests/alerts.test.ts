@@ -208,7 +208,10 @@ test('what takes those taps is no stop for a screen reader', () => {
   // The card goes with a tap on it, and the row or button under it doesn't get the second one.
   const card = readFileSync('src/attention/DecisionToast.tsx', 'utf8');
   assert.match(card, /const back = \(\) => \{ alerts\.settle\(\); if \(undo\.undo\(id\)\)/);
-  assert.equal(card.match(/onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\((true)?\);/g)?.length, 2);
+  assert.match(card, /onPress=\{\(\) => \{ alerts\.settle\(\); haptic\.select\(\); close\(\);/);
+  assert.match(card, /const follow = [\s\S]*?alerts\.settle\(\);\s+haptic\.select\(\);\s+if \(receipt\)/);
+  assert.match(card, /onPress=\{follow\}/);
+  assert.match(card, /else if \(open\) \{ close\(true\); open\(\);/);
 });
 
 test('every alert in the app is its own', () => {

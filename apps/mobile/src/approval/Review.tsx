@@ -6,17 +6,17 @@ import type { LoadFormatted } from '../message/formatted.ts';
 import type { NoEdit } from './noEdit.ts';
 import { OriginalMessage, type LoadOriginal } from './Original';
 import { SenderWarning } from './SenderWarning';
-import { DraftCard, DraftHeading, reading, reviewPage } from './DraftCard';
+import { DraftCard, DraftHeading, RequestInfo, reading, reviewPage } from './DraftCard';
 import { approvalLabel, DeliveryNote, ReviewControls, useInlineControls } from './ReviewControls';
 import { DecisionPrompt } from './DecisionPrompt';
 import { asksFirst, mustVerify } from './decisionProtection';
 import type { EditAttachment } from './attachmentProtocol';
 import { Expired, useExpiry } from './Expired';
 import { Touch, space } from '../ui/Touch';
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentRef, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, type ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, AppState, Keyboard, Platform, type ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { AttentionItem } from '../attention/model';
@@ -27,18 +27,21 @@ import { haptic } from '../ui/haptics';
 import { useReducedMotion } from '../ui/Motion';
 import { PageScroll } from '../ui/PageScroll';
 import { contextFor, draftFor, draftProblem, type Draft } from './fixture';
-import { unsavedMessage, type DraftCheck, type Problem, type Unsaved } from '../settings/approval';
+import { type DraftCheck, type Unsaved } from '../settings/approval';
 import type { HeldEdit } from '../settings/contract';
 import type { FileItem } from '../files/loader.ts';
 import { sendCard } from './sendSummary';
 import { useLocalFiles, type RemoteFiles } from './localFiles';
-import { EditDraft } from './Sheets';
+import { useInlineApproval } from './Sheets';
+import { stillIntended, whole, type Receipt } from './inlineEdit';
+import { useKeyboard } from '../ui/useKeyboard';
 import { useVerification } from './useVerification';
 
 type Decision = 'approved' | 'rejected';
 /** `draft` and `held` are what the editor opened with. `why`: this was saved, and the server didn’t take it. */
-export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; why?: Unsaved };
-type Live = {
+export type Typed = { draft: Draft; held?: HeldEdit; next: Draft; why?: Unsaved; blocked?: Unsaved };
+export type Live = {
+  pending?: boolean;
   initialOffset?: number;
   draft: Draft;
   verifyDecisions: boolean;
@@ -47,6 +50,7 @@ type Live = {
   noDelivery: boolean;
   readOnly?: boolean;
   senderWarning?: string;
+  notes?: string[];
   editable: boolean;
   held?: HeldEdit;
   remote?: RemoteFiles;
@@ -84,9 +88,9 @@ type Live = {
   /** The form says now why its text came back. */
   told?: () => void;
   /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
-  keep?: (next: Draft | undefined) => void;
+  keep?: (next: Draft | undefined, blocked?: Unsaved) => void;
   /** Says why, when the text was not saved. With `renew` an expired request is put back up first. */
-  save: (next: Draft, files?: EditAttachment[], renew?: boolean) => Promise<Unsaved | undefined>;
+  save: (next: Draft, files?: EditAttachment[], renew?: boolean) => Promise<Unsaved | Receipt>;
 };
 type Props = {
   live?: Live;
@@ -136,24 +140,18 @@ export function Review(props: Props) {
   const version = id + '-' + revision;
   const live = useRef(props.live);
   useLayoutEffect(() => { live.current = props.live; });
-  const [editing, setEditing] = useState(props.live?.typed ? version : undefined);
-  // Only for the editor that opens with it. The next one starts from what was saved.
-  const [typed, setTyped] = useState(props.live?.typed);
-  const open = editing !== undefined;
-  useLayoutEffect(() => open ? live.current?.hold() : undefined, [open]);
-  // What was saved here and not taken opens in its form again, with the reason above it.
-  const [problem, setProblem] = useState<Problem>();
-  const why = props.live?.typed?.why;
-  const focused = useIsFocused();
-  useEffect(() => {
-    if (!why || !focused) return;
-    if (!open) {
-      setTyped(props.live!.typed);
-      setEditing(version);
-    }
-    setProblem(unsavedMessage(why));
-    live.current?.told?.();
-  }, [why, focused]);
+  // Own saves keep the same native text inputs and cursor. A peer version gets a fresh page
+  // unless it arrived while the person was typing, in which case the writer detects the conflict.
+  const [session, setSession] = useState<{ key: string; dirty: boolean; accepted?: string }>();
+  const [generation, reset] = useState(0);
+  const editing = session?.dirty || session?.accepted === version ? session.key : undefined;
+  const writing = !!session?.dirty;
+  useLayoutEffect(() => writing ? live.current?.hold() : undefined, [writing]);
+  function hold(dirty: boolean, receipt?: Receipt) {
+    const accepted = receipt && receipt.id + '-' + receipt.revision;
+    const key = editing ?? version;
+    setSession(old => old?.dirty === dirty && old.accepted === accepted && old.key === key ? old : { dirty, accepted, key });
+  }
   // Once per request, when it opens. Nobody waits for it: an approval in the meantime is told to the
   // server after it (settings/decisionQueue.ts). A check that fails is no answer: the send compares again.
   const [check, setCheck] = useState<'gone' | 'blocked'>();
@@ -165,25 +163,23 @@ export function Review(props: Props) {
     });
     return () => { current = false; };
   }, [id]);
-  return <DraftReview key={editing ?? version} {...props} typed={typed} problem={problem} check={check} editing={open} setEditing={on => {
-    setEditing(on ? version : undefined);
-    if (!on) { setTyped(undefined); setProblem(undefined); }
-  }} />;
+  return <DraftReview key={(editing ?? version) + '/' + generation} {...props} check={check} hold={hold}
+    reset={() => { setSession(undefined); reset(value => value + 1); }} />;
 }
 
-function DraftReview({ item, onDecision, live, choice, check, editing, setEditing, typed, problem: unsaved }: Props & {
-  typed?: Typed; problem?: Problem; check?: 'gone' | 'blocked'; editing: boolean; setEditing: (on: boolean) => void;
+function DraftReview({ item, onDecision, live, choice, check, hold, reset }: Props & {
+  check?: 'gone' | 'blocked'; hold: (dirty: boolean, receipt?: Receipt) => void; reset: () => void;
 }) {
   const [offset] = useState(() => live?.initialOffset ? { x: 0, y: live.initialOffset } : undefined);
   const [selection, select] = useState(choice);
   const air = useAttention();
   const inset = useSafeAreaInsets();
-  const inline = useInlineControls();
+  const keyboard = useKeyboard();
+  const inline = useInlineControls(!!keyboard);
   const reduced = useReducedMotion();
   const local = useLocalFiles(live?.remote);
-  const [preview, setDraft] = useState(() => 'kind' in item ? draftFor(item) : undefined);
-  const draft = live?.draft ?? preview!;
-  const [edited, setEdited] = useState(false);
+  const [preview] = useState(() => 'kind' in item ? draftFor(item) : undefined);
+  const original = live?.draft ?? preview!;
   const { verify, busy, error } = useVerification({ id: item.id, revision: item.revision, simulation: false });
   const [refused, refuse] = useState(false);
   const focused = useIsFocused();
@@ -193,10 +189,17 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   const { offer, on: allowing, setOn: allow } = useAllowOffer(selection ? undefined : live?.allow);
   const allowed = allowing ? offer : undefined;
   const [asking, ask] = useState(false);
-  // Only after a try: until then the draft says nothing is wrong.
-  const [tried, setTried] = useState(false);
-  const problem = tried ? draftProblem(draft) : null;
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [tried, setTried] = useState(false);
+  const [queued, queue] = useState<{ decision: Decision; attempt: number; snapshot: Draft; receipt?: Receipt }>();
+  const editable = !expired && !live?.readOnly && !check && (!live || live.editable);
+  const editor = useInlineApproval({ draft: original, local, live, current: item, scroll, editable,
+    locked: busy || asking || !!queued || !!live?.saving, expired: !!expired, hold, reset });
+  const draft = editor.visible ? editor.state.next : original;
+  const problem = tried ? draftProblem(draft) : null;
+  useLayoutEffect(() => {
+    if (editor.active || editor.state.receipt) { select(undefined); ask(false); allow(false); }
+  }, [editor.active, editor.state.receipt]);
   // Back to the top, also for a screen reader. Only once the question is gone: until then it holds the focus.
   const note = useRef<ComponentRef<typeof Text>>(null);
   const [again, setAgain] = useState(0);
@@ -210,19 +213,54 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
   useLayoutEffect(() => { if (!available) ask(false); }, [available]);
   const approval = approvalLabel(draft, live?.noDelivery);
 
-  // It can be opened while the inbox is still being compared, or without a connection: what is typed is kept,
-  // and only saving needs the server.
-  const canEdit = !busy && !live?.saving && !expired && !live?.readOnly && (!unsendable || !!problem) && (!live || live.editable);
+  const navigation = useNavigation();
+  const intent = useRef(0);
+  useLayoutEffect(() => {
+    const stop = () => { intent.current++; queue(undefined); };
+    if (!focused) stop();
+    const blur = navigation.addListener('blur', stop);
+    const subscription = AppState.addEventListener('change', state => { if (state !== 'active') stop(); });
+    return () => { blur(); subscription.remove(); intent.current++; };
+  }, [focused, navigation]);
+  useLayoutEffect(() => {
+    if (queued && !stillIntended(queued.attempt, intent.current, queued.snapshot, editor.state.next)) {
+      intent.current++;
+      queue(undefined);
+    }
+  }, [queued, editor.state.next]);
   const wanted = live?.edit;
   useEffect(() => {
-    if (!wanted || !focused || !canEdit) return;
-    wanted.edited();
-    setEditing(true);
-  }, [!!wanted, focused, canEdit]);
+    if (wanted && focused && editable) wanted.edited();
+  }, [!!wanted, focused, editable]);
 
+  // A decision tapped during an edit continues only for the exact revision just queued here,
+  // after the parent has rendered that revision and the verification gate belongs to it.
+  useEffect(() => {
+    if (!queued?.receipt) return;
+    queue(undefined);
+    const { receipt, decision, attempt, snapshot } = queued;
+    if (!stillIntended(attempt, intent.current, snapshot, editor.latest().next)) return;
+    if (!available || AppState.currentState !== 'active' || editor.active || receipt.id !== item.id || receipt.revision !== item.revision) {
+      refuse(true);
+      return;
+    }
+    decide(decision);
+  }, [queued, item.id, item.revision]);
   function decide(decision: Decision, sure = false) {
     const approving = decision === 'approved';
-    if (!available || (approving && unsendable)) return;
+    if (!available || editor.waiting || editor.badFile || editor.failure || (approving && unsendable)) return;
+    if (editor.latest().dirty) {
+      const attempt = ++intent.current;
+      const snapshot = editor.latest().next;
+      Keyboard.dismiss();
+      queue({ decision, attempt, snapshot });
+      void editor.flush().then(receipt => {
+        if (!stillIntended(attempt, intent.current, snapshot, editor.latest().next)) return;
+        if (receipt) queue({ decision, receipt, attempt, snapshot });
+        else { queue(undefined); haptic.error(); setAgain(count => count + 1); }
+      });
+      return;
+    }
     if (approving && draftProblem(draft)) {
       haptic.error();
       setTried(true);
@@ -238,7 +276,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     }
     haptic.press();
     refuse(false);
-    const decided = () => onDecision(decision, approving && !live ? draft : undefined, approving ? allowed : undefined);
+    const decided = () => onDecision(decision, approving && !live ? whole(draft) : undefined, approving ? allowed : undefined);
     if (live && mustVerify(live)) void verify(approving ? approval : t('Reject'), decided, true, sure);
     else void decided().then(done => { if (!done) refuse(true); });
   }
@@ -251,17 +289,10 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
     setAgain(count => count + 1);
   }
 
-  async function save(next: Draft, files?: EditAttachment[], renew?: boolean): Promise<Problem | undefined> {
-    const why = await live!.save(next, files, renew);
-    if (why) return unsavedMessage(why);
-    live!.keep?.(undefined);
-    setEditing(false);
-  }
-
   const controls = live?.readOnly ? (
     <Text style={[s.note, { color: air.muted, paddingBottom: inset.bottom + 12 }]}>{t('Read-only access')}</Text>
-  ) : expired ? <Expired renew={expired.renew} known={!!live?.expired} /> : (
-    <ReviewControls approval={approval} choice={selection} busy={busy} blocked={unsendable && selection !== 'REJECT'}
+  ) : expired ? <Expired renew={editor.active ? undefined : expired.renew} known={!!live?.expired} /> : (
+    <ReviewControls approval={approval} choice={selection} typing={!!keyboard} busy={busy || !!queued || editor.waiting || editor.badFile || !!editor.failure} blocked={unsendable && selection !== 'REJECT'}
       actions={{ secondary: selection ? () => { feedback(); select(undefined); } : () => decide('rejected'),
         primary: () => decide(selection === 'REJECT' ? 'rejected' : 'approved') }}>
       <ErrorText message={error ?? (refused ? t('This request just changed. Look at it again before you decide.') : undefined)} />
@@ -270,15 +301,11 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
       {(!live || live.noDelivery) && <DeliveryNote simulation={!live} />}
     </ReviewControls>
   );
-  const always = offer && !expired && !live?.readOnly
+  const always = offer && !expired && !live?.readOnly && !editor.active
     && <AllowOption offer={offer} mailbox={draft.mailbox} on={allowing} setOn={allow} disabled={!available} />;
-  return (
-    <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }]}>
-      <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}>
-        <DraftHeading assistant={item.assistant} time={edited ? t('Edited') : live?.justSaved ? t('Saved') : item.time} title={draft.title}
-          expires={expired ? { text: t('Expired'), soon: true } : expires}
-          problem={problem?.field === 'title' ? problem.reason : undefined} noEdit={expired ? undefined : live?.noEdit} busy={!canEdit}
-          edit={!expired && (!unsendable || problem) && (!live || live.editable) ? () => { feedback(); setEditing(true); } : undefined} />
+  const info = { assistant: item.assistant, time: editor.status ?? item.time,
+    expires: expired ? { text: t('Expired'), soon: true } : expires };
+  const noteAbove = <>
         {live?.changed && <Text ref={note} accessibilityRole="alert" testID="draft-changed" style={[reading.caption, { color: air.body, marginHorizontal: space[4] }]}>
           {t('This request changed. You’re looking at the latest version.')}
         </Text>}
@@ -286,8 +313,22 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
           {t('Its send time had passed. New time: {time}.', { time: moment(draft.scheduled, new Date(), true) })}
         </Text>}
         <SenderWarning reason={live?.senderWarning} />
+        {editor.visible && live?.notes?.map((line, i) => <Text key={i} selectable style={[reading.caption, { color: air.body }]}>{line}</Text>)}
         {live?.original && <OriginalMessage load={live.original} />}
-        <DraftCard draft={draft} formatted={live?.formatted} problem={problem} files={live?.files ?? draft.attachments.map(local.item)} />
+  </>;
+  const edge = Platform.OS === 'android' ? inset.bottom : 0;
+  const covered = keyboard ? keyboard + edge - (inline ? 0 : edge || Math.max(0, inset.bottom - 12)) : 0;
+  return (
+    <View style={[s.grow, { backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right, paddingBottom: covered }]}>
+      <PageScroll ref={scroll} contentOffset={offset} contentInsetAdjustmentBehavior="never" contentContainerStyle={reviewPage}
+        keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'none'}>
+        {editor.visible ? editor.fields(<RequestInfo {...info} failed={!!editor.failure || !!editor.state.problem} />, noteAbove, problem ?? undefined)
+          : <>
+            <DraftHeading {...info} title={draft.title} noEdit={expired ? undefined : live?.noEdit}
+              problem={problem?.field === 'title' ? problem.reason : undefined} />
+            {noteAbove}
+            <DraftCard draft={draft} formatted={live?.formatted} problem={problem} files={live?.files ?? draft.attachments.map(local.item)} />
+          </>}
         {!inline && always}
         {!live && 'kind' in item && <Conversation item={item} />}
         {inline && controls}
@@ -299,10 +340,7 @@ function DraftReview({ item, onDecision, live, choice, check, editing, setEditin
         action={allowed ? t('Approve & always allow') : approval} details={allowed && allowSummary(allowed, draft.mailbox)} email={sendCard(draft)}
         cancelLabel={live?.seen && t('Read it again')} cancel={cancel}
         confirm={() => { ask(false); live?.seen?.(); decide('approved', true); }} />}
-      {editing && <EditDraft draft={typed?.draft ?? draft} local={local} simulation={!live}
-        live={live && { ...live, held: typed ? typed.held : live.held, typed: typed?.next, problem: unsaved, save }}
-        cancel={() => { live?.keep?.(undefined); local.keep(draft.attachments); setEditing(false); }}
-        save={next => { local.keep(next.attachments); setDraft(next); setEdited(true); setEditing(false); }} />}
+      {editor.overlay}
     </View>
   );
 }

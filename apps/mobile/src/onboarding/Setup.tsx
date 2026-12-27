@@ -12,10 +12,9 @@ import type { BrowserStep } from './useSetupBrowser';
 import { useAssistantStatus } from './useAssistantStatus';
 import { AssistantGuide } from './AssistantGuide';
 import { useShare } from './useShare';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
-import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { panel, useAttention } from '../attention/theme';
 import { Action, ErrorText } from '../ui/Air';
@@ -24,7 +23,7 @@ import { TextButton } from '../ui/TextButton';
 import { Touch, space } from '../ui/Touch';
 import { Sentence, Words } from '../ui/Words';
 import { SetupMark, type MailProvider } from './SetupMark';
-import { SetupArt } from './SetupArt';
+import { OnboardingSky, skySheet } from '../ui/OnboardingSky';
 import type { useAuth } from '../auth/useAuth';
 import { assistants, type Assistant, type InboxStatus, type SetupEvent, type SetupState } from './model';
 import { clientIds, displayName, instructions, testPrompt } from './instructions';
@@ -54,24 +53,6 @@ const providers = {
   imap: t('Other email provider'),
 } as const;
 
-function Illustration({ step }: Pick<SetupState, 'step'>) {
-  const air = useAttention();
-  const { width, height, fontScale } = useWindowDimensions();
-  const artHeight = Math.min(height * .15, height < 720 || fontScale > 1.3 ? 76 : step === 'mailbox' ? 128 : 94);
-  const span = Math.min(width, artHeight * 3.1);
-  return (
-    <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
-      style={{ width, height: artHeight, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' }}>
-      <LinearGradient colors={[air.page, air.sky, air.page]} style={StyleSheet.absoluteFill} />
-      <Image source={air.dark ? require('../ui/bank-night.png') : require('../ui/bank-day.png')}
-        style={{ position: 'absolute', width: span * .71, height: span * .33, left: -span * .2, bottom: 0 }} />
-      <Image source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
-        style={{ position: 'absolute', width: span * .64, height: span * .29, right: -span * .18, bottom: 0 }} />
-      <SetupArt size={Math.min(76, artHeight * .68)} step={step} />
-    </View>
-  );
-}
-
 function Choice({ label, id, onPress, mark, detail, first, disabled }: {
   label: string; id: string; onPress: () => void; mark: MailProvider | Assistant;
   detail?: string; first?: boolean; disabled?: boolean;
@@ -95,6 +76,7 @@ function Choice({ label, id, onPress, mark, detail, first, disabled }: {
 export function Setup({ auth, browser, store, workspaceId, canConnect = true, state: { step, assistant, revisit }, send, finish, status, retry, testMode, practice, openAssistant, openSettings }: Props) {
   const air = useAttention();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const side = Math.max(space[24], insets.left, insets.right);
   const { share, failed } = useShare();
   const [provider, choose] = useState<MailProvider>();
@@ -128,8 +110,8 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   return (
     <ScrollView style={{ backgroundColor: air.page }}
       contentContainerStyle={[s.page, { paddingBottom: Math.max(16, insets.bottom) + 8 }]}>
-      <Illustration step={step} />
-      <View style={[s.column, { maxWidth: 492 + 2 * side, paddingHorizontal: side }]}>
+      <OnboardingSky step={step === 'mailbox' ? 0 : step === 'assistant' ? 1 : 2} />
+      <View style={[s.column, skySheet, { backgroundColor: air.page, paddingHorizontal: Math.max(side, (width - 492) / 2) }]}>
         <View style={s.heading}>
           {current && !revisit && <Text style={[s.hint, { color: air.body }]}>
             {step === 'mailbox' ? t('1 of 3 · Inbox') : step === 'assistant' ? t('2 of 3 · Assistant') : t('3 of 3 · Requests')}
@@ -216,7 +198,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
 const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { alignItems: 'center', flexGrow: 1 },
-  column: { width: '100%', flexGrow: 1, gap: space[20], paddingTop: space[8] },
+  column: { width: '100%', flexGrow: 1, gap: space[20] },
   heading: { gap: space[8], marginBottom: space[4] },
   title: { fontSize: 31, lineHeight: 37, fontWeight: '700', letterSpacing: -1.1, textAlign: 'center' },
   description: { fontSize: 17, lineHeight: 24, textAlign: 'center' },

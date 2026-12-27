@@ -1,9 +1,14 @@
 // How an element of an email looks, read from its style sheet, its attributes
-// and its own style, and written again with only what cannot hide, move or
-// cover words. Positions, heights, opacity, negative space and unknown fonts
-// have no place in the result, so nothing here can take them along.
+// and its own style. All of that can come from a stranger and is read again for
+// every snapshot: values have a length, rules a number, and no pattern here can
+// match the same characters in two ways.
 
 export type Rgb = readonly [number, number, number];
+/** Text without a style of its own, as the app's page has it (apps/mobile/src/message/document.ts): pixels, and lines this
+ * far apart. Every size is written as a share of that. The page has it times the size of text that the person chose. */
+export const [base, spread] = [17, 1.45];
+/** What a word needs to be read: pixels, contrast with what is behind it, and lines this far apart (in "em"). */
+export const least = { size: 11, contrast: 3, line: 1.25 };
 /** Property to value, as the email writes them. Shorthands are taken apart. */
 export type Raw = Record<string, string>;
 
@@ -49,7 +54,43 @@ export function contrast(one: Rgb, other: Rgb) {
   return (high + 0.05) / (low + 0.05);
 }
 
-const sides = ['top', 'right', 'bottom', 'left'] as const;
+export const [white, black]: Rgb[] = [[255, 255, 255], [0, 0, 0]];
+const toward = (color: Rgb, end: Rgb, share: number): Rgb => {
+  const [r, g, b] = color.map((value, i) => Math.round(value + (end[i] - value) * share));
+  return [r, g, b];
+};
+
+/** The color, or its nearest shade that can be read there. One that hides its words becomes black or white, whichever is clearer. */
+export function legible(color: Rgb, behind: Rgb): Rgb {
+  const now = contrast(color, behind);
+  if (now >= least.contrast) return color;
+  const clearest = contrast(black, behind) > contrast(white, behind) ? black : white;
+  if (now < 1.5) return clearest;
+  const further = brightness(color) > brightness(behind) ? white : black;
+  const end = contrast(further, behind) >= least.contrast ? further : clearest;
+  for (let share = 0.1; share < 1; share += 0.1) {
+    const shade = toward(color, end, share);
+    if (contrast(shade, behind) >= least.contrast) return shade;
+  }
+  return end;
+}
+
+/** A background that is a little too light for the white words of a button, a little darker. Lighter ones are made for dark words. */
+export function settled(background: Rgb): Rgb {
+  if (contrast(white, background) < 1.9) return background;
+  let shade = background;
+  for (let share = 0.02; contrast(white, shade) < least.contrast; share += 0.02) shade = toward(background, black, share);
+  return shade;
+}
+
+export const sides = ['top', 'right', 'bottom', 'left'] as const;
+/** Everything that is read, after `apart`. */
+const known = new Set(['background-color', 'border-collapse', 'border-radius', 'border-spacing', 'color', 'direction', 'display', 'font-family', 'font-size',
+  'font-style', 'font-weight', 'height', 'line-height', 'list-style-type', 'max-width', 'text-align', 'text-decoration-line', 'text-transform', 'vertical-align',
+  'white-space', 'width', 'counter',
+  ...['border', 'border-width', 'border-style', 'border-color', 'margin', 'padding'].flatMap(name => sides.map(side => name + '-' + side))]);
+/** Longer than any value that is read here. A very long list of fonts is no loss. */
+const longest = 200;
 
 function apart(property: string, value: string): [string, string][] {
   switch (property) {
@@ -66,7 +107,7 @@ function apart(property: string, value: string): [string, string][] {
       return [top, right, bottom, left].map((part, i) => [property + '-' + sides[i], part]);
     }
     case 'font': {
-      const [, before, size, line, family] = /^((?:[a-z0-9-]+\s+){0,4})(\d*\.?\d+(?:px|pt|rem|em|%))(?:\s*\/\s*([\d.]+(?:px|pt|em|%)?))?\s+(.+)$/i.exec(value) ?? [];
+      const [, before, size, line, family] = /^((?:[a-z0-9-]+\s+){0,4})((?:\d+(?:\.\d+)?|\.\d+)(?:px|pt|rem|em|%))(?:\s*\/\s*([\d.]+(?:px|pt|em|%)?))?\s+(.+)$/i.exec(value) ?? [];
       return size ? [['font-weight', before], ['font-style', before], ['font-size', size], ['line-height', line ?? ''], ['font-family', family]] : [];
     }
   }
@@ -75,13 +116,19 @@ function apart(property: string, value: string): [string, string][] {
 
 type Said = [property: string, value: string, important: boolean];
 function declarations(style: string): Said[] {
-  return style.split(';').flatMap(one => {
+  const said = new Map<string, Said>();
+  for (const one of style.split(';')) {
     const colon = one.indexOf(':');
-    const value = one.slice(colon + 1).trim();
+    const [name, value] = [one.slice(0, colon).trim().toLowerCase(), one.slice(colon + 1).trim()];
+    // The numbers of a list, which are then not the ones its items have.
+    if (name.startsWith('counter-') && value.includes('list-item')) said.set('counter', ['counter', 'list-item', true]);
+    if (colon < 0 || value.length > longest) continue;
     const important = /!\s*important$/i.test(value);
-    return colon < 0 ? [] : apart(one.slice(0, colon).trim().toLowerCase(), important ? value.slice(0, value.lastIndexOf('!')).trim() : value)
-      .map(([property, part]): Said => [property, part, important]);
-  });
+    for (const [property, part] of apart(name, important ? value.slice(0, value.lastIndexOf('!')).trim() : value))
+      // The last one counts, so a million of them are no more work for an element than one.
+      if (known.has(property)) said.set(property + important, [property, part, important]);
+  }
+  return [...said.values()];
 }
 
 type Step = { tag: string; marks: string[]; child: boolean };
@@ -98,12 +145,13 @@ function steps(selector: string): Step[] | null {
     const [, tag, marks] = /^(\*|[a-z][a-z0-9]*|)((?:[.#][\w-]+)*)$/i.exec(part) ?? [];
     if (tag === undefined || !(tag + marks)) return null;
     found.push({ tag: tag === '*' ? '' : tag.toLowerCase(), marks: marks.match(/[.#][^.#]+/g) ?? [], child });
+    if (found.length > 6 || found[found.length - 1].marks.length > 6) return null;
     child = false;
   }
-  return found.length && found.length <= 6 ? found : null;
+  return found.length ? found : null;
 }
 
-/** The rules of a style sheet in the order they apply. What is only for some screens is left out. */
+/** The rules of a style sheet in the order they apply. What is only for some screens is left out. Throws when there are too many. */
 export function rulesOf(sheet: string): Rule[] {
   const css = sheet.split('/*').map((part, i) => !i ? part : part.includes('*/') ? part.slice(part.indexOf('*/') + 2) : '').join(' ');
   const rules: Rule[] = [];
@@ -123,6 +171,7 @@ export function rulesOf(sheet: string): Rule[] {
       const found = steps(selector);
       if (found) rules.push({ steps: found, says, weight: found.reduce((sum, { tag, marks }) =>
         sum + (tag ? 1 : 0) + marks.reduce((all, mark) => all + (mark[0] === '#' ? 10_000 : 100), 0), 0) });
+      if (rules.length > 500) throw new RangeError('Too many rules');
     }
     if (close < 0) break;
     at = close + 1;
@@ -132,30 +181,39 @@ export function rulesOf(sheet: string): Rule[] {
 
 const fits = ({ tag, marks }: Step, element: Marks) => (!tag || tag === element.tag) && marks.every(mark => element.marks.has(mark));
 
-function applies({ steps }: Rule, path: readonly Marks[]) {
+/** How much more one message may take: every rule is held against every element, and against all that is around it. */
+export type Work = { left: number };
+export function spend(work: Work, steps: number) {
+  if ((work.left -= steps) < 0) throw new RangeError('Too much to do');
+}
+
+function applies({ steps }: Rule, path: readonly Marks[], work: Work) {
   let at = path.length - 1;
   if (!fits(steps[steps.length - 1], path[at])) return false;
   for (let i = steps.length - 2; i >= 0; i--) {
     at--;
-    if (!steps[i + 1].child) while (at >= 0 && !fits(steps[i], path[at])) at--;
+    if (!steps[i + 1].child) for (; at >= 0 && !fits(steps[i], path[at]); at--) spend(work, 1);
     if (at < 0 || !fits(steps[i], path[at])) return false;
   }
   return true;
 }
 
-/** `hints`: what the attributes say. `path`: from the outermost element to this one. */
-export function styleOf(rules: readonly Rule[], path: readonly Marks[], hints: Raw, style: string): Raw {
+/** `hints`: what the tag and its attributes say. `path`: from the outermost element to this one. */
+export function styleOf(rules: readonly Rule[], path: readonly Marks[], hints: Raw, style: string, work: Work): Raw {
   const [first, last]: [Raw, Raw] = [{ ...hints }, {}];
-  for (const [property, value, important] of [...rules.filter(rule => applies(rule, path)).flatMap(rule => rule.says), ...declarations(style)])
-    (important ? last : first)[property] = value;
+  const take = (says: Said[]) => { for (const [property, value, important] of says) (important ? last : first)[property] = value; };
+  spend(work, rules.length);
+  for (const rule of rules) if (applies(rule, path, work)) { spend(work, rule.says.length); take(rule.says); }
+  take(declarations(style));
   return { ...first, ...last };
 }
 
 const units: Record<string, number> = { '': 1, px: 1, pt: 4 / 3, pc: 16, in: 96, cm: 37.8, mm: 3.78, rem: 16 };
 /** In pixels. `em`: the size of the text there. */
 export function lengthOf(value: string | undefined, em: number) {
-  const [, number, unit] = /^(-?\d*\.?\d+)(px|pt|pc|in|cm|mm|rem|em|)$/i.exec(value?.trim() ?? '') ?? [];
-  return number === undefined ? undefined : +number * (unit.toLowerCase() === 'em' ? em : units[unit.toLowerCase()]);
+  const [, number, name] = /^(-?(?:\d+(?:\.\d+)?|\.\d+))(px|pt|pc|in|cm|mm|rem|em|ex|ch|)$/i.exec(value?.trim() ?? '') ?? [];
+  const unit = name?.toLowerCase();
+  return number === undefined ? undefined : +number * (unit === 'em' ? em : unit === 'ex' || unit === 'ch' ? em / 2 : units[unit]);
 }
 
 const steady = new Map(Object.entries({ 'xx-small': 10, 'x-small': 11, small: 13, medium: 16, large: 18, 'x-large': 24, 'xx-large': 32 }));
@@ -164,69 +222,7 @@ export function sizeOf(value: string | undefined, parent: number) {
   const text = value?.trim().toLowerCase() ?? '';
   const size = text.endsWith('%') ? parseFloat(text) / 100 * parent : text === 'smaller' ? parent / 1.2 : text === 'larger' ? parent * 1.2
     : steady.get(text) ?? lengthOf(text, parent);
-  return size && size > 0 ? Math.min(40, Math.max(11, size)) : undefined;
+  return size && size > 0 ? Math.min(40, Math.max(least.size, size)) : undefined;
 }
 
 export const rgb = (color: Rgb) => `rgb(${color.join(', ')})`;
-const within = (value: number, most: number) => Math.round(Math.min(most, Math.max(0, value)) * 10) / 10;
-const word = (value: string | undefined, words: RegExp) => value?.toLowerCase().match(words)?.[0];
-
-export type Place = { size: number; background: Rgb; pre: boolean; inline: boolean; cell: boolean; empty: boolean };
-
-/** Everything but the width and the color and size of the text, ready to be written into the page. */
-export function shapeOf(raw: Raw, { size, background, pre, inline, cell, empty }: Place): string[] {
-  const css: string[] = [];
-  const say = (property: string, value: string | undefined) => { if (value) css.push(property + ': ' + value); };
-  const weight = word(raw['font-weight'], /\b(?:bold|bolder|[6-9]00|normal|lighter|[1-5]00)\b/);
-  say('font-weight', weight && (/^(?:bold|[6-9])/.test(weight) ? 'bold' : 'normal'));
-  say('font-style', word(raw['font-style'], /\b(?:italic|normal)\b/));
-  const family = raw['font-family']?.toLowerCase();
-  // By kind only: a font of symbols would turn words into something else.
-  say('font-family', family && (/mono|courier|consolas|menlo/.test(family) ? 'monospace'
-    : /georgia|times|garamond|palatino|cambria|(?<!sans-|sans )serif/.test(family) ? 'serif' : 'sans-serif'));
-  const line = raw['line-height']?.trim();
-  const tall = line && (/^[\d.]+$/.test(line) ? +line : line.endsWith('%') ? parseFloat(line) / 100 : (lengthOf(line, size) ?? 0) / size);
-  if (tall && tall >= 1.2) say('line-height', String(within(tall, 2.4)));
-  say('text-decoration', word(raw['text-decoration-line'], /\b(?:underline|none)\b/));
-  say('text-transform', word(raw['text-transform'], /^(?:uppercase|lowercase|capitalize|none)$/));
-  say('text-align', word(raw['text-align'], /^(?:left|right|center|start|end)$/));
-  say('vertical-align', word(raw['vertical-align'], /^(?:top|middle|bottom|baseline|sub|super)$/));
-  const spaces = word(raw['white-space'], /^(?:pre-line|pre|break-spaces|normal|nowrap)/);
-  if (spaces?.startsWith('pre') || spaces === 'break-spaces') say('white-space', spaces === 'pre-line' ? spaces : 'pre-wrap');
-  else if (spaces && pre) say('white-space', 'normal');
-  say('list-style-type', word(raw['list-style-type'], /\b(?:none|disc|circle|square|decimal|(?:lower|upper)-(?:alpha|latin|roman))\b/));
-  say('border-collapse', word(raw['border-collapse'], /^(?:collapse|separate)$/));
-  const between = lengthOf(raw['border-spacing']?.split(/\s+/)[0], size);
-  if (between !== undefined) say('border-spacing', within(between, 12) + 'px');
-
-  // Room to the sides is short on a phone, and a button needs some of it.
-  const room = sides.map(side => {
-    const padding = lengthOf(raw['padding-' + side], size);
-    return padding === undefined ? undefined : within(padding, side === 'top' || side === 'bottom' ? 48 : inline ? 28 : 16) + 'px';
-  });
-  const gaps = sides.map(side => {
-    const [margin, across] = [raw['margin-' + side]?.trim().toLowerCase(), side === 'left' || side === 'right'];
-    const length = lengthOf(margin, size);
-    return margin === 'auto' && across ? margin : length === undefined ? undefined : within(length, across ? 24 : 48) + 'px';
-  });
-  const lines = sides.map(side => {
-    const border = raw['border-' + side]?.toLowerCase();
-    const own = (part: string) => raw[`border-${part}-${side}`]?.toLowerCase() ?? border;
-    const style = word(own('style'), /\b(?:solid|dashed|dotted|double|groove|ridge|inset|outset)\b/);
-    const wide = within(lengthOf(own('width')?.split(/\s+/).find(part => /^\d*\.?\d/.test(part)), size) ?? 2, 8);
-    const shade = colorOf(own('color'), background);
-    return style && wide ? `${wide}px ${/^d/.test(style) ? style : 'solid'} ${shade ? rgb(shade) : 'currentcolor'}` : undefined;
-  });
-  for (const [property, values] of [['padding', room], ['margin', gaps], ['border', lines]] as const) {
-    const [top, right, bottom, left] = values;
-    if (top === bottom && right === left && (top === right || (property !== 'border' && top && right))) say(property, top === right ? top : top + ' ' + right);
-    else values.forEach((value, i) => say(property + '-' + sides[i], value));
-  }
-  const corner = raw['border-radius']?.trim().split(/\s+/)[0];
-  if (corner?.endsWith('%')) say('border-radius', within(parseFloat(corner) || 0, 50) + '%');
-  else if (lengthOf(corner, size)) say('border-radius', within(lengthOf(corner, size)!, 40) + 'px');
-  // Never a height around words: they could be cut off by it.
-  const height = lengthOf(raw.height, size);
-  if (empty && height) say(cell ? 'height' : 'min-height', within(height, 48) + 'px');
-  return css;
-}

@@ -11,6 +11,23 @@ test('the cells are named as the list names them', () => {
     ['approval:header', 'approval:a', 'approval:b', '1:header', '1:c']);
 });
 
+test('a warm list and a list that waited for data both fade in without moving', () => {
+  const keys = ['approval:header', 'approval:a', 'approval:b'];
+  const warm = firstRows(keys);
+  const cold = go([], [], keys);
+  assert.deepEqual(cold, warm);
+  assert.equal(cold.fade, true);
+  assert.equal(cold.glide, false);
+  assert.equal(firstRows([]).fade, false);
+  const later = nextRows(cold, [...keys, 'approval:c']);
+  assert.equal(later.fade, false);
+  assert.equal(later.glide, false);
+  const arrival = nextRows(later, ['approval:header', 'approval:d', ...later.keys.slice(1)]);
+  assert.equal(arrival.fade, false);
+  assert.equal(arrival.glide, true);
+  assert.deepEqual(names(arrival.come), ['approval:d']);
+});
+
 test('a decided row closes, and Undo opens it in the same place', () => {
   for (const at of [0, 1, 2]) {
     const all = ['a', 'b', 'c'];

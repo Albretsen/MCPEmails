@@ -79,6 +79,8 @@ test('people this phone knows go before its contacts, and a beginning before a m
   assert.deepEqual(names('maya', ['MAYA@example.com', 'press@maya.example.com']), ['omar@example.com', 'chen@example.org', 'ruiz@example.com']);
   assert.deepEqual(names('jose'), ['jl@example.com']);
   assert.deepEqual(names('nobody'), []);
+  // Typed out already: only a name still tells something.
+  assert.deepEqual([names('SAM@example.co'), names('SAM@example.com'), names('maya@example.com')], [['sam@example.com'], [], ['maya@example.com']]);
   // A known address gets the name from the contacts, and is found by it.
   assert.deepEqual(suggestions(sources(known, contacts), 'chen', [])[0], { name: 'Maya Chen', address: 'maya@example.com' });
   assert.deepEqual(suggestions(sources([], [person('5', '김민준', 'mj@example.com')]), '기', []).length, 1);

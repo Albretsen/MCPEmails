@@ -17,7 +17,7 @@ import { Action, ErrorText } from '../ui/Air';
 import { margin } from '../ui/bars.ts';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
-import { JoinedCard } from '../ui/JoinedCard';
+import { MailCard } from '../ui/JoinedCard';
 import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { MailRow, type MailStatus } from '../ui/MailRow';
 import { RowActions } from '../ui/RowActions';
@@ -38,8 +38,8 @@ const empty: Record<Filter, [title: string, detail: string]> = {
 };
 
 /** One email. Drawn again when something about it changes, not every time the clock is looked at. */
-const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, first, last, actions, open }: {
-  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; first: boolean; last: boolean;
+const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox, index, last, actions, open }: {
+  story: Story; filter: Filter; text: string; tone: MailStatus['tone']; time: string; inbox?: string; index: number; last: boolean;
   actions: ReturnType<typeof useManage>['actions']; open: (entry: ActivityEntry) => void;
 }) {
   const { entry, requests } = story;
@@ -47,13 +47,13 @@ const StoryRow = memo(function StoryRow({ story, filter, text, tone, time, inbox
   const id = 'activity-' + entry.kind + '-' + entry.id;
   const menu = changes.telling(entry) ? [] : actions(entry).map(action => ({ ...action, stays: !leaves(filter, action.operation) }));
   const main = menu.find(({ kind }) => kind === 'main');
-  return <JoinedCard first={first} last={last}>
+  return <MailCard first={!index} last={last}>
     <RowActions key={entry.kind + entry.id + entry.version} id={id} menu={menu} off={!menu.length}
       lead={main && { ...main, label: main.short ?? main.label }} trail={menu.find(({ kind }) => kind === 'destructive')}>
-      <MailRow id={id} subject={subjectOf({ subject, recipients, body })} time={time} to={recipients.length ? recipients : undefined}
+      <MailRow index={index} id={id} subject={subjectOf({ subject, recipients, body })} time={time} to={recipients.length ? recipients : undefined}
         files={attachmentNames?.length} status={{ text, tone }} source={requests[0]?.assistant ?? entry.assistant} inbox={inbox} press={() => open(entry)} />
     </RowActions>
-  </JoinedCard>;
+  </MailCard>;
 });
 
 export function ActivityList({ refreshing, stale, refresh, open, header, ...manage }: Manage & {
@@ -89,7 +89,7 @@ export function ActivityList({ refreshing, stale, refresh, open, header, ...mana
       const { text, tone } = statusOf(item, new Date(now));
       return <StoryRow story={item} filter={filter} tone={tone} time={stamp(item, filter)} open={press} actions={actions}
         // The day and the time are said already.
-        text={filter === 'Scheduled' ? t('Scheduled') : text} first={!index} last={index === section.data.length - 1}
+        text={filter === 'Scheduled' ? t('Scheduled') : text} index={index} last={index === section.data.length - 1}
         inbox={data.mailboxes.length > 1 ? data.mailboxes.find(box => box.id === item.entry.mailboxId)?.email : undefined} />;
     }} />{sheet}</>;
 }

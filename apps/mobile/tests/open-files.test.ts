@@ -21,7 +21,8 @@ const stubs: Record<string, string> = {
   '../ui/alert': `export const showAlert = () => { phone.asked.push('alert'); };`,
   '../ui/covered': 'export const useCover = () => {};',
   '../ui/haptics': `export const haptic = { select: () => { phone.asked.push('tick'); }, error() {} };`,
-  '../ui/Modal': 'export const Overlaid = {}, useOnTop = () => true;',
+  '../ui/Modal': 'export const Overlaid = {};',
+  '../ui/onTop.ts': 'export const useOnTop = () => true;',
 };
 registerHooks({ resolve: (name, context, next) => stubs[name] ? { url: 'data:text/javascript,' + encodeURIComponent(stubs[name]), shortCircuit: true }
   : next(name === './viewer' ? './viewer.ts' : name, context) });

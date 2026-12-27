@@ -1,6 +1,9 @@
 // Retain only display data. The live snapshot owns all review actions.
 export type Banner = { key: string; count: number; title: string; line: string; inbox?: string };
 
+/** For a screen reader. */
+export const bannerSays = ({ title, line, inbox }: Pick<Banner, 'title' | 'line' | 'inbox'>) => [title, line, inbox].filter(Boolean).join('. ');
+
 export function bannerFrame(previous: Banner | undefined, current: Banner | undefined, reduced: boolean) {
   const leaving = !reduced && !!previous && previous.key !== current?.key;
   return { shown: leaving ? previous : current, leaving };

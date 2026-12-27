@@ -1,379 +1,196 @@
-import { Field } from '../ui/Field';
+import { useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
+import { type ComponentRef, type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { AppState, Keyboard, type ScrollView, Text, View } from 'react-native';
+import { feedback, useAttention } from '../attention/theme';
+import { EmailFields } from '../drafts/DraftFields';
+import { listed } from '../files/loader.ts';
 import { t } from '../i18n/index.ts';
-import { SheetBanner } from '../notifications/BannerLayer';
-import { maxFiles, maxWithNew, type EditAttachment } from './attachmentProtocol';
-import { Action, ErrorOutline, ErrorText } from '../ui/Air';
-import { isLow, PAGE } from '../ui/bars.ts';
-import { Exit } from '../ui/Exit';
-import { barTitle, PageFrame } from '../ui/Header';
-import { dimmed, holdToRead, Touch, space } from '../ui/Touch';
-import { SymbolView } from '../ui/Symbol';
-import { type ComponentRef, type ReactNode, type Ref, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import {
-  AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View,
-  type LayoutChangeEvent, type ScrollViewInstance,
-} from 'react-native';
+import { Row, Section } from '../settings/Rows';
+import { useSlowSave } from '../ui/useSlowSave';
+import { unsavedMessage } from '../settings/approval';
+import { Action, ErrorText } from '../ui/Air';
 import { showAlert } from '../ui/alert';
+import { Exit } from '../ui/Exit';
 import { haptic } from '../ui/haptics';
-import { Modal } from '../ui/Modal';
 import { useReducedMotion } from '../ui/Motion';
-import { breakable } from '../ui/scale.ts';
-import { SafeAreaProvider, SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { feedback, panel, useAttention } from '../attention/theme';
-import { FileRows } from '../files/FileRows';
-import { type FileItem, listed } from '../files/loader.ts';
+import { space } from '../ui/Touch';
 import { AddFiles, useAdding } from './AddFiles';
-import { draftProblem, senders, type Draft, type DraftProblem } from './fixture';
-import { finished, limitProblem, normalizeRecipients } from './addressUtils';
-import { unchanged } from './DraftCard';
+import { maxFiles, maxWithNew } from './attachmentProtocol';
 import { useChoice } from './contacts';
-import { Recipients } from './Recipients';
-import { Schedule } from './Schedule';
+import { CardFiles } from './DraftCard';
 import { Files } from './Files';
+import { senders, type Draft, type DraftProblem } from './fixture';
+import { blockedEdit, inlineEdit, type Receipt } from './inlineEdit';
 import type { LocalFiles } from './localFiles';
 import { endAdding, takeReady } from './photos';
 import { filesProblem } from './photoUtils';
-import type { Problem } from '../settings/approval';
-import { Section, SectionHeading } from '../settings/Rows';
-import type { HeldEdit } from '../settings/contract';
+import type { Live } from './Review';
+import { Schedule } from './Schedule';
+import { formatSchedule, scheduleError } from './scheduleUtils';
 
-type SheetProps = { title: string; children: ReactNode; close: () => void; save: () => void; scroll?: Ref<ScrollViewInstance>;
-  /** Save is at work. `locked`: and nothing can be changed any more. */
-  busy?: boolean; locked?: boolean;
-  /** A question about the sheet. It lies over all of it. */
-  over?: ReactNode };
-
-const ios = Platform.OS === 'ios';
-// As in the bar of a page: on iOS its words don't grow, and are shown large while a finger rests on them.
-const word = { numberOfLines: 1, adjustsFontSizeToFit: true, minimumFontScale: .7, allowFontScaling: !ios, maxFontSizeMultiplier: 1.3 };
-
-function Sheet({ title, children, close, save, busy = false, locked = false, scroll, over }: SheetProps) {
-  const air = useAttention();
-  const low = isLow(useWindowDimensions().height);
-  const [cancel, done] = [t('Cancel'), t('Save')];
-  return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={close}>
-      <SafeAreaProvider>
-        <SafeAreaView edges={['top', 'left', 'right']} importantForAccessibility={over ? 'no-hide-descendants' : 'auto'} style={[s.fill, { backgroundColor: air.page }]}>
-          <KeyboardAvoidingView style={s.fill} behavior={ios ? undefined : 'height'}>
-            <View style={[s.top, low && { minHeight: 48 }]}>
-              <Touch accessibilityRole="button" accessibilityLabel={cancel} {...holdToRead(cancel)} testID="cancel-draft" disabled={locked} onPress={close}
-                android_ripple={{ color: air.line, borderless: true, radius: 24 }} style={[s.action, locked && dimmed]}>
-                {ios ? <Text {...word} style={[s.control, { color: air.blue }]}>{cancel}</Text>
-                  : <SymbolView fixed name={{ ios: 'xmark', android: 'close' }} size={24} tintColor={air.ink} />}
-              </Touch>
-              <View {...holdToRead(title)} style={s.title}>
-                <Text {...word} maxFontSizeMultiplier={1.6} accessibilityRole="header" style={[barTitle, { color: air.ink }]}>{title}</Text>
-              </View>
-              <Touch accessibilityRole="button" accessibilityLabel={done} {...holdToRead(done)} testID="save-draft" accessibilityState={{ busy, disabled: busy }}
-                disabled={busy} onPress={save} style={s.action}>
-                <Text {...word} style={[s.control, { color: air.blue, fontWeight: '600' }, busy && { opacity: 0 }]}>{done}</Text>
-                {busy && <ActivityIndicator color={air.blue} style={StyleSheet.absoluteFill} />}
-              </Touch>
-            </View>
-            <PageFrame>
-              <Body scroll={scroll} locked={locked}>{children}</Body>
-            </PageFrame>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-        <Exit>{over}</Exit>
-        <SheetBanner />
-      </SafeAreaProvider>
-    </Modal>
-  );
-}
-
-/** Runs on under the phone's lower edge. Only its end stays clear of it. */
-function Body({ children, locked, scroll }: Pick<SheetProps, 'children' | 'locked' | 'scroll'>) {
-  const { bottom } = useSafeAreaInsets();
-  return <ScrollView ref={scroll} pointerEvents={locked ? 'none' : 'auto'} contentContainerStyle={[s.scroll, { paddingBottom: space[20] + bottom }]} automaticallyAdjustKeyboardInsets
-    // On Android a drag would close the keyboard at once, and with it the people somebody scrolls to.
-    keyboardShouldPersistTaps="handled" keyboardDismissMode={ios ? 'interactive' : 'none'}>
-    {children}
-  </ScrollView>;
-}
-
-type EditorProps = {
-  draft: Draft;
-  local: LocalFiles;
-  simulation: boolean;
-  live?: { held?: HeldEdit; saving: boolean; recipientDomain?: string;
-    /** Of a saved draft. They stay in the mailbox, and an edit keeps them. */
-    files?: FileItem[];
-    /** Names this form, so that what was chosen on a screen of the phone finds the way back to it. */
-    form: string;
-    /** What was typed here before the app was locked or restarted. */
-    typed?: Draft;
-    /** It was saved, and the server didn’t take it. */
-    problem?: Problem;
-    /** Told about everything that isn’t saved yet, and `undefined` once there is nothing. */
-    keep?: (next: Draft | undefined) => void;
-    /** Resolves to why nothing is known to be saved. The editor then stays open, with everything typed in it. */
-    save: (draft: Draft, files?: EditAttachment[], renew?: boolean) => Promise<Problem | undefined> };
-  cancel: () => void;
-  save: (draft: Draft) => void;
+type Props = {
+  draft: Draft; live?: Live; local: LocalFiles; current: Receipt;
+  scroll: RefObject<ComponentRef<typeof ScrollView> | null>;
+  editable: boolean; locked: boolean; expired: boolean;
+  hold: (editing: boolean, receipt?: Receipt) => void;
+  reset: () => void;
 };
 
-// As it is saved. The subject field wraps, but a subject is one line.
-const whole = ({ files: _, ...next }: Draft): Draft => ({ ...finished(next), title: next.title.replace(/\s*[\r\n]+\s*/g, ' '),
-  recipient: normalizeRecipients(next.recipient), cc: normalizeRecipients(next.cc), bcc: normalizeRecipients(next.bcc) });
-const words = (next: Draft) => JSON.stringify(whole(next));
-
-export function EditDraft({ draft, local, simulation, cancel, save, live }: EditorProps) {
+/** Edits happen in the page. The only sheets left are for choosing a file or a person. */
+export function useInlineApproval({ draft, local, live, current, scroll, editable, locked, expired, hold, reset }: Props) {
   const air = useAttention();
   const reduced = useReducedMotion();
-  const scroll = useRef<ScrollViewInstance>(null);
-  const subject = useRef<ComponentRef<typeof Field>>(null);
-  const message = useRef<ComponentRef<typeof Field>>(null);
-  const [focused, setFocused] = useState<'title' | 'summary'>();
+  const focused = useIsFocused();
+  const navigation = useNavigation();
+  const people = useRef(0);
   const form = live?.form ?? 'preview';
-  // The parts it opened with. A newer version of the request can have others.
-  const [held] = useState(live?.held);
+  const [held] = useState(live?.typed ? live.typed.held : live?.held);
   const fixed = (name: string) => !!held?.fixed?.includes(name);
-  const [initial] = useState(held ? { ...draft, summary: held.body } : draft);
-  // The phone clears copies of files when it needs the room.
-  const [typed] = useState(() => live?.typed && { ...live.typed, attachments: live.typed.attachments.filter(local.has) });
-  const lost = !!typed && typed.attachments.length < live!.typed!.attachments.length;
-  const [next, setNext] = useState(typed ?? initial);
-  // A photo, an address or the last letter can come before the next render, so nothing is changed from a render.
-  const latest = useRef(next);
-  function change(update: (now: Draft) => Draft) {
-    latest.current = update(latest.current);
-    setNext(latest.current);
-  }
-  const edited = words(next) !== words(initial);
-
+  const [editor] = useState(() => {
+    const opened = live?.typed?.draft ?? draft;
+    const initial = held ? { ...opened, summary: held.body } : opened;
+    return inlineEdit(initial, live?.typed?.next, live?.typed?.why ?? live?.typed?.blocked);
+  });
+  const state = useSyncExternalStore(editor.subscribe, editor.get);
+  const { next, dirty, saving, receipt, why, problem } = state;
+  const [choosing, choose] = useState(false);
+  const [schedule, expand] = useState(false);
+  const [rich] = useState(!!live?.formatted);
+  const [refused, refuse] = useState<string>();
   const adding = useAdding(form);
   const { ready } = adding;
   const onWay = !!adding.open || !!adding.photos.length || !!ready.length;
-  /** Somebody is being chosen from the contacts. */
   const choosingPerson = !!useChoice(form);
-  const [choosing, choose] = useState(false);
-  /** Files that were not added, or can’t be read. */
-  const [refused, refuse] = useState<string>();
+  const sizes = next.attachments.map(local.sized);
+  const tooMuch = filesProblem(sizes);
+  const lost = local.remote && next.attachments.some(name => !local.has(name));
+  const fileError = lost ? t('Files you added are no longer here. Add them again.') : refused;
+  const waiting = onWay || choosingPerson || choosing;
+  const badFile = !!(tooMuch || fileError || adding.failed);
+  const active = dirty || waiting || badFile;
+  const visible = editable || active;
+  const failure = blockedEdit(active, editable, expired, why);
+  const disabled = locked || !editable || saving && !!why;
+  const keep = useRef(live?.keep);
+  useLayoutEffect(() => { keep.current = live?.keep; });
+  useLayoutEffect(() => {
+    if (!visible) return;
+    hold(active, receipt);
+    keep.current?.(active ? next : undefined, why);
+  }, [next, active, receipt, why, visible]);
+  const returned = live?.typed?.why;
+  useLayoutEffect(() => {
+    if (!returned || !focused) return;
+    editor.refused(returned);
+    live?.told?.();
+  }, [returned, focused]);
+
   function attach(attachments: string[]) {
     refuse(undefined);
-    // The copy of a file that was taken out goes at once.
     local.keep([...attachments, ...draft.attachments]);
-    change(now => ({ ...now, attachments, files: local.picked(attachments) }));
+    editor.change(now => ({ ...now, attachments, files: local.picked(attachments) }));
   }
   useEffect(() => {
     if (!ready.length) return;
     const { added, refused } = local.add(takeReady(form));
-    if (added.length) attach([...latest.current.attachments, ...added]);
+    if (added.length) attach([...editor.get().next.attachments, ...added]);
     if (refused.length) refuse(refused.map(name => t('Couldn’t add “{name}”. This type of file can’t be sent. Choose another one.', { name })).join('\n'));
   }, [ready]);
-  const sizes = next.attachments.map(local.sized);
-  const tooMuch = filesProblem(sizes);
 
-  const keep = useRef(live?.keep);
-  useLayoutEffect(() => { keep.current = live?.keep; });
-  // Also when a lock takes the form away under a screen of the phone, before anything in it was changed.
-  useEffect(() => { keep.current?.(edited || onWay || choosingPerson ? next : undefined); }, [next, edited, onWay, choosingPerson]);
-
-  const [saving, setSaving] = useState(false);
-  /** Save was tapped while a photo was still on its way. */
-  const [waiting, wait] = useState(false);
-  const locked = saving || !!live?.saving;
-  const [failed, setFailed] = useState(live?.problem);
-  // What kept the last try from being saved, shown where it is until something changes.
-  const [wrong, setWrong] = useState<DraftProblem & { about: string }>();
-  // Not when only the keyboard closed: that turns typed addresses into the same ones, a moment later.
-  useEffect(() => setWrong(old => old?.about === words(next) ? old : undefined), [next]);
-  const reason = (field: DraftProblem['field']) => wrong?.field === field ? wrong?.reason : undefined;
-  const tops = useRef({ people: 0, text: 0, summary: 0, files: 0, scheduled: 0 });
-  const top = (part: keyof typeof tops.current) => ({ nativeEvent }: LayoutChangeEvent) => { tops.current[part] = nativeEvent.layout.y; };
-  function show(field?: DraftProblem['field'] | 'files') {
-    const { text, summary, files, scheduled } = tops.current;
-    const y = field === 'title' ? text : field === 'summary' ? text + summary : field === 'files' ? files : field === 'scheduled' ? scheduled : 0;
-    scroll.current?.scrollTo({ y: Math.max(0, y - space[12]), animated: !reduced });
+  function flush(retry = false) {
+    if (waiting || badFile || !editable && !(expired && retry && live?.editable && !live.readOnly) || live?.saving) return Promise.resolve(undefined);
+    return editor.flush(async (normalized, renew) => {
+      if (!live) return current;
+      const attachments = local.remote && !fixed('attachments') ? await local.prepare(normalized.attachments).catch(() => null) : undefined;
+      if (attachments === null) {
+        refuse(t('Couldn’t read the files you added. Remove them and add them again.'));
+        return 'unknown';
+      }
+      return live.save(normalized, attachments, renew || expired);
+    }, live?.recipientDomain, retry);
   }
+  // Native blur can arrive before the render with the last letter. The writer reads its own latest snapshot.
+  const latest = useRef(flush);
+  useLayoutEffect(() => { latest.current = flush; });
+  useEffect(() => {
+    if (!dirty || failure || saving || waiting || badFile || !editable) return;
+    const timer = setTimeout(() => { void latest.current(); }, 950);
+    return () => clearTimeout(timer);
+  }, [next, dirty, failure, saving, waiting, badFile, editable]);
+  useEffect(() => {
+    if (!focused) void latest.current();
+    const listener = AppState.addEventListener('change', state => { if (state !== 'active') void latest.current(); });
+    return () => listener.remove();
+  }, [focused]);
 
-  function leave() {
-    endAdding(form);
-    cancel();
-  }
-  function dismiss() {
-    if (locked) return;
-    if (choosing) return choose(false);
-    wait(false);
-    if (!edited && !onWay) return leave();
+  function discard(done: () => void) {
     haptic.warning();
-    showAlert(t('Discard changes?'), failed ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
+    showAlert(t('Discard changes?'), dirty ? t('They aren’t saved. What you typed here will be lost.') : t('The email stays as it was.'), [
       { text: t('Keep editing'), style: 'cancel' },
-      { text: t('Discard'), style: 'destructive', onPress: leave },
+      { text: t('Discard'), style: 'destructive', onPress: () => {
+        endAdding(form);
+        live?.keep?.(undefined);
+        done();
+      } },
     ]);
   }
-  useEffect(() => {
-    if (!live?.problem) return;
-    haptic.error();
-    setFailed(live.problem);
-    show();
-  }, [live?.problem]);
-  /** `renew`: its request is put back up for approval first. */
-  async function commit(renew = false) {
-    if (locked) return;
-    Keyboard.dismiss();
-    const about = words(latest.current);
-    const normalized = whole(latest.current);
-    // The server looks at every address here, also those it already had.
-    const problem: DraftProblem | null = draftProblem(normalized) ?? (live ? limitProblem(normalized, live.recipientDomain) : null);
-    if (problem) {
-      haptic.error();
-      setWrong({ ...problem, about });
-      return show(problem.field);
-    }
-    if (tooMuch) {
-      haptic.error();
-      // On screen since the file was added, so nothing else would read it aloud.
-      AccessibilityInfo.announceForAccessibility(tooMuch.reason);
-      return show('files');
-    }
-    // The same email again would be a new version, which everybody has to read again.
-    if (!onWay && !failed && about === words(initial)) return leave();
-    if (!waiting) haptic.press();
-    if (onWay) return wait(true);
-    endAdding(form);
-    // Its own button stays where it is while it works.
-    if (!renew) setFailed(undefined);
-    if (live) {
-      setSaving(true);
-      try {
-        const attachments = local.remote ? await local.prepare(normalized.attachments).catch(() => null) : undefined;
-        if (attachments === null) {
-          haptic.error();
-          refuse(t('Couldn’t read the files you added. Remove them and add them again.'));
-          return show('files');
-        }
-        const problem = await live.save(normalized, attachments, renew);
-        if (problem) {
-          haptic.error();
-          setFailed(problem);
-          return show();
-        }
-      } finally { setSaving(false); }
-    } else save(normalized);
-    haptic.success();
-    AccessibilityInfo.announceForAccessibility(t('Saved'));
-  }
-  useEffect(() => {
-    if (!waiting || onWay) return;
-    wait(false);
-    // Never without the photo somebody waited for.
-    if (!adding.failed && !refused) return void commit();
-    haptic.error();
-    show('files');
-  }, [waiting, onWay]);
-  return (
-    <Sheet title={t('Edit email')} busy={locked || waiting} locked={locked} close={dismiss} save={() => void commit()} scroll={scroll}
-      over={choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
-        room={Math.max(0, maxWithNew - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />}>
-      {failed && <View testID="save-problem" style={[panel, s.problem, { backgroundColor: air.errorWash }]}><ErrorText field message={failed[0]} said={failed[1]} /></View>}
-      {failed?.[2] && <Action testID="save-renew" label={failed[2]} busy={locked} onPress={() => void commit(true)} />}
-      {live ? <Text style={[s.label, { color: air.body }]}>{breakable(t('From') + ' ' + draft.mailbox)}</Text> :
-      <Options title={t('From')} choices={senders} selected={[next.mailbox]} prefix="sender"
-        choose={mailbox => change(now => ({ ...now, mailbox }))} />}
-      {live?.recipientDomain && <Text style={[s.label, { color: air.muted }]}>{t('Use @{domain} addresses', { domain: live.recipientDomain })}</Text>}
-      <View onLayout={top('people')}><Recipients form={form} fixedTo={fixed('to')} domain={live?.recipientDomain} draft={next} onChange={change} simulation={simulation}
-        problem={wrong ?? null} onDone={() => (subject.current ?? message.current)?.focus()}
-        onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, tops.current.people + y), animated: !reduced })} /></View>
-      <View onLayout={top('text')} style={[panel, { backgroundColor: air.paper }]}>
-        {(['title', 'summary'] as const).map(key => {
-          const first = key === 'title';
-          const label = first ? t('Subject') : t('Message');
-          if (fixed(first ? 'subject' : 'body')) return <Kept key={key} first={first} label={label} text={next[key]} />;
-          return (
-            <View key={key} onLayout={first ? undefined : top('summary')} style={[s.field, { borderTopColor: air.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth }]}>
-              <Text style={[s.label, { color: focused === key ? air.blue : air.muted }]}>{label}</Text>
-              {/* Above a message, which can be longer than the screen. */}
-              {!first && reason(key) && <View style={{ paddingTop: space[8] }}><ErrorText field message={reason(key)} /></View>}
-              <Field ref={first ? subject : message} selectionColor={air.blue} onFocus={() => setFocused(key)}
-                onBlur={() => setFocused(active => active === key ? undefined : active)}
-                accessibilityLabel={label} testID={'draft-' + key}
-                value={next[key]} onChangeText={text => change(now => ({ ...now, [key]: text }))}
-                style={[s.input, { color: air.ink, minHeight: first ? 44 : 112 }]}
-                textAlignVertical={first ? 'center' : 'top'}
-                autoCapitalize="sentences" autoComplete="off"
-                // One line would open scrolled to the end of a long subject.
-                multiline scrollEnabled={false} {...first && (fixed('body') ? { submitBehavior: 'blurAndSubmit', returnKeyType: 'done' }
-                  : { submitBehavior: 'submit', returnKeyType: 'next', onSubmitEditing: () => message.current?.focus() })} />
-              {first && reason(key) && <View style={{ paddingBottom: space[12] }}><ErrorText field message={reason(key)} /></View>}
-              {reason(key) && <ErrorOutline />}
-            </View>
-          );
-        })}
-        {held?.signature && <Kept label={t('Signature')} text={held.signature} />}
-        {held?.quote && <Kept label={t('Quoted message')} text={held.quote} />}
-      </View>
-      {(held?.signature || held?.quote) && <Text style={[s.label, { color: air.muted, marginHorizontal: space[4] }]}>
-        {unchanged(held)}
-      </Text>}
-      {fixed('attachments') ? !!held?.files?.length && <Section label={t('Attachments')}>
-        <FileRows id="file" files={live?.files ?? listed(held.files.map(name => ({ name })))} />
-      </Section> : (!live || local.remote) && <View onLayout={top('files')} style={{ gap: space[8] }}>
-        {lost && <ErrorText field message={t('Files you added are no longer here. Add them again.')} />}
-        <Files local={local} names={next.attachments} setNames={attach} form={form}
-          problem={tooMuch ?? (refused ? { reason: refused } : null)} add={() => { refuse(undefined); feedback(); choose(true); }} />
-      </View>}
-      {/* Last in the sheet, so its end is where the date and time are. */}
-      {!fixed('schedule') && <View onLayout={top('scheduled')}><Schedule value={next.scheduled} reveal={() => scroll.current?.scrollToEnd({ animated: !reduced })}
-        onChange={scheduled => change(now => ({ ...now, scheduled }))} /></View>}
-    </Sheet>
-  );
-}
-
-// Part of the message, but not part of the edit.
-function Kept({ label, text, first }: { label: string; text: string; first?: boolean }) {
-  const air = useAttention();
-  return (
-    <View style={[s.field, { borderTopColor: air.line, borderTopWidth: first ? 0 : StyleSheet.hairlineWidth, backgroundColor: air.wash }]}>
-      <Text style={[s.label, { color: air.muted }]}>{label}</Text>
-      <Text selectable style={[s.input, { color: air.body }]}>{text}</Text>
+  usePreventRemove(active, ({ data }) => {
+    if (choosing) return choose(false);
+    if (live?.saving) return;
+    const leave = () => navigation.dispatch(data.action);
+    if (waiting || badFile || failure || !editable) return discard(leave);
+    void flush().then(() => {
+      if (!navigation.isFocused()) return;
+      if (!editor.get().dirty) { live?.keep?.(undefined); leave(); }
+      else if (editor.get().problem || editor.get().why) discard(leave);
+    });
+  });
+  const reason = failure && unsavedMessage(failure);
+  const conflict = failure === 'changed' || failure === 'replaced';
+  const retry = failure && !['replaced', 'gone', 'draft_gone', 'locked'].includes(failure)
+    && (editable || expired && live?.editable && !live.readOnly);
+  const slow = useSlowSave(saving || !!live?.pending);
+  const status = failure || problem || badFile ? t('Not saved') : slow ? t('Saving…')
+    : receipt && !live ? t('Edited') : undefined;
+  const notice = reason && <View testID="save-problem" pointerEvents={locked ? 'none' : 'auto'} style={{ gap: space[8] }}>
+    <ErrorText field message={reason[0]} said={failure === 'changed' ? t('It was also changed somewhere else. Your text isn’t saved yet.')
+      : failure === 'replaced' ? t('Your text can’t be added to the other version. Copy it if you need it.') : reason[1]} />
+    {!editable && <Text selectable testID="copy-unsaved" style={{ color: air.body }}>
+      {[next.title, next.recipient, next.cc, next.bcc, next.summary].filter(Boolean).join('\n')}
+    </Text>}
+    {retry && <Action secondary testID="save-retry" label={reason[2] ?? (conflict ? t('Save my text') : t('Try again'))}
+      busy={saving || !!live?.saving} onPress={() => { Keyboard.dismiss(); void flush(true); }} />}
+    {!saving && !live?.saving && <Action secondary testID="discard-changes" label={conflict ? t('Use the other version') : t('Discard')} onPress={() => discard(reset)} />}
+  </View>;
+  const over = choosing && <AddFiles form={form} count={maxFiles - next.attachments.length} close={() => choose(false)}
+    room={Math.max(0, maxWithNew - sizes.reduce((sum, { size = 0 }) => sum + size, 0))} />;
+  const attachments = live?.files ?? (held?.files && listed(held.files.map(name => ({ name }))));
+  const changeSender = live ? undefined : () => showAlert(t('From'), undefined, [
+    ...senders.map(mailbox => ({ text: mailbox, onPress: () => editor.change(now => ({ ...now, mailbox })) })),
+    { text: t('Cancel'), style: 'cancel' },
+  ]);
+  const fields = (heading: ReactNode, note: ReactNode, wrong?: DraftProblem) => <>
+    {/* A locked EmailFields ignores touches, including selection and recovery actions. */}
+    {!editable && notice}
+    <EmailFields heading={heading} time="" next={next} form={form} change={editor.change} leave={() => { void latest.current(); }}
+      fixed={held?.fixed} signature={held?.signature} quote={held?.quote} domain={live?.recipientDomain} locked={disabled}
+      changeSender={changeSender} version={String(current.revision)}
+      rich={rich} look={active ? undefined : live?.formatted} readOnlyBody={fixed('body') ? next.summary : undefined} simulation={!live}
+      problem={problem ?? wrong} people={people} onCovered={y => scroll.current?.scrollTo({ y: Math.max(0, people.current + y), animated: !reduced })}
+      note={<>{editable && notice}{note}{!!live?.recipientDomain && <Text style={{ color: air.muted }}>
+        {t('Use @{domain} addresses', { domain: live.recipientDomain })}
+      </Text>}</>} files={attachments && <CardFiles files={attachments} />} />
+    <View pointerEvents={disabled ? 'none' : 'auto'} style={{ gap: space[16] }}>
+      {!fixed('attachments') && (!live || local.remote) && <Files local={local} names={next.attachments} setNames={attach} form={form}
+        problem={tooMuch ?? (fileError ? { reason: fileError } : null)} add={() => { refuse(undefined); feedback(); choose(true); }} />}
+      {fixed('schedule') ? next.scheduled && <Text style={{ color: air.body }}>{t('Send')} {formatSchedule(next.scheduled)}</Text>
+        : !schedule && !scheduleError(next.scheduled)
+          ? <Section><Row id="choose-schedule" title={t('Send')} value={formatSchedule(next.scheduled)}
+              onPress={() => { Keyboard.dismiss(); feedback(); expand(true); }} /></Section>
+          : <Schedule value={next.scheduled} reveal={() => scroll.current?.scrollToEnd({ animated: !reduced })}
+          onChange={scheduled => { editor.change(now => ({ ...now, scheduled })); if (!scheduled) expand(false); }} />}
     </View>
-  );
+  </>;
+  return { latest: editor.get, state, status, visible, active, waiting, failure, badFile, fields, flush,
+    overlay: <Exit>{over}</Exit> };
 }
-
-type OptionsProps = {
-  title: string; choices: string[]; prefix: string;
-  selected: string[]; choose: (choice: string) => void;
-};
-
-function Options({ title, choices, selected, choose, prefix }: OptionsProps) {
-  const air = useAttention();
-  return (
-    <View>
-      <SectionHeading title={title} />
-      <View style={[panel, { backgroundColor: air.paper }]}>
-        {choices.map((choice, index) => {
-          const checked = selected.includes(choice);
-          return (
-            <Touch key={choice} testID={prefix + '-' + index}
-              accessibilityRole="radio" accessibilityState={{ checked }}
-              onPress={() => { feedback(); choose(choice); }}
-              style={[s.option, { borderTopColor: air.line, borderTopWidth: index ? StyleSheet.hairlineWidth : 0 }]}>
-              <Text style={[s.control, s.fill, { color: air.ink }]}>{choice}</Text>
-              <SymbolView size={20} tintColor={checked ? air.blue : air.muted}
-                name={checked ? { ios: 'checkmark.circle.fill', android: 'check_circle' }
-                  : { ios: 'circle', android: 'radio_button_unchecked' }} />
-            </Touch>
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
-const s = StyleSheet.create({
-  fill: { flex: 1 },
-  top: { paddingHorizontal: ios ? space[12] : space[4], minHeight: 60, flexDirection: 'row', alignItems: 'center' },
-  title: { flex: 1, marginLeft: ios ? 0 : space[8] },
-  action: { ...ios ? { minHeight: 44, minWidth: 70, maxWidth: '32%' } : { minHeight: 48, minWidth: 48, maxWidth: '40%' },
-    paddingHorizontal: 6, justifyContent: 'center', alignItems: 'center' },
-  control: { fontSize: 17 },
-  scroll: { padding: space[20], gap: space[20], width: '100%', maxWidth: PAGE, alignSelf: 'center' },
-  option: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 52, paddingHorizontal: space[16], paddingVertical: space[12] },
-  field: { paddingHorizontal: space[16], paddingTop: space[12] },
-  label: { fontSize: 14, fontWeight: '500' },
-  input: { fontSize: 17, lineHeight: 23, paddingHorizontal: 0, paddingVertical: space[8] },
-  problem: { paddingHorizontal: space[16], paddingVertical: space[12] },
-});

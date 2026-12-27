@@ -45,7 +45,7 @@ export function useKept<T>(key: string, initial: T) {
 type Saved = NavigationState | PartialState<NavigationState>;
 // A sheet asks for a choice, and a tap on a notification can carry one. Neither
 // may be waiting when the app opens again: that takes a new tap.
-const passing = ['Ask'];
+const passing = ['Ask', 'Receipt'];
 const once = ['choice', 'sheet', 'notificationTicket', 'edit'];
 
 export type Page = { name: string; params?: object };

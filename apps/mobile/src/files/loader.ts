@@ -2,7 +2,7 @@
 export type Trouble = 'failed' | 'changed' | 'too_large';
 export type Load = (write: (piece: Uint8Array, total: number | null) => void, signal: AbortSignal) => Promise<Trouble | void>;
 export type FileItem = {
-  /** Names exactly these bytes. The same file of another version of the email has another key. */
+  /** Names exactly these bytes. The same file of another version of the email has another key (`also`). */
   key: string;
   name: string;
   /** Null when nobody knows. */
@@ -52,20 +52,24 @@ export function createLoader(disk: Disk, { now = Date.now, room = 150 * megabyte
     else phases.delete(key);
     listeners.forEach(notify => notify());
   }
+  function hold(key: string, uri: string, bytes: number) {
+    kept.set(key, { uri, bytes, at: now() });
+    set(key, { state: 'ready', uri });
+  }
+  /** How much room that gives. */
   function forget(key: string) {
     const file = kept.get(key);
-    if (file) disk.remove(file.uri);
     kept.delete(key);
     set(key);
+    // Another version of the email can have the same file.
+    if (!file || [...kept.values()].some(({ uri }) => uri === file.uri)) return 0;
+    disk.remove(file.uri);
+    return file.bytes;
   }
   /** Nobody has to tidy up. The last few stay whatever their size, because one of them can be on screen. */
   function tidy() {
-    let total = [...kept.values()].reduce((sum, file) => sum + file.bytes, 0);
-    for (const [key, { bytes, at }] of [...kept].slice(0, -12)) {
-      if (total <= room && now() - at < age) continue;
-      total -= bytes;
-      forget(key);
-    }
+    let total = [...new Map([...kept.values()].map(({ uri, bytes }) => [uri, bytes])).values()].reduce((sum, bytes) => sum + bytes, 0);
+    for (const [key, { at }] of [...kept].slice(0, -12)) if (total > room || now() - at >= age) total -= forget(key);
   }
 
   async function fetch({ key, name, bytes, load }: FileItem, job: Job) {
@@ -95,8 +99,7 @@ export function createLoader(disk: Disk, { now = Date.now, room = 150 * megabyte
       if (answer) why = answer;
       if (answer || signal.aborted) throw new Error(why);
       const uri = target.keep();
-      kept.set(key, { uri, bytes: done, at: now() });
-      set(key, { state: 'ready', uri });
+      hold(key, uri, done);
       tidy();
       return uri;
     } catch {
@@ -116,6 +119,21 @@ export function createLoader(disk: Disk, { now = Date.now, room = 150 * megabyte
       return () => { listeners.delete(notify); };
     },
     phase: (key: string) => phases.get(key),
+    /** A file that somebody added here. Nobody has to fetch it back. */
+    put(key: string, name: string, bytes: Uint8Array) {
+      let file: ReturnType<Disk['create']> | undefined;
+      try {
+        file = disk.create(name);
+        file.write(bytes);
+        hold(key, file.keep(), bytes.length);
+        tidy();
+      } catch { file?.drop(); /* The phone is full. It can still be fetched. */ }
+    },
+    /** The same bytes under another key. */
+    also(from: string, to: string) {
+      const file = kept.get(from);
+      if (file && !kept.has(to)) hold(to, file.uri, file.bytes);
+    },
     /** Where the file is on the phone. Undefined when it didn't come, and then `phase` says why.
      * A second call for the same file waits for the first. It stops when nobody waits for it any more. */
     async load(file: FileItem, signal: AbortSignal) {

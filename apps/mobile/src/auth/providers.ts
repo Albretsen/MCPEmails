@@ -73,7 +73,7 @@ export async function appleAvailable() {
     && await staging.appleEnabled();
 }
 
-export function apple() {
+export function apple(exchanging: () => void) {
   return appleSignIn({
     enabled: appleAvailable,
     random,
@@ -84,11 +84,14 @@ export function apple() {
       ...options,
       requestedScopes: [Apple.AppleAuthenticationScope.EMAIL],
     }),
-    exchange: staging.exchangeApple,
+    exchange(token, nonce, subject) {
+      exchanging();
+      return staging.exchangeApple(token, nonce, subject);
+    },
   });
 }
 
-export async function oauth(provider: 'google' | 'github') {
+export async function oauth(provider: 'google' | 'github', exchanging: () => void) {
   // One verifier per attempt. It never leaves memory except for the TLS code
   // exchange. A cold start or unsolicited deep link cannot resume an attempt.
   await verifyProject();
@@ -101,5 +104,6 @@ export async function oauth(provider: 'google' | 'github') {
   });
   if (result.type === 'cancel' || result.type === 'dismiss') return null;
   if (result.type !== 'success') throw new AuthError('Couldn’t sign in. Try again.');
+  exchanging();
   return staging.exchange(provider, result.url, verifier);
 }

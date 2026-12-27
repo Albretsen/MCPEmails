@@ -1,19 +1,14 @@
-const { copyFileSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs');
+const { copyFileSync, mkdirSync, writeFileSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const { crc32, deflateSync } = require('node:zlib');
 const { AndroidConfig, withAndroidStyles, withDangerousMod } = require('expo/config-plugins');
 
-// The app opens with the sky of its first page (src/ui/Opening.tsx), light or dark like the phone, so nothing flashes.
-// Without this, prebuild leaves a white or black page on iPhone and a logo of Expo on Android 11 and older.
-// On iPhone the same sky stays until that page is drawn (ShortcutsModule.swift).
-function skies(root) {
-  const source = readFileSync(join(root, 'src/ui/CloudSky.tsx'), 'utf8');
-  const list = pattern => {
-    const found = source.match(pattern)?.[1];
-    if (!found) throw new Error('Check the sky in src/ui/CloudSky.tsx before changing the launch screen.');
-    return found.split(',').map(value => value.trim().replaceAll("'", ''));
-  };
-  const at = list(/locations=\{\[([^\]]+)\]\}/).map(Number);
+// The OS draws this static sky before JS can measure the screen. Use the
+// header's stops at a typical phone height, then solid porcelain. The
+// first live frame adds the high cloud and adjusts for the actual safe area.
+// Android 12+ uses the solid canvas behind its mandatory app icon.
+function skies() {
+  const at = [0, .38 * .27, .74 * .27, .27, 1];
   const rows = colors => Array.from({ length: 512 }, (_, y) => {
     const place = y / 511;
     const next = Math.max(1, at.findIndex(value => value >= place));
@@ -21,7 +16,10 @@ function skies(root) {
     const [from, to] = [colors[next - 1], colors[next]].map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
     return from.map((value, i) => Math.round(value + (to[i] - value) * share));
   });
-  return { day: rows(list(/day: \[([^\]]+)\]/)), night: rows(list(/night: \[([^\]]+)\]/)) };
+  return {
+    day: rows(['#a8d3fb', '#beddfa', '#e7f1fc', '#f7f9fc', '#f7f9fc']),
+    night: rows(['#233952', '#1d3047', '#122035', '#0e192b', '#0e192b']),
+  };
 }
 
 // Eight points wide, and stretched over the whole screen.
@@ -36,9 +34,6 @@ function png(rows) {
   return Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), chunk('IHDR', head), chunk('IDAT', deflateSync(pixels)), chunk('IEND', Buffer.alloc(0))]);
 }
 
-const mean = rows => '#' + [0, 1, 2].map(i => Math.round(rows.reduce((sum, color) => sum + color[i], 0) / rows.length)
-  .toString(16).padStart(2, '0')).join('');
-
 function write(file, content) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, content);
@@ -46,9 +41,9 @@ function write(file, content) {
 
 module.exports = config => {
   config = withDangerousMod(config, ['ios', mod => {
-    const { projectRoot, platformProjectRoot, projectName } = mod.modRequest;
+    const { platformProjectRoot, projectName } = mod.modRequest;
     const app = join(platformProjectRoot, projectName);
-    const { day, night } = skies(projectRoot);
+    const { day, night } = skies();
     const set = join(app, 'Images.xcassets/LaunchSky.imageset');
     write(join(set, 'day.png'), png(day));
     write(join(set, 'night.png'), png(night));
@@ -63,14 +58,15 @@ module.exports = config => {
     return mod;
   }]);
   config = withDangerousMod(config, ['android', mod => {
-    const { projectRoot, platformProjectRoot } = mod.modRequest;
+    const { platformProjectRoot } = mod.modRequest;
     const res = join(platformProjectRoot, 'app/src/main/res');
-    for (const [name, rows] of Object.entries(skies(projectRoot))) {
+    for (const [name, rows] of Object.entries(skies())) {
       const mode = name === 'night' ? '-night' : '';
       write(join(res, `drawable${mode}-nodpi/launch_sky.png`), png(rows));
+      const canvas = '#' + rows.at(-1).map(c => c.toString(16).padStart(2, '0')).join('');
       // Android 12 and later draw one color, with the app icon on it.
       write(join(res, `values${mode}/launch.xml`),
-        `<resources>\n  <color name="launch_sky">${mean(rows)}</color>\n  <bool name="launch_light">${!mode}</bool>\n</resources>\n`);
+        `<resources>\n  <color name="launch_sky">${canvas}</color>\n  <bool name="launch_light">${!mode}</bool>\n</resources>\n`);
     }
     return mod;
   }]);

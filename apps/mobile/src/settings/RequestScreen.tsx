@@ -3,6 +3,7 @@ import type { NativeStackNavigationOptions, NativeStackScreenProps } from '@reac
 import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { needsTime, permitted, scheduleIssue } from '../activity/timeline';
+import { fileOf } from '../approval/attachmentProtocol.ts';
 import type { Memory } from '../approval/memory';
 import { noEdit } from '../approval/noEdit.ts';
 import { Review } from '../approval/Review';
@@ -22,7 +23,7 @@ import { SymbolView } from '../ui/Symbol';
 import { Touch } from '../ui/Touch';
 import { addRule, allowClient, approvalKey } from './allow';
 import { checkDraft, requestKey, requestShown, reviewDraft, sameEmail, sameRequest, sameVersion, saveEdit, savesTo, type DraftCheck, type Unsaved } from './approval';
-import { isOver } from './batch.ts';
+import { isOver, otherAddresses } from './batch.ts';
 import type { AppData } from './contract';
 import type { Routes } from './Dashboard';
 import { useDecide } from './decisions';
@@ -96,10 +97,12 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   const { stale, refresh, refreshing, edits } = state;
   const { workspaceId } = data;
   // Of this screen alone: a notification can open a second request on top of it.
-  // Held while the editor is open, or the draft is being checked. The screen
-  // moves on to a newer version, and stays when the request is gone, so typed
-  // text is not lost. Any other screen shows a newer version and says so.
+  // Held while the editor is open. The screen moves on to a newer version, and
+  // stays when the request is gone, so typed text is not lost. Any other screen
+  // shows a newer version and says so.
   const [held, hold] = useState<Request>();
+  // While a saved draft is compared with the inbox: the page stays then as well, but says when the email changed.
+  const [comparing, compare] = useState<object>();
   // What somebody has read here, or written themselves. Under another number it is still the same email to them.
   const read = useRef<Request['item']>(undefined);
   const base = useRef<Request['item']>(undefined);
@@ -129,11 +132,11 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
   const entry = activityEntry(data, { ...route.params, kind: 'approval' });
   const expired = entry?.status === 'expired' && !data.attention.some(row => sameRequest(row, route.params));
   const before = last.current && sameRequest(last.current.item, route.params) ? last.current : undefined;
-  const item = now ?? (expired || closing.current ? before?.item : undefined);
+  const item = now ?? (expired || closing.current || comparing ? before?.item : undefined);
   const box = data.mailboxes.find(row => row.id === item?.mailboxId) ?? kept?.box ?? before?.box;
   useLayoutEffect(() => {
     if (now && box) last.current = { item: now, box };
-    if (now && !kept && now.revision === opened.revision) read.current = now;
+    if (now && !kept && now.revision === opened.revision) read.current = base.current = now;
   });
   const changed = moved || !!route.params.changed;
   // Until somebody has answered for this version. The route knows, so a lock changes nothing about it.
@@ -212,6 +215,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         changed,
         seen: unseen ? () => navigation.setParams({ changed: 'seen' }) : undefined,
         justSaved: !!route.params.edited && !changed,
+        pending: edits?.pending(item),
         expiresAt: item.expiresAt,
         expired: expired ? { renew: renewable(entry) ? async () => {
           const next = await renew();
@@ -222,19 +226,20 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         edit: route.params.edit ? { edited: () => navigation.setParams({ edit: undefined }) } : undefined,
         hold: follow,
         form: requestKey(item),
-        typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next, why: typing.why && reason(typing.why) },
+        typed: typing && { draft: reviewDraft(typing.item.draft!, box.email), held: typing.item.edit, next: typing.next, why: typing.why && reason(typing.why), blocked: typing.blocked },
         told: () => {
           base.current = drafting?.get<RequestTyping>(requestKey(item))?.base;
           edits?.told(item);
         },
-        keep: next => edits?.keep(item, next && { item: kept?.item ?? item, box, base: base.current ?? item, next }),
+        keep: (next, blocked) => edits?.keep(item, next && { item: kept?.item ?? item, box, base: base.current ?? item, next, blocked }),
         check: live && now && item.saved && item.canDecide && auth.userId && workspaceId && !data.noDelivery ? () => {
           const scope = { userId: auth.userId!, workspaceId };
-          const release = follow();
+          const mine = {};
+          compare(mine);
           const answer = checkDraft(request, scope, key, new AbortController().signal).then(async status => {
             if (status === 'changed') await state.reload();
             return status;
-          }).finally(release);
+          }).finally(() => compare(old => old === mine ? undefined : old));
           checking.current = { id, answer };
           return answer;
         } : undefined,
@@ -242,7 +247,7 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         editable: data.canWrite && (item.canDecide ?? data.noDelivery) && (!!item.edit || (item.draft.editable ?? data.noDelivery)),
         held: item.edit,
         remote: attachments && {
-          attachments, version: JSON.stringify(key),
+          attachments, version: key,
           async fetch(attachmentId, signal, onBytes) {
             const bytes = await edits?.file(attachments.find(file => file.id === attachmentId)!);
             return bytes ? onBytes(bytes, bytes.length) : request('/settings/attachment', { method: 'POST', signal, onBytes, body: { ...key, attachmentId } });
@@ -251,8 +256,10 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         },
         // Files that `remote` has no id for: they are in the mailbox with a saved draft, or the server only lists them.
         files: item.draft.attachments?.length || !item.files ? undefined
-          : item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files),
+          : (item.saved ? filesOf(request, '/original', { ...key, workspaceId }, item.files) : filesOf(request, '/settings/attachment', key, item.files))
+            .map((file, i) => ({ ...file, key: fileOf(key, i) })),
         senderWarning: item.senderWarning,
+        notes: otherAddresses(item, data),
         draft: reviewDraft(item.draft, box.email), saving,
         // The app can't edit a forward, so an editable draft never has one.
         allow: live && allowance && !data.noDelivery && item.canDecide && item.draft.editable === false
@@ -268,7 +275,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
         noDelivery: data.noDelivery, recipientDomain: data.recipientDomain,
         // The page has the new text at once. The server gets it afterwards (edits.ts), and if it doesn't take it the text comes back.
         save: async (draft, files, again) => {
-          const to = await savesTo(item, { again, over: !stale && isOver(item), now: () => latest(), reload: state.reload, ranOut,
+          // A timer or an app lock must never create a replacement request.
+          if (!again && ((!stale && isOver(item)) || (!latest() && ranOut()))) return 'expired';
+          const to = await savesTo(item, { again, over: !stale && isOver(item), now: () => latest(), reload: state.reload, ranOut: () => !!again && ranOut(),
             renew: () => { setSaving(true); return renew(draft.scheduled).finally(() => setSaving(false)); } });
           if (!to) return again ? 'unknown' : 'expired';
           if (to !== item) moveTo(to);
@@ -283,8 +292,9 @@ export function RequestScreen({ route, navigation, auth, state, data, live, draf
             return reason(result.why);
           }
           read.current = result.saved;
-          edits?.keep(to, undefined);
+          base.current = result.saved;
           if (navigation.isFocused()) navigation.setParams({ ...approvalKey(result.saved), edited: true, changed: undefined, choice: undefined });
+          return approvalKey(result.saved);
         },
       }}
       onDecision={async (decision, _edited, always) => {

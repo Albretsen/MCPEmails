@@ -31,6 +31,14 @@ export function exchange(now: Exchange, step: Step): Exchange {
   }
 }
 
+/** An email as it opened. `place`: how far down its page it stood (ui/PageScroll.tsx). `read`: by a screen reader. */
+export type Opening = { at: number; place?: number; touched: boolean; read: boolean };
+/** Longer than this after it opened, somebody is reading. */
+const unread = 2000;
+/** Whether the look can take the place of the words by itself: nobody is at them, and nothing has moved since they came. */
+export const calm = ({ at, place, touched, read }: Opening, now: { at: number; place?: number }) => !touched && !read && now.at - at < unread
+  && place !== undefined && place > 0 && now.place !== undefined && Math.abs(now.place - place) < 1;
+
 /** The one line above the message. It keeps its place whatever it says. */
 export function offer({ shows, look, asked }: Exchange) {
   if (shows === 'look') return t('Show as text');

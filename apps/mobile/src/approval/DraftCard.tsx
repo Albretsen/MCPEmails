@@ -10,49 +10,50 @@ import { showAlert } from '../ui/alert';
 import { ErrorText } from '../ui/Air';
 import { PAGE } from '../ui/bars.ts';
 import { SymbolView } from '../ui/Symbol';
-import { dimmed, Touch, space } from '../ui/Touch';
+import { Touch, space } from '../ui/Touch';
 import { addresses as split, labelColumn, stackAddresses } from './addressUtils';
 import type { Draft, DraftProblem } from './fixture';
 import type { NoEdit } from './noEdit.ts';
 import { People } from './PeopleRow';
 import { formatSchedule } from './scheduleUtils';
 
-/** `problem`: what is wrong with the subject. `expires`: how long the request still waits, from expiry().
- * `noEdit`: why it can't be edited, said by a tap where Edit would be. True: not known yet. */
-export function DraftHeading({ assistant, time, title, edit, reserveEdit, busy, problem, expires, noEdit }: {
-  problem?: string; expires?: { text: string; soon: boolean }; noEdit?: NoEdit | true;
-  /** Who asks. An older server doesn’t say. */
-  assistant?: string; time?: string; title?: string; edit?: () => void; reserveEdit?: boolean; busy?: boolean;
-}) {
+type Heading = {
+  assistant?: string; time?: string; expires?: { text: string; soon: boolean };
+  noEdit?: NoEdit | true; failed?: boolean;
+};
+
+export function RequestInfo({ assistant, time, expires, noEdit, failed }: Heading) {
   const air = useAttention();
   const { width, fontScale } = useWindowDimensions();
   const stacked = stackAddresses(width, fontScale);
   const late = expires && { color: expires.soon ? air.amber : air.muted };
-  return <View style={s.heading}>
+  return (
     <View style={stacked ? s.stack : s.line}>
       {/* How long it waits has a line of its own, so it is never broken by the time beside it. With large text it goes on behind it. */}
       <View style={stacked ? s.under : s.grow}>
         <View style={stacked ? s.under : s.who}>
           {!!assistant && <Text maxFontSizeMultiplier={aboveTitle} style={[s.author, !stacked && s.most, { color: air.blue }]}>{assistant}</Text>}
-          {time ? <Text maxFontSizeMultiplier={aboveTitle} style={[s.caption, !stacked && s.grow, { color: air.muted }]}>
+          {time ? <Text testID="draft-status" accessibilityLiveRegion="polite" maxFontSizeMultiplier={aboveTitle} style={[s.caption, !stacked && s.grow, { color: failed ? air.error : air.muted }]}>
             {time}{stacked && expires && <Text testID="request-expiry" style={late}>{' · ' + expires.text}</Text>}
           </Text>
             : <View style={{ width: '44%', height: 14, borderRadius: 7, backgroundColor: air.line }} />}
         </View>
         {!stacked && !!time && expires && <Text testID="request-expiry" style={[s.caption, late]}>{expires.text}</Text>}
       </View>
-      {(edit || reserveEdit) && <Touch testID={edit ? 'edit-draft' : undefined} accessibilityRole="button" accessibilityLabel={t('Edit email')}
-        disabled={!edit || busy} accessibilityElementsHidden={!edit} importantForAccessibility={edit ? 'auto' : 'no-hide-descendants'}
-        style={[s.edit, busy && dimmed, !edit && !busy && { opacity: 0 }]} onPress={edit}>
-        <SymbolView name={{ ios: 'pencil', android: 'edit' }} size={17} tintColor={air.blue} />
-        <Text maxFontSizeMultiplier={aboveTitle} style={[s.label, { color: air.blue }]}>{t('Edit')}</Text>
-      </Touch>}
-      {!edit && noEdit && <Touch testID="no-edit" accessibilityRole="button" accessibilityLabel={t('This email can’t be edited')} accessibilityHint={t('Says why')}
+      {noEdit && <Touch testID="no-edit" accessibilityRole="button" accessibilityLabel={t('This email can’t be edited')} accessibilityHint={t('Says why')}
         disabled={noEdit === true} onPress={noEdit === true ? undefined : () => explain(noEdit)} style={s.edit}>
         <SymbolView name={{ ios: 'pencil.slash', android: 'edit_off' }} size={17} tintColor={air.muted} />
-        <Text maxFontSizeMultiplier={aboveTitle} style={[s.label, { color: air.muted }]}>{t('Edit')}</Text>
       </Touch>}
     </View>
+  );
+}
+
+export function DraftHeading({ title, problem, ...info }: Heading & {
+  title?: string; problem?: string;
+}) {
+  const air = useAttention();
+  return <View style={s.heading}>
+    <RequestInfo {...info} />
     {title ? <PageTitle selectable title={title} />
       : problem ? null : <View style={{ width: '72%', height: 26, marginVertical: 4, borderRadius: 10, backgroundColor: air.line }} />}
     <ErrorText field message={problem} />
@@ -126,12 +127,12 @@ const s = StyleSheet.create({
   grow: { flex: 1 },
   page: { paddingHorizontal: space[20], paddingTop: space[8], paddingBottom: space[24], width: '100%', maxWidth: PAGE, alignSelf: 'center', gap: space[16] },
   heading: { paddingHorizontal: space[4], gap: space[2] },
-  // As high as with Edit, so the title stays where it is without it.
+  // Same height as the editable heading.
   line: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 44 },
   // With large text, one below the other. It starts as far down as the words in that line, below the edge of the bar (ui/Header.tsx).
   stack: { alignItems: 'flex-start', gap: space[8], paddingTop: space[12] },
   under: { alignSelf: 'stretch', alignItems: 'flex-start', gap: space[8] },
-  edit: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: space[4] },
+  edit: { minHeight: 44, minWidth: 44, alignItems: 'center', justifyContent: 'center' },
   // An automation can have a long name. The time beside it keeps its room.
   author: { flexShrink: 1, fontSize: 15, fontWeight: '600' },
   most: { maxWidth: '60%' },

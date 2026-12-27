@@ -70,11 +70,16 @@ final class StagingUITests: XCTestCase {
             }
         }
         wait("reject-draft")
-        XCTAssertTrue(app.staticTexts[subject].waitForExistence(timeout: 5))
+        let title = item("draft-title")
+        if title.waitForExistence(timeout: 2) {
+            XCTAssertEqual(title.value as? String, subject)
+        } else {
+            XCTAssertTrue(app.staticTexts[subject].waitForExistence(timeout: 5))
+        }
         print("UX_PASS exact review \(mode)")
         if mode == "peer" {
-            tap("edit-draft")
-            wait("cancel-draft")
+            wait("draft-summary")
+            XCTAssertFalse(item("edit-draft").exists)
             print("UX_PEER")
             wait("request-close")
             XCTAssertFalse(item("approve-draft").exists)

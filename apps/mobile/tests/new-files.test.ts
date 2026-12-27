@@ -60,7 +60,7 @@ function setup(item = request()) {
   let next = 0;
   const outbox = createOutbox(shelf, { clock: { set: run => { timers.set(++next, run); return next; }, clear: timer => { timers.delete(timer as number); } } });
   const edits = createEdits({ shelf, outbox, name: () => 'n' + ++next, data: () => server.truth, refresh: async () => {}, load: client.load, change: client.changeApproval,
-    copies: { has: () => true, drop: () => {}, read: async () => new Uint8Array(1), write: async () => {} } });
+    copies: { has: () => true, drop: () => {}, read: async () => new Uint8Array(1), write: async () => {}, put: () => {}, also: () => {} } });
   edits.start();
   const shown = () => edits.view(server.truth).attention[0];
   return { ...edits, server, shown,

@@ -74,7 +74,7 @@
  *            custom server.
  */
 import { MCP_URL, PRODUCTION_MCP_URL } from './mcp-url.mjs';
-import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
+import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt-listing.mjs';
 
 /** Display name the client shows. */
 export const INSTALL_DISPLAY_NAME = 'MCPEmails';

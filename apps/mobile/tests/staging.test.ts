@@ -340,3 +340,46 @@ test('only a password that was checked and wrong counts as refused', async () =>
       : Response.json({}, { status: 400 })).authenticate(true, 'test@example.com', 'example-password'),
   ]) await assert.rejects(failed, (error: unknown) => !(error instanceof Refused));
 });
+
+test('Google exchange overlaps the anonymous mobile check, but a bearer waits for both', async () => {
+  const eu = { project: 'eustaging', url: 'https://staging.mcpemails.com', key: 'test.' + encode({ role: 'anon' }) + '.test' };
+  const access = 'test.' + encode({ sub: 'account', session_id: 'current', role: 'authenticated' }) + '.test';
+  for (const verified of [true, false]) {
+    const token = Promise.withResolvers<void>();
+    const probe = Promise.withResolvers<void>();
+    const calls: string[] = [];
+    const api = stagingAuth(eu, async (url, init) => {
+      if (url.includes('/token?')) {
+        calls.push('exchange');
+        await token.promise;
+        return Response.json({
+          user: { email: 'test@example.com', id: 'account', identities: [{ provider: 'google' }] },
+          access_token: access, refresh_token: 'rotate', expires_in: 3600,
+        });
+      }
+      if (url.endsWith('/logout?scope=local')) return new Response(null, { status: 204 });
+      assert.equal(url, eu.url + '/api/mobile/settings');
+      const bearer = new Headers(init.headers).get('Authorization');
+      calls.push(bearer ? 'authenticated' : 'probe');
+      if (!bearer) await probe.promise;
+      const result = Response.json({ user: { id: 'account' } }, {
+        status: bearer ? 200 : 401, headers: { 'x-mcpemails-mobile': verified ? 'settings-v1' : 'unknown' },
+      });
+      Object.defineProperty(result, 'url', { value: url });
+      return result;
+    });
+    const login = api.exchange('google', callback + '?code=' + code, 'proof');
+    assert.deepEqual(calls, ['exchange', 'probe']);
+    token.resolve();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(calls, ['exchange', 'probe']);
+    probe.resolve();
+    if (verified) {
+      assert.equal((await login).id, 'account');
+      assert.deepEqual(calls, ['exchange', 'probe', 'authenticated']);
+    } else {
+      await assert.rejects(login, AuthError);
+      assert.deepEqual(calls, ['exchange', 'probe']);
+    }
+  }
+});

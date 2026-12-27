@@ -865,3 +865,53 @@ test('a refused password is told apart from one nobody could check, until the ne
   // Nothing of the password is kept anywhere.
   assert.doesNotMatch(JSON.stringify([c.snapshot(), f.saved]), /discarded/);
 });
+
+test('provider return shows progress immediately, with no success before secure storage finishes', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  const exchange = pause(), storage = pause();
+  f.device.save = async value => { await storage.waiting; f.saved = value; };
+  const pending = c.signInWithProvider('google', async exchanging => {
+    exchanging();
+    await exchange.waiting;
+    return account;
+  });
+  function waiting() {
+    const { status, exchanging, userId, email } = c.snapshot();
+    assert.deepEqual([status, exchanging, userId, email], ['submitting', true, null, null]);
+    assert.equal(c.consumeFreshSignIn(), false);
+  }
+  waiting();
+  exchange.resume();
+  await settle();
+  waiting();
+  storage.resume();
+  await pending;
+  assert.equal(c.snapshot().exchanging, undefined);
+  assert.equal(c.consumeFreshSignIn(), true);
+  assert.equal(c.consumeFreshSignIn(), false);
+});
+
+test('failed or stale provider callbacks cannot enter the next sign-in or claim success', async () => {
+  const f = setup();
+  f.saved = null;
+  const c = f.controller;
+  await c.retry();
+  let previous!: () => void;
+  await c.signInWithProvider('google', async exchanging => {
+    previous = exchanging;
+    return null;
+  });
+  await c.signInWithProvider('google', async exchanging => {
+    previous();
+    assert.equal(c.snapshot().exchanging, undefined);
+    exchanging();
+    throw new AuthError('Try again.');
+  });
+  assert.equal(c.snapshot().error, 'Try again.');
+  assert.equal(c.snapshot().exchanging, undefined);
+  assert.equal(c.consumeFreshSignIn(), false);
+  assert.equal(f.saved, null);
+});

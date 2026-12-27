@@ -29,7 +29,7 @@ import { DraftFields } from './DraftFields';
 import { Loading } from '../ui/Loading';
 import { Sentence } from '../ui/Words';
 import type { Editing, Typing } from './editing.ts';
-import { useDrafts } from './Provider';
+import { useDrafts, useDraftState } from './Provider';
 import { keyOf, type SendOptions } from './store.ts';
 import { gone, limits, refusal, refusedRecipient, sendMessage, sendProblem, subjectOf } from './words.ts';
 
@@ -151,8 +151,10 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
   reload: () => Promise<Reading>; seen: (draft: Opened) => void;
 }) {
   const { store, outbox, verifyDecisions } = useDrafts();
+  // What became of its last send is on the page.
+  useDraftState();
   const typed = useSyncExternalStore(editing.subscribe, editing.get, editing.get);
-  const { base: draft, next, dirty, conflict, seed, lost } = typed;
+  const { base: draft, next, dirty, conflict, seed } = typed;
   const air = useAttention();
   const inset = useSafeAreaInsets();
   const keyboard = useKeyboard();
@@ -201,8 +203,6 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
     const listener = AppState.addEventListener('change', () => { void editing.flush(true); });
     return () => listener.remove();
   }, [editing, focused]);
-  // Saved, but not given back. A mailbox that gave it a new id has it in the list, as the newest.
-  useEffect(() => { if (lost) void reload().then(() => { if (alive.current && editing.get().lost) back(); }); }, [lost]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Sent, deleted or waiting for approval meanwhile: only the text is left, to copy. */
   const over = !!conflict && !conflict.latest;
   // The one time that closing the page loses something.
@@ -246,7 +246,7 @@ function Loaded({ target, editing, changed, reload, seen, back, reconnect, recip
   const question = store.question(draft, dirty);
   const uncertain = question === 'check';
   const again = store.again(draft);
-  const busy = verifying || checking || lost;
+  const busy = verifying || checking;
   const view = asDraft(draft);
   const look = draft.formatted ? () => store.look(draft) : undefined;
   const limit = limits(draft);

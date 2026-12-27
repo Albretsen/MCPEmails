@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { useEffect, useState } from 'react';
+import { useLayoutEffect } from 'react';
 import { AccessibilityInfo, AppState, StyleSheet, View } from 'react-native';
 import Animated, {
   cancelAnimation, Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming,
@@ -13,13 +13,14 @@ import type { useAuth } from '../auth/useAuth';
 // is interpolated by native views, with no JS callbacks on individual frames.
 const duration = arrival.end;
 export function useArrival(
-  auth: ReturnType<typeof useAuth> | null, reducedMotion: boolean, play: () => () => void, dismissed = false,
+  auth: ReturnType<typeof useAuth>, reducedMotion: boolean, play: () => () => void, dismissed = false,
 ) {
-  const consumeFreshSignIn = auth?.consumeFreshSignIn;
-  const [fresh] = useState(auth?.freshSignIn ?? true);
-  const clock = useSharedValue(fresh && !reducedMotion ? 0 : duration);
-  useEffect(() => {
-    if (!fresh || dismissed) return;
+  const { consumeFreshSignIn, exchanging } = auth;
+  // Mount the glider when the browser returns. Start its native clock only
+  // once the session has been saved, before dashboard effects start work.
+  const clock = useSharedValue(reducedMotion ? duration : 0);
+  useLayoutEffect(() => {
+    if (exchanging || dismissed) return;
     let stop: (() => void) | undefined;
     let haptic: ReturnType<typeof setTimeout> | undefined;
     let pending = true;
@@ -33,8 +34,8 @@ export function useArrival(
     const start = () => {
       if (!pending) return;
       pending = false;
-      if (consumeFreshSignIn && !consumeFreshSignIn()) return finish();
-      AccessibilityInfo.announceForAccessibility(consumeFreshSignIn ? t("You’re signed in") : t("Test mode. Sample data."));
+      if (!consumeFreshSignIn()) return finish();
+      AccessibilityInfo.announceForAccessibility(t("You’re signed in"));
       if (reducedMotion) {
         success();
         return finish();
@@ -54,8 +55,8 @@ export function useArrival(
       listener.remove();
       finish();
     };
-  }, [clock, consumeFreshSignIn, dismissed, fresh, play, reducedMotion]);
-  return fresh ? clock : null;
+  }, [clock, consumeFreshSignIn, dismissed, exchanging, play, reducedMotion]);
+  return clock;
 }
 
 function Stroke({ clock, ink, first }: { clock: Clock | null; ink: string; first?: boolean }) {

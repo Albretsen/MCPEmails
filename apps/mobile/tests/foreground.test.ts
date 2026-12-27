@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { bannerFrame, finishBanner, remainingBannerTime, takeLease, thrown, topBannerLayer, type Banner, type Lease } from '../src/notifications/bannerTransition.ts';
-import { addNews, dropNews, foregroundArrivals, newsCard, newsRows, noNews, reviewRef, bannerScope, bannerTarget } from '../src/notifications/foreground.ts';
+import { addNews, dropNews, foregroundArrivals, newsCard, newsRows, noNews, reviewRef, bannerScope, bannerTarget, unseen } from '../src/notifications/foreground.ts';
 import { resolveReview } from '../src/notifications/review.ts';
 import type { AppData, AttentionItem } from '../src/settings/contract.ts';
 import { sampleSettings } from '../src/settings/presentation.ts';
@@ -85,6 +85,18 @@ test('a request that was opened leaves the card, and closing it takes all of the
   assert.equal(dropNews(news, 'other'), news);
   assert.deepEqual(dropNews(news), { batch: news.batch, refs: [] });
   assert.equal(dropNews(dropNews(news)).batch, news.batch);
+});
+
+test('what is on screen is no news: the open request, and all of them in the list with its first row in sight', () => {
+  const data: AppData = { ...sampleSettings(), attention: [{ ...approval(-1), id: 'b' }, approval(-2)] };
+  const news = addNews(noNews, data.attention.map(row => reviewRef(data, row)), data);
+  const left = (...on: [Parameters<typeof unseen>[1], boolean]) => unseen(news, ...on).refs.map(({ id }) => id);
+  assert.deepEqual(left({ name: 'Request', params: { id: 'a' } }, true), ['b']);
+  assert.deepEqual(left({ name: 'Feed' }, true), []);
+  // Further down, or below a question, the row came where nobody saw it.
+  assert.deepEqual(left({ name: 'Feed' }, false), ['b', 'a']);
+  for (const name of ['DraftList', 'Timeline', 'Settings', 'History']) assert.equal(unseen(news, { name }, true), news, name);
+  assert.equal(unseen(news, undefined, true), news);
 });
 
 test('the card never shows a request this person can’t decide, a changed one or one from elsewhere', () => {

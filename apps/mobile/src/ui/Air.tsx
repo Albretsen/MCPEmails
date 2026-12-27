@@ -4,14 +4,16 @@ import { dimmed, Touch, space } from './Touch';
 import { Sentence, useEvenLines, Words } from './Words';
 import { NavigationContext, NavigationRouteContext } from '@react-navigation/native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { type ComponentProps, type ComponentRef, type ReactNode, createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { type ComponentProps, type ComponentRef, type ReactNode, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
-  AccessibilityInfo, ActivityIndicator, Keyboard, Platform, StyleSheet,
+  ActivityIndicator, Keyboard, Platform, StyleSheet,
   Text, TextInput, useColorScheme, useWindowDimensions, View,
 } from 'react-native';
 import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { porcelain } from './porcelain.ts';
 import { Brand } from './Brand';
 import { DepartingSky, type SkyLayout } from './CloudSky';
+import { useSaid } from './onTop.ts';
 import { aboveKeyboard, SKY_PAGE } from './skyLayout.ts';
 import { SkyPage, useSkyPage } from './SkyPage';
 import { bottomPage } from '../onboarding/entry.ts';
@@ -25,23 +27,9 @@ export const buttonShape = {
   flexDirection: 'row', justifyContent: 'center', alignItems: 'center',
 } as const;
 
-// apps/web/styles/air/{foundation,auth}.css and the Air homepage's dark sky.
-// The cloud layers come from app/lab/air/sky.webp and the marks from public/logo-mark*.svg.
-const day = {
-  dark: false, ink: '#0b2445', body: '#455670', blue: '#2143c8',
-  line: '#dbe5f2', wash: '#edf3ff', paper: '#ffffff', error: '#af2435', errorWash: '#ffe9ec',
-};
-// The light sign-in sky needs stronger secondary ink than the white session page.
-const skyDay = { ...day, body: '#284767', blue: '#133ba7' };
-const SkyContext = createContext(false);
-const night = {
-  dark: true, ink: '#eff5ff', body: '#becde3', blue: '#a6c3ff',
-  line: '#52698a', wash: '#1d3050', paper: '#111d33', error: '#ffb1b8', errorWash: '#492a3c',
-};
-
-export function useAir(overSky = false) {
-  const sky = useContext(SkyContext);
-  return useColorScheme() === 'dark' ? night : (sky || overSky) ? skyDay : day;
+export function useAir() {
+  const appearance = useColorScheme() === 'dark' ? 'night' : 'day';
+  return porcelain[appearance];
 }
 
 export function Page({ children, sky, environment, welcome = false, registration = false, form = false, testLogin = false, openPreview }: {
@@ -62,7 +50,7 @@ export function Page({ children, sky, environment, welcome = false, registration
   const back = route?.name === 'Register' || (route?.name === 'SignIn' && !!navigation && !bottomPage(navigation.getState().routes, route.key));
   const bar = back ? 'clear' : form ? 'solid' : undefined;
   const showBrand = !form;
-  // Keep the wordmark below the upper bank through takeoff.
+  // Keep the wordmark clear of the glider through takeoff.
   const { beside, sky: artHeight, start, column } = useSkyPage({ gap: 24, bar, height: sky?.height,
     shares: registration ? [.28, .34] : form ? [.25, .28] : route?.name === 'SignIn' ? [.25, .29] : [.31, .36] });
   const insetFlight = !beside && (sky?.inset ?? back);
@@ -108,7 +96,7 @@ export function Page({ children, sky, environment, welcome = false, registration
   }, [form, navigation, reveal, scroll]);
   return (
     <SkyPage
-      scroller={scroll} sky={artHeight} inset={insetFlight} bar={bar}
+      scroller={scroll} sky={artHeight} beside={beside} inset={insetFlight} bar={bar}
       contentContainerStyle={{ flexGrow: 1, paddingBottom: insets.bottom + 12 + keyboardInset }}
       automaticallyAdjustKeyboardInsets={form}
       keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
@@ -116,20 +104,18 @@ export function Page({ children, sky, environment, welcome = false, registration
     >
       <View style={[styles.column, column, { gap: welcome ? 10 : 16 }]}>
         {showBrand && <Brand large color={air.ink} />}
-        <SkyContext.Provider value>
-          {form ? (
-            <View ref={fields} onFocus={reveal} onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
-              {children}
-            </View>
-          ) : children}
-        </SkyContext.Provider>
+        {form ? (
+          <View ref={fields} onFocus={reveal} onLayout={event => { formHeight.current = event.nativeEvent.layout.height; }} style={styles.form}>
+            {children}
+          </View>
+        ) : children}
         <View style={styles.footer}>
           {!testLogin && openPreview && (
             <Touch testID="preview-entry" accessibilityRole="button" onPress={openPreview} style={styles.preview}>
-              <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.dark ? air.blue : skyDay.blue }}>{t("Preview with sample data")}</Text>
+              <Text style={{ textAlign: 'center', fontSize: 15, fontWeight: '600', color: air.blue }}>{t("Preview with sample data")}</Text>
             </Touch>
           )}
-          {!testLogin && <Text style={[styles.note, { color: air.dark ? air.body : skyDay.body }]}>
+          {!testLogin && <Text style={[styles.note, { color: air.body }]}>
             {environment === 'unconfigured' ? t("You can’t sign in with this version of the app.") : environment === 'sample' ? t("Preview only · No account changes")
               : environment === 'fixture' ? t("Local test · Use only @example.com accounts")
               : environment === 'production' ? 'MCPEmails' : t("MCPEmails · Staging")}
@@ -158,9 +144,7 @@ export function ErrorText({ message, said, field, id, color }: { message?: strin
   color?: string }) {
   const air = useAir();
   const even = useEvenLines();
-  useEffect(() => {
-    if (message && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions(message, { queue: true });
-  }, [message]);
+  useSaid(message);
   return message ? (
     <Text testID={id} accessibilityRole="alert" accessibilityLiveRegion="polite" style={[styles.error, { color: color ?? air.error }, !field && { textAlign: 'center' }]}>
       {field ? message : even(message, styles.error.fontSize)}{said && <Text style={{ color: air.body, fontWeight: '400' }}>{'\n' + said}</Text>}

@@ -15,7 +15,7 @@ const permissions = {
 };
 const shared = ['Review', 'No subject', 'Attachments', 'Approve', 'Approve & send', 'Approve schedule',
   '{name} wants to send an email', 'New request', 'Expires soon', 'To {value}', 'To {first} and {count} more',
-  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Staging · No email will be sent', 'The formatting can’t be shown here.',
+  'Reject', 'From', 'To', 'Cc', 'Bcc', 'Today', 'Tomorrow', 'Staging · No email will be sent', 'The formatting can’t be shown here.',
   'Check the sender before you approve',
   'This email failed the checks that show who sent it, so it may not be from who it says. Check it carefully before you approve.',
   'The sender couldn’t be verified, so this email may not be from who it says. Check it before you approve.',

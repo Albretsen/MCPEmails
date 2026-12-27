@@ -96,7 +96,10 @@ class MessageWebView(context: Context, appContext: AppContext) : ExpoView(contex
     told = height
     web.postVisualStateCallback(height.toLong(), object : WebView.VisualStateCallback() {
       override fun onComplete(requestId: Long) {
-        if (open && told == height) onReady(mapOf("height" to (height / resources.displayMetrics.density).toDouble()))
+        if (!open || told != height) return
+        onReady(mapOf("height" to (height / resources.displayMetrics.density).toDouble()))
+        // It stays. Only a page that is gone again at once, three times in a row, can't be drawn.
+        postDelayed({ if (this@MessageWebView.web === web) crashes = 0 }, 1000)
       }
     })
   }
@@ -136,6 +139,8 @@ class MessageWebView(context: Context, appContext: AppContext) : ExpoView(contex
         if (Build.VERSION.SDK_INT >= 26) safeBrowsingEnabled = false
         // The page has the size of the phone's text already.
         textZoom = 100
+        // The smallest the server lets through. It stays that for somebody who chose smaller text on the phone.
+        minimumFontSize = 11
         useWideViewPort = true
         loadWithOverviewMode = true
         builtInZoomControls = true

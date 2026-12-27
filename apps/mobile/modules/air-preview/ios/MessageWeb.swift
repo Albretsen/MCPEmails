@@ -22,6 +22,7 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
   private var width: CGFloat = 0
   private var round = 0
   private var crashes = 0
+  private lazy var elsewhere = Elsewhere(self) { [weak self] in _ = self?.web?.endEditing(true) }
 
   /// The page has a rule against the network as well (src/message/document.ts). This one holds whatever a page says.
   private static let walls = ["https?:", "wss?:", "ftp:", "file:", "blob:"].map {
@@ -55,6 +56,8 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
     let setup = WKWebViewConfiguration()
     setup.websiteDataStore = .nonPersistent()
     setup.defaultWebpagePreferences.allowsContentJavaScript = false
+    // The smallest the server lets through. It stays that for somebody who chose smaller text on the phone.
+    setup.preferences.minimumFontSize = 11
     setup.dataDetectorTypes = []
     setup.userContentController.add(rules)
     let web = WKWebView(frame: CGRect(x: 0, y: 0, width: 1, height: 1), configuration: setup)
@@ -124,6 +127,11 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
     if bounds.width != width, open { measure() }
   }
 
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    elsewhere.follow(window)
+  }
+
   /// A page is never lower than its view. So the view is made as low as can be, asked, and then given that height.
   private func measure() {
     guard let web, bounds.width > 0 else { return }
@@ -140,7 +148,11 @@ final class MessageWeb: UIView, WKNavigationDelegate, WKUIDelegate, UIScrollView
         guard let self, self.round == now else { return }
         self.scrollViewDidZoom(web.scrollView)
         self.onReady?(height)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { Self.ready() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+          Self.ready()
+          // It stays. Only a page that is gone again at once, three times in a row, can't be drawn.
+          if self?.round == now { self?.crashes = 0 }
+        }
       }
     }
   }

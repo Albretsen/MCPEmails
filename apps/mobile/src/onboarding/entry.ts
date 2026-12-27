@@ -25,11 +25,26 @@ export function entryReady(mounted: boolean, saved: Entry | null, intent: Intent
     auth.automatic || auth.methods !== undefined;
 }
 
-// A canceled email signup must leave no password form behind the providers.
-// Reuse the original sign-in screen when registration started there.
-export function signInTransition(history: readonly string[]) {
-  if (history.includes('SignIn')) return 'pop';
-  return history.at(-1) === 'Credentials' ? 'replace' : 'push';
+// The example picker starts a new journey. Back from either provider page
+// must return to the example or result, even if the same provider page was
+// used to reach the picker. Within this journey, switching back can reuse it.
+export function accountTransition(history: readonly string[], target: 'SignIn' | 'Register') {
+  if (history.lastIndexOf(target) > history.lastIndexOf('Demo')) return 'pop';
+  // Cancelling email signup must leave no password form behind Sign in.
+  if (target === 'SignIn' && history.at(-1) === 'Credentials') return 'replace';
+  return 'push';
+}
+
+// Preserve every page up to the example picker, including its scroll position and the real entry point.
+// Back skips the decided request. Undo alone restores that request and its sample conversation.
+export function exampleStack<T extends { name: string }>(history: readonly T[], answer: 'approved' | 'rejected' | 'undo') {
+  const picker = history.map(page => page.name).lastIndexOf('Demo');
+  if (picker < 0) return;
+  const throughPicker = history.slice(0, picker + 1);
+  const routes = answer === 'undo'
+    ? [...throughPicker, { name: 'Example', params: { id: 'reply' } } as const, { name: 'Review' } as const]
+    : [...throughPicker, { name: 'Result', params: { decision: answer } } as const];
+  return { routes, index: routes.length - 1 };
 }
 
 // Whether nothing lies under a page. canGoBack() also turns true when another
@@ -40,11 +55,12 @@ export function bottomPage(routes: readonly { key: string }[], key: string) {
 }
 
 export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
-  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
+  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
+  if (/^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
     return 'welcome';
   }
-  const drafts = /^(?:com\.mcpemails\.(?:staging|mobile\.dev)|mcpemails-dev):\/\/preview\/drafts(?:\/([a-z]+))?$/.exec(url ?? '');
-  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && drafts) {
+  const drafts = /^(?:com\.mcpemails\.(?:staging|mobile\.dev)|mcpemails-dev):\/\/preview\/drafts(?:\/([a-z]+))?$/.exec(url);
+  if (drafts) {
     const scenario = draftScenarios.find(value => value === (drafts[1] ?? 'drafts'));
     return scenario ? `drafts/${scenario}` : null;
   }

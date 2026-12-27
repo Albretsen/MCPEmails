@@ -6,7 +6,10 @@ import type { localAuth } from './localAuth.ts';
 export type Saved = Pick<Session, 'refresh' | 'id'> & { lock: boolean; verifyDecisions?: true; apple?: true };
 export type Provider = 'google' | 'github' | 'apple';
 type Method = Provider | 'password' | 'development';
+type Start = (exchanging: () => void) => Promise<Session | null>;
 type State = {
+  /** The provider sheet returned. Neither an identity nor a successful sign-in yet. */
+  exchanging?: true;
   submittingMethod: Method | null;
   status: 'restoring' | 'signedOut' | 'submitting' | 'locked' | 'unlocking' | 'signedIn' | 'offline' | 'signingOut';
   userId: string | null;
@@ -267,7 +270,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     await persist(session, saved.lock);
   }
 
-  function authenticate(method: Method, start: () => Promise<Session | null>) {
+  function authenticate(method: Method, start: Start) {
     return run(async () => {
       if (state.status !== 'signedOut') return;
       requireVerification = false;
@@ -275,7 +278,12 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
       update('submitting', null, false, method);
       let session: Session | null;
       try {
-        session = await start();
+        const attempt = state;
+        session = await start(() => {
+          if (state !== attempt || logout) return;
+          state = { ...state, exchanging: true };
+          listeners.forEach(listener => listener());
+        });
         if (!session) return update('signedOut');
       } catch (error) {
         return update('signedOut', error instanceof AuthError ? error.message : unavailable,
@@ -353,7 +361,7 @@ export function createSession(api: typeof localAuth, device: Device, read?: Read
     signIn: (email: string, password: string, signupStartedAt?: number) =>
       authenticate('password', () => api.authenticate(false, email, password, signupStartedAt)),
     signUp: (email: string, password: string) => authenticate('password', () => api.authenticate(true, email, password)),
-    signInWithProvider: (provider: Provider, start: () => Promise<Session | null>) =>
+    signInWithProvider: (provider: Provider, start: Start) =>
       authenticate(provider, start),
     clearError: () => { if (state.error) update(state.status); },
     unlock: () => run(() => restore(true)),

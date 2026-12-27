@@ -13,7 +13,7 @@ import { Touch } from '../ui/Touch';
 import { available, observeChoice, setChoice, sharing } from './events';
 
 export function JourneyChoice({ settings = false }: { settings?: boolean }) {
-  const air = useAir(!settings);
+  const air = useAir();
   const enabled = useSyncExternalStore(observeChoice, sharing);
   const [open, setOpen] = useState(false);
   if (!available || (settings && !enabled && !open)) return null;

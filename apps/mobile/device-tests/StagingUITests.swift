@@ -82,11 +82,11 @@ final class StagingUITests: XCTestCase {
                     }
                     check("BackButton", tap: true)
                     check("open-settings")
-                    let tab = app.tabBars.buttons.element(boundBy: 2)
+                    let tab = app.tabBars.buttons["Activity"]
                     if tab.waitForExistence(timeout: 3) {
                         tab.tap()
                         check("activity-list")
-                        for id in ["scheduled", "decisions", "failed", "all"] {
+                        for id in ["scheduled", "decisions", "problems", "all"] {
                             let filter = "activity-filter-" + id
                             check(filter, tap: true)
                             XCTAssertTrue(element(filter).wait(for: \.isSelected, toEqual: true, timeout: 4))

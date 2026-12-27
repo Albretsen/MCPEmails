@@ -9,12 +9,10 @@ export const success = haptic.success;
 
 export function useAttention() {
   const air = useAir();
-  return air.dark ? {
-    ...air, sky: '#19365c', page: '#091528', paper: '#14233b', line: '#2c405b',
-    muted: '#a5b8d2', amber: '#ffce85', green: '#65debb',
-    amberWash: '#432f20',
-  } : {
-    ...air, sky: '#c1e6ff', page: '#f2f7fc', muted: '#566b86', amber: '#93490b', green: '#00735f',
-    amberWash: '#fff1d9',
+  return {
+    ...air, muted: air.body,
+    ...(air.dark
+      ? { amber: '#ffce85', green: '#65debb', amberWash: '#432f20' }
+      : { amber: '#93490b', green: '#00735f', amberWash: '#fff1d9' }),
   };
 }

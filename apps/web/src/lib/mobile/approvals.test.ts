@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { randomBytes } from 'node:crypto';
 import test, { mock } from 'node:test';
+import { parseFragment, type DefaultTreeAdapterTypes } from 'parse5';
 import type { Database } from '@/types/database.types';
 // eslint-disable-next-line no-restricted-imports -- typed in-memory fake transport, never use a live service client in this test
 import { createClient } from '@supabase/supabase-js';
@@ -13,6 +14,9 @@ import { changeApproval, checkHeld, notificationApproval, readApprovals } from '
 import { activityFile, readActivity } from './activity';
 import { filesFor, readAttachment } from './attachments';
 import { formatted, formattedReview, hasFormatting } from './formatted';
+import { allSeen } from './formatted-check';
+import { contrast, type Rgb } from './formatted-style';
+import { reviewText, wordsOf } from './review-text';
 import type { MobileContext } from './auth';
 import { fileAnswer } from './files';
 
@@ -329,14 +333,19 @@ test('markup that text cannot show faithfully stays closed, quickly, without fai
     '<p style="display:none">Do not pay</p>', '<p style="d\\69splay:none">x</p>', '<p hidden>x</p>', '<p style="font-size:0px">x</p>', '<p style="font:0/0 a">x</p>',
     '<div style="font-size:0"><b style="font-size:2em">x</b></div>', '<p style="direction:rtl">001</p>',
     '<style>.a::after{content:"PAY"}</style>x', '<math><style>PAY</style></math>x', '<bdo dir=rtl>001</bdo>', 'a\u202e001', 'a&#x202e;001',
-    '<form action="https://evil.example"><button>Go</button></form>', '<img src="https://x.example/i.png">', '<iframe src=x></iframe>x']) {
+    '<form action="https://evil.example"><button>Go</button></form>', '<img src="https://x.example/i.png">', '<iframe src=x></iframe>x',
+    // Words that only the style sheet has, and a comment in the middle of what would be noticed.
+    '<ol style="list-style-type:\'9000 \'"><li>EUR</li></ol>', '<style>ol{list-style:"PAY " inside}</style><ol><li>x</li></ol>', '<style>@counter-style a{system:cyclic;symbols:PAY}</style>x', '<style>@import "https://x.example/a.css";</style>x',
+    '<p style="quotes:\'PAY\' \'NOW\'"><q>x</q></p>', '<p style="text-overflow:\'PAY\'">x</p>', '<p style="display:/**/none">x</p>', '<p style="font-size:/**/0">x</p>', '<select><option label="PAY">x</option></select>', '<option label="PAY">x</option>',
+    // Bold text without an end starts anew in every paragraph: 60 KB that would be nine million elements.
+    '<p>' + Array.from({ length: 3000 }, (_, at) => `<b a=${at}>`).join('') + 'x</p>' + '<p>x</p>'.repeat(3000)]) {
     const item = await read({ body: 'Hello', html_body: html });
     assert.equal(item.canDecide, false, html.slice(0, 80));
     assert.equal(item.draft, undefined);
   }
   assert.ok(performance.now() - start < 3000);
   for (const html of ['<table style="font-size:0"><tr><td><img alt="Logo" src="https://x.example/l.png"><span style="font-size:14px">Ann</span></td></tr></table>',
-    '<p style="direction:ltr">Ann</p>']) {
+    '<p style="direction:ltr">Ann</p>', '<style>/* Lists */ ul{list-style:disc inside}</style>Ann', '<p style="font-family:\'Segoe UI\';list-style-type:none">Ann</p>']) {
     assert.match((await read({ body: 'Ann', html_body: html })).draft!.body, /Ann/);
   }
   assert.equal((await read({ body: 'Hi', html_body: '<p style="font-size:0.9em;opacity:0.8">Hi</p>' })).canDecide, true);
@@ -1026,8 +1035,9 @@ test('only formatting in the words of the message itself is offered', async () =
 });
 
 test('the formatted version holds the words, their look and nothing that could act', () => {
-  const page = formatted(`<html><head><meta http-equiv="refresh" content="0;url=https://evil.example.org"><base href="https://evil.example.org"><link rel="stylesheet" href="https://evil.example.org/a.css">
-    <title>T</title><style>@import "https://evil.example.org/b.css"; @media print{p{color:red}} .total > b, #x{color:#C00!important} p a:hover{color:red}</style></head>
+  const page = formatted(`<html><head><meta http-equiv="refresh" content="0;url=https://evil.example.org"><base href="https://evil.example.org">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Inter"><title>T</title>
+    <style>@media print{p{color:red}} .total > b, #x{color:#C00!important} p a:hover{color:red}</style></head>
     <body onload="alert(1)"><script>alert(1)</script><p class="total" onclick="alert(1)" style="behavior:x;position:fixed;top:0">Total <b style="color:blue">$1.00</b></p>
     <p><a href="https://example.org/pay?a=1&amp;b=2" target="_blank" onmouseover="x()">Pay <i>now</i></a> <a href="javascript:alert(1)">Go</a> <a name="x" href="#x">Top</a></p>
     <svg onload="alert(1)"></svg><img src="https://track.example.org/p.gif" alt="Logo" onerror="alert(1)"><img src="cid:a@b"><img src="data:image/png;base64,iVBORw0KGgo="><img src="data:image/svg+xml;base64,PHN2Zz4=">
@@ -1036,36 +1046,212 @@ test('the formatted version holds the words, their look and nothing that could a
   assert.match(page.html, /<b style="color: rgb\(204, 0, 0\)">\$1\.00<\/b>/);
   assert.deepEqual(page.links, [{ text: 'Pay now', href: 'https://example.org/pay?a=1&b=2' }, { text: 'Go', href: 'javascript:alert(1)' }]);
   assert.match(page.html, /<a href="link:0">Pay <i>now<\/i><\/a> <a href="link:1">Go<\/a> Top/);
-  assert.match(page.html, /<span class="picture">Image: Logo, track\.example\.org<\/span><span class="picture">Image<\/span><img src="data:image\/png;base64,iVBORw0KGgo="/);
-  assert.deepEqual([page.remote, page.missing, page.colors], [2, 1, true]);
+  assert.match(page.html, /<span class="picture">Image<\/span><span class="picture">Image: Logo, track\.example\.org<\/span><span class="picture">Image<\/span><img src="data:image\/png;base64,iVBORw0KGgo="/);
+  assert.deepEqual([page.remote, page.missing, page.colors], [2, 2, true]);
   // Its own marks cannot be written by the email.
   assert.doesNotMatch(formatted('<p><b>Hi</b> <span class="picture">there</span></p>', 'Image')!.html, /picture/);
 });
 
-test('nothing that a style hides from the reader is hidden from the person who approves it', () => {
-  const look = (inside: string) => formatted('<p><b>Hello</b></p>' + inside, 'Image')?.html ?? '';
-  const readable = /<span style="color: rgb\(0, 0, 0\)">secret<\/span>/;
-  for (const style of ['color:#fff', 'color:white', 'color:rgba(0,0,0,.05)', 'color:#fdfdfd;font-size:1px', 'background:#eee;color:#e5e5e5'])
-    assert.match(look(`<p style="${style}">secret</p>`), readable, style);
-  assert.match(look('<div style="background:#111"><p style="color:#222">secret</p></div>'), /<span style="color: rgb\(255, 255, 255\)">secret/);
-  assert.match(look('<style>.x{color:#fff}</style><p class="x">secret</p>'), readable);
-  for (const style of ['position:absolute;left:-9999px', 'max-height:0;overflow:hidden', 'height:0;width:0', 'line-height:0', 'margin-top:-500px', 'letter-spacing:-1em',
-    'transform:scale(0)', 'clip-path:inset(100%)', 'filter:opacity(0)', 'color:transparent', 'z-index:-1', 'text-shadow:0 0 9px', 'font-family:Wingdings'])
-    assert.match(look(`<p style="${style}">secret</p>`), /<p(?: style="(?:margin-top: 0px|font-family: sans-serif)")?>secret<\/p>/, style);
-  assert.match(look('<p style="font-size:2px">secret</p>'), /font-size: 0\.647rem/);
-  assert.match(look('<br>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<br>){4}<p>secret/);
-  assert.match(look('<p>&nbsp;</p>'.repeat(300) + '<p>secret</p>'), /<\/p>(?:<p>\u00a0<\/p>){4}<p>secret/);
-  assert.match(look('<details><summary>More</summary>secret</details>'), /<div><div>More<\/div>secret<\/div>/);
-  // What cannot be shown like this is left to the text.
-  for (const inside of ['<svg><text>secret</text></svg>', '<!--[if mso]><p>secret</p><![endif]-->', '<b></b>'.repeat(20) + '<style>' + 'p{color:red}'.repeat(501) + '</style>'])
+const hello = '<p style="margin: 1em 0"><b>Hello</b></p>';
+/** What an email looks like after its first line. Nothing when the text is all there is. */
+const look = (inside: string) => formatted('<p><b>Hello</b></p>' + inside, 'Image')?.html.replace(hello, '') ?? '';
+type Seen = { size: number; color?: string; behind?: string; beside?: string };
+/** How a word is drawn, read from the finished page by itself. */
+function seen(html: string, word = 'SECRET') {
+  const found: Seen[] = [];
+  (function read(node: DefaultTreeAdapterTypes.Node, up: Seen) {
+    if ('value' in node && node.value.includes(word)) found.push(up);
+    if (!('childNodes' in node)) return;
+    const style = 'attrs' in node ? node.attrs.find(({ name }) => name === 'style')?.value : undefined;
+    const own = (name: string) => new RegExp(`(?:^|; )${name}: ([^;]+)`).exec(style ?? '')?.[1];
+    const here = {
+      size: own('font-size') ? parseFloat(own('font-size')!) * 17 : up.size, color: own('color') ?? up.color,
+      // A caption stands beside the background of its table.
+      behind: own('background-color') ?? (node.nodeName === 'caption' ? up.beside : up.behind), beside: node.nodeName === 'table' ? up.behind : up.beside,
+    };
+    for (const child of node.childNodes) read(child, here);
+  })(parseFragment(html), { size: 17 });
+  return found;
+}
+const shade = (color = '') => color.match(/\d+/g)!.map(Number) as unknown as Rgb;
+/** Every time. A word without a color has the app's, which is only made for the app's own page. */
+const readable = (html: string) => seen(html).length > 0 && seen(html).every(({ size, color, behind }) => size >= 11
+  && (color || behind ? !!color && contrast(shade(color), shade(behind ?? 'rgb(255, 255, 255)')) >= 3 : true));
+
+test('a word is as large and as clear as it has to be, whatever is said about it', () => {
+  assert.deepEqual([contrast([0, 0, 0], [255, 255, 255]), contrast([119, 119, 119], [255, 255, 255]).toFixed(2)], [21, '4.48']);
+  for (const style of ['color:#fff', 'color:white', 'color:rgba(0,0,0,.05)', 'color:#fdfdfd;font-size:1px', 'background:#eee;color:#e5e5e5', 'color:hsl(0,0%,100%)', 'color:currentColor',
+    'background:linear-gradient(#fff,#000);color:#fff', 'font:1px/1 Arial', 'font-size:.01em', 'opacity:.01', 'zoom:.01', 'color:transparent',
+    'position:absolute;left:-9999px', 'max-height:0;overflow:hidden', 'height:0;width:0', 'line-height:0', 'margin:-500px', 'letter-spacing:-1em', 'text-indent:900px', 'word-spacing:900px',
+    'transform:scale(0)', 'clip-path:inset(100%)', 'filter:opacity(0)', 'z-index:-1', 'text-shadow:0 0 9px', 'font-family:Wingdings', 'columns:9', 'float:right', 'writing-mode:vertical-rl'])
+    for (const tag of ['p', 'span', 'td', 'a href="https://example.org"', 'li', 'sup', 'mark', 'blockquote', 'h6']) {
+      const html = look(`<${tag} style="${style}">SECRET</${tag.split(' ')[0]}>`);
+      assert.ok(readable(html), html);
+      assert.doesNotMatch(html, /-\d|absolute|hidden|opacity|transform|clip|filter|zoom|index|shadow|float|columns|spacing|indent|writing|Wingdings|line-height: 0/, style);
+    }
+  for (const html of [
+    // On the background of the email, a quote and a mark are not in the app's colors.
+    '<div style="background:#455670;color:#fff">Seen<blockquote>SECRET</blockquote></div>', '<div style="background:#ffe58a">Seen <a href="https://example.org">SECRET</a></div>',
+    '<p style="color:#fff">Seen <mark>SECRET</mark></p>', '<div style="background:#333;color:#fff">Seen <mark>SECRET</mark> <b>SECRET</b></div>',
+    '<div style="background:#111"><p style="color:#222">SECRET</p></div>', '<div style="background:#333;color:#fff"><div style="background:#fff">SECRET</div></div>',
+    // What is larger than a line stands beside the background of that line.
+    '<table style="background:#111;color:#fff"><caption>SECRET</caption><tr><td>SECRET</td></tr></table>', '<p><span style="background:#111;color:#fff">Seen <b style="font-size:30px">SECRET</b></span></p>',
+    '<style>.x{color:#fff}</style><p class="x">SECRET</p>', '<font color="#fefefe" size="1">SECRET</font>', '<table><tr><td bgcolor="#0b2445">SECRET</td></tr></table>',
+    // Every one of these is a little smaller than what it is in.
+    '<small>'.repeat(30) + 'SECRET', '<p style="font-size:11px">Seen<sup><code>SECRET</code></sup></p>', '<div style="font-size:11px"><h6>SECRET</h6><h5>SECRET</h5><kbd>SECRET</kbd></div>',
+  ]) assert.ok(readable(look(html)), html + '\n' + look(html));
+  assert.match(look('<p style="font-size:2px">SECRET</p>'), /font-size: 0\.648rem/);
+  // Black could just be read here as well.
+  assert.match(look('<div style="background:#af2435"><a href="https://example.org">SECRET</a></div>'), /<a href="link:0" style="color: rgb\(255, 255, 255\)">/);
+  assert.match(look('<details><summary>More</summary>SECRET</details>'), /<div><div>More<\/div>SECRET<\/div>/);
+});
+
+test('nothing in an email pushes its words out of sight', () => {
+  // Enough of anything empty would. A little of it stays, and with the rest the text is all there is.
+  assert.equal(look('<br>'.repeat(300) + 'SECRET'), '<br><br><br><br>SECRET');
+  assert.equal(look('<p>&nbsp;</p>'.repeat(300) + 'SECRET'), '<p style="margin: 1em 0">\u00a0</p>'.repeat(4) + 'SECRET');
+  assert.equal(look('<pre>' + '\n'.repeat(2000) + 'SECRET</pre>'), '<pre style="font-size: 0.92rem; margin: 1em 0">\n\n\n\n\nSECRET</pre>');
+  assert.equal(look('\u00a0 '.repeat(20_000) + 'SECRET'), '\u00a0'.repeat(40) + 'SECRET');
+  assert.match(formatted('<p><b>Hello</b></p>' + '<div style="padding:40px"><b></b></div>'.repeat(300) + 'SECRET', 'Image')!.html, /^<p[^>]*><b>Hello<\/b><\/p><div style="padding: 8px 16px"><b><\/b><\/div>SECRET$/);
+  const [cell, png] = ['<td></td>', 'data:image/png;base64,iVBORw0KGgo='];
+  for (const far of ['<table>' + `<tr>${cell}</tr>`.repeat(1000) + '</table>', '<table>' + '<tr><td style="padding:40px"></td></tr>'.repeat(20) + '</table>', '<hr>'.repeat(200),
+    `<img src="${png}" height="4000">`.repeat(20), '\u2800 '.repeat(5000), '\u3000'.repeat(5000), '<ul>' + '<li></li>'.repeat(300) + '</ul>', '<p>&nbsp;<i></i></p>'.repeat(4) + '<table>' + `<tr>${cell}</tr>`.repeat(90) + '</table>',
+    '<div style="border:8px solid"><i></i></div><hr>'.repeat(40), '<p>\u2028</p>'.repeat(400), '<span style="display:inline-block;width:100%"></span> '.repeat(500),
+    '<span style="padding-left:1px"><div></div></span>'.repeat(200), '<div><q></q></div>'.repeat(200)]) {
+    const html = look(far + '<p>SECRET</p>');
+    assert.ok(!html || html.length < 1000, `${far.slice(0, 60)} ${html.length}`);
+  }
+  assert.equal(look('<table>' + `<tr>${cell}</tr>`.repeat(1000) + '</table>SECRET'), '');
+  // In a column that is as narrow as a letter, each of these is a line of its own.
+  const typed = (times: number) => `<p>Seen${'<i> &nbsp; &nbsp; &nbsp; &nbsp; &nbsp;</i>'.repeat(times)} SECRET</p>`;
+  const column = (inside: string) => `<table width="100%"><tr><td width="1%">${inside}</td><td>Seen</td></tr></table>`;
+  assert.deepEqual([typed(6), column(typed(1)), column(typed(6))].map(html => !!look(html)), [true, true, false]);
+});
+
+test('nothing in an email covers its words or puts them in another order', () => {
+  // As narrow as they were, they would lie under what comes next.
+  const narrow = look('<p><span style="display:inline-block;width:1px">SECRET</span><span style="display:inline-block;background:#fff3cd">Seen</span></p>');
+  assert.match(narrow, /<span style="max-width: 100%; display: inline-block">SECRET<\/span>/);
+  for (const inside of [
+    // Two cells in one place.
+    '<table><tr><td>a</td><td rowspan="2">SECRET</td></tr><tr><td colspan="2" style="background:#fff3cd">b</td></tr></table>',
+    // Drawn above the others, though it is read last.
+    '<table><tfoot><tr><td>SECRET</td></tr></tfoot><tbody><tr><td>a</td></tr></tbody></table>', '<table><tr><td>a</td></tr><caption>SECRET</caption></table>',
+    // Letters that change places.
+    '<bdo dir="rtl">TERCES</bdo>', '<span style="unicode-bidi:bidi-override;direction:rtl">TERCES</span>', '<p>\u202eTERCES\u202c</p>', '<p style="direction:rtl">SECRET (a)</p>',
+    // Marks that lie over the lines around them.
+    '<p>SECRET</p><p>a' + '\u0336'.repeat(30) + '</p>',
+    // So wide that nobody could read the page as a whole: because of its words, of very wide signs, of what the browser and the
+    // app put beside them, or of blanks that reach over the end of a line.
+    ...[`<td>${'SECRET'.repeat(3)}</td>`.repeat(60), `<td>${'\ufdfd'.repeat(19)}</td>`, `<td>${'\u2e3b'.repeat(19)}</td>`.repeat(2), `<td>${'\u102a'.repeat(19)}</td>`.repeat(2), `<td>${'\ua984'.repeat(19)}</td>`.repeat(3),
+      '<td><ol><li value="988888">a</li></ol></td>'.repeat(14), '<td><ol type="i"><li value="3888">a</li></ol></td>'.repeat(9), '<td><a href="https://example.org">a.no</a></td>'.repeat(15),
+      `<td style="text-transform:uppercase">${'\ufb03'.repeat(20)}</td>`.repeat(2), `<td>${'<q>'.repeat(9)}a${'</q>'.repeat(9)}</td>`.repeat(5)].map(cells => `<table><tr>${cells}<td>SECRET</td></tr></table>`),
+    '<div dir="rtl"><table><tr>' + `<td>${'SECRET'.repeat(3)}</td>`.repeat(6) + '</tr></table></div>', 'Seen' + '\u3000'.repeat(40) + 'SECRET',
+  ]) assert.equal(look(inside), '', inside.slice(0, 120));
+  // A picture with room beside it is as much narrower, or it would reach under the words of the next cell. In a link there is no such room.
+  const picture = '<img src="data:image/png;base64,iVBORw0KGgo=" width="150" style="margin:0 24px">';
+  assert.match(look(`<table><tr><td>${picture}</td><td>SECRET</td></tr></table>`), /style="margin: 0 24px; width: 150px; max-width: calc\(100% - 48px\)">/);
+  assert.match(look(`<table><tr><td><a href="https://example.org" style="padding:0 20px">${picture}</a></td><td>SECRET</td></tr></table>`), /<a href="link:0"><img /);
+  // The same for anything as wide as a share of what holds it.
+  const bar = (style: string) => `<span style="display:inline-block;height:48px;background:#111;width:${style}"></span>`;
+  assert.match(look(`<table><tr><td width="50%">${bar('100%;margin:0 24px')}</td><td>SECRET</td></tr></table>`), /width: 100%; max-width: calc\(100% - 48px\)/);
+  assert.match(look(`<table><tr><td width="50%"><span style="padding:0 28px">a ${bar('99%')}</span></td><td>SECRET</td></tr></table>`), /width: 99%; max-width: calc\(100% - 56px\)/);
+  // Read from the right, a table that is wider than what it is in goes on beyond the left edge, where nobody can get to. So that grows with it.
+  const nine = '<table><tr>' + '<td>SECRET</td>'.repeat(9) + '</tr></table>';
+  assert.match(look(`<div dir="rtl">${nine}</div>`), /^<div dir="rtl" style="min-width: min-content"><table>/);
+  // A block within a line takes over the side from which that is read.
+  assert.match(look(`<span dir="rtl"><div>${nine}</div></span>`), /^<span dir="rtl"><div style="min-width: min-content"><table>/);
+  // When only its first letter says so, a line goes on to the left all the same. So nothing in it is wider than the line.
+  assert.match(look(`<div>\u05e9 <div style="display:inline-block;width:50%">${nine}</div></div>`), /<div style="max-width: 100%; display: inline-block"><table>/);
+  // Round corners cut words off.
+  assert.doesNotMatch(look('<p style="border-radius:50%;background:#111;color:#fff">SECRET</p>'), /radius: (?:\d\d+|[^;"]*%)/);
+  // Blanks at the end of a line reach over the edge of a cell. With a background, they would hide what stands there.
+  assert.match(look('<table><tr><td><pre><span style="background:#111;color:#fff">Seen      </span></pre></td><td>SECRET</td></tr></table>'), /<span style="white-space: pre-line; [^"]*">Seen  +<\/span>/);
+  assert.match(look('<table><tr><td><span style="background:#111;color:#fff">Seen\u3000\u3000</span></td><td>SECRET</td></tr></table>'), />Seen  <\/span>/);
+  assert.match(look('<pre><span style="background:#e6ffed">+    return SECRET;</span></pre>'), /<span style="color: rgb\(0, 0, 0\); background-color: rgb\(230, 255, 237\)">\+    return SECRET;<\/span>/);
+  // Read from the right, a line that is too long loses its end. Room beside a word would make it so.
+  assert.equal(look('<p>\u05e9\u05dc\u05d5\u05dd <b style="padding:0 28px">SECRET</b></p>'), '<p style="margin: 1em 0">\u05e9\u05dc\u05d5\u05dd <b>SECRET</b></p>');
+  assert.match(look('<p>Seen <b style="padding:0 28px">SECRET</b></p>'), /<b style="padding: 0 28px">SECRET<\/b>/);
+  // A number that is too long for its place stands in front of the words.
+  assert.equal(look('<ol start="9000"><li>SECRET</li></ol>'), '<ol start="9000" style="padding: 0 0 0 12px; margin: 1em 0"><li style="list-style-position: inside">SECRET</li></ol>');
+  assert.equal(look('<ol><li>SECRET</li></ol>'), '<ol style="padding: 0 0 0 1.85em; margin: 1em 0"><li>SECRET</li></ol>');
+});
+
+test('the last check refuses what it does not know, and what nobody could read', () => {
+  const [link, dark] = ['<a href="link:0">Hi</a>', 'color: rgb(255, 255, 255); background-color: rgb(17, 17, 17)'];
+  const rows = (cells: string, count = 1) => `<table><tbody>${`<tr>${cells}</tr>`.repeat(count)}</tbody></table>`;
+  for (const [html, links = 0, colors = true] of [
+    ['Hi'], ['<p>Hi</p>', 0, false], ['<p style="font-size: 0.648rem; line-height: 1.25">Hi</p>'], ['<p style="color: rgb(0, 0, 0)">Hi</p>'], [link, 1],
+    ['<p style="color: rgb(0, 0, 0); background-color: rgb(255, 229, 138)">Hi</p>', 0, false], ['<p style="padding: 48px 16px; margin: 1em 0">Hi</p>'], ['<br><br><br><br>Hi'],
+    [rows('<td>Hi</td><td>Hi</td>')], [rows('<td style="padding: 1px"></td>', 3) + 'Hi'], ['<ol style="padding: 0 0 0 2em"><li>Hi</li></ol>'], ['<span class="picture">Image: a, b</span> Hi'],
+    ['<span style="display: inline-block; max-width: 100%">Hi</span>'], ['<img src="data:image/png;base64,iVBORw0KGgo=" alt="x">Hi'],
+    ['<img src="data:image/png;base64,iVBORw0KGgo=" style="margin: 0 8px; max-width: calc(100% - 16px)">Hi'],
+    ['<div style="width: 100%; margin: 0 24px; min-height: 48px; background-color: rgb(17, 17, 17); max-width: calc(100% - 48px)"></div>Hi'], [rows('<td>\u4e00\u4e00</td>'.repeat(20))],
+    ['<span dir="rtl"><div style="min-width: min-content">' + rows('<td>Hi</td>') + '</div></span>'], ['<ol style="padding: 0 0 0 12px"><li style="list-style-position: inside"><ol style="padding: 0 0 0 12px"><li>Hi</li></ol></li></ol>'],
+    [rows('<td>Hi' + ' \u00a0'.repeat(8) + ' Hi</td><td>Hi</td>')], ['<p>Hi' + ' \u00a0'.repeat(40) + ' Hi</p>'],
+    [`<b style="white-space: pre-wrap; ${dark}">Hi  </b>`], [rows(`<td><b style="white-space: pre-line; ${dark}">Hi  </b></td>`)], ['<p>Hi <b style="padding: 0 9px">Hi</b></p>'], ['<p dir="ltr"><b style="white-space: pre-wrap">Hi </b>\u05e9\u05dc\u05d5\u05dd</p>'],
+    [`<b>${link}</b> <a href="link:1">Hi</a>`, 2],
+  ] as [string, number?, boolean?][]) assert.equal(allSeen(html, links, colors), true, html);
+  for (const [html, links = 0, colors = true] of [
+    [''], ['<p></p>'], ['<p style="font-size: 0.6rem">Hi</p>'], ['<p style="line-height: 1">Hi</p>'], ['<p style="color: rgb(200, 200, 200)">Hi</p>'],
+    // A dark app has a dark page, and the app's own color is not made for the email's background.
+    ['<p style="color: rgb(0, 0, 0)">Hi</p>', 0, false], ['<p style="background-color: rgb(255, 229, 138)">Hi</p>'],
+    ['Hi<p style="padding: 300px 0 0">Hi</p>'], ['<br>'.repeat(14) + 'Hi'], [rows('<td style="padding: 1px"></td>', 200) + 'Hi'], [rows('<td style="padding: 48px"></td>', 4) + 'Hi'], ['<pre>' + '\n'.repeat(14) + 'Hi</pre>'],
+    [rows('<td rowspan="2">Hi</td>') + '<br>'.repeat(13)], ['<img src="data:image/png;base64,iVBORw0KGgo=">'.repeat(5) + 'Hi'],
+    ['<table><tbody><tr><td>a</td><td rowspan="2">Hi</td></tr><tr><td colspan="2">b</td></tr></tbody></table>'], [rows('<td>Unbreakablewords</td>'.repeat(9))],
+    ['<div dir="rtl">' + rows('<td>Hi</td>') + '</div>'], ['<span dir="rtl"><div>' + rows('<td>Hi</td>') + '</div></span>'], ['<div>\u05e9 <span style="width: 50%; min-width: min-content; overflow-wrap: break-word; display: inline-block">Hi</span></div>'],
+    ['<p>\u05e9\u05dc\u05d5\u05dd <b style="padding: 0 9px">Hi</b></p>'], ['<p dir="rtl"><b style="padding: 0 9px">Hi</b></p>'], ['<p><b style="white-space: pre-wrap">Hi </b>\u05e9\u05dc\u05d5\u05dd</p>'],
+    [rows(`<td><b style="white-space: pre-wrap; ${dark}">Hi </b></td><td>Hi</td>`)], [rows(`<td><b style="${dark}">Hi\u3000</b></td>`)], [rows('<td><s>Hi\u2003</s></td>')], [`<b style="${dark}">Hi <i style="padding: 0 9px">Hi</i></b>`], [`<b style="${dark}; padding: 0 9px">Hi</b>`],
+    ['<s><span style="display: inline-block; max-width: 100%">Hi</span></s>'], ['<i style="padding: 0 9px">Hi <span style="display: inline-block; max-width: 100%">Hi</span></i>'],
+    // Blanks with a line to themselves, or many of them in one.
+    [rows('<td>Hi' + ' \u00a0'.repeat(20) + ' Hi</td><td>Hi</td>')], [rows('<td>Hi' + ' \u200e'.repeat(20) + ' Hi</td>')], [rows('<td>Hi' + '\u2003'.repeat(20) + 'Hi</td>')], ['<p>Hi' + ' \u00a0'.repeat(80) + ' Hi</p>'], ['<div style="padding: 0 120px">' + ' \u00a0'.repeat(20) + '</div>Hi'], ['Hi <b style="padding: 0 9px"> </b> Hi'],
+    // What would reach under the words of the next cell, or over them, and what is wider than it looks.
+    ['<div style="width: 100%; margin: 0 24px; min-height: 48px; background-color: rgb(17, 17, 17)"></div>Hi'], ['<b style="padding: 0 9px"><span style="display: inline-block; width: 100%; min-height: 9px"></span></b>Hi'],
+    [rows('<td><div style="width: 160px; margin: 0 24px"></div></td>'.repeat(4) + '<td>Hi</td>')], ['<s><table style="border-collapse: collapse; padding: 0 12px"><tbody><tr><td>Hi</td></tr></tbody></table></s>'],
+    ['<img src="data:image/png;base64,iVBORw0KGgo=" style="margin: 0 8px">Hi'], ['<b style="padding: 0 9px"><img src="data:image/png;base64,iVBORw0KGgo="></b>Hi'], ['<b style="padding: 0 9px"><span class="picture">Image</span> Hi</b>'],
+    [rows(`<td>${'\ua984'.repeat(19)}</td>`.repeat(2))], [rows('<td>Hi <b style="padding: 0 99px 0 0">Hi Hi</b></td>'.repeat(7))], [rows('<td style="text-transform: uppercase">unbreakablew</td>'.repeat(5) + '<td style="font-size: 0.648rem">Hi</td>')],
+    ['<ol style="padding: 0 0 0 1em"><li>Hi</li></ol>'], ['<p style="color: rgb(0, 0, 0); background-color: rgb(255, 229, 138); border-radius: 40px">Hi</p>'],
+    [link], [link, 2], ['<a href="link:1">Hi</a>', 1], [`<a href="link:0"><b>${link}</b></a>`, 2], ['<a href="https://example.org">Hi</a>', 1], ['<a href="link:0"><span style="display: inline-block; max-width: 100%">Hi</span></a>', 1],
+    ...['section', 'svg', 'center', 'button', 'font', 'script'].map(tag => [`<${tag}>Hi</${tag}>`]), ...['id="a"', 'title="a"', 'width="1"', 'class="place"', 'dir="auto"', 'hidden'].map(more => [`<p ${more}>Hi</p>`]),
+    ...['position: absolute', 'opacity: 0.5', 'text-indent: 9px', 'letter-spacing: 9px', 'margin: 0 0 -9px', 'font-size: 12px', 'font-size: calc(1rem)', 'height: 9px', 'max-width: 90px', 'min-width: 900px', 'width: 9px',
+      'color: red', 'color: rgba(0, 0, 0, 0.1)', 'background: red', 'overflow-wrap: normal', 'white-space: nowrap', 'display: none', 'display: flex', 'float: left', 'border: 9rem solid currentcolor', 'color:rgb(0, 0, 0)'].map(style => [`<p style="${style}">Hi</p>`]),
+  ] as [string, number?, boolean?][]) assert.equal(allSeen(html, links, colors), false, html.slice(0, 200));
+});
+
+test('ordinary emails keep their look', async () => {
+  const button = '<table cellspacing="0" cellpadding="0" border="0" align="center"><tr><td bgcolor="#2baadf" style="border-radius:6px"><a href="https://example.org/b" style="background:#2baadf;border-radius:6px;color:#fff;display:inline-block;font:bold 16px Arial;padding:12px 24px;text-decoration:none">Book a class</a></td></tr></table>';
+  for (const html of [
+    `<style>h1{font-size:26px} @media only screen and (max-width:480px){.col{width:100%!important}}</style><table width="100%" bgcolor="#fafafa"><tr><td align="center" style="padding:10px"><table width="600" cellpadding="0" cellspacing="0" style="max-width:600px;background:#fff"><tr><td style="padding:9px 18px;color:#656565;font-size:12px"><a href="https://example.org/v" style="color:#656565">View this email in your browser</a></td></tr><tr><td style="padding:9px 18px;color:#202020;font:16px/150% Helvetica"><h1>Autumn at the studio</h1><p>The new season starts on <strong>12 October</strong>.</p></td></tr><tr><td>${button}</td></tr></table></td></tr></table>`,
+    '<div style="font-size:0"><div style="display:inline-block;width:50%;font-size:13px;vertical-align:top"><p><b>Paper</b><br>In seven sizes.</p></div><div style="display:inline-block;width:50%;font-size:13px;vertical-align:top"><p><b>Frames</b><br>Oak or black.</p></div></div>',
+    '<p class="MsoNormal">The figures for <b><span style="color:#C00000">November</span></b>:<o:p></o:p></p><p class="MsoNormal"><o:p>&nbsp;</o:p></p><table border="1" cellspacing="0" cellpadding="0" style="border-collapse:collapse;border:none"><tr><td width="200" valign="top" style="width:150.0pt;border:solid windowtext 1.0pt;background:#D9E2F3;padding:0cm 5.4pt"><p class="MsoNormal"><b>Item</b></p></td><td valign="top" style="border:solid windowtext 1.0pt;border-left:none;padding:0cm 5.4pt"><p class="MsoNormal" align="right" style="text-align:right">12</p></td></tr></table>',
+    '<p><b>Hi Sam</b></p><table cellpadding="0" style="font:13px Arial;color:#444"><tr><td style="padding-right:16px;border-right:3px solid #0a7d5a"><img src="https://cdn.example.org/me.png" width="72" alt="Alex" style="border-radius:50%"></td><td style="padding-left:16px"><strong style="font-size:16px;color:#0a7d5a">Alex Example</strong><br><a href="tel:+4722334455" style="color:#444;text-decoration:none">+47 22 33 44 55</a></td></tr></table><p style="font-size:10px;color:#999">This message may be confidential.</p>',
+    '<div dir="rtl"><p>\u05e9\u05dc\u05d5\u05dd <b>\u05e2\u05d5\u05dc\u05dd</b></p><ul><li>\u05d0\u05d7\u05d3</li></ul><table border="1" cellpadding="6"><tr><td>50 \u00d7 70</td><td>120</td></tr></table></div>',
+    '<pre style="background:#f6f8fa;padding:16px"><code>if (total &gt; 200) {\n    delivery = \'free\';\n}</code></pre><p>Press <kbd>Enter</kbd>.</p>',
+    '<body bgcolor="#111111" style="color:#eee"><h1 style="color:#fff">Tonight at eight</h1><p style="color:#888;font-size:12px">Doors open at <span style="color:#ffd166">19:30</span></p></body>',
+    '<table border="1" cellpadding="6"><tr>' + ['Order', 'Customer', 'Size', 'Frame', 'Glass', 'Paper', 'Ready', 'Price', 'Paid'].map(name => `<th>${name}</th>`).join('') + '</tr></table>',
+  ]) assert.ok(formatted(html, 'Image'), html.slice(0, 160));
+  // A button is as light as its words allow, and every link has its line.
+  assert.match(look(button), /<a href="link:0" style="[^"]*color: rgb\(255, 255, 255\); background-color: rgb\(40, 156, 205\); [^"]*display: inline-block">Book a class<\/a>/);
+  // What the app shows as an example is something that could come from here.
+  const { messages } = await import(new URL('../../../../mobile/src/attention/messageSample.ts', import.meta.url).href) as { messages: { subject: string; look?: { html: string; links?: unknown[]; colors?: boolean } }[] };
+  const looks = messages.flatMap(({ subject, look }) => look ? [{ subject, ...look }] : []);
+  assert.ok(looks.length >= 6);
+  for (const { subject, html, links = [], colors = false } of looks) assert.ok(allSeen(html, links.length, colors), subject);
+});
+
+test('what only a mail program could show leaves the text alone', () => {
+  // Words that only Outlook shows, a style sheet that nobody has read, a picture that another one takes the place of, a map with links.
+  for (const inside of ['<svg><text>SECRET</text></svg>', '<!--[if mso]><p>SECRET</p><![endif]-->', '<b></b>'.repeat(20) + '<style>' + 'p{color:red}'.repeat(501) + '</style>',
+    '<link rel="stylesheet" href="https://example.org/a.css">SECRET', '<img src="data:image/png;base64,iVBORw0KGgo=" srcset="https://example.org/b.png">SECRET',
+    '<map name="m"><area href="https://example.org" alt="x"></map>SECRET', '<style>ol{counter-reset:list-item 41}</style><ol><li>SECRET</li></ol>'])
     assert.equal(look(inside), '', inside.slice(0, 60));
   assert.equal(formatted('<p>Hello</p>', 'Image'), null);
 });
 
 test('a table keeps its shape and a page made for a computer gives its width up', () => {
   const { html } = formatted('<table border="1" cellpadding="6" width="600" align="center"><tr><th colspan="2" bgcolor="f0f7f4">Order</th></tr><tr><td width="90" valign="top">Pens</td><td width="400" nowrap>10</td></tr></table>', 'Image')!;
-  assert.match(html, /<table style="[^"]*margin-right: auto; margin-left: auto; max-width: 600px; width: 100%">/);
-  assert.match(html, /<th colspan="2" style="padding: 6px; border: 1px solid rgb\(204, 204, 204\); background-color: rgb\(240, 247, 244\)">Order/);
+  assert.match(html, /<table style="margin: 0 auto; border-collapse: collapse; max-width: 600px; width: 100%">/);
+  assert.match(html, /<th colspan="2" style="color: rgb\(0, 0, 0\); background-color: rgb\(240, 247, 244\); padding: 6px; border: 1px solid rgb\(204, 204, 204\)">Order/);
   assert.match(html, /<td style="vertical-align: top; padding: 6px; [^"]*width: 90px">Pens<\/td><td style="padding: 6px; [^"w]*">10/);
   // The usual colors of text and links are the app's. Any other one needs the white it was made for.
   const plain = formatted('<div style="color:#333;background:#fff"><b>Hi</b> <span style="color:#777">small</span> <a style="color:#1155cc" href="https://example.org">map</a></div>', 'Image')!;
@@ -1102,10 +1288,28 @@ test('a request that cannot be edited says why, to the person who may decide it'
   assert.equal(await why(rule, { role: 'viewer' }), undefined);
 });
 
-test('the largest formatted messages are built quickly', () => {
-  const start = performance.now();
-  for (const html of ['<p><b>Hi</b> there</p>'.repeat(40_000), '<div>'.repeat(300) + '<b>Hi</b>', '<style>' + 'div p b{color:red}'.repeat(400) + '</style>' + '<p><b>Hi</b></p>'.repeat(4000),
-    '<b>Hi</b>' + '<!--[if mso]><style>'.repeat(20_000), '<b>Hi</b><style>' + '/*'.repeat(200_000) + '</style>', '<b>Hi</b><p style="' + 'a:b;'.repeat(100_000) + '">x</p>',
-    '<b>Hi</b><p style="background:' + 'rgb('.repeat(100_000) + '">x</p>']) hasFormatting(html);
-  assert.ok(performance.now() - start < 6000, String(performance.now() - start));
+test('no email keeps the server busy, however long and strange it is', () => {
+  // All of these run for every request in every list, and a stranger's email can be quoted in one.
+  const labels = { image: 'Image', textVersion: 'Text version:' };
+  const readers = { wordsOf, reviewText: (html: string) => reviewText(html, 'Hi there', labels), hasFormatting, formatted: (html: string) => formatted(html, 'Image') };
+  const long = (part: string, size = 100_000) => part.repeat(size / part.length);
+  const styled = (value: string) => `<p style="${value}"><b>Hi</b></p>`;
+  const rules = (rule: (at: number) => string) => '<style>' + Array.from({ length: 480 }, (_, at) => rule(at)).join('') + '</style>';
+  for (const html of [
+    // What never ends, or almost: a number, a blank, a bracket, a comment, a list of names.
+    ...['border:' + long('1') + 'x solid red', 'border:' + long('.1') + 'x', 'font:' + long('1') + 'x', 'font:' + long('1 ') + 'x', 'width:' + long('1') + 'x', 'color:rgb(' + long('1') + 'x', 'background:' + long('rgb('), 'margin:' + long(' ') + 'x',
+      'font-family:' + long('a, '), 'color:' + long('red ') + '!', long('a:b;'), long('color:red;'), long(' ') + 'x', long('/*')].map(styled),
+    ...[long('/*'), long('@media{'), '.a{color:' + long(' ') + 'x}', long('.a '), long('.a.a'), long('.a{}'), '.a{' + long('a'), long('}')].map(css => `<style>${css}</style>` + styled('')),
+    // Many elements, and many rules for each of them.
+    long('<p><b>Hi</b> there</p>', 1_000_000), long('<div>', 300 * 5) + '<b>Hi</b>', long('<b>'), long('<p><b>'), '<p>' + Array.from({ length: 3000 }, (_, at) => `<b a=${at}>`).join('') + 'x</p>' + long('<p>x</p>'), long('<table><tr><td>'), long('<b>Hi</b><!--[if mso]><style>'), long('<img src="https://example.org/a.png">'),
+    rules(() => 'div p b{color:red}') + long('<p><b>Hi</b></p>'), rules(at => `div div div div div .n${at}{color:red}`) + long('<div>', 300 * 5) + long('<b>Hi</b>'), rules(at => `.n${at} div div div div b{color:red}`) + long('<div>', 300 * 5) + long('<b>Hi</b>'),
+    // Words without an end, and all that stands between them.
+    ...['a', 'a ', '\u00a0 ', '\n', '\u200b', '\u0300', '\u05d0 ', '&nbsp;', '<', '> ', '\n-- \n'].map(part => '<b>Hi</b>' + long(part) + 'x'),
+    `<a href="${long(' ')}x"><b>Hi</b></a>`, `<img alt="${long('a ')}" src="https://${long('a.')}"><b>Hi</b>`, `<p class="${long('a ')}" dir="${long(' ')}"><b>Hi</b></p>`, `<table width="${long('1')}x"><tr><td><b>Hi</b></td></tr></table>`,
+  ]) for (const [name, read] of Object.entries(readers)) {
+    const start = performance.now();
+    // Some of these have no end that anybody would wait for. Then nothing is shown.
+    try { read(html); } catch (error) { assert.ok(error instanceof RangeError, String(error)); }
+    assert.ok(performance.now() - start < 5000, `${name} ${html.slice(0, 80)} ${performance.now() - start}`);
+  }
 });

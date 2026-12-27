@@ -38,17 +38,6 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   }
 
   private let blue = color(0x2142c7, 0xa6c4ff), amber = color(0x93490b, 0xffce85), amberWash = color(0xfff1d9, 0x432f20)
-  /// "Today at 14:30", in the phone's own words.
-  private static let moment: DateFormatter = {
-    let format = DateFormatter()
-    format.dateStyle = .medium
-    format.timeStyle = .short
-    format.doesRelativeDateFormatting = true
-    format.formattingContext = .beginningOfSentence
-    return format
-  }()
-
-  private let scroll = UIScrollView()
   private let stack = UIStackView()
   private var time: UILabel?
   private let review = UNNotificationAction(identifier: "REVIEW", title: NSLocalizedString("Review", comment: ""),
@@ -61,27 +50,32 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   private var active = true
   private var actionsEnabled = false
   private var privateHeight: CGFloat = 0
+  /// Nothing of the email's text was cut.
+  private var whole = false
+  /// The width the email was drawn for, and what of it is for words.
+  private var drawn: CGFloat = 0
+  private var room: CGFloat { max(200, view.bounds.width - 36) }
+  /// How much of this view is surely in sight at once. iOS scrolls a higher one itself, and doesn't say how much of it
+  /// shows. iOS 27 shows two thirds of the screen's height. Older versions put a line of their own above it.
+  private var inSight: CGFloat {
+    guard let screen = view.window?.screen.bounds, screen.height > screen.width else { return 0 }
+    return min(420, screen.height / 2)
+  }
 
   override func viewDidLoad() {
     super.viewDidLoad()
     view.backgroundColor = .secondarySystemGroupedBackground
-    scroll.translatesAutoresizingMaskIntoConstraints = false
+    view.clipsToBounds = true
     stack.translatesAutoresizingMaskIntoConstraints = false
     stack.axis = .vertical
     stack.spacing = 7
-    view.addSubview(scroll)
-    scroll.addSubview(stack)
-    let layout = scroll.contentLayoutGuide
+    stack.isLayoutMarginsRelativeArrangement = true
+    stack.insetsLayoutMarginsFromSafeArea = false
+    view.addSubview(stack)
     NSLayoutConstraint.activate([
-      scroll.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-      scroll.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      scroll.topAnchor.constraint(equalTo: view.topAnchor),
-      scroll.bottomAnchor.constraint(equalTo: view.bottomAnchor),
-      stack.leadingAnchor.constraint(equalTo: layout.leadingAnchor, constant: 18),
-      stack.trailingAnchor.constraint(equalTo: layout.trailingAnchor, constant: -18),
-      stack.widthAnchor.constraint(equalTo: scroll.frameLayoutGuide.widthAnchor, constant: -36),
-      stack.topAnchor.constraint(equalTo: layout.topAnchor, constant: 14),
-      stack.bottomAnchor.constraint(equalTo: layout.bottomAnchor, constant: -16),
+      stack.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: 18),
+      stack.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -18),
+      stack.topAnchor.constraint(equalTo: view.topAnchor, constant: 14),
     ])
     let center = NotificationCenter.default
     for name in [Notification.Name.NSExtensionHostWillResignActive, .NSExtensionHostDidEnterBackground,
@@ -108,12 +102,12 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     super.viewDidLayoutSubviews()
     let width = view.bounds.width
     guard width > 36 else { return }
+    // Turned on its side, with other lines.
+    if let display, abs(drawn - width) > 1 { render(display.preview) }
     let fit = stack.systemLayoutSizeFitting(CGSize(width: width - 36, height: 0),
       withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel)
     privateHeight = ceil(fit.height) + 30
-    // The host may give us less room in landscape or at accessibility sizes.
-    // Scrolling stays available, but decisions require a fully visible preview.
-    let size = CGSize(width: width, height: min(privateHeight, 420))
+    let size = CGSize(width: width, height: privateHeight)
     if preferredContentSize != size { preferredContentSize = size }
     enableIfVisible()
   }
@@ -128,9 +122,10 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
   private func clear() {
     stack.arrangedSubviews.forEach { $0.removeFromSuperview() }
+    stack.directionalLayoutMargins = .zero
     time = nil
-    scroll.contentOffset = .zero
     privateHeight = 0
+    whole = false
   }
 
   private func reset() {
@@ -143,9 +138,20 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     clear()
   }
 
-  private func message(_ text: String) {
+  private func message(_ text: String) { alone(label(text, style: .subheadline)) }
+
+  /// The email takes a second. Words that are gone before they are read would look like a problem.
+  private func loading() {
+    let wheel = UIActivityIndicatorView(style: .medium)
+    wheel.startAnimating()
+    alone(wheel)
+  }
+
+  private func alone(_ content: UIView) {
     clear()
-    stack.addArrangedSubview(label(text, style: .subheadline))
+    // As high as a notification. The system's corners are rounder than one line alone is high, and it would get pointed ends.
+    stack.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 9, leading: 0, bottom: 7, trailing: 0)
+    stack.addArrangedSubview(content)
     view.setNeedsLayout()
   }
 
@@ -165,6 +171,31 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     return label
   }
 
+  /// Words of the email itself, and nothing that isn't in it (`fitted`).
+  private func written(_ text: String, style: UIFont.TextStyle, lines: Int = .max) -> (label: UILabel, whole: Bool) {
+    let label = label("", style: style)
+    // The breaks are made for this size.
+    label.adjustsFontForContentSizeCategory = false
+    // A point less, so that no rounding makes a line too long for the label after all.
+    let (words, whole) = fitted(text, font: label.font as CTFont, width: room - 1, lines: lines)
+    let paragraph = NSMutableParagraphStyle()
+    // Every line begins where it was measured.
+    paragraph.lineBreakStrategy = []
+    label.attributedText = NSAttributedString(string: words, attributes: [.paragraphStyle: paragraph])
+    label.accessibilityLabel = words.replacingOccurrences(of: "\u{2028}", with: "")
+    return (label, whole)
+  }
+
+  /// A sign beside the first line of some words.
+  private func row(_ sign: UIImageView, _ words: UIView, first: UIFont, spacing: CGFloat) -> UIStackView {
+    sign.contentMode = .center
+    sign.heightAnchor.constraint(equalToConstant: ceil(first.lineHeight)).isActive = true
+    let row = UIStackView(arrangedSubviews: [sign, words])
+    row.alignment = .top
+    row.spacing = spacing
+    return row
+  }
+
   private func symbol(_ name: String, color: UIColor) -> UIImageView {
     let symbol = UIImageView(image: UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(textStyle: .headline)))
     // An icon grows up to 1.6 times (docs/mobile/wording.md).
@@ -179,16 +210,17 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   private func warning(_ reason: String) -> UIView {
     let title = label(NSLocalizedString("Check the sender before you approve", comment: ""), style: .headline, color: amber)
     // One step larger and some of its words would break, in French for example.
-    title.maximumContentSizeCategory = .accessibilityExtraExtraLarge
+    let most = UIContentSizeCategory.accessibilityExtraExtraLarge
+    title.maximumContentSizeCategory = most
     let words = UIStackView(arrangedSubviews: [title, label(reason == "sender_failed"
       ? NSLocalizedString("This email failed the checks that show who sent it, so it may not be from who it says. Check it carefully before you approve.", comment: "")
       : NSLocalizedString("The sender couldn’t be verified, so this email may not be from who it says. Check it before you approve.", comment: ""),
       style: .footnote)])
     words.axis = .vertical
     words.spacing = 3
-    let box = UIStackView(arrangedSubviews: [symbol("exclamationmark.triangle", color: amber), words])
-    box.alignment = .firstBaseline
-    box.spacing = 9
+    let size = UITraitCollection(preferredContentSizeCategory: min(traitCollection.preferredContentSizeCategory, most))
+    let box = row(symbol("exclamationmark.triangle", color: amber), words,
+      first: .preferredFont(forTextStyle: .headline, compatibleWith: size), spacing: 9)
     box.isLayoutMarginsRelativeArrangement = true
     box.directionalLayoutMargins = NSDirectionalEdgeInsets(top: 10, leading: 12, bottom: 12, trailing: 12)
     box.backgroundColor = amberWash
@@ -198,19 +230,27 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
 
   /// When it goes out, and how long it waits. Both can read differently while the view is open.
   private func showTime(of preview: NotificationPreview) {
-    let text = NSMutableAttributedString(string: preview.sendAt.map { Self.moment.string(from: $0) } ?? NSLocalizedString("Send now", comment: ""),
+    let text = NSMutableAttributedString(string: preview.sendAt.map { moment($0, now: Date()) } ?? NSLocalizedString("Send now", comment: ""),
       attributes: [.foregroundColor: blue])
+    guard let time else { return }
     if let expiry = preview.expiry(Date()) {
-      text.append(NSAttributedString(string: " · " + expiry.text,
-        attributes: [.foregroundColor: expiry.soon ? amber : UIColor.secondaryLabel]))
+      let more = NSMutableAttributedString(string: " · " + expiry.text,
+        attributes: [.foregroundColor: expiry.soon ? amber : UIColor.secondaryLabel])
+      // Beside the sign there is room for both, or each gets its own line.
+      let both = NSMutableAttributedString(attributedString: text)
+      both.append(more)
+      both.addAttribute(.font, value: time.font!, range: NSRange(location: 0, length: both.length))
+      if both.size().width > room - 36 { more.replaceCharacters(in: NSRange(location: 0, length: 3), with: "\n") }
+      text.append(more)
     }
-    guard let time, time.text != text.string else { return }
+    guard time.text != text.string else { return }
     time.attributedText = text
     view.setNeedsLayout()
   }
 
   private func render(_ preview: NotificationPreview) {
     clear()
+    drawn = view.bounds.width
     if let reason = preview.senderWarning {
       let box = warning(reason)
       stack.addArrangedSubview(box)
@@ -223,31 +263,33 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
     let time = label("", style: .subheadline, color: blue)
     self.time = time
     showTime(of: preview)
-    let info = UIStackView(arrangedSubviews: [symbol(preview.sendAt == nil ? "paperplane.fill" : "clock.fill", color: blue), time])
-    info.alignment = .center
-    info.spacing = 7
-    stack.addArrangedSubview(info)
+    stack.addArrangedSubview(row(symbol(preview.sendAt == nil ? "paperplane.fill" : "clock.fill", color: blue), time,
+      first: time.font, spacing: 7))
     if preview.noDelivery {
       stack.addArrangedSubview(label(NSLocalizedString("Staging · No email will be sent", comment: ""), style: .footnote, color: .secondaryLabel))
     }
-    let subject = label(preview.subject.isEmpty ? NSLocalizedString("No subject", comment: "") : preview.subject, style: .headline)
+    let subject = preview.subject.isEmpty ? label(NSLocalizedString("No subject", comment: ""), style: .headline) : written(preview.subject, style: .headline).label
     stack.addArrangedSubview(subject)
     let addresses = [(NSLocalizedString("From", comment: ""), [preview.sender]), (NSLocalizedString("To", comment: ""), preview.to), (NSLocalizedString("Cc", comment: ""), preview.cc), (NSLocalizedString("Bcc", comment: ""), preview.bcc)]
     for (title, values) in addresses where !values.isEmpty {
-      let line = label(title + "  " + values.joined(separator: ", "), style: .footnote)
-      let attributed = NSMutableAttributedString(string: line.text ?? "")
+      let line = written(title + "  " + values.joined(separator: ", "), style: .footnote).label
+      let attributed = NSMutableAttributedString(attributedString: line.attributedText!)
       attributed.addAttribute(.foregroundColor, value: UIColor.secondaryLabel,
         range: NSRange(location: 0, length: title.utf16.count))
       line.attributedText = attributed
       stack.addArrangedSubview(line)
     }
+    whole = preview.body.isEmpty
     if !preview.body.isEmpty {
       let divider = UIView()
       divider.backgroundColor = .separator
       divider.heightAnchor.constraint(equalToConstant: 0.5).isActive = true
       stack.addArrangedSubview(divider)
-      let body = preview.body.trimmingCharacters(in: .whitespacesAndNewlines)
-      stack.addArrangedSubview(label(body, style: .subheadline))
+      // Two screens or so. The app has the rest, and drawing pages of it takes more memory than there is.
+      let body = written(preview.body.trimmingCharacters(in: .whitespacesAndNewlines), style: .subheadline,
+        lines: Int(1200 / UIFont.preferredFont(forTextStyle: .subheadline).lineHeight))
+      whole = body.whole
+      stack.addArrangedSubview(body.label)
     }
     if preview.formatted {
       stack.addArrangedSubview(label(NSLocalizedString("The formatting can’t be shown here.", comment: ""), style: .footnote, color: .secondaryLabel))
@@ -276,7 +318,7 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   private func enableIfVisible() {
     guard let display, appeared, view.window != nil, privateHeight > 0 else { return }
     // A decision requires the entire draft, in sight. Files, a forwarded email and a sender to check still need in-app review.
-    let fits = display.preview.complete && view.bounds.height + 1 >= privateHeight
+    let fits = display.preview.complete && whole && privateHeight <= inSight && view.bounds.height + 1 >= privateHeight
     guard fits != actionsEnabled else { return }
     guard fits, authorized(display) else {
       actionsEnabled = false
@@ -296,14 +338,18 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
   func didReceive(_ notification: UNNotification) {
     loadViewIfNeeded()
     reset()
-    message(NSLocalizedString("Open MCPEmails to review this request.", comment: ""))
+    let closed = NSLocalizedString("Open MCPEmails to review this request.", comment: "")
     guard active, let ref = Self.reference(notification), let grant = ApprovalGrant.read(),
-          ref["userId"] == grant.userId else { return }
+          ref["userId"] == grant.userId else { return message(closed) }
+    loading()
     let ticket = generation
     request = Task { [weak self] in
       let settings = await UNUserNotificationCenter.current().notificationSettings()
       guard !Task.isCancelled, settings.authorizationStatus == .authorized,
-            settings.showPreviewsSetting == .always || settings.showPreviewsSetting == .whenAuthenticated else { return }
+            settings.showPreviewsSetting == .always || settings.showPreviewsSetting == .whenAuthenticated else {
+        if let self, ticket == self.generation { self.message(closed) }
+        return
+      }
       do {
         let preview = try await NotificationService.preview(ref)
         let state = Display(grant: grant, reference: ref, preview: preview,
@@ -325,7 +371,8 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         }
       } catch {
         guard let self, ticket == self.generation else { return }
-        self.message(NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
+        // Without an answer it is probably still waiting.
+        self.message(error is URLError || error is Changed ? closed : NSLocalizedString("Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }
@@ -377,13 +424,16 @@ final class NotificationViewController: UIViewController, UNNotificationContentE
         return
       }
       do {
-        try await NotificationService.decide(state.reference, preview: state.preview, approve: approve)
+        let waiting = try await NotificationService.decide(state.reference, preview: state.preview, approve: approve)
+        // The server corrects the number too, but iOS takes its time with a push that shows nothing.
+        if let waiting { try? await UNUserNotificationCenter.current().setBadgeCount(waiting) }
         guard ticket == self.generation else { return }
         result = .dismiss
       } catch {
         guard ticket == self.generation else { return }
         self.extensionContext?.notificationActions = [self.review]
-        self.refused(NSLocalizedString("Couldn’t confirm. Open MCPEmails to see what happened to it.", comment: ""))
+        self.refused(error is Changed ? NSLocalizedString("This request changed. Open MCPEmails to read it again.", comment: "")
+          : NSLocalizedString("Couldn’t confirm. Open MCPEmails to see what happened to it.", comment: ""))
       }
     }
   }

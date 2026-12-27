@@ -12,7 +12,7 @@ import { useDecide } from './decisions';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SymbolView } from '../ui/Symbol';
 import { type ComponentProps, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, type ListViewToken, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { Action, ActionFootprint } from '../ui/Air';
 import { isLow } from '../ui/bars.ts';
@@ -22,9 +22,8 @@ import type { AppData, AttentionItem } from './contract';
 import type { Store } from './presentation';
 import { Mark, SectionHeading, Unlinked } from './Rows';
 import { RatingMoment } from '../rating/RatingMoment';
-import { CaughtUpSky } from '../ui/CaughtUpSky';
 import { AskCard, useAskFirst } from './AskFirst';
-import { JoinedCard } from '../ui/JoinedCard';
+import { MailCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { firstWords } from '../ui/recipients.ts';
 import { RowActions, type RowAction } from '../ui/RowActions';
@@ -49,12 +48,14 @@ function AssistantSkeleton() {
     testID="assistant-loading" style={[StyleSheet.absoluteFill, { borderRadius: 100, backgroundColor: air.line, opacity: visible ? .65 : 0 }]} />;
 }
 
+/** A row is in sight with half of it. */
+const half = { itemVisiblePercentThreshold: 50 };
 const retireSetup = FadeOut.duration(230).easing(Easing.inOut(Easing.quad)).reduceMotion(ReduceMotion.System);
 
 type Open = (item: AttentionItem, edit?: boolean) => void;
 
 type RowProps = {
-  item: AttentionItem; id: string; first: boolean; last: boolean;
+  item: AttentionItem; id: string; index: number; last: boolean;
   says: ReturnType<typeof rowSays> & ReturnType<typeof rowActs>;
   selecting: boolean; checked: boolean; selectable: boolean; toggle: (item: AttentionItem) => void; open: Open;
 };
@@ -62,7 +63,7 @@ const sameRow = ({ says: said, ...before }: RowProps, { says, ...now }: RowProps
   (Object.keys(now) as (keyof typeof now)[]).every(key => before[key] === now[key]) && JSON.stringify(said) === JSON.stringify(says);
 
 /** A request, or something that needs a fix. Drawn again when something about it changes, not every time the clock is looked at. */
-const AttentionRow = memo(function AttentionRow({ item, id, says, first, last, selecting, checked, selectable, toggle, open }: RowProps) {
+const AttentionRow = memo(function AttentionRow({ item, id, says, index, last, selecting, checked, selectable, toggle, open }: RowProps) {
   const decide = useDecide();
   const { draft, kind } = item;
   const { files, check, expires, inbox, about, lead, trail, menu } = says;
@@ -81,16 +82,16 @@ const AttentionRow = memo(function AttentionRow({ item, id, says, first, last, s
     dated: true, time: item.createdAt, to: everyone.length ? everyone : undefined, files, scheduled: draft?.sendAt, expires, source: item.assistant,
     ...(check ? { status: { text: check, tone: 'amber' } } : { preview: firstWords(item.edit?.body ?? draft?.body) }),
   } : { icon: <ItemIcon {...item} />, preview: about };
-  return <JoinedCard first={first} last={last}>
+  return <MailCard first={!index} last={last}>
     <RowActions key={selectionKey(item)} id={id} off={selecting} menu={menu.map(act => actions[act])} trail={trail && actions[trail]}
       lead={lead === 'approve' ? { ...actions.approve, label: t('Approve') } : lead && actions[lead]}>
-      <MailRow {...mail} id={id} subject={attentionSubject(item).trim() || t('No subject')} inbox={inbox}
+      <MailRow {...mail} index={index} id={id} subject={attentionSubject(item).trim() || t('No subject')} inbox={inbox}
         checked={selecting && request ? checked : undefined} disabled={selecting && !selectable} press={selecting ? () => toggle(item) : () => open(item)} />
     </RowActions>
-  </JoinedCard>;
+  </MailCard>;
 }, sameRow);
 
-export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, unsure, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
+export function Feed({ data, settings, selecting, open, refresh, refreshing, stale, unsure, sees, connect, setup, opening, assistantAuth, practice, access, askFirst }: {
   askFirst: { store: Store; environment: string; open: () => void };
   access?: ReturnType<typeof inboxAccess>;
   practice?: () => void;
@@ -104,6 +105,8 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   refresh: () => void; refreshing: boolean; stale: boolean;
   /** Nobody could look for a while. An empty list then says nothing. */
   unsure: boolean;
+  /** Whether a request that comes now is in sight: the list is at its first row, or empty. */
+  sees: (top: boolean) => void;
 }) {
   const air = useAttention();
   // Every second while one is about to run out, so that it says so when it does.
@@ -131,13 +134,20 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
     return () => selecting(false);
   }, [selection.active, selecting]);
   const sections = useMemo(() => attentionGroups(data.attention), [data.attention]);
+  const top = useRef({ sees, key: sections[0]?.key });
+  useLayoutEffect(() => { top.current = { sees, key: sections[0]?.key }; });
+  // The list wants the same function every time.
+  const [look] = useState(() => ({ viewableItems }: { viewableItems: ListViewToken[] }) =>
+    top.current.sees(viewableItems.some(({ index, section }) => index === 0 && section.key === top.current.key)));
+  const nothing = !sections.length;
+  useEffect(() => { if (nothing) top.current.sees(true); }, [nothing]);
   // The sky comes in once the last request has left. Not when there was none to begin with.
   const had = useRef(false);
   had.current ||= !!data.attention.length;
   const clear = <View style={{ flexGrow: 1, gap: space[24], paddingTop: space[24] }}>
     <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={[s.clear, low && { paddingBottom: space[20] }, ask.card && { paddingBottom: 0 }]}>
       <RatingMoment data={data} live={!!assistantAuth} locks={!!assistantAuth?.lockEnabled} busy={!!opening || refreshing} />
-      {empty.connected ? <CaughtUpSky /> : <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
+      {!empty.connected && <SymbolView name={empty.icon} size={48} tintColor={air.blue} />}
       <Words beside={40} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{empty.title}</Words>
       {!empty.connected && access === 'restricted' &&
         <Sentence style={[s.help, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Sentence>}
@@ -163,12 +173,13 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
   return <View collapsable={false} style={{ flex: 1, backgroundColor: air.page }}>
     <TabList testID="home" style={{ flex: 1 }} sections={sections} keyExtractor={item => item.id} extraData={[now, data, selection.active, selection.selected]}
       refresh={() => { assistant.retry(); refresh(); }} refreshing={refreshing} failed={stale} paused={selection.active}
+      onViewableItemsChanged={look} viewabilityConfig={half}
       ListHeaderComponent={<TabHeader data={data} title={t('Attention')} settings={settings} />}
       ListEmptyComponent={unsure ? <LoadProblem id="retry-attention" title={t('Couldn’t check for new requests.')} busy={refreshing} retry={refresh} /> : clear}
       renderSectionHeader={({ section }) => section.key === 'approval' ? <SectionHeading apart title={t('Waiting for approval')} action={selection.control} />
         : <SectionHeading apart title={t('Needs a fix')} />}
       renderItem={({ item, index, section }) => <AttentionRow item={item} id={'attention-' + item.kind + '-' + index}
-        says={{ ...rowSays(item, data, now), ...rowActs(item, data, typed, now) }} first={!index} last={index === section.data.length - 1}
+        says={{ ...rowSays(item, data, now), ...rowActs(item, data, typed, now) }} index={index} last={index === section.data.length - 1}
         selecting={selection.active} checked={selection.selected.includes(item)} selectable={selection.available.includes(item)}
         toggle={selection.toggle} open={press} />} />
     {selection.active && <SelectionBar selection={selection} />}
@@ -178,7 +189,7 @@ export function Feed({ data, settings, selecting, open, refresh, refreshing, sta
 const s = StyleSheet.create({
   title: { fontSize: 25, fontWeight: '700', letterSpacing: -1.1, textAlign: 'center' },
   help: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 296, marginBottom: 8 },
-  clear: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 84 },
+  clear: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[16], paddingBottom: 12 },
   // Keep the title anchored. The last slot flows
   // into the bottom margin when an assistant is already connected.
   assistantSlot: { width: '100%', maxWidth: 320 },

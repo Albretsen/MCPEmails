@@ -1,35 +1,34 @@
 import { t } from '../i18n/index.ts';
 import { type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
-import Animated, { useAnimatedRef } from 'react-native-reanimated';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAir } from '../ui/Air';
-import { SkyPage, useSkyPage } from '../ui/SkyPage';
+import { OnboardingSky, skySheet } from '../ui/OnboardingSky';
 import { Touch } from '../ui/Touch';
 
 export function Sky({ children, onExit, bar }: { children: ReactNode; onExit?: () => void; /** The system's bar is over it. */ bar?: 'clear' }) {
   const air = useAir();
-  const { height } = useWindowDimensions();
   const inset = useSafeAreaInsets();
-  const scroll = useAnimatedRef<Animated.ScrollView>();
-  const { sky, column } = useSkyPage({ shares: [.29, .36], gap: height < 730 ? 18 : 32, bar });
+  const side = Math.max(24, inset.left, inset.right);
   return (
-    <SkyPage scroller={scroll} sky={sky} bar={bar} contentContainerStyle={{ flexGrow: 1 }}>
+    <ScrollView style={{ backgroundColor: air.paper }} contentInsetAdjustmentBehavior="never"
+      contentContainerStyle={{ flexGrow: 1 }} alwaysBounceVertical={false}>
+      <OnboardingSky step={bar ? 2 : 0} top={inset.top + (bar || onExit ? 46 : 0)} full />
       {onExit && (
         <Touch testID="welcome-exit" accessibilityRole="button" accessibilityLabel={t("Exit welcome preview")}
           onPress={onExit} style={[s.exit, { top: inset.top, right: inset.right + 16 }]}>
           <Text style={{ fontSize: 14, fontWeight: '600', color: air.ink }}>{t("Exit preview")}</Text>
         </Touch>
       )}
-      <View style={[column, { paddingBottom: inset.bottom + 28 }]}>
-        {children}
+      <View style={[skySheet, { backgroundColor: air.paper, paddingHorizontal: side, paddingBottom: inset.bottom + 16 }]}>
+        <View style={{ width: '100%', alignSelf: 'center', maxWidth: 432 }}>{children}</View>
       </View>
-    </SkyPage>
+    </ScrollView>
   );
 }
 
 export function AccountLink({ onPress, testID }: { onPress: () => void; testID: string }) {
-  const air = useAir(true);
+  const air = useAir();
   return (
     <Touch accessibilityRole="button" testID={testID} onPress={onPress} style={s.account}>
       <Text style={[s.label, { color: air.blue }]}>{t("I already have an account")}</Text>

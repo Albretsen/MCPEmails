@@ -173,7 +173,7 @@ function edits(app: { shelf: () => ReturnType<Store['shelf']> }, first: AppData)
   let n = 0;
   const cache = new Map([['cache/one/photo.jpg', bytes('A photo')]]);
   const made = createEdits({ shelf: app.shelf(), outbox: outboxOf(app.shelf()), name: () => 'n' + ++n, data: () => server.data, refresh: async () => {}, load: async () => server.data,
-    copies: { has: uri => cache.has(uri), read: async uri => cache.get(uri)!, write: async () => {}, drop: () => {} },
+    copies: { has: uri => cache.has(uri), read: async uri => cache.get(uri)!, write: async () => {}, drop: () => {}, put: () => {}, also: () => {} },
     change: async ({ id, draft }) => {
       server.files.push(...draft!.attachments!.map(file => 'bytes' in file ? new TextDecoder().decode(file.bytes) : 'known'));
       const { attachments: _, ...words } = draft!;

@@ -160,7 +160,7 @@ export function useAuth(mode: 'automatic' | 'buttons' | 'regular' = 'regular') {
 
   async function providerLogin(provider: Provider) {
     if (!isHosted(environment) || !methods?.[provider]) return;
-    await session.signInWithProvider(provider, provider === 'apple' ? apple : () => oauth(provider));
+    await session.signInWithProvider(provider, provider === 'apple' ? apple : exchanging => oauth(provider, exchanging));
   }
   return {
     ...state, error: state.error ? t(state.error) : state.error, environment, automatic: !!local,

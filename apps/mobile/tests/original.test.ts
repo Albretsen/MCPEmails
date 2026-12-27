@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { listed } from '../src/files/loader.ts';
-import { loadOriginal, longOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
+import { filesLine, loadOriginal, longOriginal, readOriginal, unread, whyUnread, type Original } from '../src/settings/original.ts';
 
 const scope = { userId: 'u', workspaceId: 'w' };
 const key = { id: 'a', mailboxId: 'b', createdAt: 'c', revision: 2 };
@@ -48,4 +48,12 @@ test('the arrow shows only when the short view leaves something out', () => {
   // Each of several files can be opened, on a row of its own.
   assert.equal(longOriginal({ ...short, attachments: listed([{ name: 'a.pdf' }, { name: 'b.pdf' }]) }), true);
   assert.equal(longOriginal(short, 2.5), true);
+});
+
+test('several files are counted on one line, and a single one keeps its name', () => {
+  assert.equal(filesLine([]), '');
+  assert.equal(filesLine([{ name: 'Offer 1042.pdf', bytes: 23_000 }]), 'Offer 1042.pdf · 23 KB');
+  assert.equal(filesLine([{ name: 'a.pdf', bytes: 1_200_000 }, { name: 'b.jpg', bytes: 526_000 }]), '2 files · 1.7 MB');
+  // A sum that leaves one out would be wrong.
+  assert.equal(filesLine([{ name: 'a.pdf', bytes: 1_200_000 }, { name: 'b.jpg', bytes: null }]), '2 files');
 });

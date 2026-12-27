@@ -1,3 +1,4 @@
+import { BrandMark } from '../ui/Brand';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import type { AppData } from '../settings/contract';
@@ -14,14 +15,21 @@ export function TabHeader({ data, title, settings }: { data: AppData; title: str
   const bar = useBarTitle({ title, workspace, settings });
   if (bar?.low) return null;
   return <View onLayout={event => bar?.large(event.nativeEvent.layout.height)}>
-    <Text numberOfLines={2} maxFontSizeMultiplier={grows.workspace} accessibilityLabel={workspace} style={[s.caption, { color: air.body }]}>{workspace}</Text>
+    <View style={s.identity}>
+      <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <BrandMark size={22} />
+      </View>
+      <Text numberOfLines={2} maxFontSizeMultiplier={grows.workspace} accessibilityLabel={workspace}
+        style={[s.caption, { color: air.ink }]}>{workspace}</Text>
+    </View>
     <Text accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={grows.title} style={[s.title, { color: air.ink }]}>{title}</Text>
     {(!bar || bar.reader) && <View style={[s.settings, { top: (21 * Math.min(fontScale, grows.workspace) - 44) / 2 }]}><SettingsButton onPress={settings} /></View>}
   </View>;
 }
 
 const s = StyleSheet.create({
-  caption: { fontSize: 15, lineHeight: 21, paddingRight: 60 },
+  identity: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingRight: 60 },
+  caption: { fontSize: 15, lineHeight: 21, fontWeight: '600', letterSpacing: -.3, flexShrink: 1 },
   title: { fontSize: 36, fontWeight: '700', letterSpacing: -1.1, marginTop: 4 },
   settings: { position: 'absolute', right: 0 },
 });

@@ -24,6 +24,34 @@ struct MessageLink: Equatable {
   }
 }
 
+/// A tap anywhere else ends a selection, as in Mail, and still does what a tap does there.
+final class Elsewhere: UITapGestureRecognizer {
+  private weak var around: UIView?
+  private let leave: () -> Void
+
+  init(_ around: UIView, leave: @escaping () -> Void) {
+    self.around = around
+    self.leave = leave
+    super.init(target: nil, action: nil)
+    addTarget(self, action: #selector(tapped))
+    cancelsTouchesInView = false
+  }
+
+  /// To call when the view comes to a window or leaves it.
+  func follow(_ window: UIWindow?) {
+    view?.removeGestureRecognizer(self)
+    window?.addGestureRecognizer(self)
+  }
+
+  @objc private func tapped() {
+    if let around, !around.bounds.contains(location(in: around)) { leave() }
+  }
+
+  // React Native gives up its own touch for any other gesture on the window.
+  override func canPrevent(_ other: UIGestureRecognizer) -> Bool { false }
+  override func canBePrevented(by other: UIGestureRecognizer) -> Bool { false }
+}
+
 /// The text of an email with the phone's own selection, menus and VoiceOver. React Native's
 /// selectable text can only be copied as a whole, and draws a long one as a single huge picture.
 final class MessageText: UITextView, UITextViewDelegate {
@@ -40,6 +68,7 @@ final class MessageText: UITextView, UITextViewDelegate {
   var onLink: ((Int, String) -> Void)?
   private let words: NSTextStorage
   private var links: [MessageLink] = []
+  private lazy var elsewhere = Elsewhere(self) { [weak self] in self?.selectedTextRange = nil }
 
   init() {
     let (storage, container) = Self.stack(width: 0)
@@ -59,6 +88,11 @@ final class MessageText: UITextView, UITextViewDelegate {
 
   @available(*, unavailable)
   required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    elsewhere.follow(window)
+  }
 
   func show(_ text: String, links: [MessageLink], look: Look) {
     let next = Self.styled(text, look: look)

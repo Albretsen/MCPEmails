@@ -5,8 +5,8 @@ import { Plane } from '../attention/Plane';
 import { pose, READY, still } from '../attention/pull.ts';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
-import { useOnTop } from './Modal';
 import { useReducedMotion } from './Motion';
+import { useOnTop } from './onTop.ts';
 
 const HEIGHT = 110;
 

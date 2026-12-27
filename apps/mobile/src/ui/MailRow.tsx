@@ -1,10 +1,10 @@
 import { Fragment, type ReactNode } from 'react';
 import { type StyleProp, StyleSheet, Text, type TextStyle, useWindowDimensions, View } from 'react-native';
-import Animated, { type CSSTransitionProperties, FadeIn, FadeInLeft, FadeOut, FadeOutLeft, LayoutAnimationConfig } from 'react-native-reanimated';
+import Animated, { type CSSTransitionProperties, FadeIn, FadeOut, LayoutAnimationConfig } from 'react-native-reanimated';
 import { feedback, useAttention } from '../attention/theme';
 import { clock, type expiry, moment, recent } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
-import { Chevron, glide, gliding, rowStyles } from './JoinedCard';
+import { Chevron, gliding, rowStyles } from './JoinedCard';
 import { useReducedMotion } from './Motion';
 import { shortTo } from './recipients.ts';
 import { useRowActions } from './RowActions';
@@ -17,18 +17,29 @@ import { Words } from './Words';
 
 export type MailStatus = { text: string; tone: 'blue' | 'amber' | 'error' | 'green' | 'muted' };
 
-// Into and out of selecting: the check comes in from the side, the text makes room, and what can't be selected fades.
+const initials = {
+  day: [
+    { color: '#2547e5', backgroundColor: '#e9eeff' },
+    { color: '#06725c', backgroundColor: '#dff6ed' },
+    { color: '#934623', backgroundColor: '#ffefde' },
+  ],
+  night: [
+    { color: '#a7bfff', backgroundColor: '#323d62' },
+    { color: '#78dfc6', backgroundColor: '#153f39' },
+    { color: '#ffcb8f', backgroundColor: '#5d4433' },
+  ],
+};
+
+// Keep the text in place while the check replaces the initial.
 const move = {
-  check: { entering: FadeInLeft.duration(gliding.duration).easing(gliding.easing), exiting: FadeOutLeft.duration(gliding.duration).easing(gliding.easing) },
-  chevron: { entering: FadeIn.duration(gliding.duration), exiting: FadeOut.duration(120) },
-  text: { layout: glide },
+  check: { entering: FadeIn.duration(140), exiting: FadeOut.duration(120) },
   row: { transitionProperty: 'opacity', transitionDuration: gliding.duration } as CSSTransitionProperties,
 };
 
 /** One email in a list. The same row in Attention, Drafts and Activity: the subject and the time first, then who it
  * goes to, then what it says or needs, and the small print last. At the largest text sizes the facts are never cut off, and the time gets its own line. */
-export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, status, preview, expires, source, inbox, icon, checked, disabled = false, press }: {
-  id: string; subject: string;
+export function MailRow({ index, id, subject, time, dated, to, files = 0, scheduled, status, preview, expires, source, inbox, icon, checked, disabled = false, press }: {
+  index: number; id: string; subject: string;
   /** When it was written or asked for. */
   time?: string;
   /** The list has no headings for the days, so an older one says its day. */
@@ -62,13 +73,18 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const large = fontScale > LARGE;
   const lines = large ? undefined : 1;
   const choosing = checked !== undefined;
+  const { first, more } = shortTo(to ?? []);
+  const compact = width <= 320;
+  const diameter = compact ? 27 : 32;
+  // Selection replaces the initial. A warning icon always keeps its place.
+  const initial = !icon && !large && first?.replace(/^["'<\s]+/, '').codePointAt(0);
+  const tint = initials[air.dark ? 'night' : 'day'][index % 3];
   // The margins, the icon, and a check in front or an arrow at the end.
-  const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : 0) + (choosing ? 52 : 36);
+  const beside = 72 + (icon ? 28 * iconScale(fontScale) + 12 : initial ? diameter + 10 : 0) + (choosing && !initial ? 52 : 36);
   // A row can be taller than the screen then, and its check stays with the subject.
   const beforeSubject = Math.max(0, (Math.min(60, 17 * fontScale) * 1.2 - 25 * iconScale(fontScale)) / 2);
   const moves = calm ? undefined : move;
   const small = [s.small, { color: air.muted }];
-  const { first, more } = shortTo(to ?? []);
   const place = !to ? inbox : first ? t('To') + ' ' + first : t('No recipients yet');
   const when = time && (dated ? recent(time) : clock(time));
   const goes = scheduled && moment(scheduled);
@@ -81,48 +97,63 @@ export function MailRow({ id, subject, time, dated, to, files = 0, scheduled, st
   const label = [subject, status?.text, place, more > 0 && (more === 1 ? t('{count} more recipient', { count: more }) : t('{count} more recipients', { count: more })),
     files > 0 && (files === 1 ? t('{count} attachment', { count: files }) : t('{count} attachments', { count: files })),
     goes && t('Scheduled for') + ' ' + goes, expires?.text, preview, source, to && inbox, when].filter(Boolean).join('. ');
-  const written = !!when && <Animated.View {...moves?.text}><Text style={small}>{when}</Text></Animated.View>;
+  const written = !!when && <Text style={small}>{when}</Text>;
   return <Touch testID={id} accessibilityLabel={label} accessibilityRole={choosing ? 'checkbox' : 'button'} accessibilityState={choosing ? { checked, disabled } : { disabled }}
     {...actions} disabled={disabled} onPress={() => { feedback(); press(); }}>
-    <Animated.View style={[rowStyles.row, { opacity: disabled ? dimmed.opacity : 1 }, moves?.row]}>
+    <Animated.View style={[rowStyles.row, s.mail, compact && s.compact, { opacity: disabled ? dimmed.opacity : 1 }, moves?.row]}>
       <LayoutAnimationConfig skipEntering>
-        {choosing && <Animated.View {...moves?.check} style={large && { alignSelf: 'flex-start', marginTop: beforeSubject }}><Check checked={checked} /></Animated.View>}
+        {choosing && <Animated.View {...moves?.check} style={[!!initial && { width: diameter, alignItems: 'center' },
+          large && { alignSelf: 'flex-start', marginTop: beforeSubject }]}><Check checked={checked} /></Animated.View>}
         {icon}
-        <Animated.View {...moves?.text} style={rowStyles.copy}>
+        {!choosing && !!initial && <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+          style={[s.initial, { backgroundColor: tint.backgroundColor, width: diameter, height: diameter, borderRadius: diameter / 2 }]}>
+          <Text numberOfLines={1} maxFontSizeMultiplier={1.25} adjustsFontSizeToFit style={[s.letter, { color: tint.color }]}>
+            {String.fromCodePoint(initial).toUpperCase()}
+          </Text>
+        </View>}
+        <View style={[rowStyles.copy, s.copy]}>
           <View style={s.line}>
-            <Words beside={beside} numberOfLines={lines} style={[rowStyles.subject, s.grow, { color: air.ink }]}>{subject}</Words>
+            <Words beside={beside} numberOfLines={large ? undefined : 2} style={[rowStyles.subject, s.subject, s.grow, { color: air.ink }]}>{subject}</Words>
             {!large && written}
           </View>
           {(!!place || files > 0) && <View style={[s.line, large && s.wrap]}>
-            {!!place && <Words beside={beside} numberOfLines={lines} style={[rowStyles.detail, s.shrink, { color: air.body }]}>{place}</Words>}
-            {more > 0 && <Text style={[rowStyles.detail, { color: air.muted }]}>+{more}</Text>}
-            {files > 0 && <Animated.View {...moves?.text} style={[s.fact, !large && s.end]}>
+            {!!place && <Words beside={beside} numberOfLines={lines} style={[s.recipient, s.shrink, { color: air.dark ? '#ebefff' : '#163361' }]}>{place}</Words>}
+            {more > 0 && <Text style={[s.recipient, { color: air.muted }]}>+{more}</Text>}
+            {files > 0 && <View style={[s.fact, !large && s.end]}>
               <SymbolView name={{ ios: 'paperclip', android: 'attach_file' }} size={14} tintColor={air.muted} />
               <Text style={small}>{files}</Text>
-            </Animated.View>}
+            </View>}
           </View>}
           {status && <Text testID={id + '-status'} style={[rowStyles.detail, s.strong, { color: air[status.tone] }]}>{breakable(status.text)}</Text>}
-          {!!preview && <Text numberOfLines={large ? 3 : 1} style={[rowStyles.detail, { color: air.muted }]}>{preview}</Text>}
+          {!!preview && <Text numberOfLines={large ? 3 : 1} style={[s.excerpt, { color: air.muted }]}>{preview}</Text>}
           {facts.length > 0 && <View style={s.fact}>
             {!!goes && <SymbolView name={{ ios: 'clock', android: 'schedule' }} size={14} tintColor={air.body} />}
-            <Text numberOfLines={lines} maxFontSizeMultiplier={growth(facts.map(({ text }) => text).join(' '), 14, Math.min(width, PAGE) - beside)} style={[small, s.shrink]}>
+            <Text numberOfLines={lines} maxFontSizeMultiplier={growth(facts.map(({ text }) => text).join(' '), s.small.fontSize, Math.min(width, PAGE) - beside)} style={[small, s.shrink]}>
               {facts.map(({ text, look }, i) => <Fragment key={i}>{i > 0 && ' · '}<Text style={look}>{text}</Text></Fragment>)}
             </Text>
           </View>}
           {large && written}
-        </Animated.View>
-        {!choosing && <Animated.View {...moves?.chevron}><Chevron /></Animated.View>}
+        </View>
+        {(!choosing || !!initial) && <View style={{ opacity: choosing ? 0 : 1 }}><Chevron /></View>}
       </LayoutAnimationConfig>
     </Animated.View>
   </Touch>;
 }
 
 const s = StyleSheet.create({
+  mail: { minHeight: 99, gap: 10, paddingHorizontal: 13 },
+  compact: { gap: 7, paddingHorizontal: 10 },
+  initial: { alignSelf: 'flex-start', marginTop: 4, justifyContent: 'center', alignItems: 'center' },
+  letter: { fontSize: 14, fontWeight: '700', includeFontPadding: false },
+  copy: { gap: 5 },
+  subject: { fontSize: 16, letterSpacing: -.45 },
+  recipient: { fontSize: 13, lineHeight: 17 },
+  excerpt: { fontSize: 14, lineHeight: 18 },
   line: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
   wrap: { flexWrap: 'wrap' },
   grow: { flex: 1 },
   shrink: { flexShrink: 1 },
-  small: { fontSize: 14 },
+  small: { fontSize: 12 },
   strong: { fontWeight: '600' },
   fact: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   end: { marginLeft: 'auto', alignSelf: 'center' },

@@ -18,6 +18,8 @@ import { SymbolView } from '../ui/Symbol';
 import { cardText, topCard, topCardSurface } from '../ui/topCard';
 import { space, Touch } from '../ui/Touch';
 import { type Card, titleAndReason, undo } from '../ui/undo.ts';
+import type { Receipt } from '../ui/receipt';
+import { MailReceipt } from './MailReceipt';
 import { useAttention } from './theme';
 
 const arriving = { duration: 260, easing: Easing.out(Easing.cubic) };
@@ -54,8 +56,10 @@ let heard = '';
 
 /** What was just done, right above the bar at the bottom: with Undo while it can be taken back, and then how it went.
  * One card for the whole app (ui/undo.ts). It belongs on every page in front that has no buttons of its own down there. */
-export function UndoCard() {
-  const card = useSyncExternalStore(undo.subscribe, undo.get);
+export function UndoCard({ scope, view }: { scope?: string; view?: (receipt: Receipt) => void } = {}) {
+  const current = useSyncExternalStore(undo.subscribe, undo.get);
+  const card = !current?.scope || current.scope === scope ? current : undefined;
+  const [preview, show] = useState<Receipt>();
   const bar = useSyncExternalStore(bottomBar.subscribe, bottomBar.get);
   const inset = useSafeAreaInsets();
   const reduced = useReducedMotion();
@@ -79,14 +83,17 @@ export function UndoCard() {
   const visible = !!card;
   useLayoutEffect(() => { height.value = visible && !reduced ? withTiming(rest, gliding) : rest; }, [height, rest, visible, reduced]);
   const above = useAnimatedStyle(() => ({ transform: [{ translateY: -height.value }] }));
+  if (preview && preview.scope === scope) return <View style={s.page} accessibilityViewIsModal onAccessibilityEscape={() => show(undefined)}>
+    <MailReceipt embedded receipt={preview} close={() => show(undefined)} />
+  </View>;
   return <View ref={page} collapsable={false} pointerEvents="box-none" style={s.page}>
     <Animated.View pointerEvents="box-none" style={[s.page, s.place, { paddingHorizontal: side }, above]}>
-      {card && <Panel key={card.id} card={card} side={side} />}
+      {card && <Panel key={card.id} card={card} side={side} view={view ?? show} />}
     </Animated.View>
   </View>;
 }
 
-function Panel({ card: { id, title, message, phase, open }, side }: { card: Card; side: number }) {
+function Panel({ card: { id, title, message, phase, open, receipt, scope }, side, view }: { card: Card; side: number; view: (receipt: Receipt) => void }) {
   const air = useAttention();
   const reduced = useReducedMotion();
   const [comes] = useState(() => seen !== id);
@@ -140,8 +147,8 @@ function Panel({ card: { id, title, message, phase, open }, side }: { card: Card
   const layout = reduced ? undefined : glide;
   const window = useWindowDimensions();
   const most = cardScale(window);
-  const { room, beside, below } = cardLayout({ ...window, side }, heading, undoable ? t('Undo') : open && t('Open'));
-  const wide = below ? room : phase === 'failed' && !open ? room - s.close.width : beside;
+  const { room, beside, below } = cardLayout({ ...window, side: side + s.close.width / 2 }, heading, undoable ? t('Undo') : undefined);
+  const wide = below ? room : beside;
   const lines = window.fontScale > LARGE && !isLow(window.height) ? 2 : 1;
   const words = <>
     <Animated.View key={face} entering={swap} style={[topCard.dot, { backgroundColor: air[wash] }]}>
@@ -162,24 +169,33 @@ function Panel({ card: { id, title, message, phase, open }, side }: { card: Card
     onAccessibilityAction: ({ nativeEvent }: AccessibilityActionEvent) => nativeEvent.actionName === 'undo' ? back() : close(),
     onAccessibilityEscape: () => close(),
   } as const;
+  const follow = () => {
+    if (undo.get()?.id !== id) return;
+    alerts.settle();
+    haptic.select();
+    if (receipt) { Keyboard.dismiss(); view({ id, items: receipt(), scope }); }
+    else if (open) { close(true); open(); }
+  };
   const button = [s.button, { backgroundColor: air.wash }, below && s.below];
   const label = [s.label, { color: air.blue }];
   return <Animated.View entering={reduced || !comes ? undefined : enter} exiting={reduced ? undefined : exit} layout={layout} style={s.card}>
     <Animated.View {...swipe} onTouchStart={() => undo.hold(id, true)} onTouchEnd={release} onTouchCancel={release} style={moved}>
       <Animated.View layout={layout} style={[topCardSurface(air), below && s.stacked]}>
-        {open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Open')} {...read}
-          onPress={() => { alerts.settle(); haptic.select(); close(true); open(); }} style={[s.fill, s.whole, below && s.stacked]}>
-          <View style={[topCard.content, s.fill, s.words]}>{words}</View>
-          <View style={button}><Text maxFontSizeMultiplier={most} style={label}>{t('Open')}</Text></View>
-        </Touch> : <>
-          <View accessible {...read} style={[topCard.content, s.fill, s.words]}>{words}</View>
-          {undoable ? <Touch testID="undo" accessibilityRole="button" hitSlop={space[8]} onPress={back} style={button}>
+        <View style={[s.whole, below && { width: '100%' }]}>
+          {receipt || open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Open')} {...read}
+            onPress={follow} style={[topCard.content, s.fill, s.words]}>{words}</Touch>
+            : <View accessible {...read} style={[topCard.content, s.fill, s.words]}>{words}</View>}
+          {undoable && !below && <Touch testID="undo" accessibilityRole="button" onPress={back} style={button}>
             <Text maxFontSizeMultiplier={most} style={label}>{t('Undo')}</Text>
-          </Touch> : phase === 'failed' && <Touch testID="decision-close" accessibilityRole="button" accessibilityLabel={t('Close')}
+          </Touch>}
+          <Touch testID="decision-close" accessibilityRole="button" accessibilityLabel={t('Dismiss notification')}
             onPress={() => { alerts.settle(); haptic.select(); close(); }} style={s.close}>
             <SymbolView name={{ ios: 'xmark', android: 'close' }} size={16} tintColor={air.muted} />
-          </Touch>}
-        </>}
+          </Touch>
+        </View>
+        {undoable && below && <Touch testID="undo" accessibilityRole="button" onPress={back} style={button}>
+          <Text maxFontSizeMultiplier={most} style={label}>{t('Undo')}</Text>
+        </Touch>}
       </Animated.View>
     </Animated.View>
   </Animated.View>;
@@ -190,11 +206,11 @@ const s = StyleSheet.create({
   place: { justifyContent: 'flex-end', alignItems: 'center' },
   card: { width: '100%', maxWidth: CARD },
   fill: { flexGrow: 1, flexShrink: 1 },
-  whole: { flexDirection: 'row', alignItems: 'center' },
+  whole: { width: '100%', flexDirection: 'row', alignItems: 'center' },
   // As high with one line as with two, so nothing moves from "Approved" to "Sent".
   words: { minHeight: 66 },
   stacked: { flexDirection: 'column', alignItems: 'stretch' },
-  button: { minHeight: 44, minWidth: 44, borderRadius: 100, paddingHorizontal: space[16], alignItems: 'center', justifyContent: 'center', marginRight: 11 },
+  button: { minHeight: 44, minWidth: 44, borderRadius: 100, paddingHorizontal: space[16], alignItems: 'center', justifyContent: 'center', marginRight: 0 },
   below: { marginLeft: 14, marginRight: 14, marginBottom: 14, paddingVertical: space[8] },
   label: { fontSize: 16, fontWeight: '600' },
   close: { width: 48, minHeight: 48, alignItems: 'center', justifyContent: 'center' },

@@ -1,7 +1,7 @@
 import { useIsFocused } from '@react-navigation/native';
 import { type ComponentProps, type ComponentType, createContext, type ReactNode, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { type NativeScrollEvent, type NativeSyntheticEvent, type SectionBase, SectionList, type SectionListProps, StyleSheet, type ViewProps } from 'react-native';
-import Animated, { type EntryAnimationsValues, type ExitAnimationsValues, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
+import Animated, { type EntryAnimationsValues, type ExitAnimationsValues, FadeIn, LayoutAnimationConfig, withTiming } from 'react-native-reanimated';
 import { SkyScrollView } from '../attention/SkyScrollView';
 import { usePullRefresh } from '../settings/usePullRefresh';
 import { bottomBar } from './bottomBar.ts';
@@ -11,6 +11,7 @@ import { closeRow, RowKey } from './RowActions';
 import { cellKeys, type Change, firstRows, nextRows } from './rows.ts';
 import { space } from './Touch';
 
+const reveal = FadeIn.duration(140);
 // The gap closes from the bottom, at the pace the rows below move up.
 const shut = ({ currentHeight }: ExitAnimationsValues) => {
   'worklet';
@@ -28,7 +29,7 @@ type Rows = {
   /** Until then a tap may be meant for a row that just moved away. */
   quiet: number;
 };
-const Movement = createContext<{ rows: { current: Rows }; moves: boolean } | null>(null);
+const Movement = createContext<{ rows: { current: Rows }; calm: boolean; moves: boolean } | null>(null);
 
 type LeavingProps = ComponentProps<typeof LayoutAnimationConfig> & { leaves: () => boolean };
 /** Whether a row closes or is just gone is known when it goes, not before. */
@@ -39,12 +40,17 @@ const Leaving = class extends LayoutAnimationConfig {
 } as unknown as ComponentType<LeavingProps>;
 
 function Cell({ cellKey, style, children, ...props }: ViewProps & { cellKey: string; children?: ReactNode }) {
-  const { rows, moves } = useContext(Movement)!;
-  const [comes] = useState(() => !rows.current.shown && rows.current.change.come.has(cellKey));
+  const { rows, moves, calm } = useContext(Movement)!;
+  const [enter] = useState(() => {
+    const { shown, change } = rows.current;
+    if (shown || calm) return undefined;
+    if (change.fade) return reveal;
+    return change.come.has(cellKey) ? unfold : undefined;
+  });
   return <RowKey.Provider value={cellKey}>
     <Leaving skipExiting leaves={() => !rows.current.shown && rows.current.change.gone.has(cellKey)}>
       <Animated.View onLayout={props.onLayout} onFocusCapture={props.onFocusCapture} style={[style, s.cell]}
-        layout={moves ? glide : undefined} exiting={moves ? shut : undefined} entering={moves && comes ? unfold : undefined}
+        layout={moves ? glide : undefined} exiting={calm ? undefined : shut} entering={enter}
         // A tap outside the row that stands open only closes it.
         onStartShouldSetResponderCapture={() => Date.now() < rows.current.quiet || closeRow(cellKey)}>
         {children}
@@ -81,7 +87,7 @@ export function TabList<Item, Group>({ refresh, refreshing, failed, paused, ...p
   }, [change]);
   useEffect(() => { if (!focused) closeRow(); }, [focused]);
   const moves = !calm && change.glide;
-  const movement = useMemo(() => ({ rows: rows as { current: Rows }, moves }), [moves]);
+  const movement = useMemo(() => ({ rows: rows as { current: Rows }, calm, moves }), [calm, moves]);
   return <Movement.Provider value={movement}>
     <SectionList {...props} stickySectionHeadersEnabled={false} contentContainerStyle={[{ gap: 0 }, !!bar && { paddingBottom: bar + space[20] }, props.contentContainerStyle]}
       CellRendererComponent={Cell} onScrollBeginDrag={(event: NativeSyntheticEvent<NativeScrollEvent>) => { closeRow(); props.onScrollBeginDrag?.(event); }}

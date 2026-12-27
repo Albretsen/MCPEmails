@@ -20,12 +20,20 @@ export function JoinedCard({ first, last, children }: { first: boolean; last: bo
   const air = useAttention();
   const calm = useReducedMotion();
   const [top, bottom] = [first ? panel.borderRadius : 0, last ? panel.borderRadius : 0];
-  return <Animated.View layout={calm ? undefined : glide} style={[panel, { backgroundColor: air.paper, borderTopLeftRadius: top, borderTopRightRadius: top,
+  return <Animated.View style={[panel, { backgroundColor: air.paper, borderTopLeftRadius: top, borderTopRightRadius: top,
     borderBottomLeftRadius: bottom, borderBottomRightRadius: bottom }, !calm && corners]}>
     {children}
     {/* Above a row that can be swiped: that one has a color of its own. */}
     {!first && <View pointerEvents="none" style={[s.divider, { backgroundColor: air.line }]} />}
   </Animated.View>;
+}
+
+/** TabList owns movement. Animating the card too can slide it from its first measured position. */
+export function MailCard({ first, children }: { first: boolean; last: boolean; children: ReactNode }) {
+  const air = useAttention();
+  return <View style={[panel, s.mail, { marginTop: first ? 0 : 10, backgroundColor: air.paper, borderColor: air.line }]}>
+    {children}
+  </View>;
 }
 
 export function Chevron() {
@@ -49,5 +57,6 @@ export const rowStyles = StyleSheet.create({
 });
 
 const s = StyleSheet.create({
+  mail: { borderRadius: 17, borderWidth: 1 },
   divider: { position: 'absolute', top: 0, left: space[16], right: 0, height: StyleSheet.hairlineWidth },
 });

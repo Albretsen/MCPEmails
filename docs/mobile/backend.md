@@ -38,11 +38,15 @@ Run `npm test`, `npm run typecheck`, and with the service up, `node --experiment
 
 `src/lib/mobile/formatted.ts` in the web app writes the HTML anew from the parsed message:
 
-- Only listed tags and styles are written (`formatted-style.ts`), and the result goes through the website's sanitizer with a stricter list. Scripts, forms, frames, `svg`, `meta` and addresses in styles have no way in.
+- Only listed tags and styles are written, and the result goes through the website's sanitizer with a stricter list. Scripts, forms, frames, `svg`, `meta` and addresses in styles have no way in. `formatted-style.ts` reads the styles of an email, `formatted-box.ts` writes the sizes and distances. Nothing in it can move words or lie over them: no positions, no heights around words, no negative distances.
 - Links become `link:0` and so on, and `links` holds what each says and where it goes. A picture is only kept when it is inside the message. Each other one leaves a place with its description and host, counted in `remote` or `missing`.
-- **It has to say the same as the text.** The words of both are compared. When they differ, or a message holds words that only some mail apps show, the answer is `formatted: null` and the text is all there is. Words in nearly the color behind them get a color that can be read.
+- **It has to say the same as the text.** The words of both are compared. When they differ, or a message holds words that only some mail apps show, the answer is `formatted: null` and the text is all there is.
+- **Every word has to be readable.** `formatted-check.ts` walks the finished page once, the way the app draws it, and counts with the worst that can happen on any phone. A word has to be at least 11 pixels high, have a contrast of 3 to 1 with what is really behind it, and have no more than 320 empty pixels in front of it. Nothing may cover it or cut it off, and the page may not be wider than 48 of its smallest letters. A tag, an attribute, a style or a value that the check doesn't know is refused as well, so whatever is added to `formatted.ts` shows nothing until it is understood there.
+- So that ordinary emails pass, `formatted.ts` makes small text larger, weak colors stronger and large gaps smaller, and underlines every link. When the check says no, it tries twice more, first without round corners on tables and then with less room between things. After that the answer is `formatted: null`.
 - `before` and `after` are the notes and a text part that says something else. The app shows them as text around the message.
-- One megabyte, 1000 links and 500 style rules at most.
+- One megabyte, 1000 links and 500 style rules at most, 200 characters for a value, and a fixed amount of work for all rules and elements together. `email-tree.ts` stops at 200,000 elements, also for the text: an email that never closes its tags can become a million of them. The tests give every one of these functions long hostile emails and limit the time.
+
+Words that only the styles have (`content`, a sign of their own in front of the items of a list or around a quote, an `@import`) can't be shown as text either. Such a request stays closed, like one with hidden text. When an email fetches a style sheet with `link`, has an image map, or has a `srcset` that could show another picture than the one inside it, there is only the text.
 
 `noEdit` beside the draft is one word for why there is no `edit`: `formatting`, `forward`, `draft`, `requester` or `mailbox`. It is only there for somebody who may decide. An app ignores a word it doesn't know, so more can be added. Builds 11 and 14 ignore both fields.
 

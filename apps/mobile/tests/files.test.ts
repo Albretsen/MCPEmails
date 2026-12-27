@@ -178,6 +178,36 @@ test('leaving stops the download unless somebody else waits for it, and is not a
   assert.equal(stored.size, 0);
 });
 
+test('a file that was added here is there, and stays for as long as one version of the email has it', async () => {
+  const { value, stored } = disk();
+  let time = 0;
+  const loader = createLoader(value, { now: () => time, room: 30, age: 1000 });
+  const { signal } = new AbortController();
+  const never = item('1/0', async () => { throw new Error('Asked'); });
+  loader.put('1/0', 'plan.png', bytes('0123456789'));
+  const phase = loader.phase('1/0');
+  assert.deepEqual([phase, await loader.load(never, signal)], [{ state: 'ready', uri: 'file:///1/plan.png' }, 'file:///1/plan.png']);
+  loader.also('1/0', '2/0');
+  // Of a file that isn't here nothing is said.
+  loader.also('1/1', '2/1');
+  assert.deepEqual([loader.phase('2/0'), loader.phase('2/1')], [phase, undefined]);
+  // One file, however many versions have it. The twelve used last stay.
+  for (let i = 0; i < 11; i++) await loader.load(item('small' + i, async write => { write(bytes('a'), null); }), signal);
+  assert.deepEqual([loader.phase('1/0'), stored.size], [phase, 12]);
+  time = 2000;
+  await loader.load(item('last', async write => { write(bytes('a'), null); }), signal);
+  assert.deepEqual([loader.phase('1/0'), loader.phase('2/0'), stored.has('file:///1/plan.png')], [undefined, undefined, false]);
+  // Neither a full phone nor another file under the same key.
+  loader.put('3/0', 'one.png', bytes('one'));
+  loader.put('3/1', 'two.png', bytes('two'));
+  const two = loader.phase('3/1');
+  loader.also('3/0', '3/1');
+  assert.deepEqual(loader.phase('3/1'), two);
+  value.create = () => { throw new Error('Full'); };
+  loader.put('3/2', 'three.png', bytes('three'));
+  assert.equal(loader.phase('3/2'), undefined);
+});
+
 test('what went wrong is said, and the next tap tries again', async () => {
   const { value, stored } = disk();
   const loader = createLoader(value);

@@ -178,7 +178,8 @@ function termsOf(entry: Entry) {
   return terms;
 }
 
-/** Three people at most. `sources`: lists of them, the most likely first. In each, a name or address that starts with the query goes first. */
+/** Three people at most. `sources`: lists of them, the most likely first. In each, a name or address that starts with the query goes first.
+ * An address that is typed out only comes back with whose it is. */
 export function suggestions(sources: Entry[][], query: string, used: string[]) {
   const term = plain(query.trim());
   const seen = new Set(used.map(address => address.toLowerCase()));
@@ -193,7 +194,7 @@ export function suggestions(sources: Entry[][], query: string, used: string[]) {
     const later: Entry[] = [];
     for (const entry of entries) {
       const { email, name, valid } = termsOf(entry);
-      if (!valid || seen.has(email)) continue;
+      if (!valid || seen.has(email) || (email === term && !name)) continue;
       if (email.startsWith(term) || (' ' + name).includes(' ' + term)) {
         if (take(entry, email)) return matches;
       } else if (email.includes(term) || name.includes(term)) later.push(entry);

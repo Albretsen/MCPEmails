@@ -80,6 +80,24 @@ test('the card names the place first and says when the words name another', () =
   assert.deepEqual([number.copy, number.copyLabel], ['+4722334455', 'Copy number']);
 });
 
+test('words that give another address than the one behind them are warned about, on the web, by mail and by phone', () => {
+  const another = (text: string, href: string) => /^The text says .+, but the link doesn’t go there\./.test(linkCard({ text, href }).text);
+  for (const [text, href] of [
+    ['boss@example.com', 'mailto:thief@evil.example'], ['Write to boss@example.com', 'mailto:thief@evil.example'], ['boss@example.com', 'https://evil.example'], ['example.com', 'mailto:thief@evil.example'],
+    // Whoever gets a copy is written to as well.
+    ['boss@example.com', 'mailto:boss@example.com?cc=thief@evil.example'], ['boss@example.com', 'mailto:boss@example.com?subject=Hi&BCC=thief%40evil.example'], ['boss@example.com', 'mailto:?to=thief@evil.example'],
+    ['+47 22 33 44 55', 'tel:+4790012345'], ['Call 22 33 44 55', 'tel:+4790012345'], ['Call 08000', 'tel:+4790012345'], ['22.33-44.55', 'tel:+4790012345'], ['020 7946 0958', 'sms:+442079460959'], ['+47 22 33 44 55', 'https://evil.example'], ['example.com', 'tel:+4790012345'],
+    ['example.it', 'https://evil.example'], ['Pay at example.me/studio', 'https://evil.example'], ['example.bank', 'https://evil.example'], ['Example.Com', 'https://evil.example'], ['exämple.com', 'https://mple.com'], ['søren@example.com', 'mailto:ren@example.com'],
+    ['example.com', 'javascript:alert(1)'], ['example.com', ''],
+  ]) assert.equal(another(text, href), true, text + ' ' + href);
+  for (const [text, href] of [
+    ['Maya@Example.com', 'mailto:maya@example.com'], ['maya@example.com', 'mailto:maya@example.com?subject=Hi'], ['www.example.com', 'mailto:maya@example.com'], ['maya@example.com', 'https://example.com/maya'],
+    ['+47 22 33 44 55', 'tel:+4722334455'], ['22 33 44 55', 'tel:+4722334455'], ['+44 (0)20 7946 0958', 'tel:+442079460958'], ['020 7946 0958', 'tel:+442079460958'], ['Call us (020 7946 0958) before 17:00', 'tel:+442079460958'], ['Call us before 17:00', 'tel:+442079460958'], ['Ring 08.00-16.00', 'tel:+4722334455'], ['Call before 26.12.2026', 'tel:+4722334455'],
+    ['example.it', 'https://www.example.it/x'], ['exämple.com', 'https://xn--exmple-cua.com'],
+    ...['Our prices', 'README.md', 'Report.pdf', 'Org.nr 938 000 000', '17.mai', 'St.Olavs gate 1', '499 kr.pr.mnd', 'Version 2.4.1', '26.12.2026', ''].map(text => [text, 'https://example.com']),
+  ]) assert.equal(another(text, href), false, text + ' ' + href);
+});
+
 test('nothing opens before the real address was seen', () => {
   const bare = { text: 'https://example.com', href: 'https://example.com' };
   const words = { text: 'Our prices', href: 'https://example.com/prices' };
@@ -106,6 +124,9 @@ test('addresses in a text are found without the punctuation around them', () => 
   for (const text of ['Use Node.js and notes.md, report.pdf or e.g. this.', 'Done.No problem', 'thanks.it works', 'a@b', 'version 1.2.com3', 'javascript:alert(1)', 'mcpemails://x', 'file:///x'])
     assert.deepEqual(texts(text), [], text);
   assert.deepEqual(found('https://аpple.example/x'), [['https://аpple.example/x', 'https://аpple.example/x']]);
+  // As a whole or not at all. "mple.com" would be somebody else.
+  assert.deepEqual(found('See exämple.com, or søren@example.com. 网址：example.com'), [['exämple.com', 'https://exämple.com'], ['søren@example.com', 'mailto:søren@example.com'], ['example.com', 'https://example.com']]);
+  for (const text of ['example.com.év', '𝐞xample.com', 'ｅxample.com', 'x_example.com', 'example.com_x']) assert.deepEqual(texts(text), [], text);
 });
 
 test('the words of a link that the server wrote before its address belong to that address', () => {
@@ -129,8 +150,13 @@ test('phone numbers are found, and dates, amounts and account numbers are not', 
     assert.deepEqual(texts(text), [], text);
 });
 
-test('a very long text is searched in no time', () => {
-  const start = performance.now();
-  for (const text of ['a'.repeat(100_000), '1 '.repeat(50_000), 'a.'.repeat(50_000), '(+1'.repeat(33_000), 'www.'.repeat(25_000), 'https://'.repeat(12_000), 'a@'.repeat(50_000), 'word https://example.com/a '.repeat(4000)]) findLinks(text);
-  assert.ok(performance.now() - start < 3000, String(performance.now() - start));
+test('no text and no address takes long, however it is written', () => {
+  const long = (part: string) => part.repeat(100_000 / part.length);
+  for (const text of [...['a', '1 ', 'a.', '(+1', 'www.', 'https://', 'a@', 'word https://example.com/a ', ')', ' ', '\u00a0', '(1) ', '1.', '-', 'a-', "'", '.', 'ø', 'é.no', '1(', '\u0301'].map(long), 'https://example.com/' + long(')('), 'a' + long(' ') + 'a', long('0') + 'x'])
+    for (const one of [text, text + 'x', '+' + text, 'https://' + text, 'mailto:' + text, 'tel:' + text, text + '.com']) {
+      const now = performance.now();
+      findLinks(one);
+      for (const link of [{ text: one, href: 'https://example.com' }, { text: one, href: 'tel:+4722334455' }, { text: 'example.com', href: one }, { text: one, href: one }]) { linkCard(link); asks(link); }
+      assert.ok(performance.now() - now < 2000, JSON.stringify(one.slice(0, 40)) + ' ' + (performance.now() - now));
+    }
 });

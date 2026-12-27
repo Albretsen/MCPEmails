@@ -1,6 +1,5 @@
 import { t } from '../i18n/index.ts';
 import { production } from '../auth/deployment.ts';
-import { SetupSky } from './SetupSky';
 import { SymbolView } from '../ui/Symbol';
 import { useState } from 'react';
 import { Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -40,7 +39,6 @@ export function AssistantGuide({ assistant, next }: { assistant: Assistant; next
   const shareAll = () => void send(desktopInstructions(assistant), true);
   return (
     <View style={{ flex: 1, backgroundColor: air.page }}>
-      <SetupSky />
       <ScrollView contentContainerStyle={s.scroll}>
         <View style={[s.column, { paddingHorizontal: Math.max(22, inset.left, inset.right), paddingBottom: inset.bottom + 14 }]}>
           <View style={s.hero} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">

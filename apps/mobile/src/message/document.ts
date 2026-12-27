@@ -14,6 +14,7 @@ export type Look = Colors & {
 
 /** The size of ordinary text. The server writes every other size as a share of it. */
 const base = 17;
+const blocks = ['p', 'div', 'li', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'td', 'th', 'caption', 'pre'];
 /** What an email with its own colors is made for, also when the app is dark. */
 const white: Colors = { ink: '#0b2445', body: '#455670', blue: '#2143c8', line: '#dbe5f2', wash: '#edf3ff', error: '#af2435' };
 
@@ -42,40 +43,64 @@ function withFound(html: string, links: Link[]) {
   }).join('');
 }
 
+/** An address can be put together from a link and the words that touch it: "https://bank.com/" and then a link that says "login". */
+function withWords(html: string, links: Link[]) {
+  const [open, places]: [number[], { index: number; start: number; end: number }[]] = [[], []];
+  let text = '';
+  html.split(/(<[^>]*>)/).forEach((part, i) => {
+    if (!(i % 2)) { text += plain(part); return; }
+    const index = /^<a .*?\bhref="link:(\d+)"/s.exec(part)?.[1];
+    if (index) open.push(places.push({ index: +index, start: text.length, end: 0 }) - 1);
+    else if (part === '</a>' && open.length) places[open.pop()!].end = text.length;
+    // Only these stand in the middle of a word.
+    else if (!/^<\/?(?:a|b|code|em|font|i|ins|mark|s|small|span|strong|su[bp]|u)\b/.test(part)) text += ' ';
+  });
+  for (const { index, start, end } of places) {
+    const [before, after] = [/\S*$/.exec(text.slice(Math.max(0, start - 100), start))![0], /^\S*/.exec(text.slice(end, end + 100))![0]];
+    const all = links[index] && { ...links[index], text: before + text.slice(start, end) + after };
+    if (all && (before || after) && !linkCard(links[index]).warns && linkCard(all).warns) links[index] = all;
+  }
+}
+
 /** Words that name one place and go to another have the real one behind them, as in the text. */
 const withPlaces = (html: string, links: Link[]) => html.replace(/<a href="link:(\d+)"[^>]*>[\s\S]*?<\/a>/g, (link, index) => {
   const card = links[index] && linkCard(links[index]);
   return card?.warns ? `${link} <span class="place">(${escape(card.title)})</span>` : link;
 });
 
+// Everything in an email that has a size, a distance or a color of its own has it from the server, which vouches for
+// every word (apps/web/src/lib/mobile/formatted-check.ts). Here it is only taken away: a rule for a tag that gives it a
+// size or a color could hide words that were readable there.
 const css = ({ ink, body, blue, line, wash, error }: Colors, scale: number, box: boolean) => `
 html{font:${Math.round(base * scale * 100) / 100}px/1.45 -apple-system,system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{margin:0;overflow-wrap:break-word}
-main{display:block;color:${ink}${box ? ';background:#fff;border-radius:14px;padding:14px' : ''}}
+body{margin:0;overflow-wrap:anywhere}
+main{display:block;color:${ink}${box ? ';background:#fff;border-radius:14px;padding:14px;min-width:min-content' : ''}}
+main *{box-sizing:border-box;margin:0;padding:0;border:0 solid ${line};background:none;color:inherit;font-size:inherit;line-height:inherit;text-decoration:none}
 main>:first-child,main>:first-child>:first-child,main>:first-child>:first-child>:first-child{margin-top:0!important}
 main>:last-child,main>:last-child>:last-child,main>:last-child>:last-child>:last-child{margin-bottom:0!important}
-p,div,li,h1,h2,h3,h4,h5,h6,blockquote,td,th,pre{unicode-bidi:plaintext}
-h1,h2,h3,h4,h5,h6{line-height:1.25}
+${blocks}{unicode-bidi:plaintext}
+[dir],${blocks.map(tag => '[dir] ' + tag)}{unicode-bidi:isolate}
+table{border-spacing:0}
+td,th,caption{overflow-wrap:break-word}
+pre{white-space:pre-wrap}
+pre,code,kbd,samp{font-family:ui-monospace,Menlo,monospace}
+a,u,ins,a .picture{text-decoration:underline}
+s,del,strike{text-decoration:line-through}
 a{color:${blue}}
 a.found{color:inherit}
-td a,th a{overflow-wrap:anywhere}
-ul,ol{padding-left:1.5em}
-blockquote{margin:.8em 0;padding-left:12px;border-left:3px solid ${line};color:${body}}
-hr{border:0;border-top:1px solid ${line};margin:1em 0}
-pre{white-space:pre-wrap}
-pre,code,kbd,samp{font-family:ui-monospace,Menlo,monospace;font-size:.92em}
-mark{background:#ffe58a;color:${white.ink}}
-img{max-width:100%;height:auto}
 .ink{color:${ink}}
 .soft{color:${body}}
-.place{color:${error};overflow-wrap:anywhere}
-.picture{display:inline-block;box-sizing:border-box;max-width:100%;padding:6px 10px;border-radius:8px;background:${wash};color:${body};font-size:.85rem;overflow-wrap:anywhere}
+img{max-width:100%;height:auto;max-height:400px;object-fit:contain;border:1px solid ${line}}
+.picture,.place{display:inline-block;min-width:4rem;max-width:100%;border-radius:8px;background:${wash};font-size:.85rem;line-height:1.45;overflow-wrap:anywhere;text-transform:none}
+.picture{padding:6px 10px;color:${body}}
+.place{padding:0 6px;color:${error};direction:ltr}
 `.replace(/\n/g, '');
 
 /** `links`: what "link:0" and so on stand for in the page. */
 export function page({ html, links: given, colors }: Formatted, { scale, dark, ...theme }: Look): { html: string; links: Link[] } {
   const links = [...given];
   const box = dark && colors;
+  withWords(html, links);
   const message = withPlaces(withFound(html, links), links);
   return { links, html: '<!DOCTYPE html><html><head><meta http-equiv="Content-Security-Policy" content="default-src \'none\'; img-src data:; style-src \'unsafe-inline\'">'
     // Nothing about its scale: a table wider than the phone is then shown whole, and made larger with two fingers.

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { tomorrowAtNine } from '../approval/scheduleUtils';
 import { useVerification } from '../approval/useVerification';
 import { moment } from '../i18n/dates.ts';
+import { mailScope } from '../ui/receipt';
 import { t } from '../i18n/index.ts';
 import type { ActivityCommand, ActivityEntry, AppData } from '../settings/contract';
 import { activityEntry, canFinishRecovery, offers } from '../settings/recovery';
@@ -38,7 +39,7 @@ function words({ action, sendAt }: ActivityCommand) {
       t('Couldn’t cancel the send. Check your connection and try again.')];
     case 'reschedule': return [t('Scheduled for {time}', { time: moment(sendAt!, new Date(), true) }), t('Couldn’t change the time. Open it to see when it goes out.'),
       t('Couldn’t change the time. Check your connection and try again.')];
-    case 'retry': return [t('Sending…'), t('Couldn’t try again. Open it to see where it is now.'),
+    case 'retry': return [t('Queued'), t('Couldn’t try again. Open it to see where it is now.'),
       t('Couldn’t send it. Check your connection and try again.')];
     case 'renew': return [t('Waiting for approval again'), t('Couldn’t ask for approval. Try again, or ask your assistant to write the email again.'),
       t('Couldn’t ask for approval. Check your connection and try again.')];
@@ -78,14 +79,18 @@ export function useManage(props: Manage, own = false): { actions: (entry: Activi
       if (made && (made.card === undefined || !undo.undo(made.card))) return false;
       const was = made?.was ?? entry;
       const change = after(command);
+      const mail = { scope: mailScope(data.user.id, data.workspaceId), receipt: () => [{
+        subject: subjectOf(entry), to: entry.recipients.join(', '), cc: entry.cc?.join(', '), bcc: entry.bcc?.join(', '),
+        body: entry.body, files: entry.attachmentNames,
+      }] };
       const [now, refused, unanswered] = words(command);
       // Back at the time it had before the first one: taking that back was all there is to do.
       if (made && sameTime(was, command)) {
-        undo.tell({ title: subjectOf(entry), message: now, about: id });
+        undo.tell({ ...mail, title: subjectOf(entry), message: now, about: id });
         return true;
       }
       const open = () => follow(entry);
-      const card = undo.offer({ title: subjectOf(entry), message: now, about: id, undo: () => changes.drop(entry), commit: async () => {
+      const card = undo.offer({ ...mail, title: subjectOf(entry), message: now, about: id, undo: () => changes.drop(entry), commit: async () => {
         changes.set(was, change);
         const done = await act(command);
         changes.drop(entry);

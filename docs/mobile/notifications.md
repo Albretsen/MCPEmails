@@ -30,6 +30,8 @@ Open Attention on a signed-in device and use [Trigger approval](https://staging.
 
 A card at the top (`foregroundBanner.tsx`) shows who asks and the subject, and the inbox when the person has more than one. A tap opens the request, with the same checks as from the list. A request that comes in while the card is there joins it: "3 new requests", and a tap opens Attention. The card follows the finger, leaves with a swipe up or to the side or with the close button, and otherwise after 6.5 seconds, later with a screen reader. That time stands still while it is touched.
 
+In the list of requests itself, with its first row in sight, there is no card: the new request unfolds as a row, with the same tick and the same words for a screen reader. A card from another page or from further down leaves when that row comes in sight (`unseen` in `foreground.ts`).
+
 It never lies over something a person is using. While a form, a question, the keyboard or a selection is open it waits, also when it was there already, and comes afterwards. A request that was opened as a sheet shows the card itself. It is never shown under the app lock, and leaving the app ends it. The list remains authoritative.
 
 ### Outside the app
@@ -73,7 +75,7 @@ Migration `20261223090000_mobile_reminders_and_notices.sql`, worker `apps/web/sr
 
 **Before a request expires.** One reminder per request and phone. A request held for 2 days or longer: 24 hours before. Shorter: 2 hours before, or a quarter of the time when that is less. Never in the first hour (or first half of a shorter window), and never for a window under 20 minutes. Quiet hours move it to when they end if 15 minutes remain, otherwise to 10 minutes before they start. Requests due within the same hour share one push. It opens the first to expire that this person can still decide. The existing `*-mobile-push-retry` cron plans it once a minute, and the existing signed wake delivers it.
 
-**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. The app sets it from each verified snapshot, and when it asks the server about a decision and gets the answer ([Outside the app](attention.md#deciding)). It clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers how many notifications are on the screen, which is one for each request.
+**Icon count.** The requests this person can decide in the workspace the phone is registered for, the same rows Attention lets them select. Approval, reminder and connection pushes carry it on iPhone. A silent push corrects it when a request is decided elsewhere or expires. iOS may take minutes to deliver one, so a decision in a held notification sets the number from its own answer (`decide` in `NotificationService.swift`). The app sets it from each verified snapshot, and when it asks the server about a decision and gets the answer ([Outside the app](attention.md#deciding)). It clears it on sign-out and opt-out. Android has no way to set a number: it shows a dot, or on some launchers how many notifications are on the screen, which is one for each request.
 
 **Notices.** `public.enqueue_mobile_notice('connection', user, workspace, inbox, dedupe)`, service role only. True means queued on at least one phone. The same dedupe value for the same person is refused for 180 days. The worker drops the notice if the mailbox no longer needs reconnecting. Quiet hours postpone it, but it is dropped 10 hours after it was queued. Right before delivery `connection_notice_clear()` (`20261223110000`) runs again: no notice when an alert email is on record or close, or when the person now belongs to the running `inbox_broken_alert` experiment. A tap opens Settings, that mailbox.
 
@@ -143,7 +145,7 @@ A request that was edited on this phone keeps a number of its own here for as lo
 | On the request page | In this view | Decided here |
 | --- | --- | --- |
 | Who asks | "Claude wants to send an email" | Yes |
-| When it goes out, and when the request expires | "Send now · Expires in 3 h", counted down while the view is open | Yes, until then |
+| When it goes out, and when the request expires | "Send now · Expires in 3 h" or "Monday, 14:30 · Expires in 3 h", in the app's words, counted down while the view is open | Yes, until then |
 | From, To, Cc, Bcc, the subject and the text | The same | Yes, when all of it fits |
 | Another sender or reply address, a signature, a quoted message | In the text, as in the app: "Replies go to: …" | Yes. A note that isn't in the text leaves only Review |
 | The formatted look | The same words, and "The formatting can’t be shown here." | Yes |
@@ -152,6 +154,10 @@ A request that was edited on this phone keeps a number of its own here for as lo
 | A forward and its original | Its text, which says whether the original's files go along. A number only for files that were added | No |
 | A warning about the sender | The same words, first | No |
 | Edit, or why it can't be edited, and Always allow | Nothing | Not offered |
+
+**What is in sight.** iOS scrolls a view that is higher than what it shows, and doesn't tell the view how much that is: its own height is no proof. So `inSight` in `NotificationViewController.swift` allows a decision only for an email of at most half the screen's height, never more than 420 points, on an upright phone. Measured on iOS 27.3, also with the largest text: an iPhone 17 shows 583 points of the view (its screen has 874), an iPhone SE 483 of 667, an iPhone 17 on its side 315 of 402. A long text ends with "…" after about two screens. It is measured and cut by `fitted`, not by the label: a label that stops between two paragraphs draws no "…" and would look like the whole email. What was cut never gets a decision. `fitted` also breaks every word that is longer than a line, because iOS 27 puts a hyphen into those, whatever `hyphenationFactor` says, and an address with one more hyphen is another address. The view takes no touches (`UNNotificationExtensionUserInteractionEnabled`): with them iOS shows the keyboard for a moment each time it opens, and doesn't scroll. It opens as high as its waiting sign (`UNNotificationExtensionInitialContentSizeRatio`), then grows once.
+
+**When it changed meanwhile.** `load` reads the request once more right before a decision is sent. If it is no longer the email that was shown, nothing is sent, and the view says "This request changed. Open MCPEmails to read it again." with Review (`Changed`). "Couldn't confirm" is only for a decision whose answer didn't come.
 
 **Who is asking.** Every request of the view carries `X-MCPEmails-View: notification/2`. A server that knows this view answers with `view: "notification/2"` beside the snapshot. Without that the view offers only Review, because an older server doesn't say everything that is missing. Raise the number on both sides when the view learns to show something new (`notification-view.ts`).
 
