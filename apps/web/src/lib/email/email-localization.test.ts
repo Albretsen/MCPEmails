@@ -49,7 +49,9 @@ const { buildInviteEmail } = await import('@/lib/email/send-invite');
 const { buildWebhookDisabledEmail } = await import('@/lib/email/webhook-disabled');
 const { buildSendAsCodeEmail } = await import('@/lib/email/send-as-code');
 const { POSTAL_ADDRESS_LINE } = await import('@/lib/email/legal');
+const { walletsSentence } = await import('@/lib/email/china-wallets-copy');
 const { PLANS } = await import('@/lib/stripe/plans');
+const { walletsKey } = await import('@/lib/stripe/china-wallets');
 
 type Locale = (typeof EMAIL_LOCALES)[number];
 type Payload = Parameters<typeof composeBillingEmail>[1];
@@ -130,6 +132,11 @@ for (const code of [
 ]) {
   BILLING_VARIANTS[`decline:${code}`] = { ...billingBase, planId: 'personal', declineCode: code };
 }
+// The pass notices for mainland China, per value of STRIPE_CHINA_WALLETS.
+const CHINA_MODES = ['usd', 'wechat', 'cny'] as const;
+for (const mode of CHINA_MODES) {
+  BILLING_VARIANTS[`china:${mode}`] = { ...billingBase, planId: 'personal', chinaWallets: mode };
+}
 
 /** Composes with console.error silenced: a template that returns null logs why, by design. */
 function quietly<T>(fn: () => T): T {
@@ -147,6 +154,7 @@ function renderBilling(locale: Locale): Rendered[] {
   for (const template of BILLING_TEMPLATES) {
     for (const [name, payload] of Object.entries(BILLING_VARIANTS)) {
       if (name.startsWith('decline:') && !['dunning_1', 'dunning_3'].includes(template)) continue;
+      if (name.startsWith('china:') && !template.startsWith('pass_')) continue;
       const mail = quietly(() => composeBillingEmail(template, { ...payload, locale }));
       if (!mail) continue;
       out.push({ id: `billing/${template}/${name}`, subject: mail.subject, text: mail.body, html: mail.htmlBody });
@@ -216,6 +224,18 @@ function renderOthers(locale: Locale): Rendered[] {
       );
     }
   }
+  for (const wallets of CHINA_MODES) {
+    push(
+      `paywall/3/china:${wallets}`,
+      composePaywallFollowup({ step: 3, paywallKind: 'unknown', unsubscribeToken: 'tok', pass: { ...pass, wallets }, locale }),
+    );
+    push(
+      `freeReset/china:${wallets}`,
+      composeFreeReset({
+        arm: 'consented', refusedDays: 4, resetOn: new Date('2026-12-01T00:00:00Z'), unsubscribeToken: 'tok', pass: { ...pass, wallets }, locale,
+      }),
+    );
+  }
   for (const template of ['referral_referrer_credit', 'referral_referrer_personal', 'referral_friend_credit'] as const) {
     push(
       `referral/${template}`,
@@ -233,9 +253,14 @@ function renderOthers(locale: Locale): Rendered[] {
 
 const renderAll = (locale: Locale): Rendered[] => [...renderBilling(locale), ...renderOthers(locale)];
 
-/** Whole URLs in a text body. The feedback token is signed, so it is masked. */
+/**
+ * Whole URLs in a text body. The feedback token is signed, so it is masked, and
+ * the wallet checkout link says which language to open in, so that goes too.
+ */
 function urlsIn(text: string): string[] {
-  return (text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? []).map((url) => url.replace(/([?&]t=)[^&]+/, '$1TOKEN'));
+  return (text.match(/https?:\/\/[^\s<>"')\]]+/g) ?? []).map((url) =>
+    url.replace(/([?&]t=)[^&]+/, '$1TOKEN').replace(/&lang=\w+/, ''),
+  );
 }
 
 /** The words of an email: no links, no addresses, no legal line. */
@@ -373,6 +398,28 @@ test('zh: written for a mainland reader, in the site voice', () => {
       assert.doesNotMatch(part, /30\s*天/, `${where}: a 30-day claim`);
       // The refund window, wherever it is named, is 14 天.
       if (/撤回合同/.test(part)) assert.match(part, /14 天/, `${where}: the withdrawal window`);
+    }
+  }
+});
+
+test('every language says what a reader in mainland China can pay with, per value of the switch', () => {
+  const missing = EMAIL_LOCALES.flatMap((locale) =>
+    CHINA_MODES.filter((mode) => !walletsSentence(mode, locale)).map((mode) => `${locale} ${walletsKey('walletsPay', mode)}`),
+  );
+  assert.deepEqual(missing, [], 'missing in src/lib/email/china-wallets-copy.ts');
+});
+
+test('an email names the wallets its checkout takes and no other', () => {
+  const alipay = /alipay|支付宝|アリペイ|알리페이/i;
+  const wechat = /wechat|微信|ウィーチャット|위챗/i;
+  const names = { usd: [true, false], wechat: [false, true], cny: [true, true] };
+  for (const locale of EMAIL_LOCALES) {
+    for (const mail of renderAll(locale)) {
+      const mode = CHINA_MODES.find((value) => mail.id.endsWith(`china:${value}`));
+      const expected = mode && walletsSentence(mode, locale) ? names[mode] : [false, false];
+      for (const part of [mail.text, visibleHtml(mail.html)]) {
+        assert.deepEqual([alipay.test(part), wechat.test(part)], expected, `${locale} ${mail.id}`);
+      }
     }
   }
 });

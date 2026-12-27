@@ -1118,6 +1118,12 @@
     "pass": {
       "offerLine": "Or Personal, 3 months, paid once, {price}. Nothing renews.",
       "offerUntil": "Bought today, it runs until {date}, then this workspace goes back to Free.",
+      "walletsOffer": "No international card? Pay with Alipay instead: 3 months of Personal for {price}, paid once. Nothing renews.",
+      "walletsOfferWechat": "No international card? Pay with WeChat Pay instead: 3 months of Personal for {price}, paid once. Nothing renews.",
+      "walletsOfferCny": "No international card? Pay with Alipay or WeChat Pay instead: 3 months of Personal for {price}, paid once. Nothing renews.",
+      "walletsAnother": "Pay with Alipay or a card.",
+      "walletsAnotherWechat": "Pay with WeChat Pay or a card.",
+      "walletsAnotherCny": "Pay with Alipay, WeChat Pay or a card.",
       "offerCta": "Get 3 months for {price}",
       "returnTitle": "Personal: 3 connected inboxes, no monthly action cap",
       "subscribeMonthly": "Subscribe monthly, {price} a month",

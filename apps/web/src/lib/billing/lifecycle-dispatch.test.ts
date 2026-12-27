@@ -26,15 +26,15 @@ const nodeMock = mock as unknown as {
   module: (specifier: string, options: { namedExports?: Record<string, unknown> }) => void;
 };
 
-let sent: Array<{ to: string; subject: string }> = [];
+let sent: Array<{ to: string; subject: string; text: string }> = [];
 nodeMock.module('resend', {
   namedExports: {
     Resend: class {
       emails = {
-        send: async (message: { to: string; subject: string }) => {
+        send: async (message: { to: string; subject: string; text: string }) => {
           // Yield, so a second dispatcher really does run while this one sends.
           await new Promise((resolve) => setTimeout(resolve, 5));
-          sent.push({ to: message.to, subject: message.subject });
+          sent.push({ to: message.to, subject: message.subject, text: message.text });
           return { data: { id: `re_${sent.length}` }, error: null };
         },
       };
@@ -271,4 +271,44 @@ test('queue_only reports the subject in the language the email would have gone o
   } finally {
     process.env.BILLING_LIFECYCLE_EMAILS = 'on';
   }
+});
+
+// ---------------------------------------------------------------------------
+// The pass notices for mainland China: "another 3 months" is the checkout with
+// Alipay and WeChat Pay (src/lib/stripe/china-wallets.ts), as the switch
+// stands when the email goes out.
+// ---------------------------------------------------------------------------
+
+test('a pass notice to mainland China links to the wallet checkout, decided at send time', async () => {
+  const day = 86_400_000;
+  const periodEnd = new Date(Date.now() + 5 * day).toISOString();
+  const noticeFor = async (wallets: string, country: string) => {
+    const { fake, db } = setup({
+      user_id: 'user-1', template: 'pass_ending_7d', scope_key: 'pass-1', payload: { planId: 'personal', periodEnd },
+    });
+    fake.seed('workspaces', [workspace({ acquisition_locale: 'en', acquisition_country: country })]);
+    fake.seed('user_passes', [
+      { id: 'pass-1', user_id: 'user-1', status: 'active', currency: 'usd', starts_at: new Date(Date.now() - 85 * day).toISOString(), ends_at: periodEnd },
+    ]);
+    process.env.STRIPE_CHINA_WALLETS = wallets;
+    try {
+      await dispatchBillingEmails({ db, stripe, ids: [Number(only(fake).id)] });
+    } finally {
+      delete process.env.STRIPE_CHINA_WALLETS;
+    }
+    assert.equal(sent.length, 1);
+    return sent[0].text;
+  };
+
+  const wallet = await noticeFor('cny', 'CN');
+  assert.match(wallet, /Another 3 months, CN¥199/);
+  assert.match(wallet, /product=personal_pass_3m&arm=china&from=pass_reminder&tz=Asia%2FShanghai/);
+  assert.match(wallet, /with Alipay or WeChat Pay\. No international card needed\./);
+  // While Alipay is not approved, the same email without it.
+  assert.equal(await noticeFor('wechat', 'CN'), wallet.replace('Alipay or ', ''));
+
+  const ordinary = await noticeFor('cny', 'DE');
+  assert.match(ordinary, /Another 3 months, \$29/);
+  assert.match(ordinary, /product=personal_pass_3m&arm=holder&from=pass_reminder/);
+  assert.equal(await noticeFor('off', 'CN'), ordinary);
 });

@@ -46,7 +46,7 @@ import {
 } from '@/lib/email/paywall-followup';
 import { SupabasePaywallFollowupStore } from '@/lib/email/paywall-followup-store';
 import { expansionConfig } from '@/lib/email/lifecycle-region';
-import { paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
+import { CHINA_SHOWN_CATEGORY, paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
 import { resolveEmailLocale } from '@/lib/email/email-locale';
 
 export const maxDuration = 60;
@@ -129,8 +129,9 @@ export async function POST(request: Request): Promise<Response> {
       // The owner's signup language (workspaces.acquisition_locale); English when unknown.
       localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
       currencyFor: (workspaceId, ownerId) => resolveEmailCurrency(service, { workspaceId, userId: ownerId }),
-      onPassOfferShown: async (workspaceId) => {
-        await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, 'paywall_email_3');
+      onPassOfferShown: async (workspaceId, pass) => {
+        const category = pass.wallets ? CHINA_SHOWN_CATEGORY : 'paywall_email_3';
+        await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, category);
       },
     });
     const body = {

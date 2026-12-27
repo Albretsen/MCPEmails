@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Tutti i piani includono: email lette in tempo reale, mai salvate · credenziali cifrate a riposo · dati conservati nell'UE (Stoccolma)",
-    "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>."
+    "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>.",
+    "chinaWallets": "Nella Cina continentale puoi pagare con Alipay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
+    "chinaWalletsWechat": "Nella Cina continentale puoi pagare con WeChat Pay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
+    "chinaWalletsCny": "Nella Cina continentale puoi pagare con Alipay o WeChat Pay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale."
   },
   "enterprise": {
     "title": "Enterprise: parliamone",
