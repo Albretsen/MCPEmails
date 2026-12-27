@@ -107,6 +107,9 @@ export function brevoServer(): BrevoServer {
       if (!campaign) return reply(404);
       if (method === "GET") return reply(200, campaign);
       if (tail === "/status") {
+        if (campaign.status === "queued" && body?.status === "draft") {
+          return reply(400, { code: "invalid_parameter", message: "draft is an invalid status for scheduled campaign" });
+        }
         campaign.status = body?.status ?? campaign.status;
         if (campaign.status === "draft") delete campaign.scheduledAt;
         return reply(204);

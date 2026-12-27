@@ -105,6 +105,10 @@ function refusal(platform: PlatformId, status: number, body: unknown, account: b
     /^There are no contacts associated with the given recipients info[.]? invalid_parameter$/i.test(words)) {
     return new PlatformError(platform, "no_people");
   }
+  if (platform === "brevo" && status === 400 &&
+    /^Test emails cannot be sent to non-existent\/blacklisted\/without-contact-list users[.]? invalid_parameter$/i.test(words)) {
+    return new PlatformError(platform, "refused", "Choose a connected inbox that is already a contact on a Brevo list and can receive email.");
+  }
   if (status === 402 || (status !== 401 && PLAN_WORDS.test(words))) {
     return new PlatformError(platform, "plan", clean(words));
   }

@@ -138,7 +138,7 @@ Deno.test("text nobody approved is taken back, again at every look until that wo
   assert(!(await b.call("newsletter_read", { newsletter_id: view.id })).text.includes("Approved by"));
   busy = false;
   now = await b.page();
-  assertEquals([now.status, now.decided, b.there().status, b.request().status], ["draft", null, "draft", "failed"]);
+  assertEquals([now.status, now.decided, b.there().status, b.request().status], ["draft", null, "suspended", "failed"]);
   assertEquals(b.w.db.rows("workspace_audit_events").filter((e) => e.kind === "newsletter_approved").length, 0);
   assertEquals((await b.dispatch()).map((n) => n.kind), ["not_sent"]);
 });
@@ -233,7 +233,7 @@ Deno.test("scheduled in the platform while an app was writing: the new words do 
     if (method === "PUT" && body?.subject === "Something else" && /\d$/.test(path)) Object.assign(b.there(), { status: "queued", scheduledAt: FRIDAY });
   };
   assertEquals(code(await b.update({ subject: "Something else" })), "being_changed");
-  assertEquals([b.there().status, (await b.page()).status], ["draft", "draft"]);
+  assertEquals([b.there().status, (await b.page()).status], ["suspended", "draft"]);
 });
 
 // ── "Nothing will be sent" ──────────────────────────────────────────────────
@@ -243,7 +243,7 @@ Deno.test("cancel: a question is taken back, and what somebody scheduled in the 
   await b.ask();
   Object.assign(b.there(), { status: "queued", scheduledAt: FRIDAY });
   const done = good(await b.cancel());
-  assertEquals([done.was, done.checked, done.view.status, b.there().status], ["scheduled", true, "cancelled", "draft"]);
+  assertEquals([done.was, done.checked, done.view.status, b.there().status], ["scheduled", true, "cancelled", "suspended"]);
   assertEquals(await b.dispatch(), []);
 });
 
@@ -402,6 +402,18 @@ Deno.test("the same newsletter again after somebody scheduled it in the platform
   const { text, data } = await b.call("newsletter_create", { list_id, ...rest });
   assertEquals([data.status, b.brevo.campaigns.size, text.includes("Nothing is sent or scheduled")], ["scheduled", 1, false]);
   assert(text.startsWith("Not sent yet. Brevo sends it Friday 8 January 2027"));
+});
+
+Deno.test("Brevo keeps the old timestamp on suspension without keeping an active schedule", async () => {
+  const b = await bakery();
+  await b.ask();
+  good(await b.approve());
+  const before = b.there().scheduledAt;
+  assert(before);
+  const off = good(await b.cancel());
+  assertEquals([off.checked, b.there().status, b.there().scheduledAt], [true, "suspended", before]);
+  const page = await b.page();
+  assertEquals([page.status, page.sendAt, page.decided], ["cancelled", null, null]);
 });
 
 Deno.test("cancelled here, and the platform calls that paused: still a draft that can be approved again", async () => {

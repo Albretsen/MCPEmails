@@ -268,6 +268,14 @@ Deno.test("Brevo: an emptied preview text is emptied at Brevo too", async () => 
   assert(!("previewText" in calls[0].body));
 });
 
+Deno.test("Brevo: an ineligible test inbox gets a clear reason without adding it to a list", async () => {
+  const message = "Test emails cannot be sent to non-existent/blacklisted/without-contact-list users";
+  const { deps, calls } = fake(() => reply(400, { code: "invalid_parameter", message }));
+  const why = await fails(() => openPlatform("brevo", KEY, deps).sendTest("5", "me@bakery.test"), "refused");
+  assertEquals(why.detail, "Choose a connected inbox that is already a contact on a Brevo list and can receive email.");
+  assertEquals(calls.length, 1);
+});
+
 Deno.test("Brevo: several lists, segments or exclusions are no audience", async () => {
   for (const recipients of [{ lists: [3, 4] }, { lists: [3], exclusionLists: [4] }, { lists: [3], segments: [1] }, { lists: [] }]) {
     const c = await openPlatform("brevo", KEY, fake(brevoApi({ recipients })).deps).read("5");
@@ -280,9 +288,12 @@ Deno.test("Brevo: states, unschedule and totals only once sent", async () => {
   for (const [status, state] of [["queued", "scheduled"], ["in_process", "sending"], ["suspended", "paused"], ["in_review", "unknown"]]) {
     assertEquals((await openPlatform("brevo", KEY, fake(brevoApi({ status })).deps).read("5")).state, state);
   }
-  const ok = fake(brevoApi());
-  await openPlatform("brevo", KEY, ok.deps).unschedule("5");
-  assertEquals(ok.calls[0].body, { status: "draft" });
+  const ok = fake(brevoApi({ status: "suspended", scheduledAt: AT.toISOString() }));
+  const client = openPlatform("brevo", KEY, ok.deps);
+  await client.unschedule("5");
+  assertEquals(ok.calls[0].body, { status: "suspended" });
+  assertEquals((await client.read("5")).sendAt, null);
+  await fails(() => openPlatform("brevo", KEY, fake(brevoApi({ status: "sent" })).deps).unschedule("5"), "too_late");
   await fails(() => openPlatform("brevo", KEY, fake(brevoApi({ status: "queued" })).deps).unschedule("5"), "unknown_outcome");
   assertEquals(Object.keys(await openPlatform("brevo", KEY, fake(brevoApi()).deps).results("5")), ["asOf"]);
   const sent = brevoApi({ status: "sent", statistics: { globalStats: { delivered: 9 }, linksStats: {} } });
