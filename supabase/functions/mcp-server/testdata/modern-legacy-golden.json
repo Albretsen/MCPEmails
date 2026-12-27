@@ -1107,7 +1107,7 @@
       "access-control-allow-origin": "*",
       "access-control-expose-headers": "WWW-Authenticate, MCP-Protocol-Version, Mcp-Session-Id, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After",
       "content-type": "application/json",
-      "www-authenticate": "Bearer realm=\"MCPEmails\", resource_metadata=\"https://mcpemails.com/.well-known/oauth-protected-resource\", scope=\"read:email\""
+      "www-authenticate": "Bearer resource_metadata=\"https://mcpemails.com/.well-known/oauth-protected-resource\""
     },
     "body": "{\"error\":\"unauthorized\",\"error_description\":\"Bearer token required.\"}",
     "dbCalls": []
@@ -1120,7 +1120,7 @@
       "access-control-allow-origin": "*",
       "access-control-expose-headers": "WWW-Authenticate, MCP-Protocol-Version, Mcp-Session-Id, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset, Retry-After",
       "content-type": "application/json",
-      "www-authenticate": "Bearer realm=\"MCPEmails\", error=\"invalid_token\", resource_metadata=\"https://mcpemails.com/.well-known/oauth-protected-resource\", scope=\"read:email\""
+      "www-authenticate": "Bearer error=\"invalid_token\", resource_metadata=\"https://mcpemails.com/.well-known/oauth-protected-resource\""
     },
     "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"error\":{\"code\":-32001,\"message\":\"Invalid or revoked API key.\",\"data\":{\"hint\":\"Generate a new key at https://mcpemails.com/dashboard/keys\"}}}",
     "dbCalls": [
