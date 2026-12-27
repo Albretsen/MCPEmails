@@ -517,7 +517,7 @@ export interface RunOptions {
   /** The currency to quote this owner's prices in (email-currency.ts). Absent quotes dollars. */
   currencyFor?: (workspaceId: string, ownerId: string) => Promise<PlanCurrency>;
   /** Called once after a step 3 that carried the pass line was sent. */
-  onPassOfferShown?: (workspaceId: string) => Promise<void>;
+  onPassOfferShown?: (workspaceId: string, pass: PaywallPassLine) => Promise<void>;
 }
 
 export interface RunEntry {
@@ -816,7 +816,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
       entry.outcome = 'sent';
       if (pass && options.onPassOfferShown) {
         try {
-          await options.onPassOfferShown(ctx.workspaceId);
+          await options.onPassOfferShown(ctx.workspaceId, pass);
         } catch {
           // Analytics only.
         }

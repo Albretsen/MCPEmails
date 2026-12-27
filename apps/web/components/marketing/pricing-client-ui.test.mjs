@@ -87,11 +87,11 @@ const PLAN_KEYS = ['free', 'personal', 'solo', 'pro'];
 const checkout = (plan, interval) => `/api/stripe/checkout/start?plan=${plan}&interval=${interval}`;
 const viaSignup = (plan, interval) => `/signup?redirect=${encodeURIComponent(checkout(plan, interval))}`;
 
-function tree(locale = 'en') {
-  return createElement(NextIntlClientProvider, { locale, messages }, createElement(PricingClient, { stripePrices: undefined }));
+function tree(locale = 'en', props = {}) {
+  return createElement(NextIntlClientProvider, { locale, messages }, createElement(PricingClient, { stripePrices: undefined, ...props }));
 }
 
-async function renderPricing(t, { user = null, gate = null, locale = 'en' } = {}) {
+async function renderPricing(t, { user = null, gate = null, locale = 'en', props } = {}) {
   session = { user };
   calls = [];
   listeners = [];
@@ -106,7 +106,7 @@ async function renderPricing(t, { user = null, gate = null, locale = 'en' } = {}
     beacons.push({ url: String(url), body: init.body ? JSON.parse(init.body) : null });
     return { ok: true, status: 204, json: async () => ({}) };
   };
-  const view = await mount(tree(locale));
+  const view = await mount(tree(locale, props));
   let unmounted = false;
   const unmount = async () => { if (!unmounted) { unmounted = true; await view.unmount(); } };
   t.after(async () => {
@@ -579,4 +579,30 @@ test('Air pricing preserves annual totals and checkout targets with keyboard-rea
   assert.equal(monthly.getAttribute('aria-pressed'), 'true');
   assert.equal(cards[1].querySelector('.price-annual-note'), null);
   assert.deepEqual(cards.map(card => card.querySelector('a.btn').getAttribute('href')), loggedOutCtas('month').map(([, href]) => href));
+});
+
+// ===========================================================================
+// Mainland China (src/lib/stripe/china-wallets.ts): one line under the cards,
+// only when the page is handed the mode, which it is on /zh/pricing alone.
+// ===========================================================================
+
+test('the Alipay and WeChat Pay line names the price and leads to sign-up, or to Billing', async (t) => {
+  const line = (view) => [...view.container.querySelectorAll('.pricing-footnote')].find((p) => /Alipay|WeChat Pay/.test(p.textContent));
+  const text = (key, price) => pricing.cardsFootnote[key].replace(/<\/?pass>/g, '').replace('{price}', price);
+
+  const without = await renderPricing(t, { locale: 'zh' });
+  assert.equal(line(without) === undefined, true);
+
+  const cny = await renderPricing(t, { locale: 'zh', props: { chinaWallets: 'cny' } });
+  assert.equal(line(cny).textContent, text('chinaWalletsCny', '¥199'));
+  assert.equal(line(cny).querySelector('a').getAttribute('href'), '/signup?redirect=%2Fdashboard%2Fsettings%23settings-billing&lang=zh');
+  const usd = await renderPricing(t, { locale: 'zh', props: { chinaWallets: 'usd' } });
+  assert.equal(line(usd).textContent, text('chinaWallets', '$29'));
+  const wechat = await renderPricing(t, { locale: 'zh', props: { chinaWallets: 'wechat' } });
+  assert.equal(line(wechat).textContent, text('chinaWalletsWechat', '¥199'));
+  assert.equal(/alipay/i.test(wechat.container.textContent), false);
+
+  const signedIn = await renderPricing(t, { locale: 'zh', user: USER, props: { chinaWallets: 'cny' } });
+  await waitFor(() => signedIn.container.querySelector('.nav-signed-in'), { message: 'the signed-in nav' });
+  assert.equal(line(signedIn).querySelector('a').getAttribute('href'), '/dashboard/settings#settings-billing');
 });

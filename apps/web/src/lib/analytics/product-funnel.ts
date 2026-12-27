@@ -84,10 +84,13 @@ export type PricingSurfaceCategory = 'pricing_page' | 'dashboard_billing';
 /**
  * The 3-month Personal pass (20261025010000): the product itself, the surfaces
  * its offer can be shown on, and `pass` for a renewal that bought another pass.
+ * `china_wallets` (20261226200000) is the offer with Alipay and WeChat Pay, on
+ * any surface.
  */
 export type PassFunnelCategory =
   | 'personal_pass_3m'
   | 'checkout_return' | 'cap_banner' | 'paywall_email_3' | 'pass_reminder' | 'free_reset_email'
+  | 'china_wallets'
   | 'pass';
 
 /** pause_resumed: who ended it. retention_option_clicked: which option. */

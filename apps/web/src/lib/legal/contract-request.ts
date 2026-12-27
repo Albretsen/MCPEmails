@@ -273,10 +273,10 @@ const EN_COPY: ContractCopy = {
   },
   nextStep: (r) => {
     if (r.kind === 'withdraw_pass') {
-      return 'We refund the payment for your pass in full within 14 days, to the card you paid with, and email you when it is done. The pass does not renew, so there is nothing else to cancel.';
+      return 'We refund the payment for your pass in full within 14 days, to the payment method you used, and email you when it is done. The pass does not renew, so there is nothing else to cancel.';
     }
     if (r.kind === 'withdraw') {
-      return 'We refund the first charge in full within 14 days, to the card you paid with, and email you when it is done.';
+      return 'We refund the first charge in full within 14 days, to the payment method you used, and email you when it is done.';
     }
     return 'We stop your subscription in our billing system within two business days and email you when that is done. You do not need to do anything else.';
   },
@@ -317,10 +317,10 @@ const ZH_COPY: ContractCopy = {
   },
   nextStep: (r) => {
     if (r.kind === 'withdraw_pass') {
-      return '我们会在 14 天内把通行证的款项全额退回你付款时使用的银行卡，退款完成后发邮件通知你。通行证不会续费，没有其他需要取消的内容。';
+      return '我们会在 14 天内把通行证的款项全额原路退回，退款完成后发邮件通知你。通行证不会续费，没有其他需要取消的内容。';
     }
     if (r.kind === 'withdraw') {
-      return '我们会在 14 天内把第一笔扣款全额退回你付款时使用的银行卡，退款完成后发邮件通知你。';
+      return '我们会在 14 天内把第一笔扣款全额原路退回，退款完成后发邮件通知你。';
     }
     return '我们会在两个工作日内在账单系统中停止你的订阅，完成后发邮件通知你。你不需要再做任何操作。';
   },

@@ -35,7 +35,7 @@ import { expansionConfig, expansionCovers } from '@/lib/email/lifecycle-region';
 import { isProduction } from '@/lib/env/app-env';
 import { freeResetMaxPerRun, runFreeReset, type Sender } from '@/lib/email/free-reset-email';
 import { SupabaseFreeResetStore } from '@/lib/email/free-reset-email-store';
-import { paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
+import { CHINA_SHOWN_CATEGORY, paywallEmailPassLine, recordPassOfferShownOnce } from '@/lib/billing/pass-offer';
 import { resolveEmailLocale } from '@/lib/email/email-locale';
 
 export const maxDuration = 60;
@@ -113,8 +113,9 @@ export async function POST(request: Request): Promise<Response> {
       // The owner's signup language (workspaces.acquisition_locale); English when unknown.
       localeFor: (workspaceId, ownerId) => resolveEmailLocale(service, { workspaceId, userId: ownerId }),
       currencyFor: (workspaceId, ownerId) => resolveEmailCurrency(service, { workspaceId, userId: ownerId }),
-      onPassOfferShown: async (workspaceId) => {
-        await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, 'free_reset_email');
+      onPassOfferShown: async (workspaceId, pass) => {
+        const category = pass.wallets ? CHINA_SHOWN_CATEGORY : 'free_reset_email';
+        await recordPassOfferShownOnce(createServiceRoleClient(), workspaceId, category);
       },
     });
     const body = {
