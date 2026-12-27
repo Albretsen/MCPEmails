@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Todos os planos incluem: e-mail buscado ao vivo, nunca armazenado · credenciais criptografadas em repouso · dados armazenados na UE (Estocolmo)",
-    "business": "Uma pessoa cuidando de várias caixas de correio da empresa? Isso é o Pro, para até 10. <business>Veja como todas as caixas do trabalho rodam em um só agente</business>."
+    "business": "Uma pessoa cuidando de várias caixas de correio da empresa? Isso é o Pro, para até 10. <business>Veja como todas as caixas do trabalho rodam em um só agente</business>.",
+    "chinaWallets": "Na China continental, você pode pagar com Alipay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
+    "chinaWalletsWechat": "Na China continental, você pode pagar com WeChat Pay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
+    "chinaWalletsCny": "Na China continental, você pode pagar com Alipay ou WeChat Pay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional."
   },
   "enterprise": {
     "title": "Enterprise: fale com a gente",

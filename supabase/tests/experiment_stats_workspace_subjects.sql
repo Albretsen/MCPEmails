@@ -10,13 +10,15 @@
 --   2. A cookie subject linked through experiment_subjects still needs a
 --      workspace created after the assignment to count as signed up.
 --   3. A subject that matches nothing is assigned and nothing else.
+--   4. A workspace offered the pass with Alipay and WeChat Pay leaves the pass
+--      test and no other one (20261226200000_china_wallet_pass.sql).
 --
 -- Run with: supabase test db
 -- ============================================================
 
 BEGIN;
 
-SELECT plan(8);
+SELECT plan(9);
 
 INSERT INTO auth.users (
   id, instance_id, aud, role, email,
@@ -57,6 +59,14 @@ VALUES ('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', (SELECT ws_b FROM t_ws), now() - int
 INSERT INTO public.activity_log (workspace_id, tool_name, status, created_at)
 VALUES ((SELECT ws_a FROM t_ws), 'email_read', 'success', now() - interval '7 days');
 
+-- Both workspaces are in the pass test; workspace a was then offered the wallets.
+INSERT INTO public.experiment_assignments (experiment_key, subject_id, variant_id, first_assigned_at)
+SELECT 'personal_pass_3m', replace(id::text, '-', ''), 'pass', now() - interval '10 days'
+FROM t_ws, unnest(ARRAY[ws_a, ws_b]) AS id;
+INSERT INTO public.product_funnel_events (workspace_id, stage, outcome, category)
+VALUES ((SELECT ws_a FROM t_ws), 'pass_offer_shown', 'started', 'china_wallets'),
+       ((SELECT ws_b FROM t_ws), 'pass_offer_shown', 'started', 'cap_banner');
+
 SET LOCAL ROLE service_role;
 
 CREATE TEMP TABLE t_stats ON COMMIT DROP AS
@@ -75,6 +85,9 @@ SELECT is((SELECT signed_up FROM t_stats WHERE variant_id = 'b'), 0,
   '[cookie] a workspace older than the assignment is not a sign-up, and an unmatched subject is nothing');
 SELECT is((SELECT converted FROM t_stats WHERE variant_id = 'b'), 0, '[cookie] nothing converted');
 SELECT is((SELECT retention_eligible FROM t_stats WHERE variant_id = 'b'), 0, '[cookie] nothing eligible');
+
+SELECT is((SELECT assigned FROM public.experiment_stats('personal_pass_3m') WHERE variant_id = 'pass'), 1,
+  '[china] the workspace offered the wallets is not in the pass test');
 
 RESET ROLE;
 

@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "全プラン共通：メールはその場で取得して保存なし · 認証情報は保存時に暗号化 · データはEU（ストックホルム）に保存",
-    "business": "1人で会社の複数のメールボックスを運用していますか？それならProで、最大10件まで。<business>仕事用メールボックスのすべてを1つのエージェントで動かす方法を見る</business>。"
+    "business": "1人で会社の複数のメールボックスを運用していますか？それならProで、最大10件まで。<business>仕事用メールボックスのすべてを1つのエージェントで動かす方法を見る</business>。",
+    "chinaWallets": "中国本土ではAlipayで支払えます：<pass>Personalを3か月、{price}</pass>。一括払いで自動更新はなく、国際ブランドのカードも不要です。",
+    "chinaWalletsWechat": "中国本土ではWeChat Payで支払えます：<pass>Personalを3か月、{price}</pass>。一括払いで自動更新はなく、国際ブランドのカードも不要です。",
+    "chinaWalletsCny": "中国本土ではAlipayまたはWeChat Payで支払えます：<pass>Personalを3か月、{price}</pass>。一括払いで自動更新はなく、国際ブランドのカードも不要です。"
   },
   "enterprise": {
     "title": "エンタープライズ：ご相談ください",
