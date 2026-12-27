@@ -49,7 +49,7 @@
     },
     {
       "h": "Conecte em até dois minutos",
-      "p": "A janela de aprovação do MCPEmails pode abrir sozinha logo depois da instalação. Se não abrir, clique em <b>Connect</b>, na janela <b>MCPEmails installed</b> ou na página do plugin, na seção <b>App</b>. Na janela de <code>mcpemails.com</code>, faça login e escolha somente leitura ou um nível mais amplo. Todas as caixas de entrada conectadas já vêm selecionadas: para o Kimi usar só uma, mude isso ali antes de aprovar, ou depois no painel do MCPEmails, em Chaves de API. O Kimi espera dois minutos e então mostra <b>Connection failed. Please try again.</b> Se isso aparecer, clique em <b>Connect</b> mais uma vez."
+      "p": "A janela de aprovação do MCPEmails pode abrir sozinha logo depois da instalação. Se não abrir, clique em <b>Connect</b>, na janela <b>MCPEmails installed</b> ou na página do plugin, na seção <b>App</b>. Na janela de <code>mcpemails.com</code>, faça login. Para o Kimi, a página abre com <b>Acesso total</b> selecionado, o que inclui excluir e-mails. <b>Padrão</b> basta para pesquisar, ler, criar rascunhos e enviar, e <b>Somente leitura</b> para pesquisar e ler. Todas as caixas de entrada conectadas já vêm selecionadas: para o Kimi usar só uma, mude isso ali antes de aprovar, ou depois no painel do MCPEmails, em Chaves de API. O Kimi espera dois minutos e então mostra <b>Connection failed. Please try again.</b> Se isso aparecer, clique em <b>Connect</b> mais uma vez."
     },
     {
       "h": "Use em um chat",

@@ -49,7 +49,7 @@
     },
     {
       "h": "Koble til innen to minutter",
-      "p": "Godkjenningsvinduet fra MCPEmails kan åpne seg av seg selv rett etter installasjonen. Hvis ikke, klikker du <b>Connect</b>, enten i dialogen <b>MCPEmails installed</b> eller på siden til pluginen, under <b>App</b>. I vinduet på <code>mcpemails.com</code> logger du inn og velger skrivebeskyttet eller et bredere nivå. Alle innboksene du har koblet til, er valgt på forhånd: skal Kimi bare bruke én, endrer du det her før du godkjenner, eller senere i MCPEmails-dashbordet under API-nøkler. Kimi venter i to minutter og viser deretter <b>Connection failed. Please try again.</b> Ser du den meldingen, klikker du <b>Connect</b> en gang til."
+      "p": "Godkjenningsvinduet fra MCPEmails kan åpne seg av seg selv rett etter installasjonen. Hvis ikke, klikker du <b>Connect</b>, enten i dialogen <b>MCPEmails installed</b> eller på siden til pluginen, under <b>App</b>. I vinduet på <code>mcpemails.com</code> logger du inn. For Kimi er <b>Full tilgang</b> valgt på forhånd, og det nivået omfatter også sletting av e-post. <b>Standard</b> holder til å søke, lese, skrive utkast og sende, og <b>Skrivebeskyttet</b> til å søke og lese. Alle innboksene du har koblet til, er valgt på forhånd: skal Kimi bare bruke én, endrer du det her før du godkjenner, eller senere i MCPEmails-dashbordet under API-nøkler. Kimi venter i to minutter og viser deretter <b>Connection failed. Please try again.</b> Ser du den meldingen, klikker du <b>Connect</b> en gang til."
     },
     {
       "h": "Bruk den i en chat",

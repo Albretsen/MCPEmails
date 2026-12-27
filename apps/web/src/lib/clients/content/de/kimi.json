@@ -49,7 +49,7 @@
     },
     {
       "h": "Innerhalb von zwei Minuten verbinden",
-      "p": "Das MCPEmails-Fenster für die Freigabe kann sich direkt nach der Installation von selbst öffnen. Wenn nicht, klicken Sie auf <b>Connect</b>, entweder im Dialog <b>MCPEmails installed</b> oder auf der Seite des Plugins im Abschnitt <b>App</b>. Melden Sie sich im Fenster auf <code>mcpemails.com</code> an und wählen Sie Nur-Lese-Zugriff oder eine weitere Stufe. Alle verbundenen Postfächer sind vorausgewählt: Soll Kimi nur ein Postfach nutzen, ändern Sie das hier vor der Freigabe oder später im MCPEmails-Dashboard unter API-Schlüssel. Kimi wartet zwei Minuten und zeigt danach <b>Connection failed. Please try again.</b> In diesem Fall klicken Sie noch einmal auf <b>Connect</b>."
+      "p": "Das MCPEmails-Fenster für die Freigabe kann sich direkt nach der Installation von selbst öffnen. Wenn nicht, klicken Sie auf <b>Connect</b>, entweder im Dialog <b>MCPEmails installed</b> oder auf der Seite des Plugins im Abschnitt <b>App</b>. Melden Sie sich im Fenster auf <code>mcpemails.com</code> an. Für Kimi ist dort <b>Vollzugriff</b> vorausgewählt, und dazu gehört auch das Löschen von E-Mails. Zum Suchen, Lesen, Entwerfen und Senden genügt <b>Standard</b>, zum Suchen und Lesen <b>Nur-Lese-Zugriff</b>. Alle verbundenen Postfächer sind vorausgewählt: Soll Kimi nur ein Postfach nutzen, ändern Sie das hier vor der Freigabe oder später im MCPEmails-Dashboard unter API-Schlüssel. Kimi wartet zwei Minuten und zeigt danach <b>Connection failed. Please try again.</b> In diesem Fall klicken Sie noch einmal auf <b>Connect</b>."
     },
     {
       "h": "Im Chat verwenden",
