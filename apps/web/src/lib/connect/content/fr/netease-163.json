@@ -2,7 +2,10 @@
   "_sources": [
     "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac286624f309a1a7089",
     "https://help.vip.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac26322b70fe063261c",
-    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2eda07326646e6eb0"
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2eda07326646e6eb0",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2a5feb28b66796d3b",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac272bbf40591ec5574",
+    "https://lobsterai.youdao.com/docs/email_config_guide"
   ],
   "auth": {
     "method": "app-password",
@@ -20,27 +23,27 @@
     "titleLine1": "Connectez 163.com à Claude,",
     "titleLine2": "Cursor, ChatGPT, tout client MCP",
     "lead": "Offrez à votre agent IA une vraie boîte 163.com. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec un code d'autorisation NetEase, dans tous les clients MCP plutôt qu'un seul.",
-    "answer": "Claude ne peut pas atteindre NetEase 163 Mail tout seul. MCPEmails est un serveur MCP hébergé qui s'y connecte en IMAP sur imap.163.com, port 993, en s'authentifiant avec le code d'autorisation client de 16 caractères (授权码) émis par NetEase plutôt qu'avec le mot de passe de votre boîte. Vous devez activer le protocole client dans les réglages de 163 Mail et passer une vérification par SMS avant que le code soit émis, et NetEase bloque aussi les clients qui ne s'identifient pas avec la commande IMAP ID. Une boîte est gratuite.",
+    "answer": "NetEase exploite un serveur MCP officiel pour ses boîtes ; en décembre 2026, il fonctionne dans LobsterAI, l'application de NetEase, et les autres applications ont besoin d'un identifiant client délivré par NetEase. MCPEmails est un serveur MCP hébergé indépendant qui connecte 163 Mail en IMAP sur imap.163.com, port 993, en s'authentifiant avec le code d'autorisation client de 16 caractères (授权码) émis par NetEase plutôt qu'avec le mot de passe de votre boîte. Vous devez activer le protocole client dans les réglages de 163 Mail, où NetEase peut demander une vérification par SMS avant d'émettre le code, et NetEase refuse d'ouvrir un dossier à un client qui ne s'est pas identifié avec la commande IMAP ID. Une boîte est gratuite.",
     "meta0": "1 boîte gratuite, pour toujours",
-    "meta1": "Code d'autorisation, émis après vérification SMS",
+    "meta1": "Code d'autorisation client de 16 caractères",
     "meta2": "E-mails récupérés en direct, jamais stockés"
   },
   "method": {
     "title": "Comment 163 Mail se connecte : IMAP, un code d'autorisation et une identification IMAP ID",
-    "body": "163 Mail tourne sur la plateforme Coremail de NetEase et sert IMAP sur <code>imap.163.com</code>, port 993, en TLS, et SMTP sur <code>smtp.163.com</code>, port 465. Deux conditions doivent être remplies avant qu'un client puisse se connecter. D'abord, le protocole client doit être activé dans les réglages de votre boîte, ce qui produit un <b>code d'autorisation de 16 caractères en lettres majuscules</b> qui remplace le mot de passe de votre boîte partout où un client en demande un. Ensuite, le client doit envoyer une commande IMAP <code>ID</code> pour s'identifier avant de s'authentifier : NetEase refuse les clients qui l'omettent avec <code>Unsafe Login</code>, ce qui n'est pas du tout un problème d'identifiants. MCPEmails fait les deux."
+    "body": "163 Mail tourne sur la plateforme Coremail de NetEase et sert IMAP sur <code>imap.163.com</code>, port 993, en TLS, et SMTP sur <code>smtp.163.com</code>, port 465. Deux conditions doivent être remplies avant qu'un client puisse lire le courrier. D'abord, le protocole client doit être activé dans les réglages de votre boîte, ce qui produit un <b>code d'autorisation de 16 caractères, lettres et chiffres</b> qui remplace le mot de passe de votre boîte partout où un client en demande un. Ensuite, le client doit envoyer une commande IMAP <code>ID</code> pour s'identifier : NetEase laisse un client qui l'omet se connecter, puis refuse d'ouvrir le moindre dossier avec <code>Unsafe Login</code>, ce qui n'est pas du tout un problème d'identifiants. MCPEmails fait les deux. NetEase exploite aussi un serveur MCP officiel sur <code>https://open.mail.163.com/api/mail/mcp</code>. Depuis le 26 novembre 2026, il est activé dans LobsterAI, l'application de NetEase, où vous donnez votre autorisation dans le navigateur sans avoir besoin de code : si LobsterAI est l'application que vous utilisez, la voie officielle suffit. Les autres applications ont besoin d'un identifiant client délivré par NetEase, et en décembre 2026 nous n'avons trouvé aucun moyen public d'en obtenir un."
   },
   "setup": [
     {
       "h": "Créez votre compte MCPEmails gratuit",
-      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte et reste gratuite, sans carte bancaire. Gardez votre téléphone à portée de main : NetEase vous demandera d'envoyer un SMS de vérification à l'étape suivante."
+      "p": "Inscrivez-vous sur mcpemails.com. L'offre gratuite connecte une boîte et reste gratuite, sans carte bancaire. Gardez votre téléphone à portée de main : NetEase peut vous demander d'envoyer un SMS de vérification en cours de route."
     },
     {
       "h": "Activez le protocole client dans 163 Mail",
-      "p": "Connectez-vous sur mail.163.com, ouvrez 设置 (Réglages) puis 常规设置 (Réglages généraux), et choisissez POP3/SMTP/IMAP dans la barre latérale gauche. Activez IMAP/SMTP. NetEase proposera d'abord son propre client 邮箱大师 ; cliquez sur 继续开启 (continuer l'activation) pour poursuivre."
+      "p": "Connectez-vous sur mail.163.com, ouvrez 设置 (Réglages) en haut de la page, et choisissez POP3/SMTP/IMAP. Activez IMAP/SMTP. NetEase proposera d'abord son propre client 邮箱大师 ; cliquez sur 继续开启 (continuer l'activation) pour poursuivre."
     },
     {
-      "h": "Passez la vérification SMS, puis collez le code dans MCPEmails",
-      "p": "NetEase affiche un QR code qui rédige un SMS de vérification sur votre téléphone, avec 试试手动发送短信 (essayer d'envoyer le SMS manuellement) comme solution de repli. Envoyez-le, patientez jusqu'à une minute, puis cliquez sur 我已发送 (je l'ai envoyé). Le code d'autorisation de 16 caractères en majuscules s'affiche une seule fois. Copiez-le, choisissez IMAP / SMTP dans MCPEmails, saisissez votre adresse 163 complète et collez le code comme mot de passe."
+      "h": "Passez la vérification que NetEase demande, puis collez le code dans MCPEmails",
+      "p": "NetEase décide, selon l'état de votre compte, si une vérification par SMS est nécessaire. Quand c'est le cas, NetEase affiche un QR code qui rédige un SMS de vérification sur votre téléphone, avec 试试手动发送短信 (essayer d'envoyer le SMS manuellement) comme solution de repli. Envoyez-le, patientez jusqu'à une minute, puis cliquez sur 我已发送 (je l'ai envoyé). Le code d'autorisation de 16 caractères, un mélange de lettres et de chiffres, s'affiche une seule fois. Copiez-le, choisissez IMAP / SMTP dans MCPEmails, saisissez votre adresse 163 complète et collez le code comme mot de passe."
     },
     {
       "h": "Tester l’accès",
@@ -50,7 +53,7 @@
   "gotchas": [
     {
       "h": "« Unsafe Login » n'est pas un problème de mot de passe",
-      "p": "NetEase exige que les clients tiers s'annoncent avec la commande IMAP <code>ID</code> de la RFC 2971, en indiquant un nom, une version, un éditeur et une adresse de support, avant de s'authentifier. Un client qui l'omet est refusé avec <code>Unsafe Login. Please contact kefu@188.com for help</code>, et NetEase dépose en plus un message d'avertissement dans la boîte. Comme ce refus arrive exactement là où apparaîtrait un échec de connexion, la plupart des gens en concluent que leur code d'autorisation est faux et le régénèrent, ce qui ne change rien. MCPEmails envoie l'identification ID : ce point est donc déjà réglé."
+      "p": "NetEase exige que les clients tiers s'annoncent avec la commande IMAP <code>ID</code> de la RFC 2971, en indiquant un nom, une version, un éditeur et une adresse de support. Le serveur laisse un client qui l'omet se connecter, puis refuse d'ouvrir le moindre dossier avec <code>NO SELECT Unsafe Login. Please contact kefu@188.com for help</code>, et NetEase dépose en plus un message d'avertissement dans la boîte. Comme ce refus ressemble à un échec de connexion, la plupart des gens en concluent que leur code d'autorisation est faux et le régénèrent, ce qui ne change rien. MCPEmails envoie la commande ID sur tous les serveurs NetEase, messagerie d'entreprise comprise : ce point est donc déjà réglé."
     },
     {
       "h": "Le seul mécanisme annoncé par 163 est XOAUTH2",
@@ -58,7 +61,7 @@
     },
     {
       "h": "Le code d'autorisation s'affiche une seule fois et ne peut pas être relu",
-      "p": "NetEase stocke le code sous forme hachée : l'écran des réglages ne vous le montrera donc plus jamais. Si vous le perdez, la seule solution est d'en ajouter un nouveau depuis 设置 puis POP3/SMTP/IMAP, ou depuis l'application NetEase Mail Master sous 我, 邮箱管理, 第三方登录管理, 通用授权码. Le mot de passe de votre boîte ne sert pas de solution de repli : une fois les protocoles client activés, c'est le code qui fait office d'identifiant."
+      "p": "L'aide de NetEase indique que le code s'affiche une seule fois et ne peut pas être récupéré. Si vous le perdez, la seule solution est d'en ajouter un nouveau depuis 设置, puis POP3/SMTP/IMAP, puis 新增授权密码, ou depuis l'application NetEase Mail Master sous 我, 邮箱管理, 第三方登录管理, 通用授权码. Le mot de passe de votre boîte ne sert pas de solution de repli : une fois les protocoles client activés, c'est le code qui fait office d'identifiant."
     },
     {
       "h": "126.com utilise la même plateforme, sur d'autres noms de serveurs",
@@ -68,12 +71,12 @@
   "limits": [
     "Le serveur IMAP de 163 n'implémente pas l'extension MOVE : déplacer un message se fait par une copie, un indicateur de suppression et un expunge. Le résultat est le même, mais un déplacement demande trois allers-retours au lieu d'un, ce qui se remarque quand votre agent classe un gros lot.",
     "IDLE n'est pas pris en charge : le courrier est donc interrogé périodiquement plutôt que poussé. Votre agent voit les nouveaux messages la prochaine fois qu'il regarde, pas à l'instant où ils arrivent.",
-    "imap.163.com et smtp.163.com sont servis depuis la Chine continentale : chaque requête d'un client situé hors de Chine subit une latence transfrontalière en plus des allers-retours IMAP habituels."
+    "NetEase limite le trafic qu'une boîte peut consommer via des clients tiers. Son aide indique que la limite se lève d'elle-même en 24 heures au plus tard, et qu'un abonnement payant ne la relève pas quand c'est un client tiers qui l'a déclenchée. Si vous l'atteignez, attendez, et évitez de faire lire à votre agent une grande quantité de courrier en peu de temps."
   ],
   "faq": [
     {
       "q": "Claude fonctionne-t-il avec NetEase 163 Mail ?",
-      "a": "Pas directement. Claude n'a pas de connecteur 163 intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à votre boîte 163 donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne dans Cursor et d'autres clients MCP."
+      "a": "Oui. NetEase exploite un serveur MCP officiel sur https://open.mail.163.com/api/mail/mcp, et depuis le 26 novembre 2026 il est activé dans LobsterAI, l'application de NetEase. Les autres applications, Claude compris, ont besoin d'un identifiant client délivré par NetEase, et en décembre 2026 nous n'avons trouvé aucun moyen public d'en obtenir un. Claude n'a pas de connecteur 163 intégré : dans Claude, vous connectez donc un serveur MCP indépendant comme MCPEmails à votre boîte 163. Claude obtient ainsi un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne dans Cursor et d'autres clients MCP."
     },
     {
       "q": "Quels sont les réglages IMAP et SMTP de 163.com ?",
@@ -81,11 +84,11 @@
     },
     {
       "q": "Comment obtenir le code d'autorisation 163 ?",
-      "a": "Connectez-vous sur mail.163.com, ouvrez 设置 puis 常规设置, choisissez POP3/SMTP/IMAP et activez IMAP/SMTP. Cliquez sur 继续开启 pour passer la recommandation d'utiliser NetEase Mail Master, envoyez le SMS de vérification depuis le téléphone associé, puis cliquez sur 我已发送. Le code de 16 caractères en majuscules s'affiche une seule fois."
+      "a": "Connectez-vous sur mail.163.com, ouvrez 设置, choisissez POP3/SMTP/IMAP et activez IMAP/SMTP. Cliquez sur 继续开启 pour passer la recommandation d'utiliser NetEase Mail Master. Si NetEase demande une vérification par SMS, ce qui dépend de l'état de votre compte, envoyez le SMS de vérification depuis le téléphone associé, puis cliquez sur 我已发送. Le code de 16 caractères, lettres et chiffres, s'affiche une seule fois."
     },
     {
       "q": "Pourquoi 163 affiche-t-il Unsafe Login ?",
-      "a": "Parce que le client n'a pas envoyé la commande IMAP ID pour s'identifier avant de s'authentifier. NetEase l'exige des clients tiers et refuse sinon la connexion avec ce message. Cela n'a rien à voir avec votre mot de passe ou votre code d'autorisation, et régénérer le code ne résoudra rien."
+      "a": "Parce que le client ne s'est pas identifié avec la commande IMAP ID. NetEase l'exige des clients tiers : la connexion elle-même réussit, puis le serveur refuse d'ouvrir le moindre dossier avec NO SELECT Unsafe Login. Please contact kefu@188.com for help. Cela n'a rien à voir avec votre mot de passe ou votre code d'autorisation, et régénérer le code ne résoudra rien. MCPEmails envoie la commande ID pour vous sur tous les serveurs NetEase."
     },
     {
       "q": "126.com est-il la même chose que 163.com ?",

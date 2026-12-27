@@ -49,7 +49,7 @@
     },
     {
       "h": "2분 안에 연결",
-      "p": "설치 직후 MCPEmails 승인 창이 저절로 열릴 수 있습니다. 열리지 않으면 <b>MCPEmails installed</b> 대화 상자나 플러그인 페이지의 <b>App</b> 섹션에서 <b>Connect</b>를 클릭하세요. <code>mcpemails.com</code> 창에서 로그인하고 읽기 전용 또는 더 넓은 수준을 선택하세요. 연결된 메일함은 처음부터 모두 선택되어 있습니다. Kimi가 메일함 하나만 쓰게 하려면 승인하기 전에 여기에서 바꾸거나, 나중에 MCPEmails 대시보드의 API 키에서 바꾸세요. Kimi는 2분 동안 기다린 뒤 <b>Connection failed. Please try again.</b>을 표시합니다. 이 메시지가 보이면 <b>Connect</b>를 한 번 더 클릭하세요."
+      "p": "설치 직후 MCPEmails 승인 창이 저절로 열릴 수 있습니다. 열리지 않으면 <b>MCPEmails installed</b> 대화 상자나 플러그인 페이지의 <b>App</b> 섹션에서 <b>Connect</b>를 클릭하세요. <code>mcpemails.com</code> 창에서 로그인하세요. Kimi의 경우 이 페이지는 처음부터 <b>전체 접근</b>이 선택되어 있으며, 여기에는 메일 삭제도 포함됩니다. 검색, 읽기, 초안 작성, 보내기만 필요하면 <b>표준</b>으로 충분하고, 검색과 읽기만 필요하면 <b>읽기 전용</b>을 선택하세요. 연결된 메일함은 처음부터 모두 선택되어 있습니다. Kimi가 메일함 하나만 쓰게 하려면 승인하기 전에 여기에서 바꾸거나, 나중에 MCPEmails 대시보드의 API 키에서 바꾸세요. Kimi는 2분 동안 기다린 뒤 <b>Connection failed. Please try again.</b>을 표시합니다. 이 메시지가 보이면 <b>Connect</b>를 한 번 더 클릭하세요."
     },
     {
       "h": "채팅에서 사용",

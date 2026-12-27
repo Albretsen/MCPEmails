@@ -28,7 +28,7 @@
   },
   "method": {
     "title": "How Sina Mail connects: IMAP, an authorization code, and a very quiet server",
-    "body": "Sina serves IMAP at <code>imap.sina.com</code> on port 993 over implicit TLS, and SMTP at <code>smtp.sina.com</code> on port 465. Free mailboxes are split across domains, and the hostnames follow the domain rather than the account: Sina documents <code>imap.sina.cn</code> for <code>@sina.cn</code> addresses and a separate <code>vip</code> host family for paid VIP mailboxes. Only the <code>sina.com</code> pair above was confirmed here from a live TLS connection, so take the others from Sina's own help pages. Authentication uses a <b>客户端授权码</b>, a 16-character client authorization code made of letters and digits. Sina states plainly that once the code is switched on, the login password can no longer be used for POP, IMAP or SMTP verification in any client. The server itself is unusually terse, which matters more than it sounds and is covered below."
+    "body": "Sina serves IMAP at <code>imap.sina.com</code> on port 993 over implicit TLS, and SMTP at <code>smtp.sina.com</code> on port 465. Free mailboxes are split across domains, and the hostnames follow the domain rather than the account: Sina documents <code>imap.sina.cn</code> for <code>@sina.cn</code> addresses and a separate <code>vip</code> host family for paid VIP mailboxes. Only the <code>sina.com</code> pair above was confirmed here from a live TLS connection; the other host names, given in the questions below, come from Sina's own help pages. Authentication uses a <b>客户端授权码</b>, a 16-character client authorization code made of letters and digits. Sina states plainly that once the code is switched on, the login password can no longer be used for POP, IMAP or SMTP verification in any client. The server itself is unusually terse, which matters more than it sounds and is covered below."
   },
   "setup": [
     {
@@ -51,7 +51,7 @@
   "gotchas": [
     {
       "h": "Sina's IMAP server advertises two capabilities and nothing else",
-      "p": "The greeting from <code>imap.sina.com</code> is <code>[CAPABILITY IMAP4rev1 ID]</code>. That is the entire list. No authentication mechanisms are offered before login, and <code>SASL-IR</code> is absent, so the one-step authentication that sends credentials along with the <code>AUTHENTICATE</code> command is refused with a bare <code>BAD</code> and no explanation. A client that reads the capability line to decide how to log in concludes there is no supported way to do it and stops. What works is the plain IMAP <code>LOGIN</code> command with your authorization code, and a two-step exchange where a mechanism is needed. MCPEmails detects the bare <code>BAD</code> and retries in two steps, so this is handled, but it is why other IMAP tooling reports a Sina failure that reads like wrong credentials."
+      "p": "The greeting from <code>imap.sina.com</code> is <code>[CAPABILITY IMAP4rev1 ID]</code>. That is the entire list. No authentication mechanisms are offered, and the server refuses the <code>AUTHENTICATE</code> command outright with <code>BAD AUTHENTICATE not support</code>, however correct the code is. A client that reads the capability line to decide how to log in concludes there is no supported way to do it and stops. The only thing that works is the plain IMAP <code>LOGIN</code> command over TLS with your authorization code. MCPEmails signs in to Sina with <code>LOGIN</code>, so this is handled, but it is why other IMAP tooling reports a Sina failure that reads like wrong credentials."
     },
     {
       "h": "Generating the code is not the same as enabling the service",
@@ -63,7 +63,7 @@
     },
     {
       "h": "sina.com, sina.cn and VIP mailboxes are three different host families",
-      "p": "Sina publishes one set of servers for free <code>@sina.com</code> addresses, another for free <code>@sina.cn</code> addresses, and a third for paid VIP mailboxes. The names differ only by a suffix, which makes them easy to mix up and easy to mistype. Pointing a <code>sina.cn</code> address at the <code>sina.com</code> host fails as an authentication error rather than as a routing one, so the symptom sends you back to checking the code that was never the problem."
+      "p": "Sina publishes one set of servers for free <code>@sina.com</code> addresses, another for free <code>@sina.cn</code> addresses, and a third for paid VIP mailboxes. The names are close, which makes them easy to mix up and easy to mistype. Pointing a <code>sina.cn</code> address at the <code>sina.com</code> host fails as an authentication error rather than as a routing one, so the symptom sends you back to checking the code that was never the problem."
     }
   ],
   "limits": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Does a sina.cn address use these settings?",
-      "a": "No. Sina runs separate server names for free sina.cn mailboxes and for paid VIP mailboxes, differing from the sina.com names by a suffix. Take the exact hosts for your domain from Sina's own help pages, then connect the mailbox in MCPEmails as a normal IMAP and SMTP account. The authorization code requirement is the same on all three."
+      "a": "No. A sina.cn mailbox uses imap.sina.cn and smtp.sina.cn, and a paid VIP mailbox uses imap.vip.sina.com and smtp.vip.sina.com. Connect the mailbox in MCPEmails as a normal IMAP and SMTP account with the hosts for its domain. The authorization code requirement is the same on all three."
     },
     {
       "q": "Is my Sina mail stored on your servers?",

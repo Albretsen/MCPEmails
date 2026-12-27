@@ -4,7 +4,9 @@
     "https://help.aliyun.com/zh/document_detail/444269.html",
     "https://help.aliyun.com/document_detail/444380.html",
     "https://help.aliyun.com/zh/document_detail/465546.html",
-    "https://help.aliyun.com/zh/document_detail/465307.html"
+    "https://help.aliyun.com/zh/document_detail/465307.html",
+    "https://help.aliyun.com/zh/document_detail/36576.html",
+    "https://help.aliyun.com/zh/document_detail/2925708.html"
   ],
   "auth": {
     "method": "account-password",
@@ -22,14 +24,14 @@
     "titleLine1": "Connectez Alibaba Mail à Claude,",
     "titleLine2": "Cursor, ChatGPT, tout client MCP",
     "lead": "Donnez à votre agent IA une vraie boîte Aliyun. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP, dans tous les clients MCP et pas un seul.",
-    "answer": "Claude ne peut pas accéder seul à Alibaba Mail. MCPEmails est un serveur MCP hébergé qui s'y connecte en IMAP sur imap.aliyun.com, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Alibaba est le seul grand fournisseur chinois qui n'impose pas de code d'autorisation : votre mot de passe de boîte habituel suffit, à condition que la collecte POP/IMAP soit activée dans les paramètres de la boîte. Si vous ou l'administrateur de votre domaine avez activé le mot de passe de sécurité pour clients tiers (三方客户端安全密码), ce mot de passe de 16 caractères remplace le mot de passe de la boîte partout où un client en demande un. Une boîte est gratuite.",
+    "answer": "Le service MCP d'Alibaba n'est ouvert qu'à l'édition AI尊享版 et doit être activé par le postmaster (en décembre 2026). MCPEmails est un serveur MCP hébergé indépendant qui connecte Alibaba Mail en IMAP sur imap.aliyun.com, port 993, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Activez la collecte POP/IMAP dans les paramètres de la boîte et connectez-vous avec le mot de passe de la boîte, ou avec le mot de passe client distinct s'il en a été créé un. Une fois le mot de passe de sécurité pour clients tiers (三方客户端安全密码) activé, par votre choix ou celui de l'administrateur de votre domaine, ce mot de passe de 16 caractères remplace le mot de passe de la boîte partout où un client en demande un. Une boîte est gratuite.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Mot de passe de la boîte, ou mot de passe de sécurité client",
     "meta2": "E-mails récupérés en direct, jamais stockés"
   },
   "method": {
     "title": "Comment Alibaba Mail se connecte : IMAP, et un mot de passe qui dépend d'un réglage",
-    "body": "Alibaba Mail sert IMAP sur <code>imap.aliyun.com</code>, port 993, en TLS implicite, et SMTP sur <code>smtp.aliyun.com</code>, port 465. Ces deux serveurs appartiennent au service personnel <code>@aliyun.com</code>. Alibaba Mail sur votre propre domaine est un produit entreprise distinct dont les noms d'hôte figurent dans sa propre console d'administration : prenez-les dans la console plutôt que sur cette page. L'authentification est le point où Alibaba se distingue de tous les autres grands services de messagerie chinois. QQ, NetEase et Sina refusent tous le mot de passe du compte et délivrent à la place un code d'autorisation. Pas Alibaba : par défaut, c'est le <b>mot de passe de la boîte</b> qu'un client envoie. L'exception est le <b>三方客户端安全密码</b>, le mot de passe de sécurité pour clients tiers. Une fois celui-ci activé, Alibaba génère un mot de passe de 16 caractères pour les clients et le mot de passe de la boîte cesse d'y fonctionner. Un utilisateur peut l'activer, et un administrateur de domaine peut l'imposer à toute l'organisation, ce qui explique que deux personnes de la même entreprise puissent vivre des expériences contradictoires avec le même serveur."
+    "body": "Alibaba Mail sert IMAP sur <code>imap.aliyun.com</code>, port 993, en TLS implicite, et SMTP sur <code>smtp.aliyun.com</code>, port 465. Ces deux serveurs appartiennent au service personnel <code>@aliyun.com</code>. Alibaba Mail sur votre propre domaine est un produit entreprise distinct qui a ses propres serveurs publiés : <code>imap.qiye.aliyun.com</code> sur le port 993 et <code>smtp.qiye.aliyun.com</code> sur le port 465, <code>imaphk.qiye.aliyun.com</code> et <code>smtphk.qiye.aliyun.com</code> pour le site de Hong Kong, et <code>imap.xc.aliyun.com</code> et <code>smtp.xc.aliyun.com</code> pour l'édition 信创. Les anciens noms en mxhichina.com fonctionnent toujours. L'authentification dépend d'un seul réglage. Une fois POP/IMAP activé, un client envoie le <b>mot de passe de la boîte</b>, ou le mot de passe client distinct s'il en a été créé un. Ce mot de passe distinct est le <b>三方客户端安全密码</b>, le mot de passe de sécurité pour clients tiers. Une fois celui-ci activé, Alibaba génère un mot de passe de 16 caractères pour les clients et le mot de passe de la boîte cesse d'y fonctionner. Un utilisateur peut l'activer, et un administrateur de domaine peut l'imposer à toute l'organisation, ce qui explique que deux personnes de la même entreprise puissent vivre des expériences contradictoires avec le même serveur."
   },
   "setup": [
     {
@@ -56,7 +58,7 @@
     },
     {
       "h": "Un administrateur de domaine peut changer l'exigence de mot de passe à votre insu",
-      "p": "Dans la console de domaine d'Alibaba Mail, un administrateur connecté en tant que postmaster peut ouvrir 安全管理 (security management), puis 账号安全策略 (account security policy), et imposer 安全密码 à tout le monde ou à des services et comptes nommés. Dès que cette politique s'applique à votre boîte, le mot de passe enregistré dans votre client de messagerie cesse de fonctionner, sans avertissement et sans changement de votre côté. Si une connexion qui tournait depuis des mois échoue soudain à s'authentifier, demandez si cette politique a été activée avant de revérifier le mot de passe."
+      "p": "Dans la console de domaine d'Alibaba Mail, un administrateur connecté en tant que postmaster peut ouvrir 安全 (Sécurité), puis 账号安全 (Sécurité des comptes) et 密码策略 (Politique de mot de passe), et imposer 安全密码 à tout le monde ou à des services et comptes nommés. Dès que cette politique s'applique à votre boîte, le mot de passe enregistré dans votre client de messagerie cesse de fonctionner, sans avertissement et sans changement de votre côté. Si une connexion qui tournait depuis des mois échoue soudain à s'authentifier, demandez si cette politique a été activée avant de revérifier le mot de passe."
     },
     {
       "h": "Le mot de passe de sécurité est délivré par appareil, jusqu'à dix, et affiché une seule fois",
@@ -66,12 +68,12 @@
   "limits": [
     "Le serveur IMAP d'Alibaba n'implémente pas l'extension MOVE : classer un message s'effectue donc par une copie, une mise à jour d'indicateur et un expunge au lieu d'une seule commande atomique. Le résultat est le même, mais un gros lot demande trois fois plus d'allers-retours.",
     "SPECIAL-USE est absent, donc les dossiers sont identifiés par leur nom plutôt que par leur rôle. Sur une boîte en chinois, ces noms sont 已发送 (Sent), 已删除 (Deleted), 草稿 (Drafts) et 垃圾邮件 (Spam). Nommez explicitement le dossier cible si votre agent classe quelque chose à un endroit inattendu.",
-    "imap.aliyun.com et smtp.aliyun.com sont servis depuis la Chine continentale. Une recherche dans une grande boîte depuis l'étranger ajoute la latence transfrontalière aux allers-retours IMAP habituels."
+    "Le service MCP d'Alibaba n'est ouvert qu'à l'édition AI尊享版, en décembre 2026, et le postmaster doit d'abord l'activer. Sur cette édition, le service officiel suffit pour une boîte Alibaba. Les autres éditions et les boîtes personnelles aliyun.com se connectent en IMAP comme décrit ici."
   ],
   "faq": [
     {
       "q": "Claude fonctionne-t-il avec Alibaba Mail ?",
-      "a": "Pas directement. Claude n'a pas de connecteur Aliyun intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à votre boîte Alibaba donne à Claude un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation, et la même connexion fonctionne depuis Cursor et d'autres clients MCP."
+      "a": "Oui, par un serveur MCP. Alibaba a son propre service MCP, ouvert uniquement à l'édition AI尊享版 en décembre 2026 et activé par le postmaster ; sur cette édition, le service officiel suffit. Claude n'a pas de connecteur Aliyun intégré : sur les autres éditions et sur les boîtes personnelles aliyun.com, vous connectez donc un serveur MCP comme MCPEmails en IMAP. Claude obtient ainsi un accès en lecture, recherche, envoi, réponse, transfert, planification et organisation à la boîte, et la même connexion fonctionne depuis Cursor et d'autres clients MCP."
     },
     {
       "q": "Quels sont les réglages IMAP et SMTP d'Alibaba Mail ?",
@@ -79,7 +81,7 @@
     },
     {
       "q": "Alibaba Mail exige-t-il un code d'autorisation comme QQ ou 163 ?",
-      "a": "Non, pas par défaut. C'est la principale différence pratique entre Alibaba et les autres grands fournisseurs chinois. Votre mot de passe de boîte authentifie un client dès que la collecte POP et IMAP est activée. Ce n'est que si la fonction de mot de passe de sécurité pour clients tiers a été activée, par vous ou par l'administrateur de votre domaine, qu'un mot de passe distinct de 16 caractères devient l'identifiant."
+      "a": "Pas toujours. Une fois la collecte POP et IMAP activée, un client se connecte avec le mot de passe de la boîte, ou avec le mot de passe client distinct s'il en a été créé un. Dès que la fonction de mot de passe de sécurité pour clients tiers a été activée, par vous ou par l'administrateur de votre domaine, ce mot de passe de 16 caractères devient l'identifiant et le mot de passe de connexion cesse de fonctionner dans les clients."
     },
     {
       "q": "Pourquoi mon mot de passe Alibaba Mail est-il refusé ?",
@@ -87,7 +89,7 @@
     },
     {
       "q": "Puis-je connecter Alibaba Mail sur mon propre domaine ?",
-      "a": "Oui, mais pas avec les noms d'hôte de cette page. Alibaba Mail entreprise utilise ses propres noms de serveur, indiqués dans la console d'administration de votre domaine. Prenez-y les serveurs entrant et sortant, puis connectez-les dans MCPEmails comme une boîte IMAP et SMTP classique. Les règles de mot de passe de sécurité décrites ici s'appliquent aussi à ces comptes."
+      "a": "Oui, sur les serveurs entreprise plutôt que sur les serveurs personnels de cette page. Alibaba publie imap.qiye.aliyun.com sur le port 993 et smtp.qiye.aliyun.com sur le port 465 pour la messagerie d'entreprise, avec imaphk.qiye.aliyun.com et smtphk.qiye.aliyun.com pour le site de Hong Kong et imap.xc.aliyun.com et smtp.xc.aliyun.com pour l'édition 信创. Les anciens noms en mxhichina.com fonctionnent toujours. Connectez la boîte dans MCPEmails comme une boîte IMAP et SMTP classique. Les règles de mot de passe de sécurité décrites ici s'appliquent aussi à ces comptes."
     },
     {
       "q": "Mes e-mails Alibaba sont-ils stockés sur vos serveurs ?",

@@ -28,7 +28,7 @@
   },
   "method": {
     "title": "Slik kobler Sina Mail seg til: IMAP, en autorisasjonskode og en svært stille server",
-    "body": "Sina tilbyr IMAP på <code>imap.sina.com</code> port 993 over implisitt TLS, og SMTP på <code>smtp.sina.com</code> port 465. Gratispostkasser er fordelt på flere domener, og vertsnavnene følger domenet, ikke kontoen: Sina dokumenterer <code>imap.sina.cn</code> for <code>@sina.cn</code>-adresser og en egen <code>vip</code>-vertsfamilie for betalte VIP-postkasser. Bare <code>sina.com</code>-paret over ble bekreftet her via en direkte TLS-tilkobling, så hent de andre fra Sinas egne hjelpesider. Autentisering bruker en <b>客户端授权码</b>, en klientautorisasjonskode på 16 tegn bestående av bokstaver og sifre. Sina sier rett ut at når koden er slått på, kan innloggingspassordet ikke lenger brukes til POP-, IMAP- eller SMTP-verifisering i noen klient. Selve serveren er uvanlig fåmælt, noe som betyr mer enn det høres ut som, og er dekket under."
+    "body": "Sina tilbyr IMAP på <code>imap.sina.com</code> port 993 over implisitt TLS, og SMTP på <code>smtp.sina.com</code> port 465. Gratispostkasser er fordelt på flere domener, og vertsnavnene følger domenet, ikke kontoen: Sina dokumenterer <code>imap.sina.cn</code> for <code>@sina.cn</code>-adresser og en egen <code>vip</code>-vertsfamilie for betalte VIP-postkasser. Bare <code>sina.com</code>-paret over ble bekreftet her via en direkte TLS-tilkobling; de andre vertsnavnene, som står i spørsmålene under, kommer fra Sinas egne hjelpesider. Autentisering bruker en <b>客户端授权码</b>, en klientautorisasjonskode på 16 tegn bestående av bokstaver og sifre. Sina sier rett ut at når koden er slått på, kan innloggingspassordet ikke lenger brukes til POP-, IMAP- eller SMTP-verifisering i noen klient. Selve serveren er uvanlig fåmælt, noe som betyr mer enn det høres ut som, og er dekket under."
   },
   "setup": [
     {
@@ -51,7 +51,7 @@
   "gotchas": [
     {
       "h": "Sinas IMAP-server annonserer to funksjoner og ingenting annet",
-      "p": "Hilsenen fra <code>imap.sina.com</code> er <code>[CAPABILITY IMAP4rev1 ID]</code>. Det er hele listen. Ingen autentiseringsmekanismer tilbys før innlogging, og <code>SASL-IR</code> mangler, så autentisering i ett steg, der påloggingen sendes sammen med <code>AUTHENTICATE</code>-kommandoen, avvises med en naken <code>BAD</code> uten forklaring. En klient som leser funksjonslinjen for å avgjøre hvordan den skal logge inn, konkluderer med at det ikke finnes noen støttet måte og stopper. Det som virker, er den vanlige IMAP-kommandoen <code>LOGIN</code> med autorisasjonskoden, og en utveksling i to steg der en mekanisme trengs. MCPEmails oppdager den nakne <code>BAD</code> og prøver på nytt i to steg, så dette er håndtert, men det er grunnen til at andre IMAP-verktøy rapporterer en Sina-feil som ser ut som feil påloggingsdetaljer."
+      "p": "Hilsenen fra <code>imap.sina.com</code> er <code>[CAPABILITY IMAP4rev1 ID]</code>. Det er hele listen. Ingen autentiseringsmekanismer tilbys, og serveren avviser <code>AUTHENTICATE</code>-kommandoen blankt med <code>BAD AUTHENTICATE not support</code>, uansett hvor riktig koden er. En klient som leser funksjonslinjen for å avgjøre hvordan den skal logge inn, konkluderer med at det ikke finnes noen støttet måte og stopper. Det eneste som virker, er den vanlige IMAP-kommandoen <code>LOGIN</code> over TLS med autorisasjonskoden. MCPEmails logger inn på Sina med <code>LOGIN</code>, så dette er håndtert, men det er grunnen til at andre IMAP-verktøy rapporterer en Sina-feil som ser ut som feil påloggingsdetaljer."
     },
     {
       "h": "Å generere koden er ikke det samme som å slå på tjenesten",
@@ -63,7 +63,7 @@
     },
     {
       "h": "sina.com, sina.cn og VIP-postkasser er tre forskjellige vertsfamilier",
-      "p": "Sina publiserer ett sett servere for gratis <code>@sina.com</code>-adresser, et annet for gratis <code>@sina.cn</code>-adresser og et tredje for betalte VIP-postkasser. Navnene skiller seg bare med et suffiks, noe som gjør dem lette å blande og lette å skrive feil. Å peke en <code>sina.cn</code>-adresse mot <code>sina.com</code>-verten feiler som en autentiseringsfeil i stedet for en rutingfeil, så symptomet sender deg tilbake til å sjekke koden som aldri var problemet."
+      "p": "Sina publiserer ett sett servere for gratis <code>@sina.com</code>-adresser, et annet for gratis <code>@sina.cn</code>-adresser og et tredje for betalte VIP-postkasser. Navnene ligner på hverandre, noe som gjør dem lette å blande og lette å skrive feil. Å peke en <code>sina.cn</code>-adresse mot <code>sina.com</code>-verten feiler som en autentiseringsfeil i stedet for en rutingfeil, så symptomet sender deg tilbake til å sjekke koden som aldri var problemet."
     }
   ],
   "limits": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "Bruker en sina.cn-adresse disse innstillingene?",
-      "a": "Nei. Sina kjører egne servernavn for gratis sina.cn-postkasser og for betalte VIP-postkasser, som skiller seg fra sina.com-navnene med et suffiks. Hent de nøyaktige vertene for domenet ditt fra Sinas egne hjelpesider, og koble så postkassen til i MCPEmails som en vanlig IMAP- og SMTP-konto. Kravet om autorisasjonskode er det samme på alle tre."
+      "a": "Nei. En sina.cn-postkasse bruker imap.sina.cn og smtp.sina.cn, og en betalt VIP-postkasse bruker imap.vip.sina.com og smtp.vip.sina.com. Koble postkassen til i MCPEmails som en vanlig IMAP- og SMTP-konto med vertene for domenet. Kravet om autorisasjonskode er det samme på alle tre."
     },
     {
       "q": "Lagres Sina-e-posten min på serverne deres?",
