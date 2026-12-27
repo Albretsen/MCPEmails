@@ -1,6 +1,7 @@
 'use client';
 
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { SkeletonTableRows, StableBlock, useDashboardData } from './data/dashboardData';
 
 /**
@@ -109,6 +110,7 @@ export function AuditExportLink({ source }) {
 
 export function AuditTeamChanges() {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // Other members' changes land here too: 'live', so the last copy shows at
   // once and refreshes while the page is open. Read-only, so nothing waits on
   // `isFresh`.
@@ -158,7 +160,7 @@ export function AuditTeamChanges() {
               {events.map((e) => (
                 <tr key={e.id}>
                   <td style={{ whiteSpace: 'nowrap', font: '12px var(--font-mono)', color: 'var(--fg-3)' }} suppressHydrationWarning>
-                    {new Date(e.createdAt).toLocaleString()}
+                    {new Date(e.createdAt).toLocaleString(intlLocale(locale))}
                   </td>
                   <td style={{ font: '13px var(--font-sans)', color: 'var(--fg-2)' }}>{personLabel(e.actor, t)}</td>
                   <td style={{ font: '13px var(--font-sans)', color: 'var(--fg-1)' }}>

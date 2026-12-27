@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { Icon } from '../Primitives';
 
 /**
@@ -11,6 +12,7 @@ import { Icon } from '../Primitives';
  */
 export function ApprovalNotFound() {
   const t = useTranslations('dashboard');
+  useDocumentTitle(t('approvals.review.notFoundMetaTitle'));
   return (
     <div className="review-shell">
       <div className="review-wrap">

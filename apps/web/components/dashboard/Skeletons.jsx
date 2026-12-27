@@ -82,7 +82,7 @@ function SkCard({ headerWidth = 140, children }) {
 
 export function SkeletonOverviewPage() {
   return (
-    <div className="page" aria-busy="true" aria-label="Loading overview…">
+    <div className="page" aria-busy="true">
       <SkPageHeader />
 
       {/* Stat grid: 4 cards */}
@@ -389,13 +389,13 @@ export function SkeletonSecurityPage() {
  * SkeletonDashboardShell renders a static version of the two-column dashboard
  * layout with a shimmer sidebar and the Overview page skeleton in the main area.
  * Used by app/dashboard/loading.js as the Next.js Suspense fallback while
- * the server fetches data.
+ * the server fetches data, which passes the `label` a screen reader says.
  */
-export function SkeletonDashboardShell({ children }) {
+export function SkeletonDashboardShell({ label, children }) {
   const navItems = [120, 90, 80, 100, 80, 90];
 
   return (
-    <div className="shell" aria-busy="true" aria-label="Loading dashboard…">
+    <div className="shell" aria-busy="true" aria-label={label}>
       {/* Sidebar skeleton */}
       <div
         className="sidebar"

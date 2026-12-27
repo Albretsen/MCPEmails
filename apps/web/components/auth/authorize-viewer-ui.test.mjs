@@ -33,7 +33,7 @@ const ALL = [
   'read:email', 'search:email', 'send:email', 'manage:folders', 'delete:email',
   'manage:drafts', 'manage:contacts', 'schedule:email', 'manage:automations',
 ];
-const menu = (scopes) => scopes.map((scope) => ({ scope, icon: 'key', title: scope, desc: '' }));
+const menu = (scopes) => scopes.map((scope) => ({ scope, icon: 'key' }));
 
 async function render(t, props) {
   const view = await mount(

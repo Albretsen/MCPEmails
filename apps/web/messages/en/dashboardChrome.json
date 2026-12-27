@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Dashboard",
+    "loading": "Loading dashboard…",
     "connectedSuccess": "{provider} inbox connected successfully.",
     "inboxLimitReached": "You're at the inbox limit on {plan}. Upgrade to connect more mailboxes on the same agent.",
     "tokenExchangeFailed": "Could not connect inbox. Token exchange with the provider failed. Please try again.",
@@ -162,6 +164,7 @@
     "signOut": "Sign out",
     "openMenu": "Open navigation menu",
     "closeMenu": "Close navigation menu",
+    "navigationLabel": "Dashboard navigation",
     "workspaceFallback": "workspace",
     "searchPlaceholder": "Search pages, inboxes, members…",
     "openSearch": "Open search (Command K)",
@@ -760,6 +763,7 @@
     "close": "Close"
   },
   "adminConsentResult": {
+    "metaTitle": "Microsoft 365 approval",
     "grantedTitle": "Approved",
     "grantedBody": "Your team can now connect Outlook in MCPEmails. Nobody needs to approve anything else: each person signs in with Microsoft when they connect their own mailbox.",
     "cancelledTitle": "Not approved",

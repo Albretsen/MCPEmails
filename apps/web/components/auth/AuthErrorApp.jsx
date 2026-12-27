@@ -5,6 +5,7 @@ import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
 import { useLocale, useTranslations } from 'next-intl';
 import { localizedHref } from '@/i18n/language-switcher.mjs';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
 
 /**
@@ -16,6 +17,7 @@ import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
  */
 export function AuthErrorApp({ messageKey }) {
   const t = useTranslations('auth');
+  useDocumentTitle(t('error.metaTitle'));
   const locale = useLocale();
   const resume = useConnectorReturn();
   const message = t(`error.${messageKey}`);

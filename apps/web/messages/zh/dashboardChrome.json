@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "控制台",
+    "loading": "正在加载控制台…",
     "connectedSuccess": "{provider} 邮箱已连接。",
     "inboxLimitReached": "{plan} 可连接的邮箱数量已达上限。升级后，同一个智能体可以使用更多邮箱。",
     "tokenExchangeFailed": "邮箱连接失败：向邮箱服务商换取访问令牌时出错。请重试。",
@@ -162,6 +164,7 @@
     "signOut": "退出登录",
     "openMenu": "打开导航菜单",
     "closeMenu": "关闭导航菜单",
+    "navigationLabel": "控制台导航",
     "workspaceFallback": "工作区",
     "searchPlaceholder": "搜索页面、邮箱、成员…",
     "openSearch": "打开搜索（Command K）",
@@ -760,6 +763,7 @@
     "close": "关闭"
   },
   "adminConsentResult": {
+    "metaTitle": "Microsoft 365 批准",
     "grantedTitle": "已批准",
     "grantedBody": "你的团队现在可以在 MCPEmails 中连接 Outlook 了。不需要再批准别的：每个人连接自己的邮箱时，用 Microsoft 登录就可以。",
     "cancelledTitle": "未批准",

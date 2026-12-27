@@ -29,7 +29,7 @@ async function render(t, extra = {}) {
   const props = {
     client: { client_id: 'dyn_0123456789abcdef01234567', client_name: 'Cursor', client_byline: '', logo_url: null, is_first_party: false },
     workspaceName: 'Acme',
-    requestedScopes: [{ scope: 'read:email', icon: 'inbox', title: 'Read your inbox', desc: '', required: false, destructive: false }],
+    requestedScopes: [{ scope: 'read:email', icon: 'inbox', required: false, destructive: false }],
     clientRequestedScopes: ['read:email'],
     inboxes: [{ id: 'ib1', email_address: 'person@example.com', display_name: 'Person', provider: 'imap', status: 'connected' }],
     redirectUri: REDIRECT,

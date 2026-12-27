@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Dashboard",
+    "loading": "Caricamento della dashboard…",
     "connectedSuccess": "Casella {provider} collegata.",
     "inboxLimitReached": "Hai raggiunto il limite di caselle del piano {plan}. Passa a un piano superiore per collegare altre caselle allo stesso agente.",
     "tokenExchangeFailed": "Impossibile collegare la casella. Lo scambio del token con il provider non è riuscito. Riprova.",
@@ -162,6 +164,7 @@
     "signOut": "Esci",
     "openMenu": "Apri il menu di navigazione",
     "closeMenu": "Chiudi il menu di navigazione",
+    "navigationLabel": "Navigazione della dashboard",
     "workspaceFallback": "workspace",
     "searchPlaceholder": "Cerca pagine, caselle, membri…",
     "openSearch": "Apri la ricerca (Command K)",
@@ -760,6 +763,7 @@
     "close": "Chiudi"
   },
   "adminConsentResult": {
+    "metaTitle": "Approvazione di Microsoft 365",
     "grantedTitle": "Approvato",
     "grantedBody": "Ora il tuo team può collegare Outlook in MCPEmails. Nessuno deve approvare altro: ogni persona accede con Microsoft quando collega la propria casella.",
     "cancelledTitle": "Non approvato",

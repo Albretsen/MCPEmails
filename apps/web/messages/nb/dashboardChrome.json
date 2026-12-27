@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Dashbord",
+    "loading": "Laster dashbordet…",
     "connectedSuccess": "{provider}-innboks koblet til.",
     "inboxLimitReached": "Du har nådd innboksgrensen på {plan}. Oppgrader for å koble til flere postkasser.",
     "tokenExchangeFailed": "Kunne ikke koble til innboksen. Token-utvekslingen med leverandøren mislyktes. Prøv igjen.",
@@ -162,6 +164,7 @@
     "signOut": "Logg ut",
     "openMenu": "Åpne navigasjonsmenyen",
     "closeMenu": "Lukk navigasjonsmenyen",
+    "navigationLabel": "Navigasjon i oversikten",
     "workspaceFallback": "arbeidsområde",
     "searchPlaceholder": "Søk i sider, innbokser, medlemmer…",
     "openSearch": "Åpne søk (Command K)",
@@ -760,6 +763,7 @@
     "close": "Lukk"
   },
   "adminConsentResult": {
+    "metaTitle": "Godkjenning for Microsoft 365",
     "grantedTitle": "Godkjent",
     "grantedBody": "Teamet ditt kan nå koble til Outlook i MCPEmails. Ingen trenger å godkjenne noe mer: hver person logger på med Microsoft når de kobler til sin egen postkasse.",
     "cancelledTitle": "Ikke godkjent",

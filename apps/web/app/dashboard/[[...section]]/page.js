@@ -132,33 +132,15 @@ function computeInitials(displayName, email) {
 }
 
 /**
- * Formats a UTC ISO timestamp as a human-readable relative time string.
- * e.g. "just now", "5m ago", "2h ago", "3d ago"
- *
- * @param {string} isoTimestamp
- * @returns {string}
- */
-function formatRelativeTime(isoTimestamp) {
-  const diffMs = Date.now() - new Date(isoTimestamp).getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return 'just now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay === 1) return 'yesterday';
-  return `${diffDay}d ago`;
-}
-
-/**
  * Fetches the last 10 MCP tool calls from activity_log for the given workspace,
  * joined with the inbox's display name / email address.
  * Returns an empty array on any query error so the page always renders.
+ * "2h ago" is written in the browser, in the dashboard's language
+ * (formatCallAge in components/dashboard/dates.mjs).
  *
  * @param {SchemaTypedClient} supabase
  * @param {string} workspaceId
- * @returns {Promise<Array<{ id: string, tool: string, account: string, time: string, ok: boolean }>>}
+ * @returns {Promise<Array<{ id: string, tool: string, account: string|null, createdAt: string, ok: boolean }>>}
  */
 async function fetchActivityFeed(supabase, workspaceId) {
   const { data, error } = await supabase
@@ -182,7 +164,6 @@ async function fetchActivityFeed(supabase, workspaceId) {
       id: row.id,
       tool: row.tool_name,
       account,
-      time: formatRelativeTime(row.created_at),
       createdAt: row.created_at,
       ok: row.status === 'success',
     };
