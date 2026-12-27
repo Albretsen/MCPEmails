@@ -3,12 +3,14 @@
 // edit public/llms.txt by hand (test:llms-txt fails while the two differ).
 //
 // Until 2026-10-29 llms.txt was hand-written, and it drifted: it named none of
-// the per-client setup pages and hardcoded the tool count. Three parts are now
+// the per-client setup pages and hardcoded the tool count. These parts are now
 // generated:
 //   - the tool counts come from src/lib/public-facts.mjs;
 //   - "Use it from your AI app" lists every public client page from
 //     src/lib/clients/clients.mjs (CLIENTS already leaves out HELD_CLIENTS).
 //   - provider and assistant pairs follow the same release gates as the sitemap.
+//   - the two Chinese sections: words from zh-section.mjs, links from the lists
+//     the Chinese pages lead with, titles from the posts themselves.
 // Everything else is hand-written below. Copy rules: "MCPEmails" one word, no
 // em dashes. It stays a static file so it is served from the CDN with no
 // function, and the copy tests (tool counts, prices, brand) keep reading it.
@@ -18,8 +20,13 @@ import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT } from '../public-facts.m
 import { guidePath } from './guide.mjs';
 import { clientGuideParams, clientGuidePath } from '../connect/client-guides.mjs';
 import { getProvider } from '../connect/providers.mjs';
-import { getClient, CLIENTS } from '../clients/clients.mjs';
+import { getClient, CLIENTS, clientsForLocale } from '../clients/clients.mjs';
 import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
+import { fillNames, withoutGaps } from '../connect/display-name.mjs';
+import { footerLeadProviders } from '../connect/footer-providers.mjs';
+import { leadAppGuides } from '../connect/locale-leads.mjs';
+import { LOCALE_ONLY_POSTS } from '../blog/locale-only-posts.mjs';
+import { ZH_SECTION } from './zh-section.mjs';
 
 const SITE = 'https://mcpemails.com';
 
@@ -29,13 +36,23 @@ const AUTH = {
 };
 
 /**
- * The "Works with" list: every public client page except the raw-API one.
+ * Pages that are not an app MCPEmails works with: the raw API, and Microsoft
+ * Copilot, whose personal app takes no custom server (its page says which
+ * Copilot does; Copilot Studio and GitHub Copilot are in the list themselves).
+ */
+const NOT_AN_APP = new Set(['curl', 'copilot']);
+
+/**
+ * The "Works with" list: every public client page except those above.
  * Generated so it cannot drift from the /docs pages again (it once named
  * Make, which has no page, and missed Gemini, Grok, Le Chat and others).
  */
 export function worksWith(clients = CLIENTS) {
-  return clients.filter((c) => c.slug !== 'curl').map((c) => c.name).join(', ');
+  return clients.filter((c) => !NOT_AN_APP.has(c.slug)).map((c) => c.name).join(', ');
 }
+
+/** The mailbox guides for Copilot set up GitHub Copilot: the personal Copilot app cannot add MCPEmails. */
+const guideClientName = (slug) => getClient(slug === 'copilot' ? 'github-copilot' : slug).name;
 
 /** The "Use it from your AI app" section, one line per public client page. */
 export function clientSection(clients = CLIENTS) {
@@ -45,8 +62,46 @@ export function clientSection(clients = CLIENTS) {
   });
   return [
     '## Use it from your AI app',
-    `- [All supported apps](${SITE}/docs/clients): Setup guides for every MCP client MCPEmails is tested with.`,
+    `- [All supported apps](${SITE}/docs/clients): One setup guide per app.`,
     ...lines,
+  ].join('\n');
+}
+
+/** The posts that exist only in Chinese, with the title each one carries. */
+const CHINESE_POSTS = await Promise.all(
+  LOCALE_ONLY_POSTS.filter(({ onlyLocales }) => onlyLocales.includes('zh')).map(async ({ slug }) => {
+    const { default: post } = await import(`../blog/translations/${slug}/zh.js`);
+    return { slug, title: post.title };
+  }),
+);
+
+/** The words of the Chinese sections, spaced the way the Chinese pages show them. */
+const ZH = withoutGaps(ZH_SECTION, 'zh');
+
+/**
+ * The Chinese sections: facts to quote, then the pages in Chinese to open, each
+ * with the question it answers. An app guide is listed once the client registry
+ * has it in Chinese.
+ */
+export function chineseSections(clients = clientsForLocale('zh')) {
+  const link = (text, path, fallback) => {
+    const note = ZH.notes[path] ?? fallback;
+    return `- [${text}](${SITE}/zh${path})${note ? `: ${note}` : ''}`;
+  };
+  return [
+    `## ${ZH.title}`,
+    ZH.summary,
+    '',
+    ...ZH.facts.map((fact) => `- ${fact}`),
+    '',
+    `## ${ZH.linksTitle}`,
+    ...ZH.links.map(([text, path]) => link(text, path)),
+    ...footerLeadProviders('zh').map(({ slug, label }) => link(label, `/connect/${slug}`)),
+    link(...ZH.outlook),
+    ...leadAppGuides('zh', clients).map(({ name, href }) => (
+      link(fillNames(ZH.appGuide, { app: name }), href, fillNames(ZH.appNote, { app: name }))
+    )),
+    ...CHINESE_POSTS.map(({ slug, title }) => link(title, `/blog/${slug}`)),
   ].join('\n');
 }
 
@@ -111,7 +166,7 @@ ${clientSection()}
 
 ## Step-by-step for one assistant
 ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, client }) =>
-  `- [${getProvider(provider).name} with ${getClient(client).name}](${SITE}${clientGuidePath(provider, client)})`
+  `- [${getProvider(provider).name} with ${guideClientName(client)}](${SITE}${clientGuidePath(provider, client)})`
 ).join('\n')}
 
 ## Who it is for
@@ -144,6 +199,8 @@ ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, c
 - [Triage and summarize your inbox with an AI agent](https://mcpemails.com/blog/ai-agent-triage-summarize-inbox): Inbox triage workflows.
 - [Build an email auto-responder MCP agent](https://mcpemails.com/blog/build-email-auto-responder-mcp-agent): Automation example.
 - [Email for AI agents in Cursor, Cline, and VS Code](https://mcpemails.com/blog/email-for-ai-agents-cursor-cline-vscode): Using MCPEmails outside Claude.
+
+${chineseSections()}
 
 ## Legal
 - [Privacy policy](https://mcpemails.com/privacy): What is and isn't stored.

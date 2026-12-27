@@ -6,88 +6,88 @@
     "apps/web/messages/en/docs.json"
   ],
   "meta": {
-    "title": "邮件 MCP 服务器 API：curl、JSON-RPC 与 Bearer 认证",
-    "description": "通过 HTTP 直接调用 MCPEmails MCP 服务器。一个 Streamable HTTP 端点、JSON-RPC 2.0、一个限定范围的 bearer 密钥，以及完整的工具目录。1 个收件箱免费。"
+    "title": "邮箱 MCP 服务器 API：用 curl 和 JSON-RPC 直接调用",
+    "description": "不用 MCP 客户端，直接通过 HTTP 调用 MCPEmails 的邮箱 MCP 服务器：一个 Streamable HTTP 地址，JSON-RPC 2.0，用限定权限范围的 Bearer 密钥验证身份，工具和客户端里的完全相同。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "HTTP + 邮件",
-    "titleLine1": "调用邮件 MCP 服务器",
-    "titleLine2": "直接用 curl 或脚本",
-    "lead": "无需客户端，无需 SDK。一个使用 JSON-RPC 2.0 的 Streamable HTTP 端点，通过一个限定范围、可一键撤销的 bearer 密钥进行认证。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "限定范围的 API 密钥，一键撤销",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "向 https://mcpemails.com/api/mcp POST JSON-RPC 2.0 请求，并带上一个 Authorization Bearer 标头，其中是仪表盘中的 API 密钥。支持的方法有 initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。"
+    "eyebrow": "HTTP + 邮箱",
+    "titleLine1": "直接调用邮箱 MCP 服务器",
+    "titleLine2": "用 curl 或脚本",
+    "lead": "不需要客户端，也不需要 SDK。一个使用 JSON-RPC 2.0 的 Streamable HTTP 地址，用限定权限范围的 Bearer 密钥验证身份，密钥点一下就能撤销。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "限定权限范围的 API 密钥，可随时撤销",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "向 https://mcpemails.com/api/mcp 发送 JSON-RPC 2.0 的 POST 请求，带上 Authorization Bearer 请求头，值是在控制台创建的 API 密钥。支持的方法有 initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。"
   },
   "method": {
-    "title": "脚本或原始 HTTP 客户端如何连接：限定范围的 API 密钥",
-    "body": "脚本或原始 HTTP 客户端不会对远程 MCP 服务器执行浏览器 OAuth 流程，因此改用 bearer 令牌进行认证。在仪表盘中创建一个 API 密钥，只勾选智能体需要的权限范围，然后在脚本或 HTTP 客户端中把它作为 <code>Authorization: Bearer</code> 标头发送。密钥连接和 OAuth 连接访问的是同一个端点，拿到的是同一套工具目录；唯一的区别在于令牌的获取方式。"
+    "title": "脚本和 HTTP 客户端的连接方式：限定权限范围的 API 密钥",
+    "body": "脚本或 HTTP 客户端不会对远程 MCP 服务器走浏览器 OAuth 流程，所以改用 Bearer 令牌验证身份。在控制台创建 API 密钥，只勾选智能体需要的权限范围，再在脚本或 HTTP 客户端里把它作为 <code>Authorization: Bearer</code> 请求头发送。用密钥连接和用 OAuth 连接，访问的是同一个服务器地址，得到的是同一套工具，区别只在令牌怎么来。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
-      "h": "创建限定范围的 API 密钥",
-      "p": "在 Dashboard、API Keys 中点击 Create key。为它命名，并只勾选这个智能体需要的权限范围：<code>read:email</code>、<code>search:email</code>、<code>send:email</code>、<code>manage:folders</code>、<code>delete:email</code>、<code>manage:drafts</code>、<code>manage:contacts</code>、<code>schedule:email</code> 和 <code>manage:automations</code>。密钥的格式是 <code>mcpe_</code> 后跟 64 个十六进制字符，只显示一次，所以请在关闭对话框前复制下来。"
+      "h": "创建限定权限范围的 API 密钥",
+      "p": "在控制台的“API 密钥”页面点击“新建密钥”。填好名称，只勾选这个智能体需要的权限范围：<code>read:email</code>、<code>search:email</code>、<code>send:email</code>、<code>manage:folders</code>、<code>delete:email</code>、<code>manage:drafts</code>、<code>manage:contacts</code>、<code>schedule:email</code> 和 <code>manage:automations</code>。密钥是 <code>mcpe_</code> 加 64 个十六进制字符，只显示一次，请在关闭对话框之前复制。"
     },
     {
-      "h": "调用端点",
-      "p": "向 <code>https://mcpemails.com/api/mcp</code> POST 一个 JSON-RPC 2.0 请求体，并把密钥放在 <code>Authorization</code> 标头中。先用 <code>tools/list</code> 查看工具目录，再用 <code>inbox_list</code> 获取你的邮箱 id。"
+      "h": "调用服务器",
+      "p": "向 <code>https://mcpemails.com/api/mcp</code> 发送 POST 请求，请求体是 JSON-RPC 2.0，密钥放在 <code>Authorization</code> 请求头里。先用 <code>tools/list</code> 查看有哪些工具，再用 <code>inbox_list</code> 找到你的邮箱 id。"
     },
     {
       "h": "处理响应",
-      "p": "结果以 JSON-RPC 2.0 格式返回。成功的结果还带有一个有类型的 <code>structuredContent</code> 对象，所以脚本无需解析自然语言文本。"
+      "p": "结果以 JSON-RPC 2.0 返回。成功的结果还带有类型明确的 <code>structuredContent</code> 对象，脚本不用去解析文字。"
     }
   ],
   "gotchas": [
     {
-      "h": "把密钥放在标头里，而不是查询字符串中",
-      "p": "为了兼容早于该标头出现的集成，放在 <code>?key=</code> 或 <code>?api_key=</code> 上的密钥仍然被接受，但任何新项目都不应该这样用。URL 中的凭据会留在浏览器历史、代理日志、referrer 标头和监控系统中，而这些都不在你的掌控之内。<code>Authorization</code> 标头才是受支持的方式。"
+      "h": "密钥放在请求头里，不要放在查询字符串里",
+      "p": "为了兼容早期的集成，放在 <code>?key=</code> 或 <code>?api_key=</code> 里的密钥仍然可用，新的项目不要这样用。URL 里的凭据会留在浏览器历史、代理日志、Referer 请求头和监控系统里，这些都不归你管。<code>Authorization</code> 请求头是正式支持的方式。"
     },
     {
-      "h": "外发调用可以带幂等键，不带幂等键重试是真实存在的风险",
-      "p": "发送、回复、转发、草稿发送和定时发送都接受一个可选的幂等键，有效期 24 小时。发送时遇到网络超时本质上是不确定的：邮件很可能已经发出去了。带上幂等键，重试就是安全的。不带的话，重试就是第二封邮件。"
+      "h": "发信类调用可以带幂等键，不带就重试有风险",
+      "p": "发送、回复、转发、发送草稿和定时发送都可以带一个幂等键，24 小时内有效。发送时网络超时，结果是说不准的：邮件很可能已经发出。带了幂等键，重试是安全的；不带，重试就是第二封邮件。"
     },
     {
-      "h": "耗时操作确实很耗时",
-      "p": "批量移动或删除会运行约 25 秒，然后返回已完成的部分，并带有 <code>partial</code> 和 <code>remaining_message_ids</code>。用这些 id 再次调用即可。对任何可能运行较久的调用，请发送 <code>Accept: application/json, text/event-stream</code>，答复会以一个 <code>data:</code> 事件返回。仅使用 JSON 时，服务器在约 105 秒后返回 504，而工作仍在继续，因此重试写操作时只能使用同一个幂等键。"
+      "h": "耗时的操作确实会很久",
+      "p": "批量移动或删除运行约 25 秒后，返回已完成的部分，并带有 <code>partial</code> 和 <code>remaining_message_ids</code>。用这些 id 再调用一次。可能运行较久的调用，请发送 <code>Accept: application/json, text/event-stream</code>，结果会作为一个 <code>data:</code> 事件返回。只接受 JSON 时，服务器约 105 秒后返回 504，而操作还在继续，所以重试写操作时要用同一个幂等键。"
     },
     {
-      "h": "新邮件：轮询，或在 Pro 和 Business 套餐上使用 webhook",
-      "p": "端点只响应请求。要对新邮件作出反应，可以轮询，例如以你的工作流所需的间隔，调用 <code>email_read</code> 并设置 <code>action: \"list\"</code>，只看未读邮件。在 Pro 和 Business 套餐上，也可以改为在控制台注册一个 HTTPS URL，邮件到达时 MCPEmails 会向它发送带签名的 POST，通常在两分钟左右。详见 mcpemails.com/docs/api。速率限制按每个密钥在每分钟、每小时和每天的窗口内生效，窗口大小按你的套餐确定。"
+      "h": "新邮件：定时查询，Pro 和 Business 可以用 Webhook",
+      "p": "这个服务器只响应请求。想在新邮件到达时处理，可以定时查询，例如调用 <code>email_read</code>，设置 <code>action: \"list\"</code> 并只看未读，间隔按你的工作流来定。Pro 和 Business 还可以在控制台登记一个 HTTPS 地址，新邮件到达后 MCPEmails 向它发送带签名的 POST 请求，通常在两分钟左右。详见 mcpemails.com/docs/api。限速按密钥计算，分每分钟、每小时和每天三个时间窗口，上限随套餐而定。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 端点只做请求与响应。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以注册 webhook：邮件到达时，MCPEmails 会向你的 HTTPS URL 发送 POST，通常在两分钟左右。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，上限随套餐而定。超出时返回 429，并带有 Retry-After。",
+    "MCP 服务器只有请求和响应。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以登记 Webhook：新邮件到达后，MCPEmails 向你的 HTTPS 地址发送 POST 请求，通常在两分钟左右。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
-      "q": "没有 MCP 客户端也能用吗？",
-      "a": "能。它是一个使用 JSON-RPC 2.0 的普通 HTTPS 端点，所以 curl、cron 任务、后端服务或任何 HTTP 库都可以调用。使用 Dashboard、API Keys 中的 bearer API 密钥进行认证。工具目录与 MCP 客户端看到的完全相同。"
+      "q": "不用 MCP 客户端也能用吗？",
+      "a": "能。它是普通的 HTTPS 地址，使用 JSON-RPC 2.0，所以 curl、cron 任务、后端服务和任何 HTTP 库都可以调用。用控制台“API 密钥”页面创建的 Bearer API 密钥验证身份。可用的工具和 MCP 客户端看到的完全相同。"
     },
     {
       "q": "支持哪些 JSON-RPC 方法？",
-      "a": "initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。成功的结果除了人类可读的内容外，还带有一个有类型的 structuredContent 对象，脚本应当读取的正是它。"
+      "a": "initialize、ping、tools/list、tools/call、prompts/list、prompts/get、resources/list、resources/read 和 resources/templates/list。成功的结果除了给人看的文字内容，还带有类型明确的 structuredContent 对象，脚本应该读取它。"
     },
     {
-      "q": "如何让重试变得安全？",
-      "a": "在外发操作上传入幂等键。发送、回复、转发、草稿发送和定时发送都接受幂等键，并在 24 小时内有效，所以超时后重试同一请求不会产生第二封邮件。读取操作天然可以安全重试。"
+      "q": "怎样让重试不出问题？",
+      "a": "发信类操作带上幂等键。发送、回复、转发、发送草稿和定时发送都接受幂等键，24 小时内有效，所以超时后重试同一个请求不会多发一封邮件。读取类操作本来就可以放心重试。"
     },
     {
-      "q": "速率限制是多少？",
-      "a": "每个密钥有每分钟、每小时和每天的窗口，大小按你的套餐确定：单个密钥就能用满套餐的每分钟上限，多个密钥则共享它。成功的 tools/call 响应带有 RateLimit-Limit、RateLimit-Remaining 和 RateLimit-Reset。"
+      "q": "限速是多少？",
+      "a": "每个密钥有每分钟、每小时和每天三个时间窗口，上限随套餐而定：一个密钥可以用满套餐的每分钟上限，多个密钥共用这个上限。成功的 tools/call 响应带有 RateLimit-Limit、RateLimit-Remaining 和 RateLimit-Reset。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的客户端。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     }
   ],
   "ctaBand": {
-    "title": "用脚本操控你的收件箱",
-    "sub": "一个端点，一个限定范围的密钥。1 个收件箱永久免费，无需绑卡。"
+    "title": "用脚本处理邮件",
+    "sub": "一个地址，一个限定权限范围的密钥。1 个邮箱永久免费，不需要银行卡。"
   }
 }

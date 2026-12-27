@@ -396,6 +396,7 @@ export const ROUTES = [
   ['app/r/[code]/route.ts', 'arn1', '2', '-'],
   ['app/robots.ts', 'arn1', '0', '-'],
   ['app/signup/page.js', 'arn1', '0', '-'],
+  ['app/sitemap-zh.xml/route.ts', 'arn1', '0', '-'],
   ['app/sitemap.ts', 'arn1', '0', '-'],
   ['app/u/[token]/route.ts', 'arn1', '~8', 'Stripe API x1-2 (chat checkout link, same trade as checkout)'],
   ['app/upgrade/done/page.js', 'arn1', '2', 'Stripe API x1'],

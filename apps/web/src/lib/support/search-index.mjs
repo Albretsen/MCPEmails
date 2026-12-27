@@ -19,6 +19,7 @@
  */
 
 import { releasedProviders } from '../connect/release.mjs';
+import { otherNames, providerDisplayName } from '../connect/display-name.mjs';
 import { CLIENTS } from '../clients/clients.mjs';
 import { clientUi } from '../clients/ui.mjs';
 import { fill, helpHref } from './help-content.mjs';
@@ -136,6 +137,7 @@ export function buildSearchIndex({ locale, help, docs, pricing, articles, inApp 
   const href = (path, available = true) => (available ? helpHref(locale, path) : path);
 
   for (const p of releasedProviders(now)) {
+    const name = providerDisplayName(p, locale);
     const category = help.providerCategories?.[p.category] ?? p.category;
     const hint = p.domain
       ? fill(help.hints.provider, { category, domain: p.domain })
@@ -143,10 +145,10 @@ export function buildSearchIndex({ locale, help, docs, pricing, articles, inApp 
     out.push({
       id: `provider:${p.slug}`,
       kind: 'provider',
-      title: p.name,
+      title: name,
       hint: clip(hint),
       href: href(`/connect/${p.slug}`, p.locales.includes(locale)),
-      terms: [p.slug, p.domain, p.imap?.host, PROVIDER_ALIASES[p.slug]].filter(Boolean).join(' '),
+      terms: [p.slug, name !== p.name && p.name, p.domain, p.imap?.host, PROVIDER_ALIASES[p.slug], ...otherNames(p.slug, locale)].filter(Boolean).join(' '),
     });
   }
 

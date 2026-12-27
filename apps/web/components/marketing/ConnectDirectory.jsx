@@ -5,13 +5,14 @@ import Image from 'next/image';
 import { Link } from '@/i18n/navigation';
 import { MIcon } from '../MarketingPrimitives';
 
-const shortcuts = ['gmail', 'icloud', 'outlook', 'office365', 'imap'];
+/** The mailboxes under the search field, unless the page names its own. */
+const SHORTCUTS = ['gmail', 'icloud', 'outlook', 'office365', 'imap'];
 
 function normalize(value) {
   return value.normalize('NFKD').toLowerCase().replace(/[\p{M}\s.-]/gu, '');
 }
 
-export default function ConnectDirectory({ groups, copy }) {
+export default function ConnectDirectory({ groups, copy, shortcuts = SHORTCUTS }) {
   const [query, setQuery] = useState('');
   const providers = groups.flatMap((group) => group.providers);
   const domainQuery = query.trim().split('@').pop().toLowerCase();
@@ -21,8 +22,8 @@ export default function ConnectDirectory({ groups, copy }) {
   const exact = query.includes('@') && providers.some((p) => p.domain === domainQuery);
   const visible = term ? groups.map((group) => ({
     ...group,
-    providers: group.providers.filter(({ slug, name, domain, host }) =>
-      exact ? domain === domainQuery : [slug, name, domain, host].some((value) => value && normalize(value).includes(term))),
+    providers: group.providers.filter(({ slug, name, domain, host, terms = [] }) =>
+      exact ? domain === domainQuery : [slug, name, domain, host, ...terms].some((value) => value && normalize(value).includes(term))),
   })).filter((group) => group.providers.length) : groups;
   const popular = shortcuts.map((slug) => providers.find((p) => p.slug === slug)).filter(Boolean);
   const count = visible.reduce((total, group) => total + group.providers.length, 0);

@@ -10,10 +10,11 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
  * /for/<profession>, rendered on the server. Same sections and class names as
  * BusinessView, so the persona pages look like siblings, but driven by arrays
  * so each profession can carry its own number of points. Copy and rules:
- * src/lib/personas/verticals.mjs.
+ * src/lib/personas/verticals.mjs. `data` and `replies` (what the reader asks
+ * for, and the English mail the assistant drafts from it) are optional.
  */
-export default async function VerticalView({ copy, locale }) {
-  const { hero, pains, day, safety, data, providers, faq, ctaBand } = copy;
+export default async function VerticalView({ copy, locale, locales }) {
+  const { hero, pains, day, replies, safety, data, providers, faq, ctaBand } = copy;
   const signup = withReadingLang('/signup', locale);
 
   const air = await airJourney();
@@ -86,6 +87,27 @@ export default async function VerticalView({ copy, locale }) {
           )}
         </div>
       </section>
+
+      {replies && (
+        <section className="section" id="replies" style={{ paddingTop: 0, paddingBottom: 80, background: 'var(--bg-page)' }}>
+          <div className="container">
+            <div className="section-head" style={{ marginBottom: 32 }}>
+              <div className="eye-label">{replies.eyebrow}</div>
+              <h2 style={{ fontSize: 36 }}>{replies.title}</h2>
+              <p className="sub">{replies.sub}</p>
+            </div>
+            <div className="founder-does-grid">
+              {replies.items.map((item) => (
+                <div className="founder-does-card" key={item.tag}>
+                  <h3>{item.tag}</h3>
+                  <p>{item.ask}</p>
+                  <p lang="en" style={{ whiteSpace: 'pre-line', marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-1)' }}>{item.reply}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="section principles" id="control">
         <div className="container">
@@ -184,7 +206,7 @@ export default async function VerticalView({ copy, locale }) {
         </div>
       </section>
 
-      <Footer />
+      <Footer locales={locales} />
     </div>
   );
 }

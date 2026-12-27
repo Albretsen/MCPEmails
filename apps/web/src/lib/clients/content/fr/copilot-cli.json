@@ -1,0 +1,110 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers (copilot mcp add --transport http SERVER-NAME URL; default transport stdio; /mcp add form with Name, Type, URL, HTTP Headers, Tools and Ctrl+S; --header; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (/mcp subcommands incl. auth; needs-auth status; ~/.copilot/mcp-config.json; copilot mcp list and get; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise)",
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (servers from Copilot CLI appear in the GitHub Copilot app)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Copilot Global is shared with other Copilot apps on the same computer)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/claude-code.json and manus.json (shared gotcha, limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Connecter l'e-mail à GitHub Copilot CLI en une commande",
+    "description": "Ajoutez une vraie boîte à GitHub Copilot CLI avec copilot mcp add. Connexion OAuth dans le navigateur, sans clé API, puis lisez et envoyez depuis le shell."
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot CLI + e-mail",
+    "titleLine1": "Connectez votre boîte à GitHub Copilot CLI",
+    "titleLine2": "avec une seule commande",
+    "lead": "Copilot CLI n'a pas de connecteur à lui pour Gmail, Yahoo, iCloud ou une boîte IMAP. Une commande ajoute MCPEmails, et Copilot peut lire, rechercher, rédiger, envoyer et organiser les e-mails de toutes les boîtes que vous avez connectées. Vous choisissez l'accès boîte par boîte et pouvez retenir chaque envoi jusqu'à votre approbation.",
+    "meta0": "1 boîte gratuite, pour toujours",
+    "meta1": "OAuth dans le navigateur, sans clé API",
+    "meta2": "E-mails récupérés en direct, jamais stockés",
+    "answer": "Lancez copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, puis démarrez copilot. Si /mcp affiche le serveur comme needs-auth, lancez /mcp auth mcpemails et approuvez l'accès dans le navigateur. Aucune clé API n'intervient, et le serveur est enregistré dans ~/.copilot/mcp-config.json."
+  },
+  "method": {
+    "title": "Comment Copilot CLI se connecte : OAuth, sans clé API",
+    "body": "Copilot CLI exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même, soit avec un <b>document de métadonnées de client ID</b>, soit via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et s'autorise avec un <b>code d'autorisation plus PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+  },
+  "answerSection": {
+    "title": "Exemple : d'un e-mail de support à un ticket GitHub",
+    "body": "Connectez la boîte du support dans le tableau de bord MCPEmails, ajoutez le serveur avec la commande ci-dessous et connectez-vous. Demandez ensuite à Copilot CLI par exemple « trouve l'e-mail d'hier sur le bug d'export et rédige un ticket GitHub avec les étapes pour le reproduire ». Il cherche dans la boîte, lit le fil et rédige le texte du ticket, que vous relisez."
+  },
+  "setup": [
+    {
+      "h": "Créez un compte gratuit et connectez une boîte",
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
+    },
+    {
+      "h": "Ajoutez le serveur",
+      "p": "Lancez la commande ci-dessous dans votre shell. <code>--transport http</code> correspond au transport Streamable HTTP, celui que parle ce serveur."
+    },
+    {
+      "h": "Connectez-vous",
+      "p": "Démarrez <code>copilot</code> et saisissez <code>/mcp</code>. Si le serveur affiche <code>needs-auth</code>, lancez <code>/mcp auth mcpemails</code> : une page s'ouvre dans le navigateur, vous vous connectez à MCPEmails et approuvez les autorisations que vous accordez à Copilot. Le serveur se reconnecte ensuite tout seul."
+    },
+    {
+      "h": "Demandez quelque chose",
+      "p": "Essayez « résume tout ce qui est non lu aujourd'hui ». Copilot appelle d'abord <code>inbox_list</code> pour découvrir vos boîtes : aucun identifiant à coller."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Sans --transport http, la commande ajoute un serveur local",
+      "p": "Le transport par défaut de <code>copilot mcp add</code> est stdio, qui démarre un programme sur votre ordinateur. MCPEmails est distant et hébergé : il n'y a aucun programme à démarrer. Gardez <code>--transport http</code> dans la commande, et vérifiez le résultat avec <code>copilot mcp list</code>."
+    },
+    {
+      "h": "Vous pouvez aussi l'ajouter depuis une session",
+      "p": "Saisissez <code>/mcp add</code> pour ouvrir un formulaire. Saisissez le nom, choisissez <b>HTTP</b> comme type, collez <code>https://mcpemails.com/api/mcp</code> comme URL, laissez <b>Tools</b> sur <code>*</code> et appuyez sur Ctrl+S pour enregistrer."
+    },
+    {
+      "h": "VS Code et l'application GitHub Copilot voient le même serveur",
+      "p": "La commande écrit dans <code>~/.copilot/mcp-config.json</code>. VS Code y enregistre aussi un serveur quand vous choisissez <b>Copilot Global</b>, et l'application GitHub Copilot affiche d'elle-même les serveurs de Copilot CLI. Une seule configuration sur un ordinateur couvre les trois."
+    },
+    {
+      "h": "Sur Copilot Business et Enterprise, une stratégie décide",
+      "p": "La stratégie <b>MCP servers in Copilot</b> est désactivée par défaut pour les organisations. Tant qu'un administrateur ne l'a pas activée, les membres ne peuvent utiliser ni MCPEmails ni aucun autre serveur MCP dans Copilot. Copilot Free, Pro, Pro+ et Max n'en dépendent pas."
+    },
+    {
+      "h": "Une boucle d'agent plus une autorisation d'envoi, c'est une combinaison à peser",
+      "p": "Copilot CLI peut tourner longtemps sans surveillance, et c'est précisément là qu'un envoi accidentel fait le plus de dégâts. Deux réglages existent pour cela : laissez <code>send:email</code> hors du jeton, ou réglez la Règle d’envoi de la boîte sur Vérifier avant l’envoi dans le tableau de bord, pour que chaque envoi, réponse, transfert et envoi planifié attende une personne. La règle se définit par boîte et s'applique quel que soit le client à l'origine de l'appel."
+    }
+  ],
+  "limits": [
+    "Les requêtes sont limitées selon la formule : 60 par minute avec Free, 120 avec Personal, 300 avec Pro et 1 000 avec Business. Chaque clé a aussi des limites par heure et par jour qui augmentent avec la formule.",
+    "La connexion MCP fonctionne uniquement en requête-réponse. Elle n'envoie jamais le nouveau courrier dans l'application, donc un nouveau message ne réveille jamais votre agent de lui-même. Pour réagir au courrier entrant, interrogez la boîte à intervalles réguliers ou, avec Pro et Business, utilisez un webhook pour lancer un workflow ou un script.",
+    "Le courrier est récupéré en direct chez votre fournisseur à chaque appel et n'est jamais stocké. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, donc un jeton révoqué ou un mot de passe de boîte modifié coupe l'accès immédiatement.",
+    "Le flux OAuth a besoin d'un navigateur une fois. Sur une machine qui n'en a pas, ajoutez plutôt le serveur avec une clé API à portée limitée : placez <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> dans la commande <code>copilot mcp add</code>. La clé est alors enregistrée dans le fichier de configuration : ne partagez pas ce fichier."
+  ],
+  "faq": [
+    {
+      "q": "Comment ajouter un serveur MCP e-mail à GitHub Copilot CLI ?",
+      "a": "Lancez copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, démarrez copilot, puis lancez /mcp auth mcpemails si /mcp affiche le serveur comme needs-auth. Après la connexion dans le navigateur, Copilot CLI dispose d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
+    },
+    {
+      "q": "Faut-il une clé API pour Copilot CLI ?",
+      "a": "Non. Copilot CLI se connecte avec OAuth dans le navigateur : rien de secret n'est saisi dans la configuration. Une clé à portée limitée existe pour les machines sans navigateur : transmettez-la dans un en-tête Authorization avec --header quand vous ajoutez le serveur."
+    },
+    {
+      "q": "Où Copilot CLI enregistre-t-il le serveur ?",
+      "a": "Dans ~/.copilot/mcp-config.json, dans votre dossier personnel. VS Code écrit dans le même fichier quand vous choisissez Copilot Global, et l'application GitHub Copilot récupère d'elle-même les serveurs de Copilot CLI. Retirez toute clé de ce fichier avant de le partager."
+    },
+    {
+      "q": "Quelles boîtes Copilot CLI peut-il atteindre de cette façon ?",
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte qui parle IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, donc aucun UUID à coller nulle part."
+    },
+    {
+      "q": "Copilot CLI peut-il envoyer des e-mails sans que je le voie ?",
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : une clé ou un jeton sans cette autorisation ne peut rien envoyer du tout. En plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
+    },
+    {
+      "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",
+      "a": "Non. Chaque message est récupéré en direct chez votre fournisseur pour la requête qui l'a demandé, puis transmis directement à votre client. Seul le jeton OAuth ou le mot de passe d'application chiffré est conservé, pour que les appels suivants puissent s'authentifier. Supprimer la boîte dans le tableau de bord, ou révoquer l'accès chez votre fournisseur, coupe la connexion aussitôt."
+    }
+  ],
+  "ctaBand": {
+    "title": "Mettez votre boîte dans Copilot CLI",
+    "sub": "Une commande, une connexion dans le navigateur. Une boîte gratuite pour toujours, sans carte bancaire."
+  }
+}

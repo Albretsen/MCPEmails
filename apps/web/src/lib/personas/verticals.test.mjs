@@ -4,13 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { teamFooter } from './team-footer.mjs';
+import { professionFooter, teamFooter } from './team-footer.mjs';
 import { safeLandingPath } from '../acquisition-context.mjs';
-import { VERTICAL_SLUGS, VERTICALS, verticalPath } from './verticals.mjs';
+import { VERTICAL_SLUGS, VERTICALS, verticalPath, verticalSourceLocale } from './verticals.mjs';
 
 // Read from disk: Node needs an import attribute for JSON that the Next
-// bundler path in verticals.mjs does not use.
-const getVerticalCopy = async (slug, locale = 'en') =>
+// bundler path in verticals.mjs does not use. Without a locale: the language the
+// page is written in, English for all but the pages made for one language.
+const getVerticalCopy = async (slug, locale = verticalSourceLocale(slug)) =>
   JSON.parse(readFileSync(new URL(`./verticals/${locale}/${slug}.json`, import.meta.url), 'utf8'));
 
 function shape(value, path = '') {
@@ -51,10 +52,13 @@ for (const slug of VERTICAL_SLUGS) {
       if (/Microsoft 365/.test(s) && /connect/i.test(s) && /Sign in with Microsoft|signing in with Microsoft/.test(s)) {
         assert.match(s, /admin/, `Microsoft 365 connect copy must name the admin approval: ${s}`);
       }
+      if (/Microsoft 365/.test(s) && /Microsoft 登录/.test(s)) {
+        assert.match(s, /管理员/, `Microsoft 365 connect copy must name the admin approval: ${s}`);
+      }
     }
   });
 
-  for (const locale of VERTICALS[slug].locales.filter((l) => l !== 'en')) {
+  for (const locale of VERTICALS[slug].locales.filter((l) => l !== verticalSourceLocale(slug))) {
     test(`${slug} ${locale}: same shape and links as English, no em dashes, only <b>`, async () => {
       const en = await getVerticalCopy(slug, 'en');
       const tr = await getVerticalCopy(slug, locale);
@@ -72,10 +76,11 @@ for (const slug of VERTICAL_SLUGS) {
   }
 
   test(`${slug}: internal links point at pages that exist`, () => {
-    const raw = readFileSync(new URL(`./verticals/en/${slug}.json`, import.meta.url), 'utf8');
+    const source = verticalSourceLocale(slug);
+    const raw = readFileSync(new URL(`./verticals/${source}/${slug}.json`, import.meta.url), 'utf8');
     for (const [, href] of raw.matchAll(/"href": "([^"]+)"/g)) {
       if (href.startsWith('/blog/')) {
-        assert.ok(existsSync(new URL(`../blog/posts/${href.slice(6)}.js`, import.meta.url)), href);
+        if (source === 'en') assert.ok(existsSync(new URL(`../blog/posts/${href.slice(6)}.js`, import.meta.url)), href);
         for (const locale of VERTICALS[slug].locales.filter((l) => l !== 'en')) {
           assert.ok(existsSync(new URL(`../blog/translations/${href.slice(6)}/${locale}.js`, import.meta.url)), href);
         }
@@ -102,4 +107,16 @@ test('vertical routes are public, attributable and advertise only published tran
 
 test('footer links point only to translated team pages', () => {
   assert.deepEqual(Object.keys(teamFooter).sort(), [...VERTICALS.teams.locales].sort());
+});
+
+test('a page without English is written in its first language and linked from that footer', () => {
+  const own = VERTICAL_SLUGS.filter((slug) => !VERTICALS[slug].locales.includes('en'));
+  assert.deepEqual(own, ['foreign-trade']);
+  for (const slug of own) {
+    const source = verticalSourceLocale(slug);
+    assert.equal(source, VERTICALS[slug].locales[0]);
+    assert.equal(professionFooter[source].path, verticalPath(slug));
+  }
+  assert.deepEqual(Object.keys(professionFooter), own.map(verticalSourceLocale));
+  assert.equal(verticalSourceLocale('teams'), 'en');
 });

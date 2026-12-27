@@ -10,9 +10,9 @@ const post = {
   updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Claude', 'Connectors', 'MCP', 'OAuth'],
   featured: false,
-  content: `**A Claude custom connector is a remote [Model Context Protocol](https://modelcontextprotocol.io) server you add by pasting its URL under Customize → Connectors → Add custom connector.** The Free plan allows one, Pro and Max have no limit, and on Team and Enterprise an Owner adds it for the organization. Once you add one, Claude can call that server's tools in your chats: read a database, file a ticket, or, in the worked example at the end of this guide, read and send your email.
+  content: `**A Claude custom connector is a remote [Model Context Protocol](https://modelcontextprotocol.io) server you add by pasting its URL at [claude.ai/customize/connectors](https://claude.ai/customize/connectors), under + Add → Add custom connector.** The Free plan allows one, Pro, Max and Ultra allow more, and on Team and Enterprise an Owner adds it for the organization. Once you add one, Claude can call that server's tools in your chats: read a database, file a ticket, or, in the worked example at the end of this guide, read and send your email.
 
-Plan and menu details below come from Anthropic's own help pages, checked on 26 October 2026. Claude's interface changes often, so if a label differs, Anthropic's [custom connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) is the reference.
+Plan and menu details below come from Anthropic's own help pages. Claude's interface changes often, and those pages show the add form in more than one version, so if a label differs, Anthropic's [custom connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) is the reference.
 
 ## What is a Claude custom connector?
 
@@ -38,20 +38,22 @@ Claude Code adds the same kind of remote server from the terminal; the [Claude C
 
 ## Which Claude plans and apps support custom connectors
 
-According to Anthropic's help center, as of October 2026:
+According to Anthropic's help center:
 
-- **Plans:** custom connectors are available on Free, Pro, Max, Team, and Enterprise. The Free plan is limited to one custom connector; Pro and Max have no limit.
+- **Plans:** custom connectors are available on Free, Pro, Max, Ultra, Team, and Enterprise. The Free plan is limited to one custom connector.
 - **Apps where you add them:** claude.ai on the web, Claude Desktop, and Cowork.
-- **Mobile:** a connector you connect on the web or in Claude Desktop becomes available in Claude for iOS and Android the next time you sign in there. Anthropic describes installing connectors on mobile as a beta and calls the web and desktop apps the primary path for custom connectors, so set it up on a computer first.
+- **Mobile:** a connector you connect on the web or in Claude Desktop becomes available in Claude for iOS and Android the next time you sign in there. Anthropic describes installing connectors on mobile as a beta and calls the web and desktop apps the primary path for custom connectors. A link that opens the add form with the URL filled in, like the one in the worked example below, works on a phone too; if the Claude app opens without the form, open the link in the phone's browser.
 - **Who can add one on a business plan:** on Team plans, only Owners and Primary Owners. On Enterprise plans, Owners, Primary Owners, and people with a custom role that includes managing the organization's libraries.
 
-## How to add a custom connector on Free, Pro, or Max
+## How to add a custom connector on Free, Pro, Max, or Ultra
 
-1. Open **Customize → Connectors** in claude.ai or Claude Desktop.
+1. Open **Customize → Connectors** in claude.ai or Claude Desktop. The direct address is [claude.ai/customize/connectors](https://claude.ai/customize/connectors).
 2. Click **+ Add**, then **Add custom connector**.
-3. Enter a name and the server's URL, then click **Continue**.
-4. Review the sign-in settings Claude detected. The defaults are usually right, and the next section explains the choices.
-5. Click **Add**, then sign in to the service.
+3. Enter the server's URL, and a name if the form asks for one, then click **Continue**.
+4. Check the name Claude filled in and the sign-in method it detected. The defaults are usually right, and the sign-in section below explains the choices. Some versions of the form have a second **Continue** here.
+5. Click **Add**, then **Connect** if Claude shows it, and sign in to the service.
+
+A website can also link straight to this form with the name and URL filled in. Anthropic documents that link format. Claude shows a notice that the values came from an external link, and nothing is added until you confirm, so check the URL first.
 
 You cannot change a connector's authentication settings after adding it. To change them, remove the connector and add it again. To remove one, open **Customize → Connectors** and use **Remove** or the three-dot menu next to it.
 
@@ -59,32 +61,33 @@ You cannot change a connector's authentication settings after adding it. To chan
 
 On Team and Enterprise plans, adding a connector and connecting to it are two separate steps:
 
-1. **An Owner adds it for the organization.** Open **Organization settings → Connectors**, click **Add**, choose **Custom**, then **Web** if Claude asks for a type. Enter the name and URL and finish the same authentication screens.
+1. **An Owner adds it for the organization.** Open **Organization settings → Connectors**, click **Add**, hover over **Custom** and select **Web**. Enter the URL and finish the same sign-in screens. An Owner who follows a link to the add form lands on this organization version of it.
 2. **Each member connects with their own account.** Members open **Customize → Connectors**, find the connector, which usually carries a **Custom** label, and click **Connect**.
 
 Because each person signs in individually, Claude reaches only what that person can reach in the connected service. The exception is a connector set up with a shared credential such as an API key: everyone who uses it gets that credential's access.
 
-Owners can also limit what a connector may do across the whole organization. Each tool can be set to **Always allow**, **Needs approval**, or **Blocked**, and individual users cannot override the organization's setting. Anthropic's own example is close to the email case below: let Claude search and summarize email, but stop it from sending messages.
+Owners can also limit what a connector may do across the whole organization. Each tool can be set to **Always allow**, **Always ask** (previously Needs approval), or **Blocked**, and individual users cannot override the organization's setting. Anthropic's own example is close to the email case below: let Claude search and summarize email, but stop it from sending messages.
 
 Members who cannot add a connector themselves need an Owner to add it. The **Request** button Claude offers applies to directory listings, so for a custom URL, send your Owner the URL directly.
 
 ## Sign-in options: OAuth, automatic registration, or no sign-in
 
-Claude shows up to three groups of settings when you add a connector. The detected values are usually right.
+Claude detects what the server needs and fills in the settings. The detected values are usually right. Anthropic's help pages show two sets of labels for the same choices, so yours may match either.
 
-**Authentication** decides when people sign in:
+**Sign-in method**, also shown as **Authentication**, decides how people prove who they are:
 
-- **Sign in now:** each user goes through the server's OAuth sign-in before using the connector. This is the right choice for a server that holds personal data.
+- **OAuth** (or **Sign in now**): each user goes through the server's OAuth sign-in before using the connector. This is the right choice for a server that holds personal data.
 - **Sign in when needed:** Claude connects without credentials and asks users to sign in when the server requires it.
-- **No sign-in:** anyone with the URL can use the connector. This also covers servers that expect a fixed API key, which you then add as a request header.
+- **API key:** one fixed key, sent as a bearer token or in a header you choose.
+- **No sign-in:** anyone with the URL can use the connector.
 
-**OAuth client** decides how Claude identifies itself to the server's sign-in system. It is hidden when you choose No sign-in:
+**OAuth client** decides how Claude identifies itself to the server's sign-in system. It appears only when the connector signs in with OAuth:
 
-- **Use Claude's published identity** is Anthropic's recommendation. The server reads Claude's details from a Client ID Metadata Document that Anthropic hosts, so nothing needs to be set up, as long as the server supports that method.
-- **Register automatically** uses OAuth Dynamic Client Registration, which most MCP servers support.
-- **Use your own OAuth client** is for a client ID you registered with the server yourself.
+- **Claude's OAuth client (CIMD)**, also shown as **Use Claude's published identity**. The server reads Claude's details from a Client ID Metadata Document that Anthropic hosts, so nothing needs to be set up, as long as the server supports that method.
+- **Automatic registration (DCR)**, also shown as **Register automatically**, uses OAuth Dynamic Client Registration, which most MCP servers support.
+- **Your own OAuth client** is for a client ID you registered with the server yourself.
 
-**Request headers** hold fixed credentials such as an API key or bearer token. Claude stores them securely, does not show them again after you save, and sends them on every request, up to four headers per connector. Anthropic marks request headers as a beta available to a limited set of organizations, so the section may not appear for you.
+**Extra headers**, also shown as **Request headers**, carry other fixed values a server needs, such as a tenant ID. Claude stores them encrypted and sends them on every request.
 
 The practical difference: with OAuth, every person signs in as themselves, approves specific permissions, and can revoke access without anyone sharing a secret. With a fixed key, one credential carries the same access for everyone who uses the connector. [OAuth vs. API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access) goes deeper on that trade-off.
 
@@ -92,7 +95,7 @@ The practical difference: with OAuth, every person signs in as themselves, appro
 
 Adding a connector does not make every chat use it. In a conversation, click the **+** button at the lower left, open **Connectors**, and toggle each connector on or off for that chat. Claude can also suggest a connected app on its own when it fits the request.
 
-To control individual tools, open **Customize → Connectors**, select the connector, and set each tool, or each group of read-only and write tools, to **Always allow**, **Needs approval**, or **Blocked**. When Claude asks to run a tool, choose **Allow always** only for servers and tools you trust to run unsupervised.
+To control individual tools, open **Customize → Connectors**, select the connector, and set each tool, or each group of read-only and write tools, to **Always allow**, **Needs approval**, **Always ask**, or **Blocked**. The two middle levels differ. In Cowork's Auto mode a tool on **Needs approval** can run without asking unless an automated check flags the action, while **Always ask** makes Claude ask before each use in every mode. Anthropic is still rolling **Always ask** out, so you may not have it yet. When Claude asks to run a tool, choose **Allow always** only for servers and tools you trust to run unsupervised.
 
 ## Safety checklist before you connect
 
@@ -110,17 +113,17 @@ Email tests all of the above: a mailbox holds private data, and sending is a rea
 
 **1. Connect a mailbox to MCPEmails.** [Create an account](/signup), then open **Dashboard → Inboxes → Connect inbox**. Outlook and Microsoft 365 use Sign in with Microsoft, most other providers use an app-specific password, and the [provider pages](/connect) list the settings for each. The [Claude setup page](/docs/claude) has the short version of steps 1 and 2.
 
-**2. Add the connector in Claude.** Under **Customize → Connectors**, click **+ Add**, then **Add custom connector**, name it MCPEmails, enter the URL below and click **Continue**:
+**2. Add the connector in Claude.** [**Add MCPEmails to Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) opens the form with the URL filled in. By hand: under **Customize → Connectors**, click **+ Add**, then **Add custom connector**, enter the URL below, give the name MCPEmails if the form asks for one, and click **Continue**:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-**3. Pick the sign-in settings.** Choose **Sign in now**. For the OAuth client, either of the first two options works: MCPEmails supports Claude's published identity and automatic registration. Leave request headers empty, since OAuth needs no API key.
+**3. Keep the sign-in settings.** Claude detects OAuth. For the OAuth client, either of the first two options works: MCPEmails supports Claude's own OAuth client and automatic registration. Leave API key and extra headers empty, since OAuth needs neither.
 
-**4. Sign in and choose the access.** Click **Add**, sign in to MCPEmails, and approve permissions on the consent screen. Claude first asks only for \`read:email\`. If you already have an inbox connected, the screen opens on the matching read-only option. If you are setting up MCPEmails from inside Claude, it opens on **Standard** (read, drafts and send) instead, so the first draft does not need a second approval; pick **Read-only** if you want less. Add \`send:email\`, \`manage:drafts\`, \`manage:folders\`, or \`delete:email\` only when a workflow needs them. A token without \`send:email\` cannot send, whatever Claude is asked to do. If a later request needs a permission you did not grant, MCPEmails answers with an \`insufficient_scope\` error that names the missing scope. When you reconnect, tick that permission on the consent screen. The [read-only access page](/docs/read-only-access) shows exactly what a read-only grant can and cannot do.
+**4. Sign in and choose the access.** Click **Add**, then **Connect** if Claude shows it, sign in to MCPEmails, and approve permissions on the consent screen. Claude first asks only for \`read:email\`. If you already have an inbox connected, the screen opens on the matching read-only option. If you are setting up MCPEmails from inside Claude, it opens on **Standard** (read, drafts and send) instead, so the first draft does not need a second approval; pick **Read-only** if you want less. Add \`send:email\`, \`manage:drafts\`, \`manage:folders\`, or \`delete:email\` only when a workflow needs them. A token without \`send:email\` cannot send, whatever Claude is asked to do. If a later request needs a permission you did not grant, MCPEmails answers with an \`insufficient_scope\` error that names the missing scope. When you reconnect, tick that permission on the consent screen. The [read-only access page](/docs/read-only-access) shows exactly what a read-only grant can and cannot do.
 
-**5. Set tool permissions in Claude.** MCPEmails splits reading and writing into separate tools. \`email_read\`, \`inbox_list\`, \`folder_list\`, and \`draft_list\` only read, while \`email_compose\` sends, replies, and forwards, and \`email_delete\` deletes. That split lets you put \`email_compose\` on **Needs approval** and \`email_delete\` on **Blocked** while reading stays on **Always allow**. The [tool reference](/docs#tools) lists every tool.
+**5. Set tool permissions in Claude.** MCPEmails splits reading and writing into separate tools. \`email_read\`, \`inbox_list\`, \`folder_list\`, and \`draft_list\` only read, while \`email_compose\` sends, replies, and forwards, and \`email_delete\` deletes. That split lets you put \`email_compose\` on **Always ask** (or **Needs approval**, if you do not have that level yet) and \`email_delete\` on **Blocked** while reading stays on **Always allow**. The \`draft\` tool can send a saved draft and \`schedule\` queues a send, so give them the same level if every send should wait for you. The [tool reference](/docs#tools) lists every tool.
 
 **6. Try a read-only first task.** Turn the connector on in a new chat and ask Claude to list your inboxes and summarize your five newest unread emails without sending, moving, or deleting anything. More starter prompts are in the [guide to connecting Claude to email](/blog/connect-claude-to-email).
 
@@ -134,7 +137,7 @@ On the data side, MCPEmails fetches mail live from your provider for each reques
 
 - **There is no Add custom connector button.** On Team and Enterprise plans, members cannot add custom connectors. Ask an Owner to add the URL under **Organization settings → Connectors**.
 - **You cannot add a second connector on Free.** The Free plan allows one custom connector. Remove the one you no longer use, or move to a paid Claude plan.
-- **The connection times out or fails.** Claude connects from Anthropic's cloud, so the server must be reachable from the public internet. The hosted MCPEmails URL is. A server you run yourself, such as the [self-hosted stack](/self-hosting), needs a public HTTPS address or a firewall that allows Anthropic's IP ranges. The self-hosted stack signs in with an API key rather than OAuth, so Claude can only use it where the Request headers section is available.
+- **The connection times out or fails.** Claude connects from Anthropic's cloud, so the server must be reachable from the public internet. The hosted MCPEmails URL is. A server you run yourself, such as the [self-hosted stack](/self-hosting), needs a public HTTPS address or a firewall that allows Anthropic's IP ranges. The self-hosted stack signs in with an API key rather than OAuth, so choose the API key sign-in method where your version of the form offers it.
 - **You chose the wrong sign-in settings.** Authentication settings cannot be edited. Remove the connector and add it again, and members then reconnect.
 - **The connector is connected but Claude does not use it.** Open **+ → Connectors** in that chat and check that its toggle is on, and that the tool you need is not set to **Blocked**.
 - **It does not show up on your phone.** Connect it on the web or in Claude Desktop first, then sign in again in the mobile app.
@@ -143,7 +146,7 @@ On the data side, MCPEmails fetches mail live from your provider for each reques
 ## FAQ
 
 **What are Claude custom connectors?**  
-They are remote MCP servers you add to Claude by URL. Claude calls the server's tools in your chats after you sign in and approve permissions. They are available on Free, Pro, Max, Team, and Enterprise plans, and the Free plan allows one.
+They are remote MCP servers you add to Claude by URL. Claude calls the server's tools in your chats after you sign in and approve permissions. They are available on Free, Pro, Max, Ultra, Team, and Enterprise plans, and the Free plan allows one.
 
 **Do custom connectors work in Claude Desktop and on mobile?**  
 Yes. You add them in claude.ai, Claude Desktop, or Cowork, and a connector you connect there is available in the iOS and Android apps the next time you sign in.

@@ -81,7 +81,9 @@ for (const locale of LOCALES) {
     assert.equal(chat.split(' · ').at(-1), message.split(' · ').at(-1));
     assert.ok(agentSubLine(message, 'perplexity').startsWith('Perplexity · Claude · '));
     const doc = render(HeroPipeDiagram, { locale, preferred: 'cursor' });
-    assert.ok(doc.body.textContent.includes(agentSubLine(message, 'cursor')));
+    assert.ok(doc.body.textContent.includes(agentSubLine(message, 'cursor', locale)));
+    // Chinese leads with its own apps (chinese-home.test.mjs), every other language with the message.
+    if (locale !== 'zh') assert.equal(agentSubLine(message, null, locale), message);
   });
 }
 

@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + e-mail",
     "titleLine1": "Connectez votre boîte à Grok",
     "titleLine2": "comme connecteur MCP personnalisé",
-    "lead": "Ajoutez une URL sous Connectors sur grok.com, et Grok peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser vos e-mails dans toutes les boîtes que vous avez connectées.",
+    "lead": "Grok a des connecteurs intégrés pour Gmail et Outlook. MCPEmails ajoute les boîtes qu'ils ne couvrent pas, comme iCloud, Yahoo et toute adresse IMAP, et place plusieurs boîtes derrière une seule connexion. Ajoutez une URL sous Connectors sur grok.com, et Grok peut lire, rechercher, envoyer, répondre, transférer, planifier et organiser vos e-mails dans toutes les boîtes que vous avez connectées.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Allez sur grok.com/connectors, cliquez sur New Connector, choisissez Custom, collez https://mcpemails.com/api/mcp comme URL du serveur MCP, puis connectez-vous à MCPEmails quand Grok le demande et approuvez les autorisations. Sur Grok Business et Enterprise, un administrateur d'équipe doit d'abord ajouter le serveur dans la console cloud."
+    "answer": "Allez sur grok.com/connectors, cliquez sur New Connector et choisissez Custom. Saisissez MCPEmails dans Name et https://mcpemails.com/api/mcp dans Server URL, puis cliquez sur Add MCP. Connectez-vous ensuite à MCPEmails dans la fenêtre que Grok ouvre et approuvez les autorisations. Sur Grok Business et Enterprise, un administrateur d'équipe doit d'abord ajouter le serveur dans la console cloud."
   },
   "method": {
     "title": "Comment Grok se connecte : OAuth, sans clé API",
@@ -32,21 +37,40 @@
     },
     {
       "h": "Ouvrez Connectors sur grok.com",
-      "p": "Allez sur <code>grok.com/connectors</code> en étant connecté à Grok."
+      "p": "Allez sur <code>grok.com/connectors</code> en étant connecté à Grok. La documentation de Grok indique que les connecteurs sont disponibles pour tous les utilisateurs de Grok."
     },
     {
       "h": "Ajoutez un connecteur personnalisé",
-      "p": "Cliquez sur <b>New Connector</b>, puis choisissez <b>Custom</b>. Collez <code>https://mcpemails.com/api/mcp</code> comme URL du serveur MCP."
+      "p": "Cliquez sur <b>New Connector</b>, puis choisissez <b>Custom</b>. Saisissez MCPEmails dans <b>Name</b> et collez <code>https://mcpemails.com/api/mcp</code> dans <b>Server URL</b>. Laissez <b>Headers</b> vide et cliquez sur <b>Add MCP</b>."
     },
     {
       "h": "Connectez-vous et approuvez",
-      "p": "Suivez les étapes d'authentification demandées par Grok : il vous envoie sur MCPEmails, où vous vous connectez et approuvez les autorisations que vous accordez à Grok. Grok découvre ensuite les outils que le serveur expose."
+      "p": "Suivez les étapes d'authentification demandées par Grok : une fenêtre ouvre MCPEmails, où vous vous connectez et approuvez les autorisations que vous accordez à Grok. Grok découvre ensuite les outils que le serveur expose."
     },
     {
       "h": "Interrogez-le sur votre courrier",
       "p": "Ouvrez une conversation et demandez par exemple « quelles boîtes ai-je ? » ou « résume mes e-mails non lus ». Grok utilise les outils d'un connecteur quand votre question s'y rapporte."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "Ajouter l'e-mail à Grok Build dans le terminal",
+    "sub": "Grok Build, la commande <code>grok</code>, lit les serveurs MCP dans sa propre configuration : ajoutez-y aussi MCPEmails.",
+    "steps": [
+      {
+        "h": "Ajoutez le serveur",
+        "p": "Lancez <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      },
+      {
+        "h": "Connectez-vous",
+        "p": "Démarrez <code>grok</code>, saisissez <code>/mcps</code>, sélectionnez le serveur et appuyez sur <code>i</code>. Approuvez l'accès dans le navigateur."
+      },
+      {
+        "h": "Vérifiez la connexion",
+        "p": "Lancez <code>grok mcp list</code> pour voir le serveur, ou <code>grok mcp doctor</code> s'il ne se connecte pas."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "Sur Business et Enterprise, un administrateur l'ajoute d'abord",
@@ -54,7 +78,7 @@
     },
     {
       "h": "Configurez-le sur le web",
-      "p": "xAI ne documente l'ajout d'un connecteur personnalisé que sur <code>grok.com/connectors</code>, sans aucune étape pour les apps iOS ou Android. Ajoutez le connecteur depuis un navigateur."
+      "p": "La documentation de Grok ne décrit l'ajout d'un connecteur personnalisé que sur <code>grok.com/connectors</code>, sans aucune étape pour les apps iOS ou Android. Ajoutez le connecteur depuis un navigateur sur ordinateur."
     },
     {
       "h": "La lecture seule est une vraie option, et souvent le bon point de départ",
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Comment connecter l'e-mail à Grok ?",
-      "a": "Allez sur grok.com/connectors, cliquez sur New Connector, choisissez Custom, collez https://mcpemails.com/api/mcp, puis connectez-vous à MCPEmails et approuvez les autorisations. Grok dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier des e-mails."
+      "a": "Allez sur grok.com/connectors, cliquez sur New Connector et choisissez Custom. Saisissez MCPEmails dans Name et https://mcpemails.com/api/mcp dans Server URL, cliquez sur Add MCP, puis connectez-vous à MCPEmails et approuvez les autorisations. Grok dispose alors d'outils pour lire, rechercher, envoyer, répondre, transférer, organiser et planifier des e-mails."
     },
     {
       "q": "Ai-je besoin d'une clé API pour Grok ?",
@@ -77,7 +101,7 @@
     },
     {
       "q": "Le connecteur Gmail intégré à Grok, c'est la même chose ?",
-      "a": "Non. Les connecteurs Gmail et Outlook intégrés à Grok ne couvrent que ces deux fournisseurs. MCPEmails est un connecteur personnalisé qui couvre Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et n'importe quelle boîte IMAP par une seule connexion, avec les autorisations que vous choisissez et une validation humaine facultative des envois."
+      "a": "Non. Les connecteurs Gmail et Outlook intégrés à Grok ne couvrent que ces deux fournisseurs, et la documentation de Grok décrit la connexion Outlook pour un compte Microsoft professionnel ou scolaire. MCPEmails est un connecteur personnalisé qui couvre Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et n'importe quelle boîte IMAP par une seule connexion, avec les autorisations que vous choisissez et une validation humaine facultative des envois."
     },
     {
       "q": "Quelles boîtes Grok peut-il atteindre ainsi ?",

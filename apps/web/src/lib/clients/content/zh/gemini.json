@@ -1,28 +1,36 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop",
-    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop",
+    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop (read 2026-12-26 with its Android and iPhone tabs: requirements, the browser route on a phone, History, manual confirmation of write actions)",
+    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
+    "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
+    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
   "meta": {
-    "title": "Gemini 连接 Outlook 等邮箱：自定义 MCP 连接器设置",
-    "description": "在 Gemini 应用里添加自定义 MCP 连接器，把 Outlook、Microsoft 365、iCloud、Yahoo、Gmail 或 IMAP 邮箱交给 Gemini。只要一个地址，不需要 Google Cloud 项目。"
+    "title": "Gemini 连接邮箱：自定义 MCP 连接器接入 Outlook、QQ邮箱",
+    "description": "Gemini 接入邮箱：打开一条填好地址的链接，登录一次，Gemini 就能读取、搜索和收发 Outlook、Yahoo、iCloud、QQ邮箱或其他 IMAP 邮箱里的邮件。不需要 API 密钥，也不需要 Google Cloud 项目。"
   },
   "hero": {
     "eyebrow": "Gemini 应用 + 邮箱",
     "titleLine1": "把邮箱连接到 Gemini 应用",
     "titleLine2": "用自定义 MCP 连接器",
-    "lead": "可以，Gemini 能连接自定义 MCP 服务器。在 gemini.google.com 的 Connectors 里添加一个地址，Gemini 就能读取、搜索、发送、回复、转发、定时发送和整理 Outlook、Microsoft 365、iCloud、Yahoo、Gmail、QQ邮箱或任意 IMAP 邮箱里的邮件。Google 帮助页面列出的条件是身在美国、使用英语界面，其他地区的账户也可能看到这个入口。",
+    "lead": "可以，Gemini 应用能通过自定义 MCP 连接器接入你的邮箱。Gemini 已经能通过 Google 自己的应用读取 Gmail，但 Google 的已连接应用列表里没有 Outlook、Microsoft 365、Yahoo 和 iCloud。MCPEmails 补上这些邮箱，以及 QQ邮箱、163 邮箱和其他 IMAP 邮箱：在 gemini.google.com 打开一条链接，登录一次。Google 帮助页面列出的条件是个人 Google 账户、年满 18 岁、开启 History，并提到美国和英语；其他地区的不少账户也能看到这个入口。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "把邮箱连接到 Gemini 应用：打开 gemini.google.com，点击“Customize”，进入“Connectors”标签页，点击“+ Custom”。在“MCP Server URL”里填 https://mcpemails.com/api/mcp，点击“Next”，接受 Google 的提示，然后登录 MCPEmails，选择 Gemini 可以做什么。Outlook、Microsoft 365、iCloud、Yahoo、Gmail 和任意 IMAP 邮箱都可以，不需要 API 密钥，也不需要 Google Cloud 项目。Google 列出的条件是身在美国、年满 18 岁、个人账户、英语界面并开启 History。"
+    "answer": "把邮箱连接到 Gemini 应用：在浏览器里打开本页那条填好地址的链接，电脑和手机都可以。Google 的“Connect to an MCP server”窗口会打开，https://mcpemails.com/api/mcp 已经填好。点击“Next”，接受 Google 的提示，然后登录 MCPEmails，选择 Gemini 可以做什么。如果窗口没有打开，到 gemini.google.com 点击“Customize”，进入“Connectors”标签页，点击“+ Custom”，自己粘贴地址。Outlook、Microsoft 365、iCloud、Yahoo、Gmail 和任意 IMAP 邮箱都可以，不需要 API 密钥，也不需要 Google Cloud 项目。"
   },
   "method": {
     "title": "Gemini 怎样连接自定义 MCP 服务器：OAuth 登录，不需要 API 密钥",
     "body": "Gemini 应用通过 OAuth 登录 MCPEmails。它用<b>动态客户端注册</b>登记自己，授权用的是 <b>OAuth 授权码加 PKCE</b>（S256），所以没有 client ID、客户端密钥或 API 密钥要创建，Additional settings 里也不用填任何内容。访问级别在 MCPEmails 的登录页面上选择：只读、标准、完全访问或自定义，可以给全部邮箱，也可以只给指定的邮箱。之后这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth: Google</code>。"
+  },
+  "prompt": {
+    "intro": "先用这条链接：它会替你填好服务器地址。手动填写地址是备用办法。",
+    "label": "在浏览器里打开",
+    "text": "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp"
   },
   "setup": [
     {
@@ -30,12 +38,12 @@
       "p": "在 mcpemails.com 注册，不需要银行卡。在控制台的“邮箱”页面，Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，Gmail、iCloud、Yahoo 等用应用专用密码，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
-      "h": "打开 gemini.google.com 的 Connectors",
-      "p": "在浏览器里打开 gemini.google.com，电脑和手机的浏览器都可以。点击侧边栏的 <b>Customize</b>，进入 <b>Connectors</b> 标签页。旧版界面的路径是 <b>Settings</b> → <b>Connected Apps</b>。自定义连接器只能在网页版里添加，手机 App 里不能添加。"
+      "h": "打开填好地址的链接",
+      "p": "登录 Google 账户后，在浏览器里打开这些步骤下面的链接，电脑和手机都可以。Google 的 <b>Connect to an MCP server</b> 窗口会打开，<b>MCP Server URL</b> 已经填好。如果窗口没有打开，按下一步手动添加。"
     },
     {
-      "h": "填写 MCP 服务器地址",
-      "p": "点击 <b>+ Custom</b>（旧版界面：Custom apps 下的 <b>Add a custom app</b>）。在 <b>MCP Server URL</b> 一栏填 <code>https://mcpemails.com/api/mcp</code>。Additional settings 不用展开。"
+      "h": "或者手动填写 MCP 服务器地址",
+      "p": "在 gemini.google.com 点击侧边栏的 <b>Customize</b>，进入 <b>Connectors</b> 标签页，点击 <b>+ Custom</b>。旧版界面的路径是 <b>Settings</b> → <b>Connected Apps</b>，再点击 Custom apps 下的 <b>Add a custom app</b>。在 <b>MCP Server URL</b> 一栏填 <code>https://mcpemails.com/api/mcp</code>。Additional settings 不用展开。"
     },
     {
       "h": "接受 Google 的提示并登录",
@@ -43,13 +51,13 @@
     },
     {
       "h": "在对话里用 @ 调用",
-      "p": "在对话里输入 <b>@</b>，选择 MCPEmails，说出你要做的事，比如看看这周的未读邮件。Gemini 运行工具之前会先问你。添加之后，这个连接器在 Gemini 手机 App 里也能用。"
+      "p": "在对话里输入 <b>@</b>，选择 MCPEmails，说出你要做的事，比如看看这周的未读邮件。Gemini 运行工具之前会先问你。添加之后，这个连接器在 Gemini 手机 App 和 Gemini 的任务功能里也能用；Google 不在欧洲经济区、英国、瑞士和尼日利亚提供任务功能。"
     }
   ],
   "gotchas": [
     {
-      "h": "看不到 + Custom 时，先核对这些条件",
-      "p": "Google 帮助页面列出的条件是：年满 18 岁，身在美国，个人 Google 账户（不是工作或学校账户），开启 History，界面语言为英语。美国以外的个人账户也可能看到这个入口。Customize → Connectors 和 Settings → Connected Apps 里都没有 + Custom 时，说明这项功能还没有向你的账户开放。History 关闭时，添加窗口不会打开。公司用的 Gemini Team 和 Gemini Enterprise 由管理员添加自定义 MCP 服务器，步骤和本页不同。"
+      "h": "Google 帮助页面提到美国，其他地区也能看到入口",
+      "p": "Google 帮助页面列出的条件是：年满 18 岁，个人 Google 账户（不是工作或学校账户），开启 History；页面还提到美国和英语。其他地区的不少账户也能看到这个入口。如果你的账户里没有 <b>+ Custom</b>，说明这项功能还没有向你的账户开放。History 关闭时不能使用自定义应用，添加窗口也不会打开。"
     },
     {
       "h": "“Session token is expired”表示登录用时太长",
@@ -61,7 +69,7 @@
     },
     {
       "h": "Gemini 运行工具之前会先问你",
-      "p": "Gemini 会请你批准工具调用，只读的搜索也可能要批准。想限制 Gemini 能做的事，请在 MCPEmails 的登录页面上选“只读”，并且只选指定的邮箱，不选全部。"
+      "p": "Gemini 会请你批准工具调用，Google 说明每个写入操作都需要手动确认。想限制 Gemini 能做的事，请在 MCPEmails 的登录页面上选“只读”，并且只选指定的邮箱，不选全部。"
     }
   ],
   "limits": [
@@ -76,15 +84,15 @@
     },
     {
       "q": "怎么给 Gemini 添加自定义 MCP 服务器？",
-      "a": "在 gemini.google.com 点击“Customize”，进入“Connectors”标签页，点击“+ Custom”。填写 MCP Server URL，点击“Next”，勾选接受 Google 提示的复选框，点击“Connect”，再完成服务器要求的登录。旧版界面里，同一个表单在 Settings → Connected Apps → Custom apps → Add a custom app。"
+      "a": "在 gemini.google.com 点击“Customize”，进入“Connectors”标签页，点击“+ Custom”。填写 MCP Server URL，点击“Next”，勾选接受 Google 提示的复选框，点击“Connect”，再完成服务器要求的登录。旧版界面里，同一个表单在 Settings → Connected Apps → Custom apps → Add a custom app。用手机浏览器和用电脑一样可以。"
     },
     {
       "q": "Gemini 应用支持 MCP 吗？",
-      "a": "支持。Gemini 网页版可以把 MCP 服务器的地址添加为自定义连接器，添加之后在 Gemini 手机 App 里也能用。Google 列出的条件是个人 Google 账户、年满 18 岁、身在美国、开启 History、英语界面；美国以外的账户也可能看到这个入口。终端和 IDE 请看 Gemini CLI 和 Antigravity 的指南。"
+      "a": "支持。Gemini 网页版可以把 MCP 服务器的地址添加为自定义连接器，添加之后在 Gemini 手机 App 里也能用。Google 帮助页面列出的条件是个人 Google 账户、年满 18 岁、开启 History，并提到美国和英语；其他地区的不少账户也能看到这个入口。终端和 IDE 请看 Gemini CLI 和 Antigravity 的指南。"
     },
     {
       "q": "为什么我在 Gemini 里看不到 + Custom？",
-      "a": "自定义连接器只能在 gemini.google.com 网页版里添加，电脑和手机的浏览器都可以，手机 App 里没有这个入口。Google 帮助页面列出的条件是：个人 Google 账户（不是工作或学校账户）、年满 18 岁、身在美国、开启 History、英语界面。其他地区的账户也可能看到这个入口。请到 Customize → Connectors 里找，旧版界面在 Settings → Connected Apps。"
+      "a": "自定义连接器要在浏览器里打开 gemini.google.com 添加，电脑和手机都可以，Gemini 手机 App 里没有这个入口。Google 帮助页面列出的条件是个人 Google 账户、年满 18 岁，并提到美国和英语。其他地区的不少账户也能看到这个入口，所以如果你的账户里没有 + Custom，说明这项功能还没有向它开放。History 关闭时也用不了。工作和学校账户不能在这里添加：Gemini Team 和 Gemini Enterprise 由管理员在专门的设置里添加自定义 MCP 服务器，本指南不涉及。请到 Customize → Connectors 里找，旧版界面在 Settings → Connected Apps。"
     },
     {
       "q": "Gemini 这样能用哪些邮箱？",

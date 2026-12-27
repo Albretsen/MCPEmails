@@ -56,36 +56,23 @@ const web = join(here, '../../..');
 
 /**
  * Strings allowed over budget, by "<kind> <where>". Keep this short and say
- * why. The two guide posts are in the snippet CTR test (wave 2): their title,
- * description and lead are frozen until the read-out window closes on
- * 2026-11-27. Shorten them after that and delete these entries.
+ * why. The two guide posts were frozen for a snippet CTR test that ended on
+ * 2026-11-27, and these translations are still too long. Shorten one when its
+ * post next gets a new title or description, and delete its entry.
  */
 const ALLOW = new Set([
   'title blog/connect-claude-to-email fr',
-  'title blog/connect-claude-to-email es',
-  'title blog/connect-claude-to-email nb',
   'title blog/connect-claude-to-email de',
   'title blog/connect-claude-to-email pt',
-  'title blog/connect-claude-to-email ja',
   'title blog/connect-chatgpt-to-email fr',
-  'title blog/connect-chatgpt-to-email es',
   'title blog/connect-chatgpt-to-email nb',
   'title blog/connect-chatgpt-to-email de',
   'title blog/connect-chatgpt-to-email pt',
-  'title blog/connect-chatgpt-to-email ja',
-  'description blog/connect-claude-to-email fr',
-  'description blog/connect-claude-to-email es',
-  'description blog/connect-claude-to-email nb',
   'description blog/connect-claude-to-email de',
   'description blog/connect-claude-to-email pt',
-  'description blog/connect-claude-to-email ja',
-  'description blog/connect-chatgpt-to-email en',
-  'description blog/connect-chatgpt-to-email fr',
   'description blog/connect-chatgpt-to-email es',
-  'description blog/connect-chatgpt-to-email nb',
-  'description blog/connect-chatgpt-to-email de',
+  'description blog/connect-chatgpt-to-email fr',
   'description blog/connect-chatgpt-to-email pt',
-  'description blog/connect-chatgpt-to-email ja',
 ]);
 
 function collect() {
@@ -133,7 +120,7 @@ function collect() {
   }
 
   // The /docs/clients hub, whose title carries the client count.
-  for (const locale of LOCALES) add(`clients/ui ${locale}`, clientUi(locale).meta);
+  for (const locale of LOCALES) add(`clients/ui ${locale}`, clientUi(locale).hub.meta);
 
   // messages/<locale>/<ns>.json: every object at a key named `meta`.
   const walk = (node, path, where) => {
@@ -214,6 +201,8 @@ test('every title is at most 60 characters and every description at most 160', a
   assert.ok(mods.out.length > 40, `only ${mods.out.length} strings from content modules`);
   assert.ok(mods.skipped.length <= 2, `content modules that failed to load: ${mods.skipped.join(', ')}`);
 
+  assert.equal(items.filter(({ where }) => where.startsWith('clients/ui ')).length, LOCALES.length * 2, 'hub meta not found');
+
   const over = [];
   const unusedAllow = new Set(ALLOW);
   for (const { kind, where, text } of items) {
@@ -227,6 +216,7 @@ test('every title is at most 60 characters and every description at most 160', a
     over.push(`${kind} ${measure(text).length}/${max} ${where}: ${text}`);
   }
   assert.deepEqual(over, [], `over budget:\n${over.join('\n')}`);
+  assert.deepEqual([...unusedAllow], [], 'these fit now: delete them from ALLOW');
 });
 
 test('the brand is "MCPEmails" in every title', () => {

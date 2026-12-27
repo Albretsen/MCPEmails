@@ -4,20 +4,23 @@ import { notFound } from 'next/navigation';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, connectJsonLd } from '@/i18n/seo';
 import { getProvider, providerLocales } from '@/lib/connect/providers.mjs';
-import { localizeProvider } from '@/lib/connect/display-name.mjs';
+import { localizeProvider, withLocalNames } from '@/lib/connect/display-name.mjs';
+import { isLeadMailbox, leadPosts } from '@/lib/connect/locale-leads.mjs';
 import { isViewable } from '@/lib/connect/release.mjs';
 import { getProviderContent, providerParams, providerSetup } from '@/lib/connect/content.mjs';
 import { getMultiMailboxCopy, showsMultiMailbox } from '@/lib/connect/multi-mailbox.mjs';
 import { CHATGPT_BLOG_SLUG, chatgptBlogLink, getChatgptCopy, showsChatgpt } from '@/lib/connect/chatgpt.mjs';
 import { providerFaq } from '@/lib/connect/faq.mjs';
-import { getPost, getPostLocales } from '@/lib/blog/posts';
+import { getLocalizedPost, getPost, getPostLocales } from '@/lib/blog/posts';
 import { getGuideCopy, moreGuideLinksFor } from '@/lib/connect/guides.mjs';
 import { clientGuideLinksFor } from '@/lib/connect/client-guides.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
 import ConnectProviderView from '../../../../components/marketing/ConnectProviderView';
+import { BaiduDates } from '../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { hubLinkFor } from '../custom-domain/content.mjs';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { pageDates, providerUpdatedOn } from '@/lib/seo/page-dates.mjs';
 import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
 
 /**
@@ -43,6 +46,23 @@ function markEnglishOnlyLinks(content, locale) {
     out.settingsTop = { ...content.settingsTop, lookup: { ...lookup, englishOnly: true } };
   }
   return out;
+}
+
+/**
+ * "QQ邮箱 MCP 接入教程" and the line under it are two phrases, not one sentence
+ * broken in two. A design that puts both on one line needs a colon there.
+ */
+function markTwoPhraseHeading(content) {
+  const { titleLine1 } = content.hero;
+  return titleLine1.endsWith('教程') ? { ...content, hero: { ...content.hero, titleLine1: `${titleLine1}：` } } : content;
+}
+
+/** Links to the posts a lead mailbox page has of its own, by their titles. */
+function leadPostLinks(slug, locale) {
+  return leadPosts(slug, locale)
+    .map((postSlug) => getLocalizedPost(postSlug, locale))
+    .filter((post) => post?.translated)
+    .map((post) => ({ href: `/blog/${post.slug}`, label: post.title }));
 }
 
 /**
@@ -97,14 +117,19 @@ export default async function ConnectProviderPage({ params }) {
   if (!registered || !isViewable(registered)) notFound();
   setRequestLocale(locale);
   // The name every shared string below interpolates: the brand, except on the
-  // generic page, where "Generic IMAP" is translated (lib/connect/display-name).
+  // generic page, where "Generic IMAP" is translated, and on a mailbox with a
+  // name of its own in this language (lib/connect/display-name).
   const provider = localizeProvider(registered, locale);
 
   const loaded = await getProviderContent(locale, slug);
   if (!loaded) notFound();
-  const content = markEnglishOnlyLinks(loaded, locale);
+  const content = markTwoPhraseHeading(markEnglishOnlyLinks(loaded, locale));
 
-  const t = await getTranslations({ locale, namespace: 'connect' });
+  const t = withLocalNames(await getTranslations({ locale, namespace: 'connect' }), locale);
+  // The Chinese mailboxes on /zh: ChatGPT and Claude are not offered in mainland
+  // China, so the ChatGPT block and the guides about those two apps make way for
+  // Chinese posts and the apps that are (lib/connect/locale-leads).
+  const lead = isLeadMailbox(slug, locale);
   // Business, hosting, cPanel and self-hosted pages carry a block saying every
   // mailbox the company runs on this host connects to the same agent, plus a
   // matching FAQ entry (see lib/connect/multi-mailbox). Null everywhere else.
@@ -112,7 +137,7 @@ export default async function ConnectProviderPage({ params }) {
   // Every supported provider gets a "Use <provider> in ChatGPT" block and,
   // except Yahoo, a matching FAQ entry (see lib/connect/chatgpt). Null on the
   // limited pages.
-  const chatgpt = showsChatgpt(provider)
+  const chatgpt = showsChatgpt(provider) && !lead
     ? {
         copy: await getChatgptCopy(locale),
         blog: chatgptBlogLink(locale, getPostLocales(getPost(CHATGPT_BLOG_SLUG))),
@@ -120,7 +145,7 @@ export default async function ConnectProviderPage({ params }) {
     : null;
   const faq = providerFaq({ content, provider, multiMailbox, chatgptCopy: chatgpt?.copy });
   const guides = await getGuideCopy(locale);
-  const moreGuides = moreGuideLinksFor({
+  const moreGuides = lead ? [] : moreGuideLinksFor({
     providerSlug: slug,
     content,
     locale,
@@ -139,6 +164,8 @@ export default async function ConnectProviderPage({ params }) {
     faq: faq.map((f) => ({ q: f.q, a: stripTags(f.a) })),
     connectLabel: t('hub.breadcrumb'),
   });
+  const path = `/connect/${slug}`;
+  const dates = pageDates(locale, path, providerUpdatedOn(registered));
 
   return (
     <>
@@ -146,7 +173,8 @@ export default async function ConnectProviderPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ConnectProviderView air={await airJourney()} locale={locale} provider={provider} content={content} multiMailbox={multiMailbox} guides={guides} moreGuides={moreGuides} chatgpt={chatgpt} clientGuides={clientGuides} hubLink={hubLinkFor(locale, registered)} />
+      <BaiduDates url={localePath(locale, path)} title={content.meta.title} description={content.meta.description} dates={dates} />
+      <ConnectProviderView air={await airJourney()} locale={locale} provider={provider} content={content} multiMailbox={multiMailbox} guides={guides} moreGuides={moreGuides} chatgpt={chatgpt} clientGuides={clientGuides} hubLink={hubLinkFor(locale, registered)} posts={leadPostLinks(slug, locale)} dates={dates} />
     </>
   );
 }

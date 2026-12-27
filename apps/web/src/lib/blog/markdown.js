@@ -1,5 +1,6 @@
 import python from 'highlight.js/lib/languages/python';
 import { createHighlighter } from '../syntax.mjs';
+import { titleJoin } from '../../i18n/title-join.mjs';
 
 const highlight = createHighlighter({ python });
 
@@ -39,14 +40,18 @@ export function slugify(text) {
     .replace(/\s+/g, '-');
 }
 
-/** Estimated reading time in whole minutes (200 wpm, min 1). */
+/** Chinese and Japanese are written without spaces, so there words cannot be counted by them. */
+const UNSPACED = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu;
+
+/** Estimated reading time in whole minutes (200 words or 400 Chinese or Japanese characters a minute, min 1). */
 export function readingTime(markdown) {
-  const words = markdown
-    .replace(/```[\s\S]*?```/g, ' ') // drop code blocks from the count
+  const text = markdown.replace(/```[\s\S]*?```/g, ' '); // drop code blocks from the count
+  const characters = text.match(UNSPACED)?.length ?? 0;
+  const words = (characters > 0 ? text.replace(UNSPACED, ' ').replace(/[\p{P}\p{S}]/gu, ' ') : text)
     .replace(/[#>*`_\-[\]()!]/g, ' ')
     .split(/\s+/)
     .filter(Boolean).length;
-  return Math.max(1, Math.round(words / 200));
+  return Math.max(1, Math.round(words / 200 + characters / 400));
 }
 
 function escapeHtml(s) {
@@ -70,10 +75,14 @@ function inline(text, hrefFor = (href) => href) {
   out = out.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label, href) => {
     const ext = /^https?:\/\//.test(href);
     const rel = ext ? ' target="_blank" rel="noopener noreferrer"' : '';
-    return `<a href="${ext ? href : hrefFor(href)}"${rel}>${label}</a>`;
+    const target = ext ? href : hrefFor(href);
+    return target === null ? label : `<a href="${target}"${rel}>${label}</a>`;
   });
   // bold then italic
   out = out.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  // "**谁定的。** 密码": Markdown needs that space. The page does not, because
+  // full-width punctuation already carries its own gap.
+  out = out.replace(/(.)<\/strong> /gu, (_m, last) => `${last}</strong>${titleJoin(last, '')}`);
   out = out.replace(/(^|[^*])\*([^*]+)\*/g, '$1<em>$2</em>');
   return out;
 }
@@ -84,7 +93,8 @@ function inline(text, hrefFor = (href) => href) {
  *
  * `hrefFor` rewrites each internal (non-http) link target. The post page passes
  * one that adds the locale prefix where the target exists in that locale (see
- * links.mjs); without it, links render exactly as written.
+ * links.mjs); without it, links render exactly as written. When it returns null
+ * the link's text is kept and the link is dropped (isMissingGuide in links.mjs).
  */
 export function renderMarkdown(markdown, { hrefFor = (href) => href } = {}) {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');

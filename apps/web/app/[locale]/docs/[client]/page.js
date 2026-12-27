@@ -9,9 +9,12 @@ import { getClientContent, clientParams } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
+import { getPost, getPostLocales } from '@/lib/blog/posts';
 import ClientSetupView from '../../../../components/marketing/ClientSetupView';
+import { BaiduDates } from '../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { clientUpdatedOn, pageDates } from '@/lib/seo/page-dates.mjs';
 
 /**
  * One setup page per MCP client, at /docs/<slug>.
@@ -66,6 +69,12 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/** Languages a post is translated into, for the links in the mailbox block. */
+const postLocales = (slug) => {
+  const post = getPost(slug);
+  return post ? getPostLocales(post) : ['en'];
+};
+
 export default async function ClientSetupPage({ params }) {
   const { locale, client: slug } = await params;
   requireLocale(locale);
@@ -90,6 +99,7 @@ export default async function ClientSetupPage({ params }) {
     connectLabel: ui.breadcrumb,
     hubPath: '/docs/clients',
   });
+  const dates = pageDates(locale, `/docs/${slug}`, clientUpdatedOn(slug));
 
   return (
     <>
@@ -97,7 +107,8 @@ export default async function ClientSetupPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
+      <BaiduDates url={localePath(locale, `/docs/${slug}`)} title={content.meta.title} description={content.meta.description} dates={dates} />
+      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} postLocales={postLocales} />
     </>
   );
 }

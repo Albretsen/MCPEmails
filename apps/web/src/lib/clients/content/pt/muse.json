@@ -1,26 +1,30 @@
 {
   "_sources": [
-    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
     "https://dev.meta.ai/docs/muse-code/extending",
     "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "Conecte seu e-mail ao Meta Muse e ao Muse Code com MCP",
-    "description": "Crie um conector de e-mail no Meta Muse. Copie a mensagem ou o comando do Muse Code, entre com OAuth e teste o acesso somente para leitura."
+    "title": "Meta Muse MCP para e-mail: Yahoo, iCloud, Outlook, IMAP",
+    "description": "Conecte Yahoo, iCloud, Outlook, Gmail ou e-mail IMAP ao Meta Muse com uma mensagem e um login OAuth. Para o app Muse, a web e o Muse Code, não para a Meta AI."
   },
   "hero": {
     "eyebrow": "Meta Muse",
     "titleLine1": "Conecte sua caixa de entrada",
     "titleLine2": "ao Meta Muse",
-    "lead": "Encontre a última fatura no e-mail do trabalho ou pergunte quais mensagens precisam de resposta. O MCPEmails conecta o Muse ao Outlook, Microsoft 365, Gmail, iCloud e outras contas IMAP.",
+    "lead": "O Muse, o app de agentes da Meta, pode trabalhar na sua caixa de correio por um conector personalizado: cole uma mensagem no app Muse ou em muse.ai e entre no MCPEmails. O Muse tem conectores próprios para Gmail e Outlook Mail, e o MCPEmails acrescenta Yahoo, iCloud, e-mail de domínio próprio e outras contas IMAP, várias ao mesmo tempo. A Meta AI é um produto separado e não consegue adicionar o MCPEmails, e um conector personalizado não pode ser conectado dentro do WhatsApp.",
     "meta1": "Acesso com OAuth",
-    "answer": "Peça ao Muse para criar um conector personalizado para https://mcpemails.com/api/mcp. Entre no MCPEmails e escolha as caixas de entrada que o Muse pode usar."
+    "answer": "Para conectar o e-mail ao Meta Muse, abra o app Muse ou muse.ai e peça ao Muse para criar um conector personalizado para https://mcpemails.com/api/mcp. Clique em Connect no cartão que o Muse publica, entre no MCPEmails e escolha as caixas de entrada que o Muse pode usar. Isso funciona no app Muse e na web. Não funciona dentro do WhatsApp nem na Meta AI, que é um produto separado."
   },
   "method": {
     "title": "O que o Muse pode fazer?",
-    "body": "Comece com acesso somente para leitura para ler e pesquisar. O envio exige <code>send:email</code>. Você também pode exigir aprovação humana antes de cada envio."
+    "body": "Comece com acesso somente para leitura para ler e pesquisar. O envio exige <code>send:email</code>. Você também pode exigir aprovação humana antes de cada envio. O Muse também tem um controle próprio: por padrão, ele pede a sua aprovação antes de ações importantes, como enviar um e-mail."
   },
   "prompt": {
     "intro": "Use a mensagem abaixo em uma conversa com o Muse. Para usar o terminal, vá para Muse Code.",
@@ -34,11 +38,11 @@
     },
     {
       "h": "Abra o Muse",
-      "p": "Copie a mensagem abaixo para uma nova conversa em <code>muse.ai</code>."
+      "p": "Use o botão desta página, que abre <code>muse.ai</code> com a mensagem já digitada: confira se você está logado e envie. Ou copie a mensagem abaixo para uma nova conversa no app Muse. Um conector personalizado não pode ser conectado dentro do WhatsApp, então faça este passo no próprio Muse."
     },
     {
       "h": "Confira o acesso",
-      "p": "Verifique se a página de acesso está em <code>mcpemails.com</code>. Selecione uma caixa e acesso somente para leitura."
+      "p": "Clique em <b>Connect</b> no cartão que o Muse publica. Verifique se a página de acesso está em <code>mcpemails.com</code>. Selecione uma caixa e acesso somente para leitura."
     },
     {
       "h": "Confira o resultado",
@@ -71,11 +75,15 @@
   "gotchas": [
     {
       "h": "O Muse pede uma senha ou chave",
-      "p": "Mantenha suas credenciais fora do chat. Peça um link de acesso OAuth para o servidor MCP remoto. Pare se não reconhecer o domínio."
+      "p": "Mantenha suas credenciais fora do chat. Peça um link de acesso OAuth para o servidor MCP remoto. Pare se não reconhecer o domínio. Se o acesso travar, peça ao Muse um novo link de acesso."
     },
     {
       "h": "O Muse Code mostra o erro 401",
       "p": "Execute <code>muse mcp login mcpemails --scope read:email</code> novamente. Se o registro falhar, confira se <code>mcp_oauth_dynamic_client_registration</code> foi desativado."
+    },
+    {
+      "h": "O Muse não é oferecido a todo mundo",
+      "p": "A Meta oferece o Muse a adultos, com 18 anos ou mais, nos EUA, no Canadá, no Reino Unido, na UE, na Noruega, no Brasil, no Japão, na Coreia e em outros países da lista dela. A Meta diz que os conectores podem variar conforme o mercado e a conta."
     }
   ],
   "faq": [
@@ -85,7 +93,15 @@
     },
     {
       "q": "Como desconecto o Muse?",
-      "a": "Revogue o acesso OAuth correspondente em Chaves de API no painel do MCPEmails. No Muse Code, execute <code>muse mcp logout mcpemails</code> para sair localmente."
+      "a": "Revogue o acesso OAuth correspondente em Chaves de API no painel do MCPEmails. No Muse, abra Settings e depois Connectors. No Muse Code, execute <code>muse mcp logout mcpemails</code> para sair localmente."
+    },
+    {
+      "q": "Posso conectar meu e-mail à Meta AI?",
+      "a": "Não com o MCPEmails. A Meta AI só conecta os apps da lista da própria Meta e não tem como adicionar um conector personalizado, nem no app dela nem no WhatsApp, no Instagram e no Messenger. O Muse é um produto separado que aceita um, e conectar um serviço no Muse não o conecta na Meta AI."
+    },
+    {
+      "q": "Posso configurar o conector no WhatsApp?",
+      "a": "Não. A página de ajuda do WhatsApp diz que, por enquanto, um conector personalizado não pode ser conectado por lá. Conecte o MCPEmails no app Muse ou em muse.ai."
     }
   ],
   "ctaBand": {

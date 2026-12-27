@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://docs.grok.com/grok-bot/deep-links (prompt link: text of up to 1,000 characters lands in the message box and is not sent; app installed and signed in; primary Bot; a custom connector has no link of its own; read 2026-12-26)",
+    "https://cursor.com/grok-bot/link/v1/prompt?text=Hello (web form of the prompt link, with an Open in Grok Bot button)",
+    "https://docs.grok.com/grok-bot/computer-and-apps (Connect apps, Add a custom connector, Name, Type, Remote HTTPS, Server URL, HTTP headers, Client ID, Add plugin; Authorize or Authenticate; about 10 minutes to finish sign-in; team MCP policy; Bots can add a server by URL; apps belong to the account; Gmail connects one mailbox at a time; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/mcp (Streamable HTTP; OAuth 2.1 with PKCE, dynamic client registration and client ID metadata documents; MCP Apps cards inline; prompts not exposed; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/routine-triggers (mail triggers for Gmail and the Bot's own address; other apps are checked every 10 minutes unless you ask for another interval; read 2026-12-26)",
+    "https://docs.grok.com/x-subscription/pricing (Grok Bot is in Premium, Super and Ultra)",
+    "https://forum.cursor.com/t/grok-bot-please-add-an-icloud-mail-connector/176858 (staff: no iCloud Mail connector; Apple Mail on a connected Mac as the suggested route)",
+    "https://grok.com/news/cursor-is-now-grok-build (Grok, Grok Bot and Grok Build are separate products)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/grok.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Grok Bot Email: Connect iCloud, Yahoo, Outlook and IMAP",
+    "description": "Give Grok Bot the mailbox you already use: iCloud, Yahoo, Outlook or any IMAP account, several at once. Open the prompt link, send it and sign in."
+  },
+  "hero": {
+    "eyebrow": "Grok Bot + email",
+    "titleLine1": "Connect your mailbox to Grok Bot",
+    "titleLine2": "iCloud, Yahoo, Outlook and IMAP",
+    "lead": "Grok Bot has its own Gmail and Outlook apps, and no app for iCloud Mail, Yahoo or IMAP mailboxes. MCPEmails adds any mailbox, and several at once, as a custom connector. You choose the access per mailbox and can hold every send for approval.",
+    "meta0": "1 inbox free, forever",
+    "meta1": "OAuth, no API key needed",
+    "meta2": "Email fetched live, never stored",
+    "answer": "Open the Grok Bot prompt link on this page, choose Open in Grok Bot and send the ready message. It asks your Bot to add https://mcpemails.com/api/mcp as a custom connector named MCPEmails; when the Bot asks you to authorize, sign in to MCPEmails and pick the mailboxes it may use. On a computer you can also add it by hand under Connect apps, Add a custom connector, with the type Remote HTTPS."
+  },
+  "method": {
+    "title": "How Grok Bot connects: OAuth, no API key",
+    "body": "Grok Bot runs the standard MCP OAuth flow against this server over Streamable HTTP. It registers itself, either with a <b>client ID metadata document</b> or with <b>RFC 7591 dynamic client registration</b>, so you leave <b>Client ID</b> and <b>HTTP headers</b> empty, and authorizes with <b>authorization code plus PKCE</b>. The token carries only the scopes you approve on our consent screen. The access token lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
+  },
+  "prompt": {
+    "intro": "Use the prompt link at the top of this page, or paste the message below into a chat with your Bot.",
+    "label": "Send to Grok Bot",
+    "text": "Add this MCP server as a custom connector named MCPEmails: {url}"
+  },
+  "setup": [
+    {
+      "h": "Create a free account and connect a mailbox",
+      "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
+    },
+    {
+      "h": "Open the prompt link",
+      "p": "Select the Grok Bot link at the top of this page, then <b>Open in Grok Bot</b>. The app opens with a message that asks your Bot to add <code>https://mcpemails.com/api/mcp</code> as a custom connector. Nothing is sent until you send it. The link needs the Grok Bot app, installed and signed in, and a primary Bot."
+    },
+    {
+      "h": "Or add it by hand on a computer",
+      "p": "Open <b>Connect apps</b> in the sidebar and choose <b>Add a custom connector</b> at the bottom. Enter <b>Name</b> MCPEmails, pick the <b>Type</b> <b>Remote HTTPS</b> and paste <code>https://mcpemails.com/api/mcp</code> as the <b>Server URL</b>. Leave <b>HTTP headers</b> and <b>Client ID</b> empty and choose <b>Add plugin</b>."
+    },
+    {
+      "h": "Sign in and approve",
+      "p": "When the Bot asks you to <b>Authorize</b> or <b>Authenticate</b>, sign in to MCPEmails in the browser and choose the access level and the mailboxes. Finish within about 10 minutes, or start the sign-in again."
+    },
+    {
+      "h": "Ask about your mail",
+      "p": "Ask your Bot something like \"which inboxes do I have?\" or \"summarize my unread mail\". It calls <code>inbox_list</code> first to discover your mailboxes, so there are no ids to paste."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Grok Bot needs a paid plan",
+      "p": "Grok Bot is part of the Premium, Super and Ultra plans, not Free or Plus. Some accounts are offered a trial credit. Grok on grok.com is a different product with its own setup page."
+    },
+    {
+      "h": "On a phone, ask the Bot",
+      "p": "The custom connector form is documented for the computer app. On a phone, use the prompt link or ask your Bot to add the MCP server by its URL. A connection belongs to your account, so one made on a computer also works on the phone, where the sign-in button is <b>Authorize</b>."
+    },
+    {
+      "h": "This is not the Bot's own email address",
+      "p": "Grok Bot has an address of its own for mail sent to the Bot. MCPEmails does something else: it connects the mailbox you already use, so the Bot reads, searches and answers your real mail."
+    },
+    {
+      "h": "New mail does not start a routine by itself",
+      "p": "Grok's docs list a new-mail trigger for Gmail and for the Bot's own address only. For a mailbox connected through MCPEmails, give the routine a schedule: the Bot checks a connected app every 10 minutes unless you ask for another interval."
+    },
+    {
+      "h": "A team admin can block custom servers",
+      "p": "On a team plan, the admin's MCP policy decides which servers members may add. If the policy blocks the server, the custom connector cannot be saved. Ask the admin to allow <code>https://mcpemails.com/api/mcp</code>."
+    }
+  ],
+  "limits": [
+    "Requests are rate limited by plan: 60 per minute on Free, 120 on Personal, 300 on Pro and 1,000 on Business. Each key also has hourly and daily limits that grow with the plan.",
+    "The MCP connection is request and response only. It never pushes new mail into the app, so new mail never wakes your agent by itself. To react to arriving mail, poll on a schedule, or on Pro and Business use a webhook to start a workflow or script.",
+    "Mail is fetched live from your provider on every call and never stored. Only the encrypted OAuth token or app password is kept, so a revoked token or a changed mailbox password ends access immediately."
+  ],
+  "faq": [
+    {
+      "q": "How do I connect my email to Grok Bot?",
+      "a": "Open the prompt link on this page, choose Open in Grok Bot and send the message, which asks your Bot to add https://mcpemails.com/api/mcp as a custom connector named MCPEmails. Then sign in to MCPEmails when the Bot asks you to authorize. On a computer you can add it by hand under Connect apps, Add a custom connector."
+    },
+    {
+      "q": "Can Grok Bot read iCloud Mail?",
+      "a": "Grok Bot has no iCloud Mail app. On a Mac that is connected to the Bot it can read Apple Mail, iCloud included, but only while that Mac is on. Through MCPEmails, iCloud Mail connects with an app-specific password and works from any device, with no Mac involved."
+    },
+    {
+      "q": "Can Grok Bot use more than one mailbox?",
+      "a": "Grok's docs say its Gmail app connects one mailbox at a time. One MCPEmails connection covers every mailbox you have connected, across providers, and the Bot picks the right one by its address."
+    },
+    {
+      "q": "Is Grok Bot the same as Grok on grok.com?",
+      "a": "No. Grok, Grok Bot and Grok Build are three products with different steps. Grok on the web adds MCPEmails at grok.com/connectors, and Grok Build is the editor that used to be called Cursor. Each has its own setup page."
+    },
+    {
+      "q": "Which mailboxes can Grok Bot reach this way?",
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. Grok Bot sees them all through the same connection: it calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+    },
+    {
+      "q": "Can Grok Bot send email without me seeing it?",
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
+    },
+    {
+      "q": "Is my email stored on your servers?",
+      "a": "No. Every message is fetched live from your provider for the request that asked for it and handed straight to your client. Only the encrypted OAuth token or app password is kept, so future calls can authenticate. Deleting the inbox in the dashboard, or revoking access at your provider, ends the connection at once."
+    }
+  ],
+  "ctaBand": {
+    "title": "Give Grok Bot your real inbox",
+    "sub": "One connector, one sign-in. One inbox free forever, no card required."
+  }
+}

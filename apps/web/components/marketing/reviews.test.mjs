@@ -9,6 +9,8 @@ import {
   initialsOf,
   publishedReviews,
   pullQuotesAreVerbatim,
+  reviewSourceUrl,
+  reviewText,
   reviewsAreListed,
   reviewSummary,
 } from './reviews.mjs';
@@ -28,6 +30,40 @@ test('every pull quote is a verbatim slice of its own review', () => {
     pullQuotesAreVerbatim([{ quote: 'a b c', pullQuote: 'a d' }]),
     false,
   );
+  assert.equal(
+    pullQuotesAreVerbatim([{ quote: 'a b c', pullQuote: 'a b', translations: { zh: { quote: '甲乙丙', pullQuote: '丁' } } }]),
+    false,
+  );
+});
+
+test('a translation always comes with the original, its language and a label', () => {
+  for (const review of REVIEWS) {
+    assert.match(review.lang, /^[a-z]{2}(-[A-Z]{2})?$/, `${review.id} does not say its language`);
+    for (const [locale, own] of Object.entries(review.translations ?? {})) {
+      assert.notEqual(locale, review.lang, `${review.id} translates into its own language`);
+      for (const field of ['quote', 'pullQuote']) {
+        assert.equal(Boolean(own[field]), Boolean(review[field]), `${review.id} ${locale} ${field}`);
+        const shown = reviewText(review, locale, field);
+        assert.equal(shown.text, own[field]);
+        assert.equal(shown.original.text, review[field], `${review.id} ${locale} changes the original`);
+        assert.equal(shown.original.lang, review.lang);
+        assert.ok(shown.original.label?.trim(), `${locale} has no label for the original`);
+      }
+    }
+  }
+  // Without a translation the reviewer's words stand alone.
+  assert.deepEqual(reviewText({ quote: 'One.', translations: { zh: { quote: '一。' } } }, 'fr'), { text: 'One.' });
+});
+
+test('structured data carries the original words, never a translation', () => {
+  for (const { body, quote } of publishedReviews()) assert.ok(quote.includes(body), body);
+});
+
+test('a Google review is named but not linked on the Chinese pages', () => {
+  const review = { source: 'google', sourceUrl: 'https://www.google.com/maps/reviews/x' };
+  assert.equal(reviewSourceUrl(review, 'zh'), undefined);
+  assert.equal(reviewSourceUrl(review, 'en'), review.sourceUrl);
+  assert.equal(reviewSourceUrl({ source: 'github', sourceUrl: 'https://github.com/x' }, 'zh'), 'https://github.com/x');
 });
 
 test('the featured review is the first one carrying a pull quote', () => {

@@ -4,21 +4,24 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "E-Mail mit Claude verbinden: MCP für Gmail, Outlook, IMAP",
-    "description": "Fügen Sie claude.ai und Claude Desktop ein Postfach als benutzerdefinierten Konnektor hinzu. URL einfügen, per OAuth autorisieren, dann lesen und senden."
+    "description": "Verbinden Sie Yahoo, iCloud, Outlook, Gmail oder jedes IMAP-Postfach mit Claude. Auf „Zu Claude hinzufügen“ klicken oder eine URL einfügen, per OAuth anmelden."
   },
   "hero": {
     "eyebrow": "Claude + E-Mail",
     "titleLine1": "Verbinden Sie Ihr Postfach mit Claude",
     "titleLine2": "als benutzerdefinierten Konnektor",
-    "lead": "Claude hat kein eigenes E-Mail-Programm. MCPEmails ist der gehostete MCP-Server, der ihm eines gibt: echte E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren, direkt aus claude.ai oder Claude Desktop.",
+    "lead": "Claude hat eigene Konnektoren für Gmail und Microsoft 365. MCPEmails ist ein gehosteter MCP-Server, der jedes andere Postfach ergänzt, etwa Yahoo, iCloud und jeden IMAP-Anbieter, mehrere Postfächer in einen Chat bringt und jedes Senden bis zu Ihrer Freigabe zurückhalten kann. Er funktioniert in claude.ai, Claude Desktop und den Claude-Apps für das Smartphone.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Öffnen Sie in claude.ai oder Claude Desktop Customize, Connectors, klicken Sie auf + Add und dann auf Add custom connector. Nennen Sie ihn MCPEmails, fügen Sie https://mcpemails.com/api/mcp ein, klicken Sie auf Continue, übernehmen Sie die erkannten Anmeldeeinstellungen, klicken Sie auf Add und melden Sie sich bei MCPEmails an. Sie müssen weder einen API-Schlüssel erstellen noch eine Konfigurationsdatei bearbeiten."
+    "answer": "Um E-Mail mit Claude zu verbinden, klicken Sie auf dieser Seite auf „Zu Claude hinzufügen“: Das Formular Add custom connector öffnet sich mit ausgefüllter Server-URL, am Computer oder am Smartphone. Klicken Sie auf Continue, übernehmen Sie die Anmeldeoption, die Claude erkannt hat, klicken Sie auf Add und melden Sie sich bei MCPEmails an; Sie müssen weder einen API-Schlüssel erstellen noch eine Konfigurationsdatei bearbeiten. Von Hand öffnen Sie in claude.ai oder Claude Desktop Customize, Connectors, klicken auf + Add und dann auf Add custom connector und fügen https://mcpemails.com/api/mcp ein."
   },
   "method": {
     "title": "So verbindet sich Claude: OAuth, kein API-Schlüssel",
@@ -34,16 +37,16 @@
       "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
     },
     {
-      "h": "Connector-Seite öffnen",
-      "p": "Öffnen Sie in claude.ai oder Claude Desktop <b>Customize</b> und dann <b>Connectors</b>. Klicken Sie auf <b>+ Add</b> und dann auf <b>Add custom connector</b>."
+      "h": "Formular mit „Zu Claude hinzufügen“ öffnen",
+      "p": "Klicken Sie oben auf dieser Seite auf <b>Zu Claude hinzufügen</b>. Das Formular <b>Add custom connector</b> öffnet sich mit ausgefüllter Server-URL, und Claude weist darauf hin, dass ein externer Link das Formular ausgefüllt hat. Die Schaltfläche funktioniert auch am Smartphone; öffnet sich die Claude-App ohne das Formular, öffnen Sie den Link im Browser Ihres Smartphones. Von Hand: Öffnen Sie in claude.ai oder Claude Desktop <b>Customize</b> und dann <b>Connectors</b>, klicken Sie auf <b>+ Add</b> und dann auf <b>Add custom connector</b>."
     },
     {
       "h": "Server hinzufügen",
-      "p": "Geben Sie einen Namen wie MCPEmails ein, fügen Sie <code>https://mcpemails.com/api/mcp</code> als URL ein und klicken Sie auf <b>Continue</b>. Prüfen Sie die erkannten Anmeldeeinstellungen (die Standardwerte passen) und klicken Sie dann auf <b>Add</b>."
+      "p": "Fügen Sie <code>https://mcpemails.com/api/mcp</code> als Server-URL ein, oder prüfen Sie sie, falls die Schaltfläche sie schon eingetragen hat, und geben Sie den Namen MCPEmails ein, wenn das Formular danach fragt. Klicken Sie auf <b>Continue</b>, übernehmen Sie die Anmeldeoption, die Claude erkannt hat, und klicken Sie auf <b>Add</b>. Claude zeigt dieses Formular in mehr als einer Version: Manche fragen den Namen vor der URL ab, manche haben ein zweites <b>Continue</b>."
     },
     {
       "h": "Anmelden und einschalten",
-      "p": "Melden Sie sich bei MCPEmails an und geben Sie die Scopes frei, die Claude erhalten soll. Ein API-Schlüssel ist nicht nötig. Klicken Sie im Chat unten links auf <b>+</b>, wählen Sie <b>Connectors</b> und schalten Sie MCPEmails ein."
+      "p": "Klicken Sie auf <b>Connect</b>, falls Claude das anzeigt, melden Sie sich dann bei MCPEmails an und geben Sie die Scopes frei, die Claude erhalten soll. Ein API-Schlüssel ist nicht nötig. Klicken Sie im Chat unten links auf <b>+</b>, wählen Sie <b>Connectors</b> und schalten Sie MCPEmails ein."
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Free erlaubt einen Custom Connector, bei Team und Enterprise fügt ihn ein Owner hinzu",
-      "p": "Im Free-Tarif ist höchstens ein Custom Connector möglich, mit Pro und Max können Sie beliebig viele hinzufügen. Bei Team und Enterprise fügt ein Owner MCPEmails unter <b>Organization settings</b>, <b>Connectors</b> hinzu. Mitglieder öffnen dann <b>Customize</b>, <b>Connectors</b>, suchen den Eintrag und klicken auf <b>Connect</b>, um sich anzumelden."
+      "p": "Im Free-Tarif ist höchstens ein Custom Connector möglich, mit Pro, Max und Ultra können Sie beliebig viele hinzufügen. Bei Team und Enterprise fügt ein Owner MCPEmails unter <b>Organization settings</b>, <b>Connectors</b> hinzu. Die Schaltfläche „Zu Claude hinzufügen“ funktioniert auch für einen Owner: Sie öffnet das Formular der Organisation, und der Konnektor wird dann jedem Mitglied angeboten. Mitglieder öffnen <b>Customize</b>, <b>Connectors</b>, suchen den Eintrag und klicken auf <b>Connect</b>, um sich anzumelden."
     }
   ],
   "limits": [
@@ -92,7 +95,7 @@
     },
     {
       "q": "Funktioniert das in Claude Desktop genauso wie in claude.ai?",
-      "a": "Ja. Beide erreichen benutzerdefinierte Konnektoren über dieselbe Seite unter Customize, Connectors und teilen dieselbe Verbindung. Ein in einer App hinzugefügtes Postfach ist also auch in der anderen verfügbar. Für das Terminal gibt es eine eigene Anleitung zu Claude Code."
+      "a": "Ja. Beide erreichen benutzerdefinierte Konnektoren über dieselbe Seite unter Customize, Connectors und teilen dieselbe Verbindung. Ein in einer App hinzugefügtes Postfach ist also auch in der anderen verfügbar. Die Verbindung erscheint auch in den Claude-Apps für iPhone und Android. Für das Terminal gibt es eine eigene Anleitung zu Claude Code."
     }
   ],
   "ctaBand": {

@@ -6,7 +6,8 @@ import test from 'node:test';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { localizeHref, pathLocales } from './links.mjs';
+import { isMissingGuide, localizeHref, pathLocales } from './links.mjs';
+import { LOCALE_ONLY_POSTS } from './locale-only-posts.mjs';
 import { getProvider } from '../connect/providers.mjs';
 import { getClient } from '../clients/clients.mjs';
 import { renderMarkdown } from './markdown.js';
@@ -17,6 +18,8 @@ const translationsDir = join(here, 'translations');
 const localeAppDir = join(here, '../../../app/[locale]');
 
 const slugs = readdirSync(postsDir).map((f) => f.replace(/\.js$/, ''));
+/** Posts with no English version, and so no file in posts/. */
+const localeOnly = new Map(LOCALE_ONLY_POSTS.map((p) => [p.slug, p.onlyLocales]));
 
 /**
  * Locales a post is translated into, read from disk the way posts.js reads
@@ -24,6 +27,7 @@ const slugs = readdirSync(postsDir).map((f) => f.replace(/\.js$/, ''));
  * posts.js itself uses extensionless imports that plain node cannot load.
  */
 function postLocales(slug) {
+  if (localeOnly.has(slug)) return [...localeOnly.get(slug)];
   if (!slugs.includes(slug)) return [];
   const locales = new Set(['en']);
   const dir = join(translationsDir, slug);
@@ -44,6 +48,35 @@ test('links to business use cases follow their published locales', () => {
 test('English pages keep every href as written', () => {
   assert.equal(localizeHref('/docs', 'en', opts), '/docs');
   assert.equal(localizeHref('/blog/claude-imap-connector', 'en', opts), '/blog/claude-imap-connector');
+});
+
+test('a page with no English version is linked in the language it exists in', () => {
+  const [{ slug, onlyLocales }] = LOCALE_ONLY_POSTS;
+  assert.deepEqual([...onlyLocales], ['zh']);
+  for (const locale of ['zh', 'en', 'fr', 'ja']) {
+    assert.equal(localizeHref(`/blog/${slug}#a`, locale, opts), `/zh/blog/${slug}#a`, locale);
+  }
+});
+
+test('a link to a post nobody has heard of stays as written', () => {
+  assert.equal(localizeHref('/blog/no-such-post', 'zh', opts), '/blog/no-such-post');
+});
+
+test('a guide that is not registered yet is plain text, and becomes a link by itself', () => {
+  const none = () => [];
+  const zhOnly = (slug) => (slug === 'kimi' ? ['zh'] : []);
+  assert.equal(isMissingGuide('/docs/kimi', none), true);
+  assert.equal(isMissingGuide('/docs/kimi#setup', none), true);
+  assert.equal(isMissingGuide('/docs/kimi', zhOnly), false);
+  // Only the named guides: a typo in any other link still has to fail below.
+  assert.equal(isMissingGuide('/docs/providers', none), false);
+  assert.equal(isMissingGuide('/docs/no-such-client', none), false);
+  assert.equal(isMissingGuide('/blog/kimi', none), false);
+
+  const md = '见 [Kimi 教程](/docs/kimi)。';
+  const render = (localesOf) => renderMarkdown(md, { hrefFor: (h) => (isMissingGuide(h, localesOf) ? null : h) }).html;
+  assert.equal(render(none), '<p>见 Kimi 教程。</p>');
+  assert.equal(render(zhOnly), '<p>见 <a href="/docs/kimi">Kimi 教程</a>。</p>');
 });
 
 test('a page in every locale gets the prefix, keeping its hash and query', () => {
@@ -120,7 +153,7 @@ test('every internal blog link resolves to a page that exists in its locale', ()
     if (locales === null) return true; // app route or file, not a localized page
     if (!locales.includes(locale)) return false;
     const blog = path.match(/^\/blog\/([^/]+)$/);
-    if (blog) return slugs.includes(blog[1]);
+    if (blog) return slugs.includes(blog[1]) || localeOnly.has(blog[1]);
     // A static page beside /connect/[provider] (/connect/custom-domain) wins
     // over the dynamic segment, so it is checked first.
     if (routes.has(path)) return true;
@@ -142,10 +175,17 @@ test('every internal blog link resolves to a page that exists in its locale', ()
       sources.push({ file: `translations/${slug}/${f}`, locales: [locale], src: readFileSync(join(dir, f), 'utf8') });
     }
   }
+  for (const [slug, onlyLocales] of localeOnly) {
+    for (const locale of onlyLocales) {
+      const file = `translations/${slug}/${locale}.js`;
+      sources.push({ file, locales: [locale], src: readFileSync(join(here, file), 'utf8') });
+    }
+  }
 
   const broken = [];
   for (const { file, locales, src } of sources) {
     for (const [, href] of src.matchAll(/\]\((\/[^)\s]*)\)/g)) {
+      if (isMissingGuide(href)) continue; // shown as plain text, not as a link
       for (const locale of locales) {
         const out = localizeHref(href, locale, opts);
         const m = out.match(/^\/(nb|es|fr|zh|de|pt|ja|it|ko)(\/[^?#]*)?/);
@@ -162,5 +202,7 @@ test('IMAP guide links only use published assistant locales', () => {
   const chat = '/connect/imap/chatgpt';
   assert.equal(localizeHref(chat, 'de', opts), '/de' + chat);
   assert.equal(localizeHref(chat, 'nb', opts), chat);
-  assert.equal(localizeHref('/connect/imap/gemini', 'de', opts), '/connect/imap/gemini');
+  assert.equal(localizeHref('/connect/imap/gemini', 'de', opts), '/de/connect/imap/gemini');
+  // The Outlook guide for Gemini is English only.
+  assert.equal(localizeHref('/connect/outlook/gemini', 'de', opts), '/connect/outlook/gemini');
 });

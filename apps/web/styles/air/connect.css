@@ -192,6 +192,7 @@ html[data-air="air"] .air-guide {
   & :is(.step, .connect-faq-item, .connect-fold-body) p,
   & :is(.connect-fold-body, .connect-chatgpt-steps) li { font-size: 16px; line-height: 1.65; }
   & .how-guide-link { margin-top: 12px; line-height: 1.65; }
+  & .docs-install-copy + .how-guide-link { margin-top: 24px; }
   & .principle { grid-template-columns: 130px 1fr; gap: 18px; padding-block: 24px; }
   & .connect-folds { gap: 0; }
   & .connect-fold {

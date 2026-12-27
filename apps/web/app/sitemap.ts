@@ -1,5 +1,5 @@
 import { paths as organizerPaths, locales as organizerLocales } from '@/lib/organizer/catalog';
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 import { GUIDE_ROUTES, PATH as INVOICE_PATH, LOCALES as INVOICE_LOCALES, UPDATED as INVOICE_UPDATED } from '@/lib/invoices/landing.mjs';
 import { localePath, languageAlternates, languageAlternatesFor } from '@/i18n/seo';
 import { releasedProviders } from '@/lib/connect/release.mjs';
@@ -13,14 +13,16 @@ import {
 } from '@/lib/connect/client-guides.mjs';
 import { clientHubLocales } from '@/lib/clients/content.mjs';
 import { VERTICALS, VERTICAL_SLUGS, verticalPath } from '@/lib/personas/verticals.mjs';
-import { getAllPosts, getPostLocales } from '@/lib/blog/posts';
+import { getAllPosts, getPostLocales, getPostsFor } from '@/lib/blog/posts';
 import { blogPostLanguageAlternates } from '@/lib/blog/seo.mjs';
+import { postSourceLocale } from '@/lib/blog/locale-only-posts.mjs';
 import { PATH as COMPARE_PATH, PAGE_UPDATED as COMPARE_UPDATED } from '@/lib/compare/email-mcp-servers.mjs';
 import { DATE_MODIFIED as NATIVE_MODIFIED } from '@/lib/compare/native-connectors.mjs';
 import { PATH as ARABIC_GUIDE_PATH, DATE_MODIFIED as ARABIC_GUIDE_MODIFIED } from './[locale]/docs/claude-email-arabic/content.mjs';
 import { PATH as CUSTOM_DOMAIN_PATH, DATE_MODIFIED as CUSTOM_DOMAIN_MODIFIED, LOCALES as CUSTOM_DOMAIN_LOCALES } from './[locale]/connect/custom-domain/content.mjs';
 import { TRUST_LOCALES } from './[locale]/trust/content.mjs';
 import { PATH as LOOKUP_PATH, DATE_MODIFIED as LOOKUP_MODIFIED, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
+import { DOCS_UPDATED, clientUpdatedOn, providerUpdatedOn, updatedOn } from '@/lib/seo/page-dates.mjs';
 
 /**
  * The provider pages are gated by a release schedule (lib/connect/release.mjs)
@@ -49,15 +51,15 @@ const MARKETING_PAGES: {
 }[] = [
   { path: '', lastModified: '2026-09-20', changeFrequency: 'weekly', priority: 1.0 },
   { path: '/pricing', lastModified: '2026-12-13', changeFrequency: 'monthly', priority: 0.9 },
-  { path: '/docs', lastModified: '2026-08-27', changeFrequency: 'weekly', priority: 0.8 },
+  { path: '/docs', lastModified: DOCS_UPDATED['/docs'], changeFrequency: 'weekly', priority: 0.8 },
   // The provider compatibility matrix: the page written to be cited, and the
   // one whose value depends on being re-verified, hence the higher priority
   // and the visible last-verified date on the page itself.
-  { path: '/docs/providers', lastModified: '2026-08-30', changeFrequency: 'monthly', priority: 0.8 },
-  { path: '/docs/read-only-access', lastModified: '2026-10-16', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/docs/api', lastModified: '2026-10-24', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/docs/microsoft-365-admin-consent', lastModified: '2026-10-29', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/docs/connection-addresses', lastModified: '2026-12-08', changeFrequency: 'monthly', priority: 0.6 },
+  { path: '/docs/providers', lastModified: DOCS_UPDATED['/docs/providers'], changeFrequency: 'monthly', priority: 0.8 },
+  { path: '/docs/read-only-access', lastModified: DOCS_UPDATED['/docs/read-only-access'], changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/api', lastModified: DOCS_UPDATED['/docs/api'], changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/microsoft-365-admin-consent', lastModified: DOCS_UPDATED['/docs/microsoft-365-admin-consent'], changeFrequency: 'monthly', priority: 0.7 },
+  { path: '/docs/connection-addresses', lastModified: DOCS_UPDATED['/docs/connection-addresses'], changeFrequency: 'monthly', priority: 0.6 },
   { path: '/developers', lastModified: '2026-10-24', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/native-connectors-vs-mcp', lastModified: NATIVE_MODIFIED, changeFrequency: 'monthly', priority: 0.7 },
   { path: '/self-hosting', lastModified: '2026-08-27', changeFrequency: 'monthly', priority: 0.7 },
@@ -68,7 +70,7 @@ const MARKETING_PAGES: {
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
-  { path: '/changelog', lastModified: '2026-12-26', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/changelog', lastModified: '2026-12-27', changeFrequency: 'weekly', priority: 0.6 },
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
@@ -83,31 +85,26 @@ const MARKETING_PAGES: {
 /** The later of two ISO dates (YYYY-MM-DD...); ISO strings compare as dates. */
 const later = (a: string, b: string) => (b > a ? b : a);
 
-/** A provider page's lastmod: the later of its probe and its last copy edit. */
-function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): string {
-  const probed = p.evidence.verifiedOn;
-  const edited = (p as { contentUpdatedOn?: string }).contentUpdatedOn;
-  const setupUpdated = p.category === 'blocked' ? '' : '2026-12-21';
-  return [probed, edited ?? '', setupUpdated].sort().pop()!;
-}
+/** The day a date or timestamp falls on, as YYYY-MM-DD. */
+const day = (date: string | Date) => new Date(date).toISOString().slice(0, 10);
 
-const CLIENTS_UPDATED_DEC_26 = new Set([
-  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
-  'codex', 'openclaw', 'cowork', 'gemini', 'grok', 'perplexity', 'muse', 'hermes', 'chatgpt',
-]);
+/** The newest post a blog index lists, by its last change in that language. */
+function newestPostOn(locale: string): string {
+  return getPostsFor(locale)
+    .filter((post) => !post.noindex)
+    .reduce(
+      (acc, post) => later(acc, updatedOn(locale, `/blog/${post.slug}`, day(post.updatedAt ?? post.publishedAt))),
+      '1970-01-01',
+    );
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // The two hubs list their children, so their content changes whenever a
   // child is added: the blog index with each post, the /connect hub with each
   // provider wave. A hand-kept date left /blog at 2026-08-02 with posts
   // published every week since.
-  const indexPosts = getAllPosts().filter((post) => !post.noindex);
-  const newestPost = indexPosts.reduce(
-    (acc, post) => later(acc, new Date(post.updatedAt ?? post.publishedAt).toISOString().slice(0, 10)),
-    '1970-01-01',
-  );
-  const newestProvider = releasedProviders().reduce((acc, p) => later(acc, providerLastModified(p)), '1970-01-01');
-  const derived: Record<string, string> = { '/blog': newestPost, '/connect': newestProvider };
+  const newestProvider = releasedProviders().reduce((acc, p) => later(acc, providerUpdatedOn(p)), '1970-01-01');
+  const derived: Record<string, string> = { '/blog': newestPostOn('en'), '/connect': newestProvider };
 
   const staticEntries: MetadataRoute.Sitemap = MARKETING_PAGES.map(
     ({ path, lastModified, changeFrequency, priority }) => ({
@@ -141,7 +138,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     // The later of the probe date and the last substantive copy change.
     // Outlook and Microsoft 365 were rewritten for the Graph connector launch
     // long after their IMAP probe.
-    const lastModified = providerLastModified(p);
+    const lastModified = providerUpdatedOn(p);
     return {
       url: localePath('en', path),
       lastModified: new Date(`${lastModified}T00:00:00.000Z`),
@@ -159,7 +156,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     .map((post) => {
       const path = `/blog/${post.slug}`;
       return {
-        url: localePath('en', path),
+        // A post written for one language only starts at its own URL.
+        url: localePath(postSourceLocale(post), path),
         lastModified: new Date(post.updatedAt),
         changeFrequency: 'monthly',
         priority: 0.6,
@@ -182,12 +180,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
-    { path: '/docs/clients', lastModified: '2026-12-26', priority: 0.9, locales: clientHubLocales() },
-    // 2026-12-22: the client pages were corrected on webhooks and limits.
-    // 2026-12-26: nine new pages, eight now in Chinese too, and connect buttons.
+    { path: '/docs/clients', lastModified: DOCS_UPDATED['/docs/clients'], priority: 0.9, locales: clientHubLocales() },
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: CLIENTS_UPDATED_DEC_26.has(c.slug) ? '2026-12-26' : '2026-12-22',
+      lastModified: clientUpdatedOn(c.slug),
       priority: 0.8,
       locales: c.locales,
     })),
@@ -287,8 +283,22 @@ function withLocaleVariants(entries: MetadataRoute.Sitemap): MetadataRoute.Sitem
     for (const url of urls) {
       if (!url || seen.has(url)) continue;
       seen.add(url);
-      out.push({ ...entry, url });
+      out.push({ ...entry, url, lastModified: ownLastModified(url, entry.lastModified as Date) });
     }
   }
   return out;
+}
+
+/**
+ * The date of one language version. A Chinese page may have been written or
+ * rewritten after the page it belongs to (src/lib/seo/page-dates.mjs), and it
+ * prints that date, so its sitemap entry carries the same one. Every other
+ * language keeps the shared date.
+ */
+function ownLastModified(url: string, shared: Date): Date {
+  const home = localePath('zh', '');
+  if (url !== home && !url.startsWith(`${home}/`)) return shared;
+  const path = url.slice(home.length);
+  const own = path === '/blog' ? newestPostOn('zh') : updatedOn('zh', path, day(shared));
+  return own > day(shared) ? new Date(`${own}T00:00:00.000Z`) : shared;
 }

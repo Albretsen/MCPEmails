@@ -66,8 +66,30 @@ test('a desktop app shows its values on a computer and one line on a phone', asy
   }
 });
 
+test('GitHub Copilot: three install links on a computer, one line on a phone', async (t) => {
+  await t.test('computer', async (t) => {
+    const { main, action } = await show(t, 'github-copilot');
+    const links = [main.querySelector('[data-testid="docs-install-link"]'), ...main.querySelectorAll('.docs-install-after a')];
+    assert.deepEqual(links.map((a) => [a.textContent, a.getAttribute('href')]), [action, ...action.more].map((l) => [l.label, l.href]));
+    // Two are web pages; the VS Code one opens the app and must not leave an empty tab.
+    assert.deepEqual(links.map((a) => a.target), ['_blank', '', '_blank']);
+    assert.ok(main.textContent.includes('Install in VS Code · Install in Visual Studio'));
+    assert.ok(main.textContent.includes(action.note));
+    for (const a of links) {
+      a.addEventListener('click', (e) => e.preventDefault());
+      await act(async () => a.click());
+    }
+    assert.deepEqual(events.map(([, client]) => client), ['github-copilot', 'github-copilot', 'github-copilot']);
+  });
+  await t.test('phone', async (t) => {
+    const { main, action } = await show(t, 'github-copilot', { userAgent: IPHONE });
+    assert.deepEqual([...main.querySelectorAll('a')].map((a) => a.getAttribute('href')), ['/signup', '/docs']);
+    assert.ok(main.textContent.includes(action.phoneNote));
+  });
+});
+
 test('web links work on a phone too, with their own next step', async (t) => {
-  for (const slug of ['kimi', 'gemini', 'chatgpt', 'claude']) {
+  for (const slug of ['kimi', 'gemini', 'chatgpt', 'claude', 'grok-bot']) {
     await t.test(slug, async (t) => {
       const { main, action } = await show(t, slug, { userAgent: IPHONE });
       assert.equal(main.querySelector('[data-testid="docs-install-link"]').getAttribute('href'), action.href);

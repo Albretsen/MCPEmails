@@ -1,0 +1,110 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers (copilot mcp add --transport http SERVER-NAME URL; default transport stdio; /mcp add form with Name, Type, URL, HTTP Headers, Tools and Ctrl+S; --header; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (/mcp subcommands incl. auth; needs-auth status; ~/.copilot/mcp-config.json; copilot mcp list and get; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise)",
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (servers from Copilot CLI appear in the GitHub Copilot app)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Copilot Global is shared with other Copilot apps on the same computer)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/claude-code.json and manus.json (shared gotcha, limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Koble e-post til GitHub Copilot CLI med én kommando",
+    "description": "Gi GitHub Copilot CLI en ekte innboks med copilot mcp add. Logg inn med OAuth i nettleseren, uten API-nøkkel, og les, søk og send e-post fra skallet."
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot CLI + e-post",
+    "titleLine1": "Koble innboksen din til GitHub Copilot CLI",
+    "titleLine2": "med én kommando",
+    "lead": "Copilot CLI har ingen egen kobling for Gmail, Yahoo, iCloud eller IMAP-post. Én kommando legger til MCPEmails, og Copilot kan lese, søke i, skrive utkast til, sende og organisere e-post på tvers av alle innboksene du har koblet til. Du velger tilgangen per postkasse og kan holde hver sending tilbake for godkjenning.",
+    "meta0": "1 innboks gratis, for alltid",
+    "meta1": "OAuth i nettleseren, ingen API-nøkkel",
+    "meta2": "E-post hentes direkte, lagres aldri",
+    "answer": "Kjør copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, og start deretter copilot. Viser /mcp serveren som needs-auth, kjører du /mcp auth mcpemails og godkjenner tilgangen i nettleseren. Ingen API-nøkkel er involvert, og serveren lagres i ~/.copilot/mcp-config.json."
+  },
+  "method": {
+    "title": "Slik kobler Copilot CLI til: OAuth, ingen API-nøkkel",
+    "body": "Copilot CLI kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+  },
+  "answerSection": {
+    "title": "Eksempel: fra en support-e-post til en GitHub-sak",
+    "body": "Koble til supportpostkassen i MCPEmails-dashbordet, legg til serveren med kommandoen nedenfor og logg inn. Be deretter Copilot CLI om noe som \"finn gårsdagens e-post om eksportfeilen og skriv en GitHub-sak med stegene for å gjenskape den\". Den søker i postkassen, leser tråden og skriver saksteksten, så du kan se over den."
+  },
+  "setup": [
+    {
+      "h": "Opprett en gratis konto og koble til en postkasse",
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
+    },
+    {
+      "h": "Legg til serveren",
+      "p": "Kjør kommandoen nedenfor i skallet. <code>--transport http</code> er Streamable HTTP-transporten, som er det denne serveren snakker."
+    },
+    {
+      "h": "Logg inn",
+      "p": "Start <code>copilot</code> og skriv <code>/mcp</code>. Viser serveren <code>needs-auth</code>, kjører du <code>/mcp auth mcpemails</code>: en nettleserside åpnes, du logger inn på MCPEmails og godkjenner tilgangene du vil at Copilot skal ha. Serveren kobler deretter til på nytt av seg selv."
+    },
+    {
+      "h": "Be om noe",
+      "p": "Prøv \"oppsummer alt ulest fra i dag\". Copilot kaller <code>inbox_list</code> først for å finne postkassene dine, så det er ingen ID-er å lime inn."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Uten --transport http legger kommandoen til en lokal server",
+      "p": "Standardtransporten for <code>copilot mcp add</code> er stdio, som starter et program på datamaskinen din. MCPEmails er ekstern og hostet, så det finnes ikke noe program å starte. Behold <code>--transport http</code> i kommandoen, og sjekk resultatet med <code>copilot mcp list</code>."
+    },
+    {
+      "h": "Du kan også legge den til inne i en økt",
+      "p": "Skriv <code>/mcp add</code> for å åpne et skjema. Skriv inn navnet, velg <b>HTTP</b> som type, lim inn <code>https://mcpemails.com/api/mcp</code> som URL, la <b>Tools</b> stå på <code>*</code> og trykk Ctrl+S for å lagre."
+    },
+    {
+      "h": "VS Code og GitHub Copilot-appen ser den samme serveren",
+      "p": "Kommandoen skriver til <code>~/.copilot/mcp-config.json</code>. VS Code lagrer også en server der når du velger <b>Copilot Global</b>, og GitHub Copilot-appen viser servere fra Copilot CLI av seg selv. Ett oppsett på en datamaskin dekker alle tre."
+    },
+    {
+      "h": "På Copilot Business og Enterprise avgjør en policy",
+      "p": "Policyen <b>MCP servers in Copilot</b> er av som standard for organisasjoner. Før en administrator slår den på, kan medlemmene ikke bruke MCPEmails eller noen annen MCP-server i Copilot. Copilot Free, Pro, Pro+ og Max styres ikke av den."
+    },
+    {
+      "h": "En agentløkke og sendetilgang er en kombinasjon verdt å tenke gjennom",
+      "p": "Copilot CLI kan kjøre uten tilsyn i lange strekk, og det er nettopp da en utilsiktet sending gjør mest skade. Det finnes to brytere for det: la <code>send:email</code> være ute av tokenet, eller sett innboksens Senderegel til Se gjennom før sending i dashbordet, slik at hver sending, hvert svar, hver videresending og hver planlagte sending venter på en person. Regelen gjelder per innboks, uansett hvilken klient som gjorde kallet."
+    }
+  ],
+  "limits": [
+    "Forespørsler er begrenset etter plan: 60 per minutt på Free, 120 på Personal, 300 på Pro og 1 000 på Business. Hver nøkkel har også grenser per time og per døgn som øker med planen.",
+    "MCP-tilkoblingen er rent forespørsel og svar. Den sender aldri ny e-post inn i appen, så ny e-post vekker aldri agenten din av seg selv. Vil du reagere på innkommende e-post, kan du polle etter en tidsplan, eller på Pro og Business bruke en webhook til å starte en arbeidsflyt eller et skript.",
+    "E-post hentes direkte fra leverandøren ved hvert kall og lagres aldri. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, så et tilbakekalt token eller et endret passord for postkassen stopper tilgangen umiddelbart.",
+    "OAuth-flyten trenger en nettleser én gang. På en maskin uten nettleser legger du til serveren med en avgrenset API-nøkkel i stedet: sett <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code> inn i kommandoen <code>copilot mcp add</code>. Nøkkelen lagres da i konfigurasjonsfilen, så ikke del den filen."
+  ],
+  "faq": [
+    {
+      "q": "Hvordan legger jeg til en e-post-MCP-server i GitHub Copilot CLI?",
+      "a": "Kjør copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp, start copilot, og kjør /mcp auth mcpemails hvis /mcp viser serveren som needs-auth. Etter innloggingen i nettleseren har Copilot CLI verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
+    },
+    {
+      "q": "Trenger jeg en API-nøkkel for Copilot CLI?",
+      "a": "Nei. Copilot CLI logger inn med OAuth i nettleseren, så ingenting hemmelig skrives inn i konfigurasjonen. En avgrenset nøkkel finnes for maskiner uten nettleser: send den i en Authorization-header med --header når du legger til serveren."
+    },
+    {
+      "q": "Hvor lagrer Copilot CLI serveren?",
+      "a": "I ~/.copilot/mcp-config.json i hjemmemappen din. VS Code skriver til den samme filen når du velger Copilot Global, og GitHub Copilot-appen plukker opp servere fra Copilot CLI av seg selv. Fjern en eventuell nøkkel fra den filen før du deler den."
+    },
+    {
+      "q": "Hvilke postkasser kan Copilot CLI nå på denne måten?",
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+    },
+    {
+      "q": "Kan Copilot CLI sende e-post uten at jeg ser det?",
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel eller et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
+    },
+    {
+      "q": "Lagres e-posten min på serverne deres?",
+      "a": "Nei. Hver melding hentes direkte fra leverandøren din for forespørselen som ba om den, og sendes rett videre til klienten din. Bare det krypterte OAuth-tokenet eller app-passordet beholdes, slik at fremtidige kall kan autentiseres. Sletter du innboksen i dashbordet, eller tilbakekaller tilgangen hos leverandøren, avsluttes tilkoblingen med en gang."
+    }
+  ],
+  "ctaBand": {
+    "title": "Få innboksen din inn i Copilot CLI",
+    "sub": "Én kommando, én innlogging i nettleseren. Én innboks gratis for alltid, uten kort."
+  }
+}
