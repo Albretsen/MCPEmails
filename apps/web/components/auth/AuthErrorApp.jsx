@@ -4,6 +4,7 @@ import { connectorLogin } from '@/lib/auth/connector-return.mjs';
 import { useConnectorReturn } from './useConnectorReturn';
 import Wordmark from '../Wordmark';
 import { useTranslations } from 'next-intl';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
 
 /**
@@ -15,6 +16,7 @@ import { SSO_SIGN_IN_PATH } from '@/lib/sso/enforcement';
  */
 export function AuthErrorApp({ messageKey }) {
   const t = useTranslations('auth');
+  useDocumentTitle(t('error.metaTitle'));
   const resume = useConnectorReturn();
   const message = t(`error.${messageKey}`);
   // Told to use SSO: the button goes to SSO sign-in, not back to the method

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useToast } from './Toast';
 import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
@@ -96,6 +97,7 @@ const AUDIT_ACTIONS = new Set([
 
 export function SsoSettingsSection({ userRole }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const { toast } = useToast();
   // Dark until NEXT_PUBLIC_SSO_ENABLED=true: no card and no /api/sso request.
   const mayManage = ssoUiEnabled() && (userRole === 'owner' || userRole === 'admin');
@@ -375,7 +377,7 @@ export function SsoSettingsSection({ userRole }) {
                 <li key={e.id} style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
                   {t(`sso.audit.${e.action.replace('.', '_')}`, { domain: String(e.details?.domain ?? '') })}
                   <span style={{ color: 'var(--fg-3)' }}>
-                    {' · '}{e.actorEmail ?? t('sso.auditUnknownActor')}{' · '}{new Date(e.createdAt).toLocaleString()}
+                    {' · '}{e.actorEmail ?? t('sso.auditUnknownActor')}{' · '}{new Date(e.createdAt).toLocaleString(intlLocale(locale))}
                   </span>
                 </li>
               ))}

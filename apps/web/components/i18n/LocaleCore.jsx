@@ -5,7 +5,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { useSearchParams } from 'next/navigation';
 import { routing } from '@/i18n/routing';
 import { LANG_PARAM, readingLangFromParam } from '@/i18n/reading-lang.mjs';
-import { localeFromLanguageTags } from '@/i18n/language-tags.mjs';
+import { LOCALE_STORAGE_KEY, browserLocale, storedLocale } from '@/i18n/visitor-locale.mjs';
 import { withEnglishFallback } from '@/i18n/locale-policy.mjs';
 
 /**
@@ -190,27 +190,6 @@ function isSupported(value) {
   return typeof value === 'string' && routing.locales.includes(value);
 }
 
-function detectBrowserLocale() {
-  if (typeof navigator === 'undefined') return routing.defaultLocale;
-  const langs =
-    navigator.languages && navigator.languages.length
-      ? navigator.languages
-      : [navigator.language];
-  return localeFromLanguageTags(langs) ?? routing.defaultLocale;
-}
-
-const STORAGE_KEY = 'mcpe-locale';
-
-function readStored() {
-  try {
-    const v = localStorage.getItem(STORAGE_KEY);
-    if (isSupported(v)) return v;
-  } catch {
-    /* localStorage unavailable */
-  }
-  return null;
-}
-
 /**
  * The app-realm language the provider settles on (stored choice, else browser
  * language), read directly rather than from context. For code that runs in a
@@ -220,7 +199,7 @@ function readStored() {
  */
 export function preferredAppLocale() {
   if (typeof window === 'undefined') return routing.defaultLocale;
-  return readStored() ?? detectBrowserLocale();
+  return storedLocale() ?? browserLocale() ?? routing.defaultLocale;
 }
 
 /**
@@ -230,7 +209,7 @@ export function preferredAppLocale() {
  */
 export function prefetchPreferredLocale(namespaces, english) {
   if (typeof window === 'undefined') return;
-  const preferred = readStored() ?? detectBrowserLocale();
+  const preferred = preferredAppLocale();
   if (preferred !== routing.defaultLocale) messagesPromise(preferred, namespaces, english);
 }
 
@@ -302,7 +281,7 @@ function LocaleProvider({ children, initialLocale, guessLocale, namespaces, engl
   useEffect(() => {
     if (fromPage) {
       try {
-        localStorage.setItem(STORAGE_KEY, fromPage);
+        localStorage.setItem(LOCALE_STORAGE_KEY, fromPage);
       } catch {
         /* localStorage unavailable */
       }
@@ -311,7 +290,7 @@ function LocaleProvider({ children, initialLocale, guessLocale, namespaces, engl
     // Resolves the real locale after the first paint, which had to match what
     // the server rendered.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    request(readStored() ?? detectBrowserLocale());
+    request(preferredAppLocale());
   }, [fromPage, request]);
 
   useEffect(() => {
@@ -325,7 +304,7 @@ function LocaleProvider({ children, initialLocale, guessLocale, namespaces, engl
   const setLocale = useCallback((next) => {
     if (!isSupported(next)) return;
     try {
-      localStorage.setItem(STORAGE_KEY, next);
+      localStorage.setItem(LOCALE_STORAGE_KEY, next);
     } catch {
       /* no-op */
     }

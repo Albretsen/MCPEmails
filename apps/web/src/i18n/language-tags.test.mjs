@@ -73,4 +73,7 @@ test('the sign-in screens and the setup flow all render in the request language'
     const src = readFileSync(new URL(file, import.meta.url), 'utf8');
     assert.match(src, /authPageMetadata\(await searchParams, '(signup|login)', await requestLanguage\(\)\)/, file);
   }
+  // The consent screen has no `?lang=`: the address belongs to the app that asks.
+  const consent = readFileSync(new URL('../../app/authorize/page.js', import.meta.url), 'utf8');
+  assert.match(consent, /authPageMetadata\(undefined, 'authorize', await requestLanguage\(\)\)/);
 });

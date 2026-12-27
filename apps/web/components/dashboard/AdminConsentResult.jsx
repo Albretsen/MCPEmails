@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 
 /**
  * The public page a Microsoft 365 administrator lands on after following a
@@ -47,6 +48,7 @@ function StatusIcon({ kind, color }) {
 
 export function AdminConsentResult({ status }) {
   const tr = useTranslations('dashboardChrome');
+  useDocumentTitle(tr('adminConsentResult.metaTitle'));
   const tone = TONE[status] ?? ERROR_TONE;
   const granted = status === 'granted';
 

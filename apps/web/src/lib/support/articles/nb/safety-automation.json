@@ -165,11 +165,11 @@
     {
       "id": "use-workflow-prompts",
       "title": "Kjør en ferdig arbeidsflyt",
-      "summary": "Kopier en rutine fra Arbeidsflyter inn i assistenten, for eksempel Morning inbox triage.",
+      "summary": "Kopier en rutine fra Arbeidsflyter inn i assistenten, for eksempel Morgensortering av innboksen.",
       "keywords": "arbeidsflyter prompter rutiner maler morgentriage oppfølging beslutningslogg rydd opp kopier prompt workflows",
       "steps": [
         "Gå til Arbeidsflyter.",
-        "Velg Copy prompt på en rutine.",
+        "Velg Kopier prompt på en rutine.",
         "Lim den inn i AI-assistenten og fyll ut eventuelle hakeparenteser."
       ],
       "body": [
@@ -185,14 +185,14 @@
     {
       "id": "stop-bulk-run",
       "title": "Stopp en massekjøring som pågår",
-      "summary": "Arbeidsflyter viser pågående masseflyttinger og -flagging. Stop stanser arbeid som ikke har startet ennå.",
+      "summary": "Arbeidsflyter viser pågående masseflyttinger og -flagging. Stopp stanser arbeid som ikke har startet ennå.",
       "keywords": "massekjøring stopp avbryt large-work controls fremdrift masseflytting flagg bulk",
       "steps": [
-        "Gå til Arbeidsflyter og bla ned til Large-work controls.",
-        "Velg Stop på raden som kjører."
+        "Gå til Arbeidsflyter og bla ned til Styring av store jobber.",
+        "Velg Stopp på raden som kjører."
       ],
       "body": [
-        "Stop angrer ikke meldinger som allerede er endret. I Claude har resultatkortet for en masseflytting eller massesletting Undo i 24 timer på IMAP-postkasser."
+        "Stopp angrer ikke meldinger som allerede er endret. I Claude har resultatkortet for en masseflytting eller massesletting Undo i 24 timer på IMAP-postkasser."
       ],
       "links": [
         {

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { Btn, Icon } from '../Primitives';
 import { OriginalMessage } from '../approvals/OriginalMessage';
 import { LocalTime, useScheduledSend } from '../approvals/ApprovalTime';
@@ -446,6 +447,7 @@ function Outcome({ row, t }) {
  * surface, so an expired row never reads as decided by someone.
  */
 function DecidedTable({ rows, canDecide, onForwardAgain, t }) {
+  const locale = useLocale();
   return (
     <div className="approvals-decided">
       <div className="approvals-decided-title">{t('approvals.panel.decidedTitle')}</div>
@@ -496,7 +498,7 @@ function DecidedTable({ rows, canDecide, onForwardAgain, t }) {
                       <span className="sub">—</span>
                     )}
                   </td>
-                  <td data-label={t('approvals.panel.colDecided')}>{closedAt ? new Date(closedAt).toLocaleString() : '—'}</td>
+                  <td data-label={t('approvals.panel.colDecided')}>{closedAt ? new Date(closedAt).toLocaleString(intlLocale(locale)) : '—'}</td>
                   <td data-label="" className="right">
                     {canDecide && row.can_forward_again ? (
                       <div className="approvals-actions">

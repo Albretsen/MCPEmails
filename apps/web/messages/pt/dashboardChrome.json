@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Painel",
+    "loading": "Carregando o painel…",
     "connectedSuccess": "Caixa de entrada {provider} conectada com sucesso.",
     "inboxLimitReached": "Você atingiu o limite de caixas de entrada do {plan}. Faça upgrade para conectar mais caixas de correio no mesmo agente.",
     "tokenExchangeFailed": "Não foi possível conectar a caixa de entrada. A troca de token com o provedor falhou. Tente novamente.",
@@ -162,6 +164,7 @@
     "signOut": "Sair",
     "openMenu": "Abrir menu de navegação",
     "closeMenu": "Fechar menu de navegação",
+    "navigationLabel": "Navegação do painel",
     "workspaceFallback": "espaço de trabalho",
     "searchPlaceholder": "Pesquisar páginas, caixas de entrada, membros…",
     "openSearch": "Abrir pesquisa (Command K)",
@@ -736,6 +739,7 @@
     "close": "Fechar"
   },
   "adminConsentResult": {
+    "metaTitle": "Aprovação do Microsoft 365",
     "grantedTitle": "Aprovado",
     "grantedBody": "Sua equipe já pode conectar o Outlook no MCPEmails. Ninguém precisa aprovar mais nada: cada pessoa entra com a Microsoft quando conecta a própria caixa de correio.",
     "cancelledTitle": "Não aprovado",

@@ -8,7 +8,7 @@ import { checkoutStartHref } from '@/lib/billing/upgrade-intent.mjs';
 import { formatUsd, recommendPlan } from '@/lib/onboarding/flow-b.mjs';
 import { flowBEvent, shownOnce } from './flow-b-actions';
 
-/** Allowance dates are UTC days (see formatUtcDate in dashboard/Pages.jsx). */
+/** Allowance dates are UTC days (see formatUtcDate in dashboard/dates.mjs). */
 export function formatFlowBDate(iso, locale) {
   const d = iso ? new Date(iso) : null;
   if (!d || Number.isNaN(d.getTime())) return '';

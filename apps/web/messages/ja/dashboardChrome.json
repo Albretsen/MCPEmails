@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "ダッシュボード",
+    "loading": "ダッシュボードを読み込んでいます…",
     "connectedSuccess": "{provider}の受信トレイを接続しました。",
     "inboxLimitReached": "{plan}で接続できる受信トレイの上限に達しています。同じエージェントでさらにメールボックスを接続するには、アップグレードしてください。",
     "tokenExchangeFailed": "受信トレイを接続できませんでした。プロバイダーとのトークン交換に失敗しました。もう一度お試しください。",
@@ -162,6 +164,7 @@
     "signOut": "ログアウト",
     "openMenu": "ナビゲーションメニューを開く",
     "closeMenu": "ナビゲーションメニューを閉じる",
+    "navigationLabel": "ダッシュボードのナビゲーション",
     "workspaceFallback": "ワークスペース",
     "searchPlaceholder": "ページ、受信トレイ、メンバーを検索…",
     "openSearch": "検索を開く (Command K)",
@@ -736,6 +739,7 @@
     "close": "閉じる"
   },
   "adminConsentResult": {
+    "metaTitle": "Microsoft 365の承認",
     "grantedTitle": "承認されました",
     "grantedBody": "チームのメンバーは、MCPEmailsでOutlookを接続できるようになりました。ほかに承認が必要なものはありません。各メンバーは、自分のメールボックスを接続するときにMicrosoftでサインインします。",
     "cancelledTitle": "承認されていません",

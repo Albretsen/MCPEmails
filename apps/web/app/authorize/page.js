@@ -33,17 +33,22 @@ import { airJourney } from '@/lib/experiments/air-journey';
 import { canManageMailbox, canManageWorkspace } from '@/lib/workspace/roles';
 import { resolveActiveWorkspaceId } from '@/lib/workspace/active';
 import { isScopeLimitedRole, lookupWorkspaceRole, scopesAllowedForRole } from '@/lib/oauth/grant-role';
+import { SCOPE_DISPLAY, UNKNOWN_SCOPE } from '@/lib/oauth/scope-display.mjs';
+import { authPageMetadata } from '@/i18n/auth-page-metadata';
+import { requestLanguage } from '@/i18n/request-language';
 import { AuthorizeApp } from '../../components/auth/AuthorizeApp';
+import { AuthorizeErrorCard } from '../../components/auth/AuthorizeErrorCard';
 import '../../styles/marketing.css';
 import '../../styles/dashboard.css';
 import '../../styles/theme.css';
 
 export const dynamic = 'force-dynamic';
 
-export const metadata = {
-  title: 'Authorize',
-  description: 'Authorize an agent to access your inboxes',
-};
+// In the browser's language, like the first paint. A stored choice is only known
+// in the browser: useDocumentTitle in the screens themselves handles it.
+export async function generateMetadata() {
+  return authPageMetadata(undefined, 'authorize', await requestLanguage());
+}
 
 /** The OAuth request parameters the consent screen is rebuilt from. */
 const OAUTH_PARAMS = ['client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method', 'resource'];
@@ -73,33 +78,6 @@ const VALID_SCOPES = new Set([
   'manage:automations',
 ]);
 
-// The `desc` strings name the tools `tools/list` actually advertises, because a
-// consent screen that names a tool the client never shows is unverifiable: the
-// human is asked to trust a list they cannot check against their own client.
-// Kept in sync with TOOL_REGISTRY in supabase/functions/mcp-server/index.ts.
-// Scope assignments did not change when the read/write split shipped
-// (2026-09-09), only the tool names the actions live under.
-const SCOPE_META = {
-  'read:email':      { icon: 'inbox',  title: 'Read your inbox',           desc: 'inbox_list, email_read (list/read/search), folder_list, signature_get.', required: false, destructive: false },
-  'search:email':    { icon: 'search', title: 'Search your emails',        desc: 'email_read with action search (advanced search across your messages).', required: false, destructive: false },
-  // email_organize's flag and archive actions are manage:folders, not
-  // send:email. They were remapped in the 2026-07-28 scope bugfix and this
-  // line still claimed them for two months afterwards. What send:email really
-  // grants is mail leaving the mailbox, plus the From-line identity that
-  // signature_set writes.
-  'send:email':      { icon: 'mail',   title: 'Send email on your behalf',  desc: 'email_compose (send/reply/forward), draft (send), signature_set.', required: false, destructive: false },
-  'manage:folders':  { icon: 'menu',   title: 'Manage folders & labels',    desc: 'folder (create/rename/delete), email_organize (move, copy, flag, archive), email_search_and_move, save to a connected Google Drive or OneDrive.', required: false, destructive: false },
-  'delete:email':    { icon: 'trash',  title: 'Delete emails',              desc: 'email_delete (delete and bulk-delete messages).', required: false, destructive: true },
-  'manage:drafts':   { icon: 'copy',   title: 'Manage drafts',              desc: 'draft_list, draft (create/reply/update/delete). Sending a draft also needs send:email.', required: false, destructive: false },
-  'manage:contacts': { icon: 'users',  title: 'Manage contacts',            desc: 'Find people in recent mail. For address books you separately enable for editing, request contact changes that require your approval.', required: false, destructive: false },
-  'schedule:email':  { icon: 'bell',   title: 'Schedule emails',            desc: 'schedule_list, schedule (create/cancel).', required: false, destructive: false },
-  // Not marked destructive: an automation can never delete mail, and the two
-  // actions that leave the mailbox (forward, draft_reply) are approval-gated or
-  // produce a draft. It is still a standing, unattended capability rather than
-  // a one-off call, which is what the description has to make plain.
-  'manage:automations': { icon: 'zap', title: 'Run scheduled automations', desc: 'automation_read (list/get/runs/preview), automation (create/update/enable/disable/delete): rules that sort mail on a schedule with nobody watching. Never deletes; forwarding needs approval.', required: false, destructive: false },
-};
-
 export default async function AuthorizePage({ searchParams }) {
   const params = await searchParams;
 
@@ -113,14 +91,14 @@ export default async function AuthorizePage({ searchParams }) {
 
   // ── 1. Validate client_id is present ─────────────────────────────────────
   if (!clientId) {
-    return <ErrorPage title="Missing client_id" message="The authorization request did not include a client_id parameter." />;
+    return <AuthorizeErrorCard code="missingClientId" />;
   }
 
   // ── 2. Reject non-S256 PKCE immediately ──────────────────────────────────
   // A missing code_challenge is refused after the client is resolved (3b):
   // only a confidential client may leave it out.
   if (challengeMethod && challengeMethod !== 'S256') {
-    return <ErrorPage title="Unsupported PKCE method" message="Only code_challenge_method=S256 is supported. The plain method is rejected." />;
+    return <AuthorizeErrorCard code="unsupportedPkce" />;
   }
 
   // ── 2b. RFC 8707 resource indicator ──────────────────────────────────────
@@ -130,7 +108,7 @@ export default async function AuthorizePage({ searchParams }) {
   // since we never redirect an error to a redirect_uri we have not validated.
   const resourceCheck = validateResourceIndicator(rawResource);
   if (!resourceCheck.ok) {
-    return <ErrorPage title="Invalid resource (invalid_target)" message={resourceCheck.description} />;
+    return <AuthorizeErrorCard code="invalidResource" detail={resourceCheck.description} />;
   }
   const resource = resourceCheck.resource;
 
@@ -164,12 +142,12 @@ export default async function AuthorizePage({ searchParams }) {
     const requestHeaders = await headers();
     const requestIp = requestHeaders.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
     if (await checkRateLimit(`oauth:cimd:${requestIp}`, 30, 600_000)) {
-      return <ErrorPage title="Too many requests" message="Too many client metadata lookups from this address. Wait a few minutes and try again." />;
+      return <AuthorizeErrorCard code="tooManyLookups" />;
     }
 
     const resolved = await resolveCimdClient(clientId);
     if (!resolved.ok) {
-      return <ErrorPage title="Client metadata could not be verified" message={resolved.message} />;
+      return <AuthorizeErrorCard code="clientMetadata" detail={resolved.message} />;
     }
     oauthClient = resolved.value;
 
@@ -185,7 +163,7 @@ export default async function AuthorizePage({ searchParams }) {
       .maybeSingle();
 
     if (blocked) {
-      return <ErrorPage title="Application deactivated" message="This application has been deactivated and can no longer request authorization." />;
+      return <AuthorizeErrorCard code="deactivated" />;
     }
   } else {
     const { data: registered, error: clientError } = await supabase
@@ -195,11 +173,11 @@ export default async function AuthorizePage({ searchParams }) {
       .single();
 
     if (clientError || !registered) {
-      return <ErrorPage title="Unknown application" message={`No registered application found for client_id "${clientId}".`} />;
+      return <AuthorizeErrorCard code="unknownClient" clientId={clientId} />;
     }
 
     if (registered.deactivated_at) {
-      return <ErrorPage title="Application deactivated" message="This application has been deactivated and can no longer request authorization." />;
+      return <AuthorizeErrorCard code="deactivated" />;
     }
 
     oauthClient = registered;
@@ -209,7 +187,7 @@ export default async function AuthorizePage({ searchParams }) {
   // Required for every client except a confidential one, which authenticates
   // with its secret at the token endpoint (Copilot Studio cannot send PKCE).
   if (!codeChallenge && oauthClient.client_type !== 'confidential') {
-    return <ErrorPage title="Missing code_challenge" message="PKCE is required. Include a code_challenge parameter." />;
+    return <AuthorizeErrorCard code="missingCodeChallenge" />;
   }
 
   // ── 4. Validate redirect_uri ──────────────────────────────────────────────
@@ -218,7 +196,7 @@ export default async function AuthorizePage({ searchParams }) {
     if (oauthClient.redirect_uris.length === 1) {
       resolvedRedirectUri = oauthClient.redirect_uris[0];
     } else {
-      return <ErrorPage title="Missing redirect_uri" message="redirect_uri is required when the client has multiple registered URIs." />;
+      return <AuthorizeErrorCard code="missingRedirectUri" />;
     }
   }
 
@@ -227,7 +205,7 @@ export default async function AuthorizePage({ searchParams }) {
   // this URI to window.location on Allow and on Deny, on our own origin. Rows
   // registered before this check existed are caught here too.
   if (!isSafeRedirectScheme(resolvedRedirectUri)) {
-    return <ErrorPage title="Invalid redirect_uri" message="The redirect_uri uses a URL scheme that is not allowed for an OAuth redirect." />;
+    return <AuthorizeErrorCard code="redirectScheme" />;
   }
 
   if (isCimd) {
@@ -237,7 +215,7 @@ export default async function AuthorizePage({ searchParams }) {
     // ephemeral port its document cannot name in advance, and it would not
     // enforce the same-origin rule the document's own entries are held to.
     if (!redirectUriAllowed(oauthClient.client_id, oauthClient.redirect_uris, resolvedRedirectUri)) {
-      return <ErrorPage title="Invalid redirect_uri" message="The redirect_uri is not listed in the client ID metadata document, or is not on the same origin as the client_id." />;
+      return <AuthorizeErrorCard code="redirectNotInMetadata" />;
     }
     // No isValidRedirectUri here on purpose. redirectUriAllowed has already
     // narrowed a CIMD redirect to loopback or to the client_id's own origin,
@@ -247,7 +225,7 @@ export default async function AuthorizePage({ searchParams }) {
     // as a native-client redirect.
   } else {
     if (!registeredRedirectUriAllowed(oauthClient.redirect_uris, resolvedRedirectUri)) {
-      return <ErrorPage title="Invalid redirect_uri" message="The redirect_uri does not match any URI registered for this application." />;
+      return <AuthorizeErrorCard code="redirectMismatch" />;
     }
 
     // SSRF guard: only for http/https URIs (custom schemes are safe)
@@ -255,7 +233,7 @@ export default async function AuthorizePage({ searchParams }) {
     if (looksLikeHttp) {
       const safe = await isValidRedirectUri(resolvedRedirectUri);
       if (!safe) {
-        return <ErrorPage title="Invalid redirect_uri" message="The redirect_uri resolves to a disallowed host." />;
+        return <AuthorizeErrorCard code="redirectHost" />;
       }
     }
   }
@@ -529,9 +507,11 @@ export default async function AuthorizePage({ searchParams }) {
     redirectUri:  resolvedRedirectUri,
   });
 
+  // Ids, icons and flags only: the browser looks up the words, in the language
+  // on screen (lib/oauth/scope-display.mjs).
   const scopesWithMeta = offeredScopes.map((scope) => ({
     scope,
-    ...(SCOPE_META[scope] ?? { icon: 'key', title: scope, desc: '', required: false, destructive: false }),
+    ...(SCOPE_DISPLAY[scope] ?? UNKNOWN_SCOPE),
   }));
 
   return (
@@ -587,39 +567,5 @@ export default async function AuthorizePage({ searchParams }) {
       } : null}
       connectedOnStep={inboxStepFlow && params.connected === 'outlook' && inboxes.length > 0}
     />
-  );
-}
-
-function ErrorPage({ title, message }) {
-  return (
-    <div className="auth-shell">
-      <div className="az-wrap">
-        <div className="az-card" style={{ padding: '40px 32px', textAlign: 'center' }}>
-          <div style={{
-            width: 48, height: 48, borderRadius: '50%',
-            background: 'var(--red-100, #fee2e2)',
-            display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-            marginBottom: 20,
-          }}>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none"
-                 stroke="var(--red-600, #dc2626)" strokeWidth="2.2"
-                 strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="12" cy="12" r="10"/>
-              <line x1="12" y1="8" x2="12" y2="12"/>
-              <line x1="12" y1="16" x2="12.01" y2="16"/>
-            </svg>
-          </div>
-          <h1 style={{ fontFamily: 'var(--font-sans)', fontSize: 20, fontWeight: 700, color: 'var(--fg-1)', marginBottom: 10 }}>
-            {title}
-          </h1>
-          <p style={{ fontFamily: 'var(--font-sans)', fontSize: 14, color: 'var(--fg-3)', lineHeight: 1.6, marginBottom: 28, maxWidth: 380, margin: '0 auto 28px' }}>
-            {message}
-          </p>
-          <a href="/dashboard" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontFamily: 'var(--font-sans)', fontSize: 14, fontWeight: 500, color: 'var(--brand)', textDecoration: 'none' }}>
-            ← Return to dashboard
-          </a>
-        </div>
-      </div>
-    </div>
   );
 }

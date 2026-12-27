@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { MIcon, MBtn } from '../MarketingPrimitives';
 
 /**
@@ -14,6 +15,7 @@ import { MIcon, MBtn } from '../MarketingPrimitives';
  * Duplicated per auth page so auth pages don't depend on a shared wrapper.
  */
 function ThemeBtn() {
+  const t = useTranslations('auth');
   const [dark, setDark] = useState(null);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ function ThemeBtn() {
     <button
       className="theme-toggle"
       onClick={() => setDark((d) => !d)}
-      title="Toggle theme"
+      title={t('shared.toggleTheme')}
     >
       <MIcon name={dark ? 'sun' : 'moon'} size={16} color="currentColor" />
     </button>
@@ -93,6 +95,7 @@ export function ResetPasswordApp({ expired = false, appReturn = null, expected =
   const resume = useConnectorReturn();
   const mobile = !resume && appReturn;
   const t = useTranslations('auth');
+  useDocumentTitle(t('reset.metaTitle'));
 
   const [recoveryUserId, setRecoveryUserId] = useState(null);
   const [password, setPassword] = useState('');

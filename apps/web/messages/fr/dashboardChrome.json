@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Tableau de bord",
+    "loading": "Chargement du tableau de bord…",
     "connectedSuccess": "Boîte {provider} connectée avec succès.",
     "inboxLimitReached": "Vous avez atteint la limite de boîtes sur {plan}. Passez à la formule supérieure pour en connecter davantage.",
     "tokenExchangeFailed": "Impossible de connecter la boîte. L'échange de jeton avec le fournisseur a échoué. Veuillez réessayer.",
@@ -162,6 +164,7 @@
     "signOut": "Se déconnecter",
     "openMenu": "Ouvrir le menu de navigation",
     "closeMenu": "Fermer le menu de navigation",
+    "navigationLabel": "Navigation du tableau de bord",
     "workspaceFallback": "espace de travail",
     "searchPlaceholder": "Rechercher des pages, des boîtes, des membres…",
     "openSearch": "Ouvrir la recherche (Command K)",
@@ -736,6 +739,7 @@
     "close": "Fermer"
   },
   "adminConsentResult": {
+    "metaTitle": "Approbation Microsoft 365",
     "grantedTitle": "Approuvé",
     "grantedBody": "Votre équipe peut maintenant connecter Outlook dans MCPEmails. Personne n'a rien d'autre à approuver : chacun se connecte avec Microsoft au moment de connecter sa propre boîte.",
     "cancelledTitle": "Non approuvé",

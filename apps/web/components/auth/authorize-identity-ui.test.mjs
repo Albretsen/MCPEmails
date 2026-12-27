@@ -45,8 +45,8 @@ const auth = (await import('../../messages/en/auth.json', { with: { type: 'json'
 window._virtualConsole?.removeAllListeners?.('jsdomError');
 
 const SCOPES = [
-  { scope: 'read:email', icon: 'inbox', title: 'Read your inbox', desc: '', required: false, destructive: false },
-  { scope: 'search:email', icon: 'search', title: 'Search your emails', desc: '', required: false, destructive: false },
+  { scope: 'read:email', icon: 'inbox', required: false, destructive: false },
+  { scope: 'search:email', icon: 'search', required: false, destructive: false },
 ];
 
 /** Exactly the props page.js passes, from a raw oauth_clients row. */

@@ -165,11 +165,11 @@
     {
       "id": "use-workflow-prompts",
       "title": "Ejecutar un flujo de trabajo listo",
-      "summary": "Copia una rutina de Flujos de trabajo en tu asistente, como Morning inbox triage.",
+      "summary": "Copia una rutina de Flujos de trabajo en tu asistente, como Triaje matinal del correo.",
       "keywords": "flujos de trabajo prompts rutinas plantillas triaje matinal seguimiento decisiones limpiar copiar prompt workflows",
       "steps": [
         "Ve a Flujos de trabajo.",
-        "Elige Copy prompt en una rutina.",
+        "Elige Copiar prompt en una rutina.",
         "Pégala en tu asistente de IA y rellena lo que esté entre corchetes."
       ],
       "body": [
@@ -185,14 +185,14 @@
     {
       "id": "stop-bulk-run",
       "title": "Detener una operación masiva en curso",
-      "summary": "Flujos de trabajo muestra los movimientos y marcados masivos en curso. Stop detiene lo que aún no ha empezado.",
+      "summary": "Flujos de trabajo muestra los movimientos y marcados masivos en curso. Detener cancela lo que aún no ha empezado.",
       "keywords": "operación masiva detener cancelar parar large-work controls progreso mover en bloque marcar bulk",
       "steps": [
-        "Ve a Flujos de trabajo y baja hasta Large-work controls.",
-        "Elige Stop en la fila en curso."
+        "Ve a Flujos de trabajo y baja hasta Control de trabajos grandes.",
+        "Elige Detener en la fila en curso."
       ],
       "body": [
-        "Stop no deshace los mensajes que ya se cambiaron. En Claude, la tarjeta de resultado de un movimiento o borrado masivo tiene Undo durante 24 horas en buzones IMAP."
+        "Detener no deshace los mensajes que ya se cambiaron. En Claude, la tarjeta de resultado de un movimiento o borrado masivo tiene Undo durante 24 horas en buzones IMAP."
       ],
       "links": [
         {

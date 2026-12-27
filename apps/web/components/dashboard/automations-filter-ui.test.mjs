@@ -189,7 +189,7 @@ function refusal(labels, provider) {
   const quoted = labels.map((label) => modal.filterFieldQuoted.replace('{label}', label));
   const fields = quoted.length <= 1
     ? quoted.join('')
-    : `${quoted.slice(0, -1).join(', ')} ${modal.filterFieldAnd} ${quoted[quoted.length - 1]}`;
+    : `${quoted.slice(0, -1).join(', ')} and ${quoted[quoted.length - 1]}`;
   return modal.filterUnsupported.replaceAll('{fields}', fields).replaceAll('{provider}', provider);
 }
 

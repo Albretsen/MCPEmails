@@ -165,11 +165,11 @@
     {
       "id": "use-workflow-prompts",
       "title": "Lancer un workflow prêt à l’emploi",
-      "summary": "Copiez une routine depuis Workflows dans votre assistant, comme Morning inbox triage.",
+      "summary": "Copiez une routine depuis Workflows dans votre assistant, comme Tri matinal de la boîte.",
       "keywords": "workflows prompts routines modèles tri du matin suivi relance suivi des décisions nettoyage copier le prompt copy prompt",
       "steps": [
         "Allez dans Workflows.",
-        "Sélectionnez Copy prompt sur une routine.",
+        "Sélectionnez Copier le prompt sur une routine.",
         "Collez-la dans votre assistant IA et complétez les crochets éventuels."
       ],
       "body": [
@@ -185,14 +185,14 @@
     {
       "id": "stop-bulk-run",
       "title": "Arrêter une opération en masse en cours",
-      "summary": "Workflows liste les déplacements et marquages en masse en cours. Stop arrête ce qui n’a pas encore commencé.",
+      "summary": "Workflows liste les déplacements et marquages en masse en cours. Arrêter annule ce qui n’a pas encore commencé.",
       "keywords": "opération en masse arrêter annuler large-work controls progression déplacement en masse marquage bulk stop",
       "steps": [
-        "Allez dans Workflows et faites défiler jusqu’à Large-work controls.",
-        "Sélectionnez Stop sur la ligne en cours."
+        "Allez dans Workflows et faites défiler jusqu’à Contrôle des traitements volumineux.",
+        "Sélectionnez Arrêter sur la ligne en cours."
       ],
       "body": [
-        "Stop n’annule pas les messages déjà modifiés. Dans Claude, la carte de résultat d’un déplacement ou d’une suppression en masse propose Undo pendant 24 heures sur les boîtes IMAP."
+        "Arrêter n’annule pas les messages déjà modifiés. Dans Claude, la carte de résultat d’un déplacement ou d’une suppression en masse propose Undo pendant 24 heures sur les boîtes IMAP."
       ],
       "links": [
         {

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { MailboxChargeDialog } from '../MailboxChargeDialog';
 import { Btn } from '../Primitives';
 import {
@@ -506,6 +507,7 @@ export function OwnershipCard({ members, currentUserId, onTransfer }) {
 
 export function MemberMailboxApproval({ workspaceId, member }) {
   const t = useTranslations('dashboard.members');
+  const locale = useLocale();
   const [quote, setQuote] = useState(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
@@ -528,7 +530,7 @@ export function MemberMailboxApproval({ workspaceId, member }) {
         } });
       } else if (data.included) setMessage(t('mailboxIncluded'));
       else if (data.expires > Date.now()) {
-        setMessage(t('mailboxApproved', { time: new Date(data.expires).toLocaleTimeString() }));
+        setMessage(t('mailboxApproved', { time: new Date(data.expires).toLocaleTimeString(intlLocale(locale)) }));
       } else throw new Error();
     } catch {
       setMessage(t('mailboxFailed'));

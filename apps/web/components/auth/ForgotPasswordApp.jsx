@@ -6,6 +6,7 @@ import Wordmark from '../Wordmark';
 import { useState, useEffect } from 'react';
 import { useTranslations } from 'next-intl';
 import { createClient } from '@/lib/supabase/client';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { MIcon, MBtn } from '../MarketingPrimitives';
 
 /**
@@ -13,6 +14,7 @@ import { MIcon, MBtn } from '../MarketingPrimitives';
  * Duplicated per auth page so auth pages don't depend on a shared wrapper.
  */
 function ThemeBtn() {
+  const t = useTranslations('auth');
   const [dark, setDark] = useState(null);
 
   useEffect(() => {
@@ -39,7 +41,7 @@ function ThemeBtn() {
     <button
       className="theme-toggle"
       onClick={() => setDark((d) => !d)}
-      title="Toggle theme"
+      title={t('shared.toggleTheme')}
     >
       <MIcon name={dark ? 'sun' : 'moon'} size={16} color="currentColor" />
     </button>
@@ -91,6 +93,7 @@ export function ForgotPasswordApp({ appReturn = null }) {
   const resume = useConnectorReturn();
   const mobile = !resume && appReturn;
   const t = useTranslations('auth');
+  useDocumentTitle(t('forgot.metaTitle'));
   const [email, setEmail] = useState('');
   const [emailError, setEmailError] = useState('');
   const [step, setStep] = useState('form'); // 'form' | 'sending' | 'sent' | 'error'

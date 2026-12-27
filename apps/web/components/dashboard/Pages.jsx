@@ -9,12 +9,24 @@ import RecentActivity from './RecentActivity';
 import { CallsTimeline, UsageInsights } from './UsageInsights';
 
 import { useState, useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { Icon, Badge, Btn, Avatar, ProviderLogo } from '../Primitives';
 import { preferredAppLocale, useAppLocale } from '../i18n/AppLocaleProvider';
 import { routing } from '@/i18n/routing';
 import { languageTag } from '@/i18n/locale-policy.mjs';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
+import {
+  formatAuditTimestamp,
+  formatAxisDate,
+  formatBarDate,
+  formatCallAge,
+  formatDate,
+  formatLastUsed,
+  formatSessionAge,
+  formatUtcDate,
+} from './dates.mjs';
+import { WORKFLOW_ROUTINES, workflowRoutineCopy } from './workflow-routines-copy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
@@ -1211,6 +1223,7 @@ function StepDot({ num, done }) {
 export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
   // once per mount so a render stays pure.
@@ -1400,8 +1413,8 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
             </div>
             <div className="delta">
               {allowance.atLimit
-                ? t('overview.actionsCapReached', { date: formatUtcDate(actionAllowance.monthly.resets_at) })
-                : t('overview.actionsOfCap', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) })}
+                ? t('overview.actionsCapReached', { date: formatUtcDate(actionAllowance.monthly.resets_at, locale) })
+                : t('overview.actionsOfCap', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, locale) })}
             </div>
             <ActionAllowanceBar progress={allowance} height={3} style={{ marginTop: 6 }} />
           </div>
@@ -1415,7 +1428,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
             <div className="value">{callsThisMonth.toLocaleString()}</div>
             <div className="delta">
               {allowanceState === 'grace'
-                ? t('overview.actionsGrace', { date: formatUtcDate(actionAllowance.grace_ends_at) })
+                ? t('overview.actionsGrace', { date: formatUtcDate(actionAllowance.grace_ends_at, locale) })
                 : allowanceState === 'exempt'
                   ? t('overview.actionsExempt')
                   : t('overview.callsUtcMonth')}
@@ -1523,11 +1536,12 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
                 </div>
               ) : (
                 activity.map((a) => (
-                  <div className="act-row" key={a.id ?? a.tool + a.time}>
+                  <div className="act-row" key={a.id ?? a.tool + a.createdAt}>
                     <span className={"dot " + (a.ok ? "live" : "red")}></span>
                     <span className="tool">{a.tool}()</span>
                     <span className="meta">· {a.account ?? t('overview.recentActivityAllInboxes')}</span>
-                    <span className="time">{a.time}</span>
+                    {/* A minute can pass between the server render and this one. */}
+                    <span className="time" suppressHydrationWarning>{formatCallAge(a.createdAt, t)}</span>
                   </div>
                 ))
               )}
@@ -1592,16 +1606,8 @@ function ActionAllowanceBar({ progress, width = '100%', height = 4, style }) {
   );
 }
 
-/**
- * Formats a YYYY-MM-DD date string as "D Mon", e.g. "24 May", "1 Jun".
- * Used for bar chart axis labels and stat card sub-labels.
- */
-function formatBarDate(dateStr) {
-  if (!dateStr) return '';
-  const [, month, day] = dateStr.split('-');
-  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${parseInt(day, 10)} ${monthNames[parseInt(month, 10) - 1]}`;
-}
+/** "3 calls", with the count written the way the browser writes numbers. */
+const callCount = (t, count) => t('usage.callCount', { count, n: count.toLocaleString() });
 
 /**
  * Compact bar chart used on the Overview page, rendering real daily call counts.
@@ -1612,6 +1618,7 @@ function formatBarDate(dateStr) {
  */
 function UsageBars({ dailyCounts }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!dailyCounts || dailyCounts.length === 0) {
     return (
       <div style={{
@@ -1634,7 +1641,7 @@ function UsageBars({ dailyCounts }) {
 
   // Show a date label on the first bar, then every 3rd bar, plus the last bar.
   const labels = dailyCounts.map((d, i) => {
-    if (i === 0 || i % 3 === 2 || i === total - 1) return formatBarDate(d.date);
+    if (i === 0 || i % 3 === 2 || i === total - 1) return formatAxisDate(d.date, locale);
     return '';
   });
 
@@ -1645,7 +1652,7 @@ function UsageBars({ dailyCounts }) {
           <div key={d.date}
                className={"bar" + (i >= total - 3 ? " hot" : "")}
                style={{ height: (d.count / max * 100) + "%" }}
-               title={`${formatBarDate(d.date)} · ${d.count.toLocaleString()} call${d.count !== 1 ? 's' : ''}`}></div>
+               title={`${formatBarDate(d.date, locale)} · ${callCount(t, d.count)}`}></div>
         ))}
       </div>
       <div className="bars-x">
@@ -1665,6 +1672,7 @@ function UsageBars({ dailyCounts }) {
  */
 function UsageChart30({ dailyCounts }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!dailyCounts || dailyCounts.length === 0) {
     return (
       <div style={{
@@ -1688,7 +1696,7 @@ function UsageChart30({ dailyCounts }) {
   // all so a long window does not print a hundred dates); always the last.
   const step = Math.max(5, Math.ceil(total / 8));
   const labels = dailyCounts.map((d, i) => {
-    if (i === 0 || i % step === step - 1 || i === total - 1) return formatBarDate(d.date);
+    if (i === 0 || i % step === step - 1 || i === total - 1) return formatAxisDate(d.date, locale);
     return '';
   });
 
@@ -1700,7 +1708,7 @@ function UsageChart30({ dailyCounts }) {
             key={d.date}
             className={'bar' + (i >= total - 7 ? ' hot' : '')}
             style={{ height: (d.count / max * 100) + '%' }}
-            title={`${formatBarDate(d.date)} · ${d.count.toLocaleString()} call${d.count !== 1 ? 's' : ''}`}
+            title={`${formatBarDate(d.date, locale)} · ${callCount(t, d.count)}`}
           />
         ))}
       </div>
@@ -1712,45 +1720,43 @@ function UsageChart30({ dailyCounts }) {
 }
 
 /* ---------------- Inboxes ---------------- */
-const WORKFLOW_CARDS = [
-  { title: 'Morning inbox triage', prompt: 'Run my morning inbox triage. Group unread messages into needs a reply today, FYI / can wait, and likely noise. Do not change anything.', scope: 'Read only' },
-  { title: 'Find and brief', prompt: 'Find the answer in my email: [your question]. Cite the sender, subject, and date that support your answer. Do not change anything.', scope: 'Read only' },
-  { title: 'Follow-up radar', prompt: 'Find conversations from the last 14 days where I owe someone a reply or they owe me one. Explain the evidence and rank by urgency. Do not change anything.', scope: 'Read only' },
-  { title: 'Decision tracker', prompt: 'Find recent emails containing decisions, commitments, owners, or deadlines. Give me a concise action list with evidence. Do not change anything.', scope: 'Read only' },
-  { title: 'Prepare reply drafts', prompt: 'Identify emails that need a reply and propose concise draft responses. Show each proposed recipient and summary before creating a draft. Never send.', scope: 'Requires draft access' },
-  { title: 'Clean up safely', prompt: 'Propose a safe organization plan for [receipts/newsletters/etc.]. Show selection criteria and affected count first. Do not change anything until I explicitly confirm.', scope: 'Proposal only' },
-  { title: 'Review scheduled sends', prompt: 'Review my pending scheduled sends. Highlight anything stale, ambiguous, or unusually broad. Do not create or cancel anything.', scope: 'Scheduled sends' },
-];
-
 export function WorkflowsPage({ mcpUrl, userRole, inboxes = [], onGoToAutomations }) {
+  const t = useTranslations('dashboard');
+  const routines = workflowRoutineCopy(useLocale());
   const { toast } = useToast();
   const [copied, setCopied] = useState('');
-  const copy = async (title, prompt) => {
+  const copy = async (id) => {
     try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied(title);
-      toast({ message: 'Workflow prompt copied.', variant: 'success' });
+      await navigator.clipboard.writeText(routines[id].prompt);
+      setCopied(id);
+      toast({ message: t('workflows.promptCopied'), variant: 'success' });
       setTimeout(() => setCopied(''), 1800);
-    } catch { toast({ message: 'Could not copy the prompt.', variant: 'error' }); }
+    } catch { toast({ message: t('workflows.copyFailed'), variant: 'error' }); }
   };
   return (
     <main className="page">
-      <PageHeader title="Workflows" sub="Reliable email routines you can run in any MCP client. Prompts never add permissions; your connection’s scopes still control every action." />
+      <PageHeader title={t('workflows.title')} sub={t('workflows.sub')} />
       <div className="alert" role="note" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <Icon name="zap" size={16} />
-        <span><strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code className="workflow-url">{mcpUrl}</code>.</span>
+        <span>
+          {t.rich('workflows.note', {
+            url: mcpUrl,
+            strong: (c) => <strong>{c}</strong>,
+            code: (c) => <code className="workflow-url">{c}</code>,
+          })}
+        </span>
       </div>
       <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       <div className="workflow-grid">
-        {WORKFLOW_CARDS.map((card) => (
-          <article key={card.title} className="card workflow-card">
+        {WORKFLOW_ROUTINES.map(({ id, access }) => (
+          <article key={id} className="card workflow-card">
             <div className="workflow-card-head">
-              <h2>{card.title}</h2>
-              <Badge tone={card.scope === 'Read only' ? 'neutral' : 'brand'}>{card.scope}</Badge>
+              <h2>{routines[id].title}</h2>
+              <Badge tone={access === 'readOnly' ? 'neutral' : 'brand'}>{t(`workflows.access.${access}`)}</Badge>
             </div>
-            <p className="workflow-prompt">{card.prompt}</p>
+            <p className="workflow-prompt">{routines[id].prompt}</p>
             <div className="workflow-card-foot">
-              <Btn size="sm" variant="secondary" onClick={() => copy(card.title, card.prompt)} icon={copied === card.title ? 'check' : 'copy'}>{copied === card.title ? 'Copied' : 'Copy prompt'}</Btn>
+              <Btn size="sm" variant="secondary" onClick={() => copy(id)} icon={copied === id ? 'check' : 'copy'}>{copied === id ? t('workflows.copied') : t('workflows.copyPrompt')}</Btn>
             </div>
           </article>
         ))}
@@ -2593,12 +2599,12 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                   </div>
                   <div className="inbox-mobile-meta">
                     <span><ProviderLogo kind={ib.provider} size={16} /> {PROVIDER_LABELS[ib.provider] ?? ib.provider}</span>
-                    <span>{ib.calls.toLocaleString()} calls</span>
+                    <span>{callCount(t, ib.calls)}</span>
                   </div>
                   {ib.parked ? <p className="inbox-mobile-parked">{t('inboxes.parkedNote')}</p> : null}
                   {!ib.parked && isError && ib.lastError ? <p className="inbox-mobile-error">{lastErrorForDisplay(ib.lastError)}</p> : null}
                   <div className="inbox-mobile-actions" onClick={e => e.stopPropagation()}>
-                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>View details</Btn>
+                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>{t('inboxes.openDetails')}</Btn>
                     {ib.parked && canSwap ? (
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
@@ -2743,6 +2749,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
  */
 function SwapParkedDialog({ inbox, activeInboxes, maxInboxes, onSwap, onClose }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const needsPick = maxInboxes !== null && activeInboxes.length >= maxInboxes;
   const [pick, setPick] = useState(needsPick && activeInboxes[0] ? activeInboxes[0].id : '');
   const [swapping, setSwapping] = useState(false);
@@ -2760,7 +2767,7 @@ function SwapParkedDialog({ inbox, activeInboxes, maxInboxes, onSwap, onClose })
       return;
     }
     if (result?.error === 'swap_limit' && result.nextSwapAt) {
-      setError(t('inboxes.swapDialog.errorLimit', { time: new Date(result.nextSwapAt).toLocaleString() }));
+      setError(t('inboxes.swapDialog.errorLimit', { time: new Date(result.nextSwapAt).toLocaleString(intlLocale(locale)) }));
     } else {
       setError(t('inboxes.swapDialog.errorFailed'));
     }
@@ -2970,13 +2977,13 @@ function SignaturePreview({ html, tooBig, state = 'ready', t }) {
           /* The sanitiser is still being fetched, so there is no HTML that is
              safe to render yet. Two shimmer lines, not an empty body: empty
              is what an inbox with no signature looks like. */
-          <div aria-busy="true" aria-label="Loading preview…">
+          <div aria-busy="true" aria-label={t('inboxes.detail.signature.previewLoading')}>
             <span className="sk sk-h14" style={{ width: '55%' }} />
             <span className="sk sk-h14" style={{ width: '35%', marginTop: 8 }} />
           </div>
         ) : state === 'unavailable' ? (
           <div className="sig-preview-empty">
-            Preview unavailable until the editor has loaded.
+            {t('inboxes.detail.signature.previewUnavailable')}
           </div>
         ) : tooBig ? (
           <div className="sig-preview-empty">
@@ -3125,11 +3132,12 @@ export function resolveReviewMode(inbox) {
  */
 export function FanoutHoldNotice({ until, provider = false }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!until) return null;
   const end = new Date(until);
   // The page loads only holds that are still active.
   if (isNaN(end.getTime())) return null;
-  const time = end.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const time = end.toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' });
   return (
     <div
       role="status"
@@ -3869,20 +3877,23 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
              happened instead of showing an empty frame. */
           <div className="sig-editor sig-editor--loading">
             <div className="sig-editor-error" role="alert" style={{ borderTop: 'none' }}>
-              The signature editor could not be loaded. Check your connection and{' '}
-              <button
-                type="button"
-                onClick={retryEditorLoad}
-                // pointerEvents: this box sits inside the wrapper that goes
-                // `pointer-events: none` when the signature is disabled, and
-                // the property is inherited. Without its own value the one
-                // control that can bring the editor back could not be clicked
-                // on a disabled signature. Only this button opts back in; the
-                // wrapper, and the editor once it loads, stay inert.
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textDecoration: 'underline', pointerEvents: 'auto' }}
-              >
-                try again
-              </button>.
+              {t.rich('inboxes.detail.signature.editorLoadFailed', {
+                retry: (c) => (
+                  <button
+                    type="button"
+                    onClick={retryEditorLoad}
+                    // pointerEvents: this box sits inside the wrapper that goes
+                    // `pointer-events: none` when the signature is disabled, and
+                    // the property is inherited. Without its own value the one
+                    // control that can bring the editor back could not be clicked
+                    // on a disabled signature. Only this button opts back in; the
+                    // wrapper, and the editor once it loads, stay inert.
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textDecoration: 'underline', pointerEvents: 'auto' }}
+                  >
+                    {c}
+                  </button>
+                ),
+              })}
             </div>
           </div>
         ) : (
@@ -3915,7 +3926,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
            and style as the "too large" refusal above, because it is the same
            kind of event: Save was clicked and nothing was sent. */
         <div style={{ ...label, marginTop: 8, color: 'var(--red-500)' }} role="alert">
-          Not saved. The signature editor could not be loaded, so nothing was sent. Check your connection and save again.
+          {t('inboxes.detail.signature.notSaved')}
         </div>
       )}
 
@@ -4322,6 +4333,7 @@ export function InboxAdvancedSection({ inbox, t, onConnectionChanged, proFeature
 
 function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canCheck = true, manageNote = null, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!inbox) return null;
 
   // OAuth providers authenticate with a token; IMAP/Fastmail use an app
@@ -4391,14 +4403,14 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
                 {inbox.connectionMode === 'smtp' ? t('inboxes.detail.accessSendOnly') : t('inboxes.detail.accessReceiveOnly')}
               </InboxDetailRow>
             )}
-            <InboxDetailRow label={t('inboxes.detail.connectedOn')}>{formatDate(inbox.createdAt)}</InboxDetailRow>
+            <InboxDetailRow label={t('inboxes.detail.connectedOn')}>{formatDate(inbox.createdAt, locale)}</InboxDetailRow>
             {visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company') && (
               <InboxDetailRow label={t('inboxes.visibility.label')}>
                 <InboxVisibilityControl inbox={inbox} onChanged={onVisibilityChanged} t={t} />
               </InboxDetailRow>
             )}
             <InboxDetailRow label={t('inboxes.detail.lastCall')}>
-              {inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t) : t('inboxes.detail.lastCallNone', { days: historyDays })}
+              {inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t, locale) : t('inboxes.detail.lastCallNone', { days: historyDays })}
             </InboxDetailRow>
           </div>
 
@@ -4429,12 +4441,12 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 7 }}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
-                Compatibility profile
+                {t('inboxes.settings.compatProfileTitle')}
               </span>
               <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 7 }}>
-              {compatibility.profile} · connector semantics
+              {t('inboxes.settings.compatProfile', { profile: compatibility.profile })}
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
               {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
@@ -4454,10 +4466,10 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           {onSaveSignature && inbox.status !== 'pending' && (
             <details className="inbox-sending-details">
               <summary>
-                <span>Signature &amp; sending</span>
+                <span>{t('inboxes.detail.sendingTitle')}</span>
                 <span>{t(inbox.sendingRuleV2 ? `approvals.mode.rule_${choiceFor(resolveReviewMode(inbox))}` : `approvals.mode.${resolveReviewMode(inbox)}`)}</span>
               </summary>
-              <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
+              <p>{t('inboxes.detail.sendingDesc')}</p>
               {!canManageInbox ? (
                 <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p>
               ) : null}
@@ -4512,59 +4524,6 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
 }
 
 /* ── API Keys helpers ─────────────────────────────────────────────────────── */
-
-/**
- * Formats a UTC ISO timestamp as a short absolute date, e.g. "24 May 2026".
- * Returns "–" for null/undefined values (e.g. last_used_at before first use).
- */
-export function formatDate(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-/**
- * The same short absolute date as formatDate, but read in UTC.
- *
- * Every boundary of the action allowance is a UTC instant: the counting window
- * ends at UTC month start, and the grace period ends three days after the
- * workspace row was created. formatDate renders in the viewer's own zone, which
- * anywhere west of Greenwich turns a reset at 2026-10-01T00:00:00Z into
- * "30 Sep", a day before it is true, on the one surface whose whole job is to
- * say when the customer gets their actions back. Only allowance dates use this;
- * every other date in this file is an event that happened at a local moment.
- */
-function formatUtcDate(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  return d.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
-/**
- * Formats last_used_at as a relative time when recent, falling back to
- * absolute date for older entries. Returns "Never" when null.
- */
-export function formatLastUsed(iso, t) {
-  if (!iso) return t('apiKeys.never');
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return t('apiKeys.justNow');
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return t('apiKeys.minutesAgo', { n: diffMin });
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return t('apiKeys.hoursAgo', { n: diffHr });
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay === 1) return t('apiKeys.yesterday');
-  if (diffDay < 30) return t('apiKeys.daysAgo', { n: diffDay });
-  return formatDate(iso);
-}
 
 /**
  * How long a connection has actually sat idle, in whole days.
@@ -5448,6 +5407,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
   // enforce (lib/api-keys/key-authority.ts), so nobody is shown a button that
@@ -5595,11 +5555,11 @@ export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes =
                     }
                   </td>}
                   <td data-label={t('apiKeys.colCreated')} style={{ whiteSpace: "nowrap", color: "var(--fg-2)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
-                    {formatDate(k.createdAt)}
+                    {formatDate(k.createdAt, locale)}
                   </td>
                   <td data-label={t('apiKeys.colLastUsed')} style={{ whiteSpace: "nowrap", color: k.lastUsedAt ? "var(--fg-2)" : "var(--fg-3)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      {formatLastUsed(k.lastUsedAt, t)}
+                      {formatLastUsed(k.lastUsedAt, t, locale)}
                       {idleDays(k) >= DORMANT_AFTER_DAYS && (
                         <Badge tone="amber" dot="amber">{t('apiKeys.dormant')}</Badge>
                       )}
@@ -5732,10 +5692,26 @@ export const BULK_RUNS_ACTIVE_POLL_MS = 5_000;
 export const BULK_RUNS_IDLE_POLL_MS = 60_000;
 const isActiveBulkRun = (run) => run.status === 'running' || run.status === 'cancelling';
 
-const BULK_RUNS_HEAD = <thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead>;
+function BulkRunsHead({ t }) {
+  return (
+    <thead><tr>
+      {['colAction', 'colInbox', 'colProgress', 'colStatus', 'colStarted'].map((key) => <th key={key}>{t(`workflows.bulkRuns.${key}`)}</th>)}
+      <th />
+    </tr></thead>
+  );
+}
+
+/** What a run does or where it is, in words. A value without a text shows its own name. */
+function bulkRunLabel(t, group, value) {
+  const key = `workflows.bulkRuns.${group}.${value}`;
+  if (t.has(key)) return t(key);
+  const words = value.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 function BulkRunsPanel({ userRole }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const canStop = canOperateWorkspace(userRole);
   const [actionError, setError] = useState('');
   const [cancelling, setCancelling] = useState(null);
@@ -5761,7 +5737,7 @@ function BulkRunsPanel({ userRole }) {
     if (actionError) setError('');
   }
   const error = actionError
-    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : 'Failed to load runs.') : '');
+    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : t('workflows.bulkRuns.loadFailed')) : '');
 
   const cancel = async (id) => {
     setCancelling(id);
@@ -5769,9 +5745,9 @@ function BulkRunsPanel({ userRole }) {
     try {
       const response = await fetch('/api/workflows/runs', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Could not request cancellation.');
+      if (!response.ok) throw new Error(payload.error || t('workflows.bulkRuns.stopFailed'));
       await mutate();
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not request cancellation.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : t('workflows.bulkRuns.stopFailed')); }
     finally { setCancelling(null); }
   };
 
@@ -5781,8 +5757,8 @@ function BulkRunsPanel({ userRole }) {
     <div className="card">
       <div className="card-h">
         <div className="grow">
-          <div className="title">Large-work controls</div>
-          <div className="sub">See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</div>
+          <div className="title">{t('workflows.bulkRuns.title')}</div>
+          <div className="sub">{t('workflows.bulkRuns.sub')}</div>
         </div>
       </div>
       {/* The card and its title never wait; only the rows do. While the
@@ -5792,14 +5768,20 @@ function BulkRunsPanel({ userRole }) {
         id="workflows-runs"
         className="tbl-wrap"
         loading={loading}
-        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton">{BULK_RUNS_HEAD}<SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
+        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton"><BulkRunsHead t={t} /><SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
       >
-      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
-        <table className="tbl">{BULK_RUNS_HEAD}<tbody>{runs.map((run) => {
+      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>{t('workflows.bulkRuns.emptyTitle')}</h3><p>{t('workflows.bulkRuns.emptyDesc')}</p></div> :
+        <table className="tbl"><BulkRunsHead t={t} /><tbody>{runs.map((run) => {
           const active = isActiveBulkRun(run);
-          const label = run.operation.replaceAll('_', ' ');
-          const status = run.status.replaceAll('_', ' ');
-          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
+          const progress = t.rich(run.failed ? 'workflows.bulkRuns.progressFailed' : 'workflows.bulkRuns.progress', {
+            processed: run.processed,
+            total: run.total,
+            succeeded: run.succeeded,
+            failed: run.failed,
+            count: (c) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</span>,
+            sub: (c) => <span className="sub">{c}</span>,
+          });
+          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{bulkRunLabel(t, 'operation', run.operation)}</td><td>{run.inbox}</td><td>{progress}</td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{bulkRunLabel(t, 'status', run.status)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString(intlLocale(locale))}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? t('workflows.bulkRuns.stopping') : t('workflows.bulkRuns.stop')}</Btn>}</td></tr>;
         })}</tbody></table>}
       </StableBlock>
     </div>
@@ -5839,6 +5821,8 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
   const { locale } = useAppLocale();
+  // The language on screen, for dates. `locale` above is the one asked for.
+  const shownLocale = useLocale();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
   const {
@@ -5895,10 +5879,10 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
           <span>
             {allowanceState === 'counting'
               ? (allowance.atLimit
-                  ? t('usage.allowanceReached', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) })
-                  : t('usage.allowanceCounting', { used: allowance.used, cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) }))
+                  ? t('usage.allowanceReached', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale) })
+                  : t('usage.allowanceCounting', { used: allowance.used, cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale) }))
               : allowanceState === 'grace'
-                ? t('usage.allowanceGrace', { date: formatUtcDate(actionAllowance.grace_ends_at) })
+                ? t('usage.allowanceGrace', { date: formatUtcDate(actionAllowance.grace_ends_at, shownLocale) })
                 : t('usage.allowanceExempt')}
           </span>
         </div>
@@ -5919,7 +5903,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
         const copyValues = {
           used: allowance.used,
           cap: allowance.cap,
-          date: formatUtcDate(actionAllowance.monthly.resets_at),
+          date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale),
         };
         return (
           <div style={{
@@ -6087,7 +6071,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
               <div className="label">{t('usage.busiestDay')}</div>
               <div className="value">{busiestDay.count.toLocaleString()}</div>
               <div className="delta">
-                {busiestDay.date ? formatBarDate(busiestDay.date) : '–'}
+                {busiestDay.date ? formatBarDate(busiestDay.date, shownLocale) : '–'}
               </div>
             </div>
           </div>
@@ -6815,9 +6799,7 @@ function formatMoney(cents, currency, locale) {
 /**
  * A Unix-seconds timestamp as a plain calendar date in the user's locale.
  *
- * Deliberately NOT named formatDate: this file already has one, taking an ISO
- * string, and a second module-level declaration of that name would silently
- * replace it everywhere.
+ * Deliberately NOT named formatDate: that one (dates.mjs) takes an ISO string.
  */
 function formatRenewalDate(unixSeconds, locale) {
   if (!unixSeconds) return null;
@@ -6896,6 +6878,8 @@ function BillingSection({
   const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
+  // The language on screen, for dates. `locale` above is the one asked for.
+  const shownLocale = useLocale();
   // The quote an existing subscriber must accept before their live
   // subscription is re-priced: { planId, planName, interval, preview }.
   // Null whenever no dialog is open. See handleUpgrade.
@@ -7308,7 +7292,7 @@ function BillingSection({
   // their customer-facing names, never the internal ids ('solo' / 'pro').
   const planKey = currentPlan ?? 'free';
   const planDisplay = compedScale
-    ? `${PLAN_DISPLAY_NAMES.pro} (comped)`
+    ? t('billing.compedPlan', { plan: PLAN_DISPLAY_NAMES.pro })
     : planKey === 'free'
       ? t('billing.free')
       : planDisplayName(planKey);
@@ -7333,12 +7317,12 @@ function BillingSection({
       ? t('billing.actionsUsed', {
           used: billingAllowanceProgress.used,
           cap: billingAllowanceProgress.cap,
-          date: formatUtcDate(actionAllowance.monthly.resets_at),
+          date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale),
         })
       : billingAllowanceState === 'grace' && actionAllowance.monthly.cap != null
         ? t('billing.actionsGrace', {
             cap: actionAllowance.monthly.cap,
-            date: formatUtcDate(actionAllowance.grace_ends_at),
+            date: formatUtcDate(actionAllowance.grace_ends_at, shownLocale),
           })
         : billingAllowanceState === 'exempt'
           ? t('billing.actionsExempt')
@@ -7779,7 +7763,9 @@ function BillingSection({
               <PassOfferLine surface="cap_banner" workspaceId={workspaceId} />
             )}
             <p style={{ fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5, marginTop: 4 }}>
-              {t('billing.customNote')} <a href="mailto:sales@mcpemails.com" style={{ color: 'var(--brand)', fontWeight: 600 }}>{t('billing.contactUs')}</a>.
+              {t.rich('billing.customContact', {
+                contact: (c) => <a href="mailto:sales@mcpemails.com" style={{ color: 'var(--brand)', fontWeight: 600 }}>{c}</a>,
+              })}
             </p>
           </>
         )}
@@ -8198,11 +8184,11 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
     if (saving || !isDirty) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      toast({ message: 'Workspace name cannot be empty.', variant: 'error' });
+      toast({ message: t('settings.workspace.errEmpty'), variant: 'error' });
       return;
     }
     if (trimmed.length > 60) {
-      toast({ message: 'Workspace name must be 60 characters or fewer.', variant: 'error' });
+      toast({ message: t('settings.workspace.errTooLong'), variant: 'error' });
       return;
     }
     setSaving(true);
@@ -8214,7 +8200,7 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast({ message: data.error ?? 'Failed to update workspace name.', variant: 'error' });
+        toast({ message: data.error ?? t('settings.workspace.errSaveFailed'), variant: 'error' });
         return;
       }
       // Update saved baseline so isDirty resets correctly.
@@ -8223,9 +8209,9 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
       if (onWorkspaceUpdate) {
         onWorkspaceUpdate({ ...workspace, displayName: trimmed, display_name: trimmed });
       }
-      toast({ message: 'Workspace name updated.', variant: 'success' });
+      toast({ message: t('settings.workspace.updated'), variant: 'success' });
     } catch {
-      toast({ message: 'Network error. Please try again.', variant: 'error' });
+      toast({ message: t('settings.profile.networkError'), variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -8270,7 +8256,7 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
             {t('settings.workspace.cancel')}
           </Btn>
           <Btn variant="primary" onClick={handleSave} disabled={saving || !isDirty}>
-            {saving ? 'Saving…' : t('settings.workspace.saveChanges')}
+            {saving ? t('settings.profile.saving') : t('settings.workspace.saveChanges')}
           </Btn>
         </div>
       </div>
@@ -8861,26 +8847,6 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
 /* ── ActiveSessionsSection ───────────────────────────────────────────────── */
 
 /**
- * Formats an ISO timestamp as a compact relative label for "last active" display.
- * Falls back to an absolute date string for timestamps older than 7 days.
- */
-function formatSessionAge(iso, t) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  const diffMs = Date.now() - d.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return t('security.justNow');
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return t('security.minutesAgo', { n: diffMin });
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return t('security.hoursAgo', { n: diffHr });
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return t('security.daysAgo', { n: diffDay });
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-/**
  * Returns a CSS class suffix for the device icon based on OS label.
  */
 function deviceIcon(os) {
@@ -8888,6 +8854,17 @@ function deviceIcon(os) {
   if (/android/i.test(os)) return 'smartphone';
   if (/windows|macos|linux|chrome os/i.test(os)) return 'monitor';
   return 'globe';
+}
+
+/** The words the sessions API uses when it cannot name a device. Anything else is a name (Chrome, macOS). */
+const DEVICE_WORDS = {
+  'Unknown client': 'unknownClient',
+  'API client': 'apiClient',
+  Browser: 'browser',
+  'Unknown OS': 'unknownOs',
+};
+function deviceLabel(label, t) {
+  return Object.hasOwn(DEVICE_WORDS, label) ? t(`security.deviceLabel.${DEVICE_WORDS[label]}`) : label;
 }
 
 /**
@@ -8945,6 +8922,7 @@ function SessionsSkeleton({ t }) {
 function ActiveSessionsSection() {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const [signingOut, setSigningOut] = useState(false);
   // Tracks which individual session IDs are currently being revoked.
   const [revokingIds, setRevokingIds] = useState(new Set());
@@ -9007,13 +8985,13 @@ function ActiveSessionsSection() {
         body: JSON.stringify({ sessionId }),
       });
       if (!res.ok) {
-        let msg = 'Failed to revoke session.';
+        let msg = t('security.errRevoke');
         try { const d = await res.json(); if (typeof d?.error === 'string') msg = d.error; } catch { /* ignore */ }
         toast({ message: msg, variant: 'error' });
         return;
       }
       setSessions(prev => prev.filter(s => s.id !== sessionId));
-      toast({ message: 'Session revoked.', variant: 'success' });
+      toast({ message: t('security.revoked'), variant: 'success' });
     } catch {
       toast({ message: t('security.networkError'), variant: 'error' });
     } finally {
@@ -9106,13 +9084,13 @@ function ActiveSessionsSection() {
                         fontFamily: 'var(--font-sans)', fontSize: 13.5,
                         fontWeight: 600, color: 'var(--fg-1)',
                       }}>
-                        {session.browser}
+                        {deviceLabel(session.browser, t)}
                       </div>
                       <div style={{
                         fontFamily: 'var(--font-sans)', fontSize: 12,
                         color: 'var(--fg-3)', marginTop: 1,
                       }}>
-                        {session.os}
+                        {deviceLabel(session.os, t)}
                       </div>
                     </div>
                   </div>
@@ -9134,7 +9112,7 @@ function ActiveSessionsSection() {
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
                   }}>
-                    {formatSessionAge(session.createdAt, t)}
+                    {formatSessionAge(session.createdAt, t, locale)}
                   </span>
                 </td>
 
@@ -9144,7 +9122,7 @@ function ActiveSessionsSection() {
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
                   }}>
-                    {formatSessionAge(session.lastActiveAt, t)}
+                    {formatSessionAge(session.lastActiveAt, t, locale)}
                   </span>
                 </td>
 
@@ -9161,7 +9139,7 @@ function ActiveSessionsSection() {
                         onClick={() => handleRevokeSession(session.id)}
                         disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
-                        {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
+                        {revokingIds.has(session.id) ? t('security.revoking') : t('security.revoke')}
                       </Btn>
                     </div>
                   )}
@@ -9180,33 +9158,13 @@ function ActiveSessionsSection() {
 const PAGE_SIZE = 25;
 
 /**
- * Formats an ISO timestamp as a compact absolute datetime.
- * e.g. "24 May 2026 · 14:32"
- */
-function formatAuditTimestamp(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  const datePart = d.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timePart = d.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  return `${datePart} · ${timePart}`;
-}
-
-/**
  * AuditTable: renders a page of audit log entries as a table.
  *
  * Columns: Tool, Inbox, API Key, Timestamp, Status
  */
 function AuditTable({ entries }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // formatAuditTimestamp uses locale/timezone-dependent formatting, which
   // differs between the server (UTC) and the client (local TZ) and triggers a
   // React #418 hydration mismatch on the server-pre-rendered first page.
@@ -9317,7 +9275,7 @@ function AuditTable({ entries }) {
                 suppressHydrationWarning
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}
               >
-                {mounted ? formatAuditTimestamp(entry.createdAt) : '–'}
+                {mounted ? formatAuditTimestamp(entry.createdAt, locale) : '–'}
               </span>
             </td>
 
@@ -9473,7 +9431,8 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
         role={airDashboard ? 'region' : undefined}
         tabIndex={airDashboard ? -1 : undefined}
         aria-label={airDashboard ? t('security.auditTitle') : undefined}>
-        <div className="card-h">
+        {/* On a phone the page controls go under the title: next to it they leave it a few letters wide. */}
+        <div className="card-h" style={{ flexWrap: 'wrap' }}>
           <div>
             <div className="title">{t('security.auditTitle')}</div>
             <div className="sub">
@@ -9710,6 +9669,7 @@ export function MembersPage({
   onMakeMailboxPersonal = null,
 }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const { toast } = useToast();
 
   // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox
@@ -10046,7 +10006,7 @@ export function MembersPage({
                       </td>
                     )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {new Date(m.joinedAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     {canManage && (
                       <td className="right">
@@ -10136,10 +10096,10 @@ export function MembersPage({
                     </td>
                     <td><RoleBadge role={inv.role} /></td>
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(inv.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {new Date(inv.createdAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric' })}
                     </td>
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {new Date(inv.expiresAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric' })}
                     </td>
                     <td className="right" style={{ whiteSpace: 'nowrap' }}>
                       {onCopyInviteLink && (

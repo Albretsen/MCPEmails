@@ -1,7 +1,8 @@
 'use client';
 
 import { useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { Badge, Btn, Icon } from '../Primitives';
 import { Link } from '@/i18n/navigation';
 import { StableBlock, useDashboardData } from './data/dashboardData';
@@ -23,10 +24,10 @@ const ERROR_CODES = new Set([
   'timeout', 'connect_failed', 'tls_failed', 'redirect', 'http_status', 'inbox_cap',
 ]);
 
-function formatTime(iso) {
+function formatTime(iso, locale) {
   if (!iso) return '';
   try {
-    return new Date(iso).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString(intlLocale(locale), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
   } catch {
     return iso;
   }
@@ -376,6 +377,7 @@ export function WebhooksPanel({ inboxes = [], planName = (id) => id ?? '' }) {
 }
 
 function WebhookRow({ endpoint: e, t, status, busy, note, canManage, enabledPlan, logOpen, log, result, confirming, onTest, onToggleLog, onEnable, onDisable, onDelete, onCancelDelete }) {
+  const locale = useLocale();
   return (
     <>
       <tr data-testid={`webhook-row-${e.id}`}>
@@ -385,7 +387,7 @@ function WebhookRow({ endpoint: e, t, status, busy, note, canManage, enabledPlan
         </td>
         <td>{status}</td>
         <td style={{ whiteSpace: 'nowrap', color: 'var(--fg-2)', fontFamily: 'var(--font-sans)', fontSize: 13 }}>
-          {e.lastSuccessAt ? formatTime(e.lastSuccessAt) : t('webhooks.never')}
+          {e.lastSuccessAt ? formatTime(e.lastSuccessAt, locale) : t('webhooks.never')}
         </td>
         <td className="right">
           <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', flexWrap: 'wrap' }}>
@@ -430,7 +432,7 @@ function WebhookRow({ endpoint: e, t, status, busy, note, canManage, enabledPlan
                 <tbody>
                   {log.map((d) => (
                     <tr key={d.id}>
-                      <td style={{ whiteSpace: 'nowrap' }}>{formatTime(d.lastAttemptAt ?? d.createdAt)}</td>
+                      <td style={{ whiteSpace: 'nowrap' }}>{formatTime(d.lastAttemptAt ?? d.createdAt, locale)}</td>
                       <td><code className="mono" style={{ fontSize: 12 }}>{d.eventType}</code></td>
                       <td>{result(d)}</td>
                       <td>{d.attempt}</td>
