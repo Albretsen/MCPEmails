@@ -115,17 +115,18 @@ Added 2026-12-26. Texts and exact form fields are in the listing kit outside the
 | --- | --- | --- | --- |
 | Plugin repository | https://github.com/Albretsen/mcpemails-agent-plugins (Kimi, WorkBuddy and CodeBuddy, DeepSeek Harness, Qwen Code) | Push to `main`; its "Install check" workflow installs it with the vendors' own programs | Live |
 | npm `dsh-mcpemails` | https://www.npmjs.com/package/dsh-mcpemails (DeepSeek Harness plugin) | `npm publish` from the plugin repository; the owner has to approve it | Live, 1.0.0 |
-| ClawHub (OpenClaw) | https://clawhub.ai/albretsen/skills/mcpemails | Upload `skills/mcpemails` as a new version (GitHub sign-in). Raise `version` in its `SKILL.md` first. ClawHub checks every version itself and shows "Pending publication" to the owner until it is done, a few minutes | Live, 1.0.1 since 2026-12-27. 1.0.2 (shorter setup) is being published, 1.0.3 (which access level to pick) follows |
+| ClawHub (OpenClaw) | https://clawhub.ai/albretsen/skills/mcpemails | Upload `skills/mcpemails` as a new version (GitHub sign-in). Raise `version` in its `SKILL.md` first. ClawHub checks every version itself and shows "Pending publication" to the owner until it is done, a few minutes | Live, 1.0.3 since 2026-12-27 |
 | Kimi plugin marketplace | No public page yet | Only in the Kimi app for Mac or Windows: plugin page, envelope, "User Feedback", "Apply to publish to the official marketplace". The web version has no form | Applied 2026-12-26, the answer comes by email |
 | mcpmarket.cn | https://mcpmarket.cn/server/6a7029aa1777cecabfb6f44f | Support ticket (GitHub sign-in); owners cannot edit their page | Correction asked for 2026-12-26 |
 | AIbase | No public page yet | https://mcp.aibase.com/zh/submit; state under 用户中心, 提交管理 | Submitted 2026-12-26 |
 | AICPB | No public page yet | https://www.aicpb.com/zh/submit; no account and no edit page, a change is a new submission | Submitted 2026-12-26 |
 | yzfly/Awesome-MCP-ZH | https://github.com/yzfly/Awesome-MCP-ZH/pull/2029 | Push to the PR branch | Open |
 | EmbraceAGI/awesome-chatgpt-zh | https://github.com/EmbraceAGI/awesome-chatgpt-zh/pull/392 | Push to the PR branch | Open |
-| YSGStudyHards/Awesome-Tools | https://github.com/YSGStudyHards/Awesome-Tools/pull/580 | Push to the PR branch | Open |
+| YSGStudyHards/Awesome-Tools | https://github.com/YSGStudyHards/Awesome-Tools/pull/580 | Push to the PR branch | Merged 2026-12-27 |
 | HelloGitHub | https://github.com/521xueweihan/HelloGitHub/issues/5387 | Comment on the issue | Open |
-| DSH Plugin | https://github.com/dshplugin/dsh-plugin-hub/issues/1312 | Comment on the issue | Open |
-| DeepChat (built-in preset) | https://github.com/ThinkInAIXYZ/deepchat/pull/2822 | Push to the PR branch; one commit, body lines under 100 characters | Approved 2026-12-27, waiting to be merged |
+| DSH Plugin | https://github.com/dshplugin/dsh-plugin-hub/issues/1312 | Comment on the issue | Accepted 2026-12-27 for the next indexing run. Check both the site and the in-app Plugin Hub |
+| DeepChat (built-in preset) | https://github.com/ThinkInAIXYZ/deepchat/pull/2822 | Push to the PR branch; one commit, body lines under 100 characters | Merged 2026-12-27. Check the next DeepChat release for availability |
+| Cherry Studio (built-in preset) | https://github.com/CherryHQ/cherry-studio/pull/30500 | Push to the PR branch | Submitted 2026-12-27 with contributor sign-off. Check upstream review before announcing availability |
 
 Not worth another try: mcpso.cn (an old copy of mcp.so nobody can edit), OSCHINA (its sign-in fails on their side), MCPHello (answers 500; free, one field, https://mcphello.com/submit).
 

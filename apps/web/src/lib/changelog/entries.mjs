@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'improved',
+    title: 'Shorter tool descriptions for TRAE',
+    body: 'MCPEmails now sends TRAE shorter descriptions so more mail tools fit alongside the other tools you use. If a tool is missing, you can free up space by deselecting unused tools in the agent settings.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
     title: 'Connect an inbox with your email address',
     body: "Enter your address and MCPEmails looks up the mail servers for you. If you stop halfway, you can resume in the same browser. Zoho addresses outside the US now use their regional servers.",
   },
