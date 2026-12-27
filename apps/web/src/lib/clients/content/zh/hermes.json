@@ -4,7 +4,8 @@
     "https://hermesagent.com/docs/user-guide/features/mcp",
     "https://hermesagent.com/docs/user-guide/features/skills?format=md",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)",
+    "Hermes Agent v1.1.1 on a clean machine, 2026-12-27 (add starts the sign-in by itself; the device flow is refused)"
   ],
   "meta": {
     "title": "Hermes 配置邮箱：连接 QQ邮箱、163 邮箱和企业邮箱",
@@ -18,7 +19,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，本机不存密码",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "Hermes 配置邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。新开一个会话，或者在运行中的会话里输入 /reload mcp，就可以让 Hermes 列出你的邮箱。"
+    "answer": "Hermes 配置邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth。命令会打开 MCPEmails 的授权页面：选好权限级别（默认是“只读”）并允许，然后回到终端按 Enter 启用工具。新开一个会话，或者在运行中的会话里输入 /reload mcp，就可以让 Hermes 列出你的邮箱。"
   },
   "method": {
     "title": "Hermes 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -70,12 +71,12 @@
       "p": "在 mcpemails.com 注册，用邮箱地址就可以，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。QQ邮箱和 163 邮箱要先在邮箱设置里开启 IMAP/SMTP 服务并生成授权码，连接时填授权码。Outlook 用 Microsoft 账户登录，不需要授权码。1 个邮箱永久免费。"
     },
     {
-      "h": "添加服务器",
-      "p": "运行 <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>。这条命令在 <code>~/.hermes/config.yaml</code> 的 <code>mcp_servers</code> 下写入一个条目，里面是同样的 <code>url</code> 和 <code>auth: oauth</code> 两项，你也可以手动添加。"
+      "h": "运行一条命令",
+      "p": "运行 <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>。命令会在浏览器里打开 MCPEmails 的授权页面，同时在终端打印链接，然后等你完成。不需要再单独运行 <code>hermes mcp login</code>。"
     },
     {
-      "h": "在终端登录",
-      "p": "新开一个终端，运行 <code>hermes mcp login mcpemails</code>，在打开的浏览器窗口里进入 MCPEmails 的授权页面，选好交给 Hermes 的权限范围并允许。在没有浏览器的服务器上，运行 <code>hermes mcp login mcpemails --flow device</code>。"
+      "h": "选好权限级别并允许",
+      "p": "页面默认选中<b>只读</b>，因为 Hermes 只请求读取权限。想让 Hermes 起草或发送邮件，允许之前先选<b>标准</b>、<b>完全访问</b>或<b>自定义</b>。回到终端，Hermes 会列出工具并问是否启用：按 Enter。这时条目才保存到 <code>~/.hermes/config.yaml</code> 的 <code>mcp_servers</code> 下，里面是 <code>url</code> 和 <code>auth: oauth</code> 两项。关掉终端或者回答 <code>n</code>，什么都不会保存。"
     },
     {
       "h": "加载并检查",
@@ -84,12 +85,12 @@
   ],
   "gotchas": [
     {
-      "h": "在终端登录，不要在会话中途登录",
-      "p": "Hermes 在会话里重新加载配置时，等待的时间很短，浏览器登录可能来不及完成。请在单独的终端里运行 <code>hermes mcp login mcpemails</code>，登录完再重新加载。"
+      "h": "机器上没有浏览器？把地址粘贴回终端",
+      "p": "在任意一台电脑的浏览器里打开终端打印的链接并允许。浏览器最后会停在一个打不开的页面上。复制它的完整地址，粘贴到 Hermes 正在等待的终端里，按 Enter。这需要交互式终端，也可以改用 SSH 隧道。"
     },
     {
       "h": "能给智能体发消息的人，都能用这个邮箱",
-      "p": "登录属于智能体，所以在 Telegram、Discord 或其他渠道里能给它发消息的人，都能让它读你的邮件。请只在自己使用的渠道里启用它；智能体只需要读邮件的话，授权时不要勾选 <code>send:email</code>；也可以在控制台为邮箱开启审批，每封邮件都要等你批准才会发出。"
+      "p": "登录属于智能体，所以在 Telegram、Discord 或其他渠道里能给它发消息的人，都能让它读你的邮件。请只在自己使用的渠道里启用它；智能体只需要读邮件的话，授权页面保持<b>只读</b>；也可以在控制台为邮箱开启审批，每封邮件都要等你批准才会发出。以后想放开更多权限，运行 <code>hermes mcp login mcpemails</code>，选更高的级别。"
     },
     {
       "h": "需要的话，可以减少工具",
@@ -108,7 +109,7 @@
   "faq": [
     {
       "q": "Hermes 怎么配置邮箱？",
-      "a": "先在 mcpemails.com 连接邮箱，再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，然后运行 hermes mcp login mcpemails 并在浏览器里允许访问。在会话里重新加载 MCP 之后，Hermes 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
+      "a": "先在 mcpemails.com 连接邮箱，再运行 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth，在打开的授权页面上选好权限级别并允许，然后回到终端按 Enter 启用工具。新开一个会话，或者在运行中的会话里重新加载 MCP。之后 Hermes 就能读取和搜索你的邮件；选了更高的级别，还能起草或发送。"
     },
     {
       "q": "为什么不用 Himalaya 或 IMAP Skill 加授权码？",
@@ -116,7 +117,7 @@
     },
     {
       "q": "Hermes 会不会不经我同意就发邮件？",
-      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的连接不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
+      "a": "只有你允许才会。Hermes 只请求读取权限，所以授权页面默认是“只读”；发信需要 send:email 权限，选了更高的级别才有。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
     },
     {
       "q": "Hermes 能连接 QQ邮箱和 163 邮箱吗？还支持哪些邮箱？",
