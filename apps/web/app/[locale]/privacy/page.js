@@ -157,6 +157,9 @@ export default async function PrivacyPage({ params, searchParams }) {
               <h4>{t('dataWeCollect.mobileTitle')}</h4>
               <p>{t('dataWeCollect.mobileContacts')}</p>
               <p>{t('dataWeCollect.mobileAlerts')}</p>
+
+              <h4 id="dpa-signing">{t('dataWeCollect.signingTitle')}</h4>
+              <p>{t.rich('dataWeCollect.signingP', richTags)}</p>
             </LegalSection>
 
             {/* 3 - How we use data */}
@@ -264,6 +267,9 @@ export default async function PrivacyPage({ params, searchParams }) {
                   not under 3.9; unsubscribable under the lifecycle category. */}
               <h4>{t('howWeUseData.setupHelpTitle')}</h4>
               <p>{t.rich('howWeUseData.setupHelpP', richTags)}</p>
+
+              <h4>{t('howWeUseData.signingTitle')}</h4>
+              <p>{t.rich('howWeUseData.signingP', richTags)}</p>
             </LegalSection>
 
             {/* 4 - Data retention */}

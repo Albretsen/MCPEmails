@@ -26,10 +26,14 @@ function layout(locale, doc) {
     const address = 'mcpemails.com' + prefix + '/' + path;
     return `<a href="https://${address}">${address}</a>`;
   });
+  const signing = '/dpa/sign';
+  const answer = text => escape(text).replaceAll('privacy@mcpemails.com',
+    '<a href="mailto:privacy@mcpemails.com">privacy@mcpemails.com</a>').replace(signing,
+    `<a href="https://mcpemails.com${prefix}${signing}">${signing}</a>`);
   let item = 0;
   return `<!doctype html>
 <html lang="${locale}"><head><meta charset="utf-8">
-<title>MCPEmails · ${escape(doc.title)} · ${doc.date}</title>
+<title>MCPEmails · ${escape(doc.title)} · ${doc.date} · v${doc.edition}</title>
 <link rel="stylesheet" href="${pathToFileURL(join(web, 'fonts/fonts.css')).href}">
 <style>
   @page { size:A4; margin:0 }
@@ -58,13 +62,13 @@ function layout(locale, doc) {
 ${doc.sections.map((s, i) => `<section>
 <header>
   <div class="brand">${mark}MCPEmails</div>
-  <div class="meta">${escape(doc.title)}<br>${locale.toUpperCase()} &nbsp;·&nbsp; ${doc.date}</div>
+  <div class="meta">${escape(doc.title)}<br>${locale.toUpperCase()} &nbsp;·&nbsp; ${doc.date} &nbsp;·&nbsp; v${doc.edition}</div>
 </header>
 <div class="rail">${doc.sections.map((_, j) => `<span class="${j === i ? 'active' : ''}"></span>`).join('')}</div>
 <h1>${escape(s.title)}</h1>
 <main>${s.items.map(({ q, a }) => `<article>
   <span class="number">${digits(++item)}</span>
-  <div><h2>${escape(q)}</h2><p>${escape(a)}</p></div>
+  <div><h2>${escape(q)}</h2><p>${answer(a)}</p></div>
 </article>`).join('')}</main>
 <footer><nav>${links.join('')}</nav><div>${digits(i + 1)} / ${digits(doc.sections.length)}</div></footer>
 </section>`).join('\n')}

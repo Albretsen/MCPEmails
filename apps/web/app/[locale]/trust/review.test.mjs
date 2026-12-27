@@ -37,7 +37,9 @@ test('search matches across topics and accents, handles no results and clears wh
   const { default: Answers } = await import('./Answers.jsx');
   const copy = reviewCopy('fr');
   const { sections } = questionnaire('fr');
-  const view = await mount(createElement(Answers, { ...copy, sections }));
+  const view = await mount(createElement(Answers, { ...copy, sections, signingPath: '/fr/dpa/sign' }));
+  assert.ok(view.container.querySelector('a[href="/fr/dpa/sign"]'));
+  assert.ok(view.container.querySelector('a[href="mailto:privacy@mcpemails.com"]'));
   t.after(() => view.unmount());
   const input = view.container.querySelector('input');
   const type = value => flush(() => {
