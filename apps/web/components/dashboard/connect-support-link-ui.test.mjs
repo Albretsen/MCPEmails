@@ -147,7 +147,8 @@ test('a client-side validation error after a route failure drops the old code', 
   await fillAndSubmit(view);
   await waitFor(() => requests.length === 1, { message: 'the connect request' });
   await waitFor(() => linkNamed(view, STILL_STUCK), { message: 'the first contact link' });
-  // Clear a host: the modal refuses before any request.
+  // Supply the replacement password to enable retry, but clear a required host.
+  await type(q(view, 'cm-password'), 'another-example-password');
   await type(q(view, 'cm-imap-host'), '');
   await submitOnly(view);
   await waitFor(
