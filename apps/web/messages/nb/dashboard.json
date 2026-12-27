@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "Koble til {name}",
+    "connectOther": "Koble til en annen app",
     "subOauth": "Lim inn URL-en og autoriser. Ingen API-nøkkel nødvendig.",
     "subBearer": "Autentiser med et bearer-token.",
     "close": "Lukk",
     "mcpServerUrl": "MCP-server-URL",
     "configuration": "Konfigurasjon",
     "needToken": "Trenger du et token først?",
+    "keyFallback": "Har ikke appen din OAuth-innlogging? Send en API-nøkkel i headeren Authorization: Bearer.",
     "createKeyLink": "Opprett en API-nøkkel →",
     "officialGuide": "Offisiell veiledning for {name} ↗",
+    "fullGuide": "Hele veiledningen",
     "done": "Ferdig",
+    "more": "Flere apper",
+    "otherApp": "Annen app",
     "claude": {
       "step1": "Viser Claude bare listen over koblinger? Velg Add → Custom → Web. Er skjemaet tomt, skriver du MCPEmails og limer inn URL-en til MCP-serveren.",
       "step2": "Sjekk navnet og URL-en, og klikk på Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Opprett en API-nøkkel i Dashbord → API-nøkler, og kopier den deretter (vises bare én gang).",
       "step2": "Send forespørsler til URL-en over med en Authorization: Bearer-header."
+    },
+    "facts": {
+      "transport": "Transport",
+      "auth": "Autentisering",
+      "oauth": "OAuth-innlogging"
+    },
+    "apps": {
+      "openclaw": "Lim inn begge linjene mens Gateway kjører, åpne lenken som skrives ut, og godkjenn i nettleseren. På en versjon eldre enn 2026.12.1 kjører du openclaw gateway stop først og openclaw gateway start etterpå.",
+      "hermes": "Kommandoen åpner samtykkeskjermen, som starter på «Skrivebeskyttet»: velg «Standard» eller «Full tilgang» hvis Hermes skal skrive utkast eller sende, og godkjenn. Trykk Enter i terminalen for å slå på verktøyene, og start en ny Hermes-økt.",
+      "copilot_cli": "Start deretter Copilot CLI, kjør /mcp auth mcpemails og logg inn på MCPEmails.",
+      "github_copilot": "Se over serveren i GitHub Copilot-appen, legg den til og logg inn på MCPEmails. Hvis appen ikke åpnes, velger du Customize og så MCP i den og legger til serveren manuelt. I Visual Studio slår du på verktøyene etterpå: de er slått av til å begynne med.",
+      "grok_bot": "Grok Bot åpnes med meldingen skrevet inn. Send den, og logg inn på MCPEmails når Grok Bot ber om det. Grok Bot krever et Premium-, Super- eller Ultra-abonnement.",
+      "copilot": "Den personlige Microsoft Copilot-appen kan ikke legge til MCPEmails. På jobb kan en agent laget i Microsoft Copilot Studio bruke det. Det kan GitHub Copilot også.",
+      "other": "Legg til en ekstern MCP-server i appen din med denne URL-en, eller lim inn JSON-en i MCP-innstillingene. Logg inn på MCPEmails når appen ber om det."
     }
   },
   "guide": {

@@ -13,7 +13,7 @@ import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-preset
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
-import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { CHIP_CLIENTS, chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { switchAccount } from '@/lib/auth/switch-account';
 import { scopeTextKey } from '@/lib/oauth/scope-display.mjs';
 import { intlLocale } from '@/i18n/intl-locale.mjs';
@@ -839,7 +839,7 @@ export function AuthorizeApp({
       const { redirect_to } = await res.json();
       const clientLabel = chipClientFromUrl(redirectUri) ?? client.client_id;
       trackProductEvent('mcp_connection_authorized', {
-        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl'].includes(clientLabel) ? clientLabel : 'unknown',
+        client: CHIP_CLIENTS.includes(clientLabel) ? clientLabel : 'unknown',
         scope_profile: scopeProfile(selectedScopes.map((scope) => scope.scope)),
       });
       if (redirect_to) {

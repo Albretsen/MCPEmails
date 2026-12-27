@@ -7,18 +7,19 @@ import { assistantCopy } from './assistant-copy.mjs';
 import { MobileInbox } from './MobileInbox';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
-import { setupInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
+import { claudeInstallHref, museInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { inboxCountCommand, clineCommand, mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
 import { openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
-import { CHIP_CLIENT_LABELS } from '@/lib/onboarding/clients.mjs';
+import { CHIP_CLIENT_LABELS, PRIMARY_CHIP_CLIENTS as primary } from '@/lib/onboarding/clients.mjs';
+import { setupAction, worksOnPhone } from '@/lib/onboarding/setup-action.mjs';
 
 const subscribe = () => () => {};
 const canUseShare = () => typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 const serverShare = () => false;
 
-const clients = { ...CHIP_CLIENT_LABELS, codex: 'Codex', other: 'Other MCP assistant' };
-const primary = ['claude', 'chatgpt', 'cursor', 'vscode', 'claude_code', 'codex', 'gemini'];
+// Microsoft Copilot takes no server of ours, so there are no steps to show.
+const clients = Object.fromEntries(Object.entries({ ...CHIP_CLIENT_LABELS, other: 'Other MCP assistant' }).filter(([id]) => id !== 'copilot'));
 const connectors = 'https://claude.ai/customize/connectors';
 
 function Logo({ client, size }) {
@@ -39,14 +40,17 @@ function Guide({ client, back, safari, server, existing }) {
   // The fragment excludes this URL from Claude's Apple app-site association.
   const addClaude = claudeInstallHref(server) + '#no_universal_links';
   const name = clients[client];
-  const action = setupInstallAction(client, { mcpUrl: server, locale });
+  const action = setupAction(client, { mcpUrl: server, locale });
+  const json = action?.copy?.find((f) => f.key === 'json')?.value;
+  // An assistant whose install page opens in the browser on this phone.
+  const web = !['claude', 'chatgpt', 'muse'].includes(client) && worksOnPhone(client, action) ? action?.href : null;
   const chat = customChatGPTSetup(client, server, locale);
   const snippet = mobileConfig(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
-  const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client);
+  const link = client === 'claude' ? addClaude : client === 'muse' ? museInstallHref(museSetupPrompt(server)) : chat?.href ?? openClientHref(client) ?? web;
   const cli = client === 'curl' ? inboxCountCommand(server) : client === 'cline' ? clineCommand(server) : action?.command;
-  const command = cli ?? snippet?.text ?? desktop ?? server;
-  const step = desktopSteps[client] ?? (desktop ? 'Send this install link to your computer and open it there.' :
+  const command = cli ?? snippet?.text ?? desktop ?? json ?? server;
+  const step = desktopSteps[client] ?? action?.after ?? (desktop ? 'Send this install link to your computer and open it there.' :
     action?.command ? 'On your computer, run this command in Terminal from your project folder.' :
     snippet ? 'Merge this configuration into ' + snippet.file + ' on your computer.' :
     'Add MCPEmails as a Streamable HTTP server using the address below.');
@@ -56,8 +60,8 @@ function Guide({ client, back, safari, server, existing }) {
     : action?.note;
   const shareSteps = [name, step, command, key, key && new URL('/dashboard/keys', server).href, note, desktop && server].filter(Boolean).join('\n\n');
   const closeHint = <p className="setup-hint">{safari ? t.retry : t.back}</p>;
-  const copy = <CopyField label={desktop ? 'Installation link' : cli ? 'Terminal command' : snippet ? 'Configuration' : 'Server address'}
-    value={command} multiline={!!snippet || client === 'curl'} testId="setup-copy" />;
+  const copy = <CopyField label={desktop ? 'Installation link' : cli ? 'Terminal command' : snippet || json ? 'Configuration' : 'Server address'}
+    value={command} multiline={!!snippet || !!json || command.includes('\n')} testId="setup-copy" />;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
     <Logo client={client} size={54} />
@@ -105,6 +109,7 @@ function Guide({ client, back, safari, server, existing }) {
         <a className="btn btn-primary" href={link}>Open Muse</a>
         {closeHint}
       </> : <p>{step}</p>}
+      {web && <a className="btn btn-primary" href={web} data-testid="open-web">{action.label}</a>}
       {key && <p>{key}</p>}
       {note && <p>{note}</p>}
       {(desktop || client === 'cline') && <CopyField label="Server address" value={server} testId="setup-server" />}

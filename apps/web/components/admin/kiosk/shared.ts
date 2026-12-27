@@ -645,6 +645,9 @@ const CHANNEL_LABELS: Record<string, string> = {
   meta_ai: 'Meta AI',
   muse: 'Muse',
   grok: 'Grok',
+  modelscope: 'ModelScope',
+  clawhub: 'ClawHub',
+  cn_directory: 'Chinese directories',
 };
 
 export function prettyChannel(source: string): string {

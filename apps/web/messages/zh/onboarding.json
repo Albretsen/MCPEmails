@@ -11,7 +11,8 @@
     "using": "正在使用 {client}",
     "change": "更改",
     "label": "和 MCPEmails 一起使用的 AI 应用",
-    "more": "更多应用"
+    "more": "更多应用",
+    "other": "其他应用"
   },
   "steps": {
     "inbox": {
@@ -257,6 +258,7 @@
     "add_to_ai": {
       "title": "把 MCPEmails 添加到 {client}",
       "lead": "{client} 连接后，这里会自动进入下一步。",
+      "whichApp": "你用哪个 AI 应用？",
       "urlLabel": "MCPEmails 服务器地址",
       "linkAfter": "在 {client} 中确认，然后登录 MCPEmails。",
       "claudeAfter": "如果 Claude 只打开了 Connectors 列表，请选择 Add → Custom → Web。如果表单是空的，名称填 MCPEmails，再粘贴 MCP 服务器地址。然后在 Claude 中依次点击“Continue”“Add”“Connect”。",
@@ -269,6 +271,7 @@
       },
       "genericOauth": "在 {client} 中添加一个 HTTP 类型的 MCP 服务器，粘贴下面的地址，按提示登录 MCPEmails。",
       "manual": "手动设置",
+      "fullGuide": "完整指南",
       "continue": "我已添加",
       "chatgpt": {
         "step1": "在 ChatGPT 侧边栏打开 Plugins，搜索 Any Mailbox（发布者是 MCPEmails）。",
@@ -284,7 +287,8 @@
         "limit": "当前套餐的 API 密钥数量已达上限。请先在控制台删除一个，再刷新这个页面。",
         "retry": "重试",
         "header": "请求头",
-        "label": "API 密钥"
+        "label": "API 密钥",
+        "use": "改用 API 密钥"
       },
       "cline": {
         "step1": "在 Cline 中打开 MCP Servers，然后打开 Remote Servers 标签页。",
@@ -299,18 +303,35 @@
       "curl": "用这个密钥调用服务器。下一步会给你一个可以直接发送的请求。",
       "phone": {
         "claudeTitle": "在手机上，请用浏览器添加",
-        "claudeBody": "复制这个链接，粘贴到 Safari 或 Chrome 中打开。直接点击可能会打开 Claude 应用，而应用里不能添加连接器。添加完成后，MCPEmails 在应用里也可以使用。",
+        "claudeBody": "如果按钮打开的是 Claude 应用而不是浏览器，请复制这个链接，粘贴到 Safari 或 Chrome 中打开。Claude 应用里不能添加连接器。添加完成后，MCPEmails 在应用里也可以使用。",
         "copyLink": "复制链接",
         "otherBody": "{client} 需要在电脑上设置。我们可以把这一步发到你的邮箱，方便你在电脑上打开。",
         "showHere": "仍然在这里显示步骤"
+      },
+      "facts": {
+        "transport": "传输方式",
+        "auth": "认证",
+        "oauth": "OAuth 登录"
+      },
+      "apps": {
+        "openclaw": "Gateway 不用停，粘贴这两行命令，打开终端里打印的链接，在浏览器中批准。版本早于 2026.12.1 时，先运行 openclaw gateway stop，登录完成后再运行 openclaw gateway start。",
+        "hermes": "命令会打开授权页面，默认是“只读”：想让 Hermes 起草或发送邮件，先选“标准”或“完全访问”，再批准。然后在终端按 Enter 启用工具，并新建一个 Hermes 会话。",
+        "copilot_cli": "然后启动 Copilot CLI，运行 /mcp auth mcpemails，登录 MCPEmails。",
+        "github_copilot": "在 GitHub Copilot 应用中核对服务器信息，添加后登录 MCPEmails。如果应用没有打开，请在应用中进入“Customize”→“MCP”，手动添加服务器。在 Visual Studio 中，添加后需要开启工具，它们默认是关闭的。",
+        "grok_bot": "Grok Bot 打开后，提示词已经填在输入框里。发送后，在 Grok Bot 提示时登录 MCPEmails。Grok Bot 需要 Premium、Super 或 Ultra 套餐。",
+        "copilot": "个人版 Microsoft Copilot 应用无法添加 MCPEmails。在工作中，用 Microsoft Copilot Studio 创建的智能体可以使用 MCPEmails，GitHub Copilot 也可以。",
+        "other": "在你的应用中用这个地址添加远程 MCP 服务器，或者把 JSON 粘贴到应用的 MCP 设置里。应用提示时登录 MCPEmails。",
+        "qwen": "在千问电脑版中点击“连接”，再点击“添加”，选择“粘贴JSON配置”，粘贴这段配置并点击“导入”。API 密钥已经填在里面。"
       }
     },
     "first_prompt": {
       "title": "在 {client} 中试一试",
       "lead": "把这段话粘贴到新对话中。",
       "leadCode": "把这段话粘贴到 {client} 中。",
+      "leadTyped": "按钮会打开 {client}，这段内容已经填在输入框里。看一遍，然后发送。",
       "leadApi": "发送第一个请求：",
-      "open": "打开 {client}"
+      "open": "打开 {client}",
+      "copyOpen": "复制并打开 {client}"
     },
     "wait": {
       "title": "正在等待 {client}"
@@ -361,6 +382,7 @@
       "claude": "刷新 claude.ai，新建对话。如果用的是 Claude Desktop，请完全退出应用后重新打开。",
       "chatgpt": "在 ChatGPT 中新建对话，输入 @，选择 Any Mailbox（如果添加的是自定义 MCP 服务器，则选择 MCPEmails）。",
       "muse": "让 Muse 再给一次 MCPEmails 登录链接，然后在 mcpemails.com 完成登录。",
+      "web": "刷新 {client}，检查 MCPEmails 是否显示为已连接。如果没有，请重新添加并完成登录。",
       "editor": "重新加载 {client} 窗口，看看 MCP 列表中的 MCPEmails 是否显示为已连接。如果没有，请重新粘贴地址。",
       "cli": "退出并重新启动 {client}，然后确认 MCPEmails 在列表中，并且已连接。",
       "api": "重新发送请求，并确认 Authorization 请求头里带有你的密钥。"
@@ -391,6 +413,7 @@
   "prompts": {
     "replyRadar": {
       "chat": "用 MCPEmails 查看我收件箱里最近 2 天的邮件，告诉我哪些需要我今天回复。每封一行：谁发的、想要什么、什么时候之前要回。不要发送、起草、移动或删除任何邮件。",
+      "chatgpt": "查看我收件箱里最近 2 天的邮件，告诉我哪些需要我今天回复。每封一行：谁发的、想要什么、什么时候之前要回。不要发送、起草、移动或删除任何邮件。",
       "code": "用 MCPEmails 工具查看我收件箱里最近 2 天的邮件，告诉我哪些需要我今天回复。每封一行：谁发的、想要什么、什么时候之前要回。不要发送、起草、移动或删除任何邮件。"
     },
     "draftReplies": {

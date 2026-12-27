@@ -789,7 +789,7 @@ function fetchAccount(supabase, userId) {
     // ones they own (for the Pro "create workspace" gate).
     supabase
       .from('workspaces')
-      .select('id, slug, display_name, plan, owner_id, created_at, onboarding_completed_at, grandfathered, draft_editor_enabled, draft_editor_hidden, chat_send_confirm_enabled, referral_enabled, analytics_first_tool_name, analytics_first_tool_provider, analytics_first_tool_client, analytics_first_tool_path, analytics_first_tool_reported_at, analytics_first_tool_used_at, plan_summary_dismissed_at, grace_end_note_seen_at, onboarding_client, acquisition_source, acquisition_referrer')
+      .select('id, slug, display_name, plan, owner_id, created_at, onboarding_completed_at, grandfathered, draft_editor_enabled, draft_editor_hidden, chat_send_confirm_enabled, referral_enabled, analytics_first_tool_name, analytics_first_tool_provider, analytics_first_tool_client, analytics_first_tool_path, analytics_first_tool_reported_at, analytics_first_tool_used_at, plan_summary_dismissed_at, grace_end_note_seen_at, onboarding_client, acquisition_source, acquisition_referrer, acquisition_country')
       .is('deleted_at', null)
       .order('created_at', { ascending: true }),
     supabase
@@ -1415,7 +1415,9 @@ export default async function DashboardPage({ params, searchParams }) {
           stored: workspace.onboarding_client,
           acquisitionSource: workspace.acquisition_source,
           acquisitionReferrer: workspace.acquisition_referrer,
+          country: workspace.acquisition_country,
         }).client,
+        country: workspace.acquisition_country ?? null,
         provider: connectIntentSlugShape(queryOne(CONNECT_INTENT_PARAM)),
         requestedStep: isOnboardingStep(queryOne('step')) ? queryOne('step') : null,
         chatReturn,
@@ -1499,6 +1501,9 @@ export default async function DashboardPage({ params, searchParams }) {
           finishSetup: onboarding?.flow === 'new' && !workspace?.onboarding_completed_at && !workspace?.analytics_first_tool_used_at,
           canReset: onboarding?.internal === true && workspace?.owner_id === user.id,
         },
+        // Where the workspace signed up (ISO code): which AI apps the client
+        // picker lists first.
+        country: workspace?.acquisition_country ?? null,
         // Onboarding Flow B facts for the Overview (flow-b-server.ts), or null.
         flowB,
         // Whether this workspace has ever made a tool call. The Overview guide

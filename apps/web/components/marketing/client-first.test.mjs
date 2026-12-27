@@ -55,20 +55,34 @@ function render(component, { locale = 'en', preferred = null } = {}) {
 
 const firstMarqueeName = (doc) => doc.querySelector('.marquee-item')?.textContent ?? '';
 
-test('marquee: ChatGPT first for a ChatGPT visitor, Claude first by default', () => {
+test('marquee: ChatGPT first by default, the visitor\'s assistant first otherwise', () => {
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'muse' })), 'Muse');
-  assert.equal(firstMarqueeName(render(Trusted)), 'Claude');
+  assert.equal(firstMarqueeName(render(Trusted)), 'ChatGPT');
+  assert.equal(firstMarqueeName(render(Trusted, { preferred: 'claude' })), 'Claude');
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'chatgpt' })), 'ChatGPT');
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'cursor' })), 'Cursor');
   assert.equal(firstMarqueeName(render(Trusted, { preferred: 'perplexity' })), 'Perplexity');
-  assert.equal(firstMarqueeName(render(Trusted, { preferred: 'gemini' })), 'Gemini CLI');
+  assert.equal(firstMarqueeName(render(Trusted, { preferred: 'gemini' })), 'Gemini');
+  assert.equal(firstMarqueeName(render(Trusted, { preferred: 'kimi' })), 'Kimi');
 });
 
 test('marquee: the default order is the brand list unchanged', () => {
   const base = marqueeBrands(null).map((b) => b.name);
+  assert.deepEqual(base.slice(0, 7), ['ChatGPT', 'Claude', 'Gemini', 'Muse', 'Grok', 'Copilot', 'Perplexity']);
   const chat = marqueeBrands('chatgpt').map((b) => b.name);
   assert.deepEqual([...chat].sort(), [...base].sort());
   assert.deepEqual(chat.slice(1), base.filter((n) => n !== 'ChatGPT'));
+});
+
+test('marquee: the Chinese assistants join near the front on the Chinese site only', () => {
+  const zh = marqueeBrands(null, 'zh').map((b) => b.name);
+  assert.deepEqual(zh.slice(0, 9), ['ChatGPT', 'Claude', 'Kimi', 'WorkBuddy', '豆包工作', 'DeepSeek', '千问办公', 'TRAE', 'Gemini']);
+  assert.equal(marqueeBrands(null, 'de').some((b) => b.id === 'kimi'), false);
+  assert.equal(new Set(zh).size, zh.length);
+  // An app without a logo still gets a tile.
+  const doc = render(Trusted, { locale: 'zh' });
+  const copilot = [...doc.querySelectorAll('.marquee-item')].find((el) => el.textContent.endsWith('Copilot'));
+  assert.equal(copilot.querySelector('.marquee-logo').textContent, 'C');
 });
 
 for (const locale of LOCALES) {
@@ -101,7 +115,7 @@ test('signup link carries ?client= only when the visitor came from an assistant'
   assert.equal(signup(render(HeroTextBlock)), '/signup');
   assert.equal(signup(render(HeroTextBlock, { preferred: 'chatgpt' })), '/signup?client=chatgpt');
   assert.equal(signup(render(HeroTextBlock, { locale: 'fr', preferred: 'cursor' })), '/signup?lang=fr&client=cursor');
-  assert.equal(signup(render(HeroTextBlock, { preferred: 'perplexity' })), '/signup');
+  assert.equal(signup(render(HeroTextBlock, { preferred: 'perplexity' })), '/signup?client=perplexity');
 });
 
 // ── Metadata and JSON-LD never read the preferred client ─────────────────────

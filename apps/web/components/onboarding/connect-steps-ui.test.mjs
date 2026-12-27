@@ -17,8 +17,11 @@ const { default: OnboardingLocaleProvider } = await import('../i18n/OnboardingLo
 const { AddToAiStep } = await import('./steps/AddToAiStep.jsx');
 const { FirstPromptStep } = await import('./steps/FirstPromptStep.jsx');
 const { ItWorksStep } = await import('./steps/ItWorksStep.jsx');
+const { CHIP_CLIENTS } = await import('../../src/lib/onboarding/clients.mjs');
+const { usesApiKey } = await import('../../src/lib/onboarding/connect-steps.mjs');
 
 const MCP = 'https://mcpemails.com/api/mcp';
+const shows = (element, value) => element.textContent.split(value).length > 1;
 const T0 = '2026-10-26T12:00:00.000Z';
 const later = (s) => new Date(Date.parse(T0) + s * 1000).toISOString();
 
@@ -105,7 +108,8 @@ test('Muse gets a copyable connector prompt for the configured host and a web li
   const { view } = await render(t, AddToAiStep, props({ client: 'muse', clientLabel: 'Muse', mcpUrl }));
   const prompt = view.container.querySelector('[data-testid="onb-muse-prompt"] pre').textContent;
   assert.ok(prompt.includes(mcpUrl) && prompt.includes('OAuth') && prompt.includes('Streamable HTTP'));
-  assert.ok(view.container.querySelector('a[href="https://muse.ai/"][target="_blank"]'));
+  const link = view.container.querySelector('a[href^="https://muse.ai/?"][target="_blank"]');
+  assert.equal(new URL(link.href).searchParams.get('prompt'), prompt);
   assert.equal(calls.length, 0);
 });
 
@@ -118,6 +122,114 @@ test('ChatGPT gets the plugin directory steps and the custom-server fallback; a 
   assert.ok(view.container.textContent.includes('Add custom MCP server'), 'the custom MCP server stays as the fallback');
   await update(props({ client: 'claude_code', clientLabel: 'Claude Code' }));
   assert.ok(view.container.querySelector('[data-testid="onb-command"]').textContent.includes(`claude mcp add --transport http mcpemails ${MCP}`));
+});
+
+test('OpenClaw shows and copies both commands from one multi-line box; Hermes has one command', async (t) => {
+  stubFetch(t);
+  const copied = [];
+  Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text); } } });
+  t.after(() => { delete globalThis.navigator.clipboard; });
+  const { view, update } = await render(t, AddToAiStep, props({ client: 'openclaw', clientLabel: 'OpenClaw' }));
+  const box = () => view.container.querySelector('[data-testid="onb-command"]');
+  const openclaw = `openclaw mcp add mcpemails --url ${MCP} --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails`;
+  assert.equal(box().querySelector('pre')?.textContent, openclaw);
+  await flush(() => box().querySelector('button').click());
+  await update(props({ client: 'hermes', clientLabel: 'Hermes Agent' }));
+  const hermes = `hermes mcp add mcpemails --url ${MCP} --auth oauth`;
+  assert.equal(box().querySelector('code')?.textContent, hermes);
+  await flush(() => box().querySelector('button').click());
+  assert.deepEqual(copied, [openclaw, hermes]);
+});
+
+test('ChatGPT gets the listing button, with the steps as help below it', async (t) => {
+  stubFetch(t);
+  const { view } = await render(t, AddToAiStep, props({ client: 'chatgpt', clientLabel: 'ChatGPT', mcpUrl: 'https://mcpemails.com/api/mcp' }));
+  const link = view.container.querySelector('[data-testid="onb-install-link"]');
+  assert.match(link.getAttribute('href'), /^https:\/\/chatgpt\.com\/plugins\/plugin_.*install/);
+  assert.ok(view.container.querySelector('details [data-testid="onb-chatgpt-steps"]'));
+  assert.equal(view.container.querySelector('[data-testid="onb-guide"]').getAttribute('href'), '/docs/chatgpt');
+});
+
+test('an app without an install link: values to copy, and one button that copies the URL and opens it', async (t) => {
+  const calls = stubFetch(t);
+  const copied = [];
+  Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text); } } });
+  t.after(() => { delete globalThis.navigator.clipboard; });
+  const { view } = await render(t, AddToAiStep, props({ client: 'grok', clientLabel: 'Grok' }));
+  assert.ok(view.container.querySelector('[data-testid="onb-grok-name"]').textContent.includes('MCPEmails'));
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-grok-url"]'), MCP));
+  const open = view.container.querySelector('[data-testid="onb-copy-open"]');
+  assert.equal(open.getAttribute('href'), 'https://grok.com/connectors');
+  open.addEventListener('click', (e) => e.preventDefault());
+  await flush(() => open.click());
+  assert.deepEqual(copied, [MCP]);
+  await waitFor(() => calls.some((c) => c.body?.stage === 'install_link_clicked' && c.body.client === 'grok'), { message: 'the click is recorded' });
+});
+
+test('every app renders a setup step without a key being made for the OAuth ones', async (t) => {
+  const calls = stubFetch(t, { '/api/api-keys': () => ({ status: 201, json: { rawKey: 'mcpe_test_123' } }) });
+  const { view, update } = await render(t, AddToAiStep, props());
+  for (const client of CHIP_CLIENTS) {
+    if (usesApiKey(client)) continue;
+    await update(props({ client, clientLabel: client }));
+    assert.ok(client === 'copilot' || shows(view.container, MCP) || view.container.querySelector('[data-testid="onb-install-link"]'), client);
+  }
+  assert.equal(calls.filter((c) => c.url === '/api/api-keys').length, 0);
+});
+
+test('Other app: URL, transport and JSON, with an API key only when asked for', async (t) => {
+  const calls = stubFetch(t, { '/api/api-keys': () => ({ status: 201, json: { rawKey: 'mcpe_test_456' } }) });
+  let next = 0;
+  const p = props({ client: 'other', clientLabel: 'your AI app', goNext: () => { next += 1; } });
+  const { view, update } = await render(t, AddToAiStep, p);
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-other-url"]'), MCP));
+  assert.ok(view.container.textContent.includes('Streamable HTTP'));
+  assert.equal(JSON.parse(view.container.querySelector('[data-testid="onb-other-json"] pre').textContent).mcpServers.mcpemails.url, MCP);
+  assert.equal(calls.filter((c) => c.url === '/api/api-keys').length, 0);
+  await flush(() => view.container.querySelector('[data-testid="onb-use-key"]').click());
+  await waitFor(() => view.container.querySelector('[data-testid="onb-key-ready"]'), { message: 'key shown' });
+  const config = JSON.parse(view.container.querySelector('[data-testid="onb-key-value"] pre').textContent);
+  assert.equal(config.mcpServers.mcpemails.headers.Authorization, 'Bearer mcpe_test_456');
+  // That key is not a connection: the step waits for the app itself.
+  await update({ ...p, status: baseStatus({ serverTime: later(10), credential: { exists: true, sinceReset: true, latestAt: later(5), scopes: null } }) });
+  assert.equal(next, 0);
+});
+
+test('Qwen takes a key inside the JSON it imports', async (t) => {
+  stubFetch(t, { '/api/api-keys': () => ({ status: 201, json: { rawKey: 'mcpe_test_789' } }) });
+  const { view } = await render(t, AddToAiStep, props({ client: 'qwen', clientLabel: 'Qwen' }));
+  await waitFor(() => view.container.querySelector('[data-testid="onb-key-ready"]'), { message: 'key shown' });
+  const text = view.container.querySelector('[data-testid="onb-key-value"] pre').textContent;
+  assert.equal(JSON.parse(text).mcpServers.mcpemails.headers.Authorization, 'Bearer mcpe_test_789');
+  assert.ok(!view.container.textContent.includes('mcpe_YOUR_API_KEY'));
+});
+
+test('mainland China with no known app: the list of apps is open and swaps the app', async (t) => {
+  stubFetch(t);
+  const picked = [];
+  const p = props({ client: 'other', clientLabel: 'your AI app', country: 'CN', onClientChange: (id) => picked.push(id) });
+  const { view, update } = await render(t, AddToAiStep, p);
+  const ids = [...view.container.querySelectorAll('[data-testid="onb-app-list"] [data-client]')].map((b) => b.getAttribute('data-client'));
+  assert.deepEqual(ids, ['kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'trae']);
+  await flush(() => view.container.querySelector('[data-client="kimi"]').click());
+  assert.deepEqual(picked, ['kimi']);
+  await update({ ...p, country: 'NO' });
+  assert.equal(view.container.querySelector('[data-testid="onb-app-list"]'), null);
+});
+
+test('on a phone: a browser app keeps its button, a desktop app gets the email', async (t) => {
+  stubFetch(t);
+  const ua = Object.getOwnPropertyDescriptor(globalThis.navigator, 'userAgent');
+  Object.defineProperty(globalThis.navigator, 'userAgent', { configurable: true, value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1' });
+  t.after(() => { if (ua) Object.defineProperty(globalThis.navigator, 'userAgent', ua); else delete globalThis.navigator.userAgent; });
+  const { view, update } = await render(t, AddToAiStep, props());
+  assert.match(view.container.querySelector('[data-testid="onb-install-link"]').getAttribute('href'), /^https:\/\/claude\.ai\/customize\/connectors.*#no_universal_links$/);
+  assert.ok(shows(view.container.querySelector('[data-testid="onb-phone-claude"]'), 'https://claude.ai/customize/connectors'));
+  await update(props({ client: 'workbuddy', clientLabel: 'WorkBuddy' }));
+  assert.ok(view.container.textContent.includes('Email me this link'));
+  assert.equal(view.container.querySelector('[data-testid="onb-workbuddy-json"]'), null);
+  await update(props({ client: 'gemini', clientLabel: 'Gemini' }));
+  assert.ok(view.container.querySelector('[data-testid="onb-install-link"]'));
 });
 
 test('staging uses the configured endpoint for ChatGPT, Cursor and Claude fallbacks', async (t) => {
@@ -149,13 +261,15 @@ test('an API-key client gets a Standard key created and shown once in the header
   assert.ok(view.container.querySelector('[data-testid="onb-key-value"]').textContent.includes('Authorization: Bearer mcpe_test_123'));
 });
 
-test('the prompt step: Reply radar, Open Claude without a prefill, the ladder, and timed help', async (t) => {
+test('the prompt step: Reply radar, Open Claude with the prompt typed in, the ladder, and timed help', async (t) => {
   const calls = stubFetch(t);
   const moves = [];
   const p = props({ step: 'first_prompt', goTo: (s) => moves.push(s) });
   const { view, update } = await render(t, FirstPromptStep, p);
   assert.ok(view.container.querySelector('[data-testid="onb-prompt"]').textContent.startsWith('Using MCPEmails, look at my inbox'));
-  assert.equal(view.container.querySelector('[data-testid="onb-open-client"]').getAttribute('href'), 'https://claude.ai/new');
+  const open = new URL(view.container.querySelector('[data-testid="onb-open-client"]').getAttribute('href'));
+  assert.equal(open.origin + open.pathname, 'https://claude.ai/new');
+  assert.equal(open.searchParams.get('q'), view.container.querySelector('[data-testid="onb-prompt"] pre').textContent);
   assert.equal(view.container.querySelector('[data-testid="onb-ladder"]').getAttribute('data-rung'), '0');
 
   await update({ ...p, status: baseStatus({ handshake: { at: later(2), client: 'claude', clients: [] } }) });

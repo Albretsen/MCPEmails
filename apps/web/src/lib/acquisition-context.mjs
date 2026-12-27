@@ -68,6 +68,9 @@ export const SOURCES = new Set([
   'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin',
   // The assistants outside China that were still `other` on the same date.
   'meta_ai', 'muse', 'grok',
+  // Directories (2026-12-27): Alibaba's ModelScope, ClawHub (OpenClaw skills),
+  // and one name for the smaller Chinese ones, too small to tell apart.
+  'modelscope', 'clawhub', 'cn_directory',
   'other',
 ]);
 export const LANDINGS = new Set(['home', 'blog', 'provider', 'docs', 'pricing', 'other']);
@@ -171,6 +174,19 @@ const HOST_SOURCES = Object.freeze([
   ['muse.ai', 'muse'],
   ['meta.ai', 'meta_ai'],
   ['grok.com', 'grok'],
+  // Directories. mcpmarket.cn is not mcpmarket.com, a different site.
+  ['modelscope.cn', 'modelscope'],
+  ['modelscope.ai', 'modelscope'],
+  ['clawhub.ai', 'clawhub'],
+  ['mcpmarket.cn', 'cn_directory'],
+  ['aibase.com', 'cn_directory'],
+  ['aibase.cn', 'cn_directory'],
+  ['aicpb.com', 'cn_directory'],
+  ['ai-bot.cn', 'cn_directory'],
+  ['watcha.cn', 'cn_directory'],
+  ['w2solo.com', 'cn_directory'],
+  ['oschina.net', 'cn_directory'],
+  ['hellogithub.com', 'cn_directory'],
 ]);
 
 /**
@@ -365,6 +381,18 @@ const UTM_SOURCES = Object.freeze([
   ['meta.ai', 'meta_ai', WHOLE_NAME],
   ['metaai', 'meta_ai', WHOLE_NAME],
   ['grok', 'grok', WHOLE_NAME],
+  ['modelscope', 'modelscope'],
+  ['clawhub', 'clawhub'],
+  ['cn_directory', 'cn_directory'],
+  ['mcpmarket.cn', 'cn_directory', WHOLE_NAME],
+  ['aibase', 'cn_directory', WHOLE_NAME],
+  ['aicpb', 'cn_directory'],
+  ['ai-bot', 'cn_directory', WHOLE_NAME],
+  ['watcha', 'cn_directory', WHOLE_NAME],
+  ['w2solo', 'cn_directory'],
+  ['oschina', 'cn_directory'],
+  ['hellogithub', 'cn_directory'],
+  ['awesome-tools-ysg', 'cn_directory'],
 ]);
 
 /** `t.co` may begin the value or follow a separator, never a letter or digit. */

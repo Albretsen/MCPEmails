@@ -7,17 +7,17 @@ import {
   canDraftWith,
   clientKind,
   curlFirstCall,
-  docsPath,
   failureKey,
+  firstPromptLink,
   helpTiers,
   ladderState,
-  openClientHref,
   promptKeys,
   restartKind,
 } from '@/lib/onboarding/connect-steps.mjs';
+import { guidePath } from '@/lib/onboarding/clients.mjs';
 import { adaptiveCadence } from '../useOnboardingStatus';
 import { assistEvent, memory, noteServerTime, serverNow } from './assist-actions';
-import { CopyField, EmailMeButton, PromptBlock } from './ConnectParts';
+import { CopyField, EmailMeButton, PromptBlock, copyText } from './ConnectParts';
 
 /**
  * Step 3 in one screen: the Reply radar prompt to paste, one live status line
@@ -32,9 +32,11 @@ import { CopyField, EmailMeButton, PromptBlock } from './ConnectParts';
  * connector grant since reset: connectedAtMs), and to it_works on the
  * first successful real-inbox call.
  *
- * "Open in Claude" opens a new chat WITHOUT a prefilled prompt: claude.ai has
- * no documented prefill parameter (`/new?q=` is undocumented and reported to
- * auto-send or to have stopped working), so the user pastes the copied prompt.
+ * "Open Claude" opens a new chat with the prompt already typed, not sent, where
+ * the app has a link for that (firstPromptLink: Claude, ChatGPT, Grok, Kimi).
+ * For the other web apps the button copies the prompt and opens the app. The
+ * prompt stays on screen either way, since none of those links is promised by
+ * its maker for good.
  *
  * Times: the help timers run on the server's clock (status.serverTime, moved
  * on by local elapsed time), so a wrong computer clock cannot open help early.
@@ -45,10 +47,12 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
   const t = useTranslations('onboarding');
   const locale = useLocale();
   const vars = { client: clientLabel };
+  // Set up with a key made here: that key proves nothing (connectedAtMs).
+  const keyed = memory.revealedKeys.has(client);
   // { nowMs, waitStartedAtMs } on the server clock, refreshed every 5 s.
   const [timing, setTiming] = useState(null);
   const shownHelp = useRef(new Set());
-  const sawHandshake = useRef(ladderState(status, { client }).connected);
+  const sawHandshake = useRef(ladderState(status, { client, keyed }).connected);
 
   useEffect(() => {
     setPolling(adaptiveCadence);
@@ -70,7 +74,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
     return () => { clearTimeout(first); clearInterval(id); };
   }, []);
 
-  const ladder = ladderState(status, { client });
+  const ladder = ladderState(status, { client, keyed });
 
   // Move along the steps as the signals arrive.
   useEffect(() => {
@@ -85,7 +89,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
     if (ladder.connected && step === 'first_prompt') goTo('wait');
   }, [ladder.works, ladder.connected, step, goTo, client, status?.handshake?.client]);
 
-  const tiers = timing ? helpTiers(status, { ...timing, client }) : [];
+  const tiers = timing ? helpTiers(status, { ...timing, client, keyed }) : [];
   const blocked = timing ? blockingFailure(status, timing.waitStartedAtMs) : null;
   useEffect(() => {
     for (const tier of tiers) {
@@ -97,15 +101,17 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
 
   const kind = clientKind(client);
   const prompts = promptKeys(client, { canDraft: canDraftWith(status?.credential?.scopes ?? null) });
-  const open = openClientHref(client);
-  const lead = kind === 'api' ? 'steps.first_prompt.leadApi' : kind === 'code' ? 'steps.first_prompt.leadCode' : 'steps.first_prompt.lead';
+  const prompt = prompts.replyRadar ? t(prompts.replyRadar) : null;
+  const open = prompt ? firstPromptLink(client, prompt, { locale, mcpUrl }) : null;
+  const guide = guidePath(client, locale);
+  const lead = kind === 'api' ? 'steps.first_prompt.leadApi' : open?.typed ? 'steps.first_prompt.leadTyped' : kind === 'code' ? 'steps.first_prompt.leadCode' : 'steps.first_prompt.lead';
 
   return (
     <section className="onb-panel" data-step={step} data-testid="onb-wait">
       <h1 className="onb-title">{t(ladder.connected ? 'steps.wait.title' : 'steps.first_prompt.title', vars)}</h1>
       <p className="onb-sub">{t(lead, vars)}</p>
-      {prompts.replyRadar ? (
-        <PromptBlock text={t(prompts.replyRadar)} kind="reply_radar" testId="onb-prompt" />
+      {prompt ? (
+        <PromptBlock text={prompt} kind="reply_radar" testId="onb-prompt" />
       ) : (
         <CopyField language="bash" value={curlFirstCall(mcpUrl, memory.revealedKeys.get(client))} multiline testId="onb-prompt" />
       )}
@@ -113,13 +119,16 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
         <div className="onb-actions onb-actions-wide">
           <a
             className="btn btn-primary"
-            href={open}
+            href={open.href}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={() => assistEvent('open_client_clicked', { client })}
+            onClick={() => {
+              if (!open.typed) copyText(prompt);
+              assistEvent('open_client_clicked', { client });
+            }}
             data-testid="onb-open-client"
           >
-            {t('steps.first_prompt.open', vars)}
+            {t(open.typed ? 'steps.first_prompt.open' : 'steps.first_prompt.copyOpen', vars)}
           </a>
         </div>
       )}
@@ -135,7 +144,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
       {tiers.includes('no_call') && (
         <HelpCallout
           title={t('help.noCall.title', vars)}
-          body={t(`help.noCall.${client === 'claude' || client === 'chatgpt' ? client : 'other'}`, vars)}
+          body={t(`help.noCall.${client === 'cowork' ? 'claude' : client === 'claude' || client === 'chatgpt' ? client : 'other'}`, vars)}
           tier="no_call"
         />
       )}
@@ -145,7 +154,7 @@ export function WaitPanel({ step, status, setPolling, client, clientLabel, mcpUr
           <p className="onb-callout-body">{t('help.reconnect.body', vars)}</p>
           <div className="onb-actions">
             <button type="button" className="btn btn-secondary" onClick={() => goTo('add_to_ai')}>{t('help.reconnect.back')}</button>
-            <a className="btn btn-secondary" href={docsPath(client, locale)} target="_blank" rel="noopener noreferrer">{t('help.reconnect.docs', vars)}</a>
+            {guide && <a className="btn btn-secondary" href={guide} target="_blank" rel="noopener noreferrer">{t('help.reconnect.docs', vars)}</a>}
             <EmailMeButton kind="help_steps" client={client} label={t('help.reconnect.email')} />
           </div>
         </div>
