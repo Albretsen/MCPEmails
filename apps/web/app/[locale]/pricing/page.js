@@ -3,6 +3,7 @@ import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { fetchStripePrices } from '@/lib/stripe/getPrices';
 import { eurDisplayEnabled } from '@/lib/stripe/eur-launch';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, pricingJsonLd } from '@/i18n/seo';
+import SecurityPlans from '../trust/SecurityPlans';
 import PricingClient from '../../../components/marketing/PricingClient';
 import { attachFounder, founderDisplayFor } from '@/lib/stripe/founder-display';
 import { FOUNDER_VALID_UNTIL, pricesWithFounder } from '@/lib/stripe/founder-offer';
@@ -102,7 +103,11 @@ export default async function PricingPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <PricingClient compact={variant === 'compact'} stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} chinaWallets={china?.mode ?? null} />
+      <PricingClient compact={variant === 'compact'} stripePrices={stripePrices} eurEnabled={eurEnabled} businessSeat={businessSeat} chinaWallets={china?.mode ?? null}>
+        <div className="container" style={{ maxWidth: 960, paddingBlock: 32 }}>
+          <SecurityPlans locale={locale} />
+        </div>
+      </PricingClient>
     </>
   );
 }

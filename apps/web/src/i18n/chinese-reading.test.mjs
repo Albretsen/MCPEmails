@@ -74,9 +74,9 @@ test('no web font is loaded for Chinese', () => {
 
 test('/trust is announced only in the languages it is written in', () => {
   assert.equal(TRUST_LOCALES.includes('zh'), true);
-  assert.equal(TRUST_LOCALES.includes('ja'), false);
+  assert.equal(TRUST_LOCALES.includes('ja'), true);
   for (const locale of TRUST_LOCALES.filter((l) => l !== 'en')) {
-    assert.notEqual(trustPageCopy(locale), trustPageCopy('en'), locale);
+    assert.notEqual(trustPageCopy(locale).meta.title, trustPageCopy('en').meta.title, locale);
   }
   const sitemap = readFileSync(new URL('../../app/sitemap.ts', import.meta.url), 'utf8');
   assert.deepEqual(sitemap.match(/\{ path: '\/trust',.*/g)?.map((l) => /locales: TRUST_LOCALES/.test(l)), [true]);

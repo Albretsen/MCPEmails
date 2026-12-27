@@ -1,0 +1,78 @@
+/* /dpa/sign */
+.dpa-sign {
+  width: min(100% - 40px, 680px);
+  margin: clamp(32px, 6vw, 80px) auto 88px;
+  color: var(--air-ink);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.dpa-sign header { margin-bottom: 26px; }
+.dpa-sign header a { color: var(--air-blue); text-decoration: underline; text-underline-offset: 3px; font-size: 14px; }
+.dpa-sign h1 { font-size: clamp(32px, 5vw, 50px); letter-spacing: -0.04em; line-height: 1.1; margin: 14px 0; }
+.dpa-sign p { color: var(--air-body); margin: 0 0 20px; }
+.dpa-sign-panel {
+  border: 1px solid var(--air-line);
+  border-radius: var(--air-radius);
+  background: var(--air-paper);
+  box-shadow: var(--air-shadow);
+  padding: clamp(18px, 4vw, 36px);
+}
+.dpa-sign .dpa-sign-warning {
+  background: var(--air-wash);
+  color: var(--air-ink);
+  font-size: 15px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  margin-bottom: 28px;
+}
+.dpa-sign h2 {
+  display: flex;
+  gap: 14px;
+  align-items: baseline;
+  margin: 0 0 22px;
+  scroll-margin-top: 220px;
+  font-size: clamp(22px, 3vw, 26px);
+  letter-spacing: -.035em;
+  line-height: 1.2;
+}
+.dpa-sign h2 span { color: var(--air-blue); font-size: 15px; letter-spacing: normal; white-space: nowrap; }
+.dpa-sign label { display: block; font-size: 15px; font-weight: 550; margin: 0 0 18px; }
+.dpa-sign input[type="text"] {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid color-mix(in srgb, var(--air-body) 65%, transparent);
+  font: 400 16px/1.35 var(--font-sans);
+  color: inherit;
+  background: var(--air-paper);
+}
+.dpa-sign :is(input, a, button):focus-visible { outline: 3px solid var(--air-blue); outline-offset: 3px; }
+.dpa-sign .dpa-sign-check { display: flex; align-items: flex-start; gap: 10px; font-weight: 400; cursor: pointer; }
+.dpa-sign input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; flex-shrink: 0; cursor: pointer; }
+.dpa-sign dl { margin: 0 0 24px; }
+.dpa-sign dl div { display: grid; grid-template-columns: 40% 1fr; gap: 18px; border-bottom: 1px solid var(--air-line); padding: 10px 0; }
+.dpa-sign dt { color: var(--air-body); }
+.dpa-sign dd { margin: 0; font-weight: 550; }
+.dpa-sign-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.dpa-sign button, .dpa-sign .dpa-sign-primary {
+  display: inline-block;
+  font: 550 16px/1.35 var(--font-sans);
+  padding: 13px 22px;
+  border: 0;
+  border-radius: 28px;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+  background: transparent;
+  color: var(--air-blue);
+}
+.dpa-sign .dpa-sign-primary { background: var(--air-cta); color: #fff; }
+.dpa-sign .dpa-sign-primary:hover { background: #122fb4; }
+.dpa-sign button:disabled { opacity: .58; cursor: default; }
+.dpa-sign small, .dpa-sign [role="alert"] { color: var(--red-500); font-size: 14px; }
+@media (max-width: 500px) {
+  .dpa-sign dl div { grid-template-columns: 1fr; gap: 3px; }
+  .dpa-sign button, .dpa-sign .dpa-sign-primary { width: 100%; }
+}

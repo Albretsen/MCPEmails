@@ -236,7 +236,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       })),
     ).filter((e) => e.locales.length > 0),
     // Only the languages it is written in; the others show the English text.
-    { path: '/trust', lastModified: '2026-12-22', priority: 0.6, locales: TRUST_LOCALES },
+    { path: '/trust', lastModified: '2026-12-27', priority: 0.6, locales: TRUST_LOCALES },
     // The German provider identification.
     { path: '/impressum', lastModified: '2026-12-22', priority: 0.3, locales: ['de'] },
     // The own-domain email hub, English only (see its content.mjs).

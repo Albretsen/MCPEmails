@@ -4,6 +4,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { securityControls, securityPlans } from '../plans/security.ts';
+import { FULL_LOCALES, SCOPED_LOCALES } from '../../i18n/locale-policy.mjs';
 import { FREE_ACTION_ALLOWANCE, FREE_ACTION_GRACE_DAYS, PLANS } from './plans.ts';
 
 /**
@@ -85,4 +87,33 @@ test('every EUR amount shown is the USD amount the catalogue sells, same digits'
   }
   assert.equal(PLANS.solo.monthlyPriceCents, proSoldAmounts().monthlyCents, 'Pro EUR follows the sold Pro price');
   assert.equal(PLANS.solo.yearlyPriceCents, proSoldAmounts().yearlyCents, 'Pro EUR follows the sold Pro price');
+});
+
+test('the security comparison keeps individual controls on Free and team review on Business', () => {
+  assert.deepEqual(securityPlans.map(id => PLANS[id].name), ['Free', 'Personal', 'Pro', 'Business']);
+  for (const id of securityPlans) {
+    for (const feature of ['read', 'deletion', 'approval', 'audit', 'dpa'] as const) {
+      assert.equal(securityControls[feature][id], true, id + ': ' + feature);
+    }
+    assert.equal(securityControls.team[id], PLANS[id].name === 'Business');
+  }
+});
+
+test('all pricing locales name the consent controls and separate the DPA from upgrades', () => {
+  for (const locale of [...FULL_LOCALES, ...SCOPED_LOCALES]) {
+    const read = (file: string) => JSON.parse(readFileSync(path.resolve(here, file), 'utf8'));
+    const messages = (name: string) => read(`../../../messages/${locale}/${name}.json`);
+    const pricing = messages('pricing');
+    const auth = messages('auth').authorize;
+    for (const key of Object.keys(securityControls)) {
+      assert.ok(pricing.securityPlans[key]?.trim(), locale + ': ' + key);
+    }
+    for (const label of [auth.preset.readOnly.title, auth.sending.rule_dashboard]) {
+      assert.ok(pricing.securityPlans.setup.includes(label), locale + ': ' + label);
+    }
+    assert.match(pricing.cardsFootnote.all, /<dpa>.+<\/dpa>/, locale);
+    assert.doesNotMatch(pricing.enterprise.body, /dpa|\bAVV\b/i, locale);
+    const seat = read(`../billing/business-seat-copy/${locale}.json`);
+    assert.doesNotMatch(seat.card.features.join(' '), /dpa|\bAVV\b|CSV/i, locale);
+  }
 });

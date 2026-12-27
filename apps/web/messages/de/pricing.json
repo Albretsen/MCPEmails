@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "In allen Tarifen: E-Mails live abgerufen, nie gespeichert · Zugangsdaten verschlüsselt gespeichert · Daten in der EU gespeichert (Stockholm)",
+    "all": "Der <dpa>Auftragsverarbeitungsvertrag (AVV)</dpa> gilt für alle Tarife, auch für Free · Zugangsdaten verschlüsselt gespeichert · Daten in der EU gespeichert (Stockholm)",
     "business": "Eine Person mit mehreren Firmenpostfächern? Das ist Pro, für bis zu 10. <business>So läuft jedes Geschäftspostfach in einem Agenten</business>.",
     "chinaWallets": "In Festlandchina können Sie mit Alipay zahlen: <pass>Personal für 3 Monate, {price}</pass>. Einmal bezahlt, es verlängert sich nichts, und Sie brauchen keine internationale Karte.",
     "chinaWalletsWechat": "In Festlandchina können Sie mit WeChat Pay zahlen: <pass>Personal für 3 Monate, {price}</pass>. Einmal bezahlt, es verlängert sich nichts, und Sie brauchen keine internationale Karte.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: Sprechen Sie uns an",
-    "body": "Ein <dpa>AVV</dpa>, Abrechnung per Rechnung und Hilfe dabei, Microsoft 365 von Ihrer IT-Administration freigeben zu lassen. Schreiben Sie an <contact>hello@mcpemails.com</contact>.",
+    "body": "Für die Zahlung auf Rechnung oder Hilfe bei der Freigabe von Microsoft 365 durch Ihre IT-Administration schreiben Sie an <contact>hello@mcpemails.com</contact>.",
     "trust": "Sie führen eine Sicherheitsprüfung durch? Beginnen Sie im <trust>Trust Center</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Datenschutz & Sicherheit",
         "rows": {
-          "neverStored": "E-Mails live abgerufen, nie gespeichert",
+          "liveAccess": "Direkter Zugriff auf das Postfach",
           "encrypted": "Zugangsdaten verschlüsselt gespeichert"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Gründerpreis: ${price} pro Monat, solange Ihr Abonnement besteht. Für die ersten {total} Unternehmen oder bis zum 31. Dezember 2026, je nachdem, was zuerst eintritt. Jedes weitere Postfach kostet ${addon} pro Monat.",
     "places": "Noch {left} von {total} Plätzen frei"
   },
-  "mostPopular": "Am beliebtesten"
+  "mostPopular": "Am beliebtesten",
+  "securityPlans": {
+    "title": "Sicherheit nach Tarif",
+    "all": "Alle Tarife",
+    "yes": "Enthalten",
+    "no": "Nicht enthalten",
+    "read": "Nur-Lese-Zugriff für die KI",
+    "deletion": "Löschen von E-Mails durch die KI sperren",
+    "approval": "KI-Versand manuell freigeben",
+    "audit": "Audit-Log und CSV-Export für Inhaber und Admins",
+    "dpa": "Auftragsverarbeitungsvertrag (AVV)",
+    "team": "Freigabe durch Team-Admins für Firmenpostfächer",
+    "setup": "Wählen Sie beim Verbinden von ChatGPT „Nur-Lese-Zugriff“ oder deaktivieren Sie das Löschen von E-Mails in den benutzerdefinierten Berechtigungen. Für eine Freigabe mit Anmeldung wählen Sie für jedes Postfach „Vor dem Senden prüfen“ und pausieren alle Regeln ohne Freigabe. Die Bestätigung im Chat ist nur eine Anweisung an die KI."
+  }
 }

@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "Tutti i piani includono: email lette in tempo reale, mai salvate · credenziali cifrate a riposo · dati conservati nell'UE (Stoccolma)",
+    "all": "L’<dpa>accordo sul trattamento dei dati (DPA)</dpa> si applica a tutti i piani, incluso Free · credenziali cifrate a riposo · dati conservati nell'UE (Stoccolma)",
     "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>.",
     "chinaWallets": "Nella Cina continentale puoi pagare con Alipay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
     "chinaWalletsWechat": "Nella Cina continentale puoi pagare con WeChat Pay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: parliamone",
-    "body": "Un <dpa>DPA</dpa>, pagamento con fattura e un aiuto per far approvare Microsoft 365 dal tuo amministratore IT. Scrivi a <contact>hello@mcpemails.com</contact>.",
+    "body": "Per il pagamento con fattura o per ottenere assistenza con l’approvazione di Microsoft 365 da parte del tuo amministratore IT, scrivi a <contact>hello@mcpemails.com</contact>.",
     "trust": "Devi fare una verifica di sicurezza? Parti dal <trust>centro fiducia</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Privacy e sicurezza",
         "rows": {
-          "neverStored": "Email lette in tempo reale, mai salvate",
+          "liveAccess": "Accesso alla posta in tempo reale",
           "encrypted": "Credenziali cifrate a riposo"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Prezzo fondatori: ${price} al mese, bloccato finché resti abbonato. Riservato alle prime {total} aziende o fino al 31 dicembre 2026, a seconda di quale condizione si verifica per prima. Le caselle di posta in più costano ${addon} al mese ciascuna.",
     "places": "{left} posti rimasti su {total}"
   },
-  "mostPopular": "Il più scelto"
+  "mostPopular": "Il più scelto",
+  "securityPlans": {
+    "title": "Sicurezza per piano",
+    "all": "Tutti i piani",
+    "yes": "Incluso",
+    "no": "Non incluso",
+    "read": "Accesso in sola lettura per l’IA",
+    "deletion": "Impedire all’IA di eliminare le email",
+    "approval": "Approvazione manuale degli invii dell’IA",
+    "audit": "Registro di audit ed esportazione CSV per proprietari e amministratori",
+    "dpa": "Accordo sul trattamento dei dati (DPA)",
+    "team": "Approvazione degli amministratori per le caselle aziendali",
+    "setup": "Quando colleghi ChatGPT, scegli «Sola lettura» o disattiva l’eliminazione delle email nelle autorizzazioni personalizzate. Per richiedere l’approvazione dopo l’accesso, scegli «Controlla prima di inviare» per ogni casella e sospendi le regole senza approvazione. La conferma in chat è solo un’istruzione per l’assistente."
+  }
 }

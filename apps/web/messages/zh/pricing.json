@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "所有套餐都包含：邮件实时读取，从不存储 · 登录凭据静态加密 · 数据存储在欧盟（斯德哥尔摩） · 标价中的 $ 为美元",
+    "all": "<dpa>数据处理协议（DPA）</dpa>适用于所有套餐，包括免费版 · 登录凭据静态加密 · 数据存储在欧盟（斯德哥尔摩） · 标价中的 $ 为美元",
     "business": "一个人管理公司的好几个邮箱？选 Pro，最多 10 个。<business>看看所有工作邮箱怎样交给同一个智能体</business>。",
     "chinaWallets": "没有国际信用卡？在中国大陆可以用支付宝购买 <pass>Personal 3 个月，{price}</pass>。一次性付款，不会续费。",
     "chinaWalletsWechat": "没有国际信用卡？在中国大陆可以用微信支付购买 <pass>Personal 3 个月，{price}</pass>。一次性付款，不会续费。",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "企业版：请联系我们",
-    "body": "可以签署<dpa>数据处理协议（DPA）</dpa>、凭账单对公付款，并协助你们的 IT 管理员完成 Microsoft 365 的批准。请写信至 <contact>hello@mcpemails.com</contact>。",
+    "body": "如需凭账单对公付款或协助 IT 管理员批准 Microsoft 365，请写信至 <contact>hello@mcpemails.com</contact>。",
     "trust": "要做安全评估？请先看<trust>信任中心</trust>。"
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "隐私与安全",
         "rows": {
-          "neverStored": "邮件实时读取，从不存储",
+          "liveAccess": "实时读取邮件",
           "encrypted": "登录凭据静态加密"
         }
       },
@@ -275,5 +275,18 @@
     "line": "创始价：每月 ${price}，只要一直订阅，价格就不变。面向前 {total} 家公司，或到 2026年12月31日截止，以先到者为准。额外的邮箱每个每月 ${addon}。",
     "places": "名额剩余 {left} / {total}"
   },
-  "mostPopular": "最受欢迎"
+  "mostPopular": "最受欢迎",
+  "securityPlans": {
+    "title": "各套餐的安全功能",
+    "all": "所有套餐",
+    "yes": "包含",
+    "no": "不包含",
+    "read": "将 AI 设为只读",
+    "deletion": "禁止 AI 删除邮件",
+    "approval": "人工审批 AI 发出的邮件",
+    "audit": "所有者和管理员可查看审计日志并导出 CSV",
+    "dpa": "数据处理协议（DPA）",
+    "team": "团队管理员审批公司邮箱发信",
+    "setup": "连接 ChatGPT 时，请选择“只读”，或在自定义权限中关闭邮件删除权限。如需登录后审批，请为每个邮箱选择“发送前审批”，并暂停所有免审批规则。聊天中的确认仅向 AI 助手发出提示。"
+  }
 }

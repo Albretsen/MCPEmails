@@ -90,7 +90,7 @@
     }
   },
   "cardsFootnote": {
-    "all": "Todos os planos incluem: e-mail buscado ao vivo, nunca armazenado · credenciais criptografadas em repouso · dados armazenados na UE (Estocolmo)",
+    "all": "O <dpa>acordo de tratamento de dados (DPA)</dpa> vale para todos os planos, inclusive o gratuito · credenciais criptografadas em repouso · dados armazenados na UE (Estocolmo)",
     "business": "Uma pessoa cuidando de várias caixas de correio da empresa? Isso é o Pro, para até 10. <business>Veja como todas as caixas do trabalho rodam em um só agente</business>.",
     "chinaWallets": "Na China continental, você pode pagar com Alipay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
     "chinaWalletsWechat": "Na China continental, você pode pagar com WeChat Pay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
@@ -98,7 +98,7 @@
   },
   "enterprise": {
     "title": "Enterprise: fale com a gente",
-    "body": "Um <dpa>DPA</dpa>, cobrança por fatura e ajuda para aprovar o Microsoft 365 com o seu administrador de TI. Escreva para <contact>hello@mcpemails.com</contact>.",
+    "body": "Para pagar por fatura ou receber ajuda com a aprovação do Microsoft 365 pelo administrador de TI, escreva para <contact>hello@mcpemails.com</contact>.",
     "trust": "Vai fazer uma avaliação de segurança? Comece pelo <trust>centro de confiança</trust>."
   },
   "comparison": {
@@ -167,7 +167,7 @@
       "privacy": {
         "label": "Privacidade e segurança",
         "rows": {
-          "neverStored": "E-mail buscado ao vivo, nunca armazenado",
+          "liveAccess": "Acesso ao e-mail em tempo real",
           "encrypted": "Credenciais criptografadas em repouso"
         }
       },
@@ -275,5 +275,18 @@
     "line": "Preço de fundador: US$ {price} por mês, mantido enquanto você continuar assinante. Aberto às primeiras {total} empresas ou até 31 de dezembro de 2026, o que vier primeiro. Caixas de correio extras custam US$ {addon} por mês cada.",
     "places": "{left} de {total} vagas restantes"
   },
-  "mostPopular": "Mais popular"
+  "mostPopular": "Mais popular",
+  "securityPlans": {
+    "title": "Segurança por plano",
+    "all": "Todos os planos",
+    "yes": "Incluído",
+    "no": "Não incluído",
+    "read": "Acesso somente para leitura pela IA",
+    "deletion": "Impedir que a IA exclua e-mails",
+    "approval": "Aprovação manual dos envios da IA",
+    "audit": "Log de auditoria e exportação CSV para proprietários e administradores",
+    "dpa": "Acordo de tratamento de dados (DPA)",
+    "team": "Aprovação de administradores para caixas da empresa",
+    "setup": "Ao conectar o ChatGPT, escolha “Somente leitura” ou desative a exclusão de e-mails nas permissões personalizadas. Para exigir aprovação com login, selecione “Revisar antes de enviar” em cada caixa e pause as regras sem aprovação. A confirmação no chat é apenas uma instrução para o assistente."
+  }
 }

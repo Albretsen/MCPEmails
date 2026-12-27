@@ -27,6 +27,7 @@ import ProPriceNotice, { useProPriceNoticeVisible } from '../ProPriceNotice';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { proPriceNoticeCopy } from '@/lib/stripe/pro-price-notice-copy.mjs';
 import { eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { securityControls } from '@/lib/plans/security';
 import { useDisplayMoney } from './useDisplayCurrency';
 
 /* ─── Plan data ─────────────────────────────────────────────── */
@@ -115,7 +116,7 @@ const TABLE_SECTIONS = [
       // inbox setting (`inboxes.send_review_mode`) with no plan gate anywhere,
       // and a customer asked in 2026-09 whether it was a paid feature because
       // the Personal card used to list it as one.
-      { key: 'approvals', free: true, personal: true, solo: true, pro: true },
+      { key: 'approvals', ...securityControls.approval },
     ],
   },
   {
@@ -174,10 +175,8 @@ const TABLE_SECTIONS = [
     key: 'analytics',
     rows: [
       { key: 'dashboard', free: true,              personal: true,                 solo: true,               pro: true },
-      // Only what Business really does today. No SSO, audit-log or priority
-      // support rows: none of those exist on any plan.
       { key: 'roles',          free: false, personal: false, solo: false, pro: true },
-      { key: 'adminApprovals', free: false, personal: false, solo: false, pro: true },
+      { key: 'adminApprovals', ...securityControls.team },
       { key: 'workspaces',     free: false, personal: false, solo: false, pro: true },
       // The ONLY analytics difference between the tiers. The dashboard itself
       // is on every plan, so listing "usage analytics" as a paid feature was
@@ -189,7 +188,7 @@ const TABLE_SECTIONS = [
   {
     key: 'privacy',
     rows: [
-      { key: 'neverStored', free: true,  personal: true,  solo: true,  pro: true },
+      { key: 'liveAccess', free: true,  personal: true,  solo: true,  pro: true },
       { key: 'encrypted',   free: true,  personal: true,  solo: true,  pro: true },
     ],
   },
@@ -216,7 +215,7 @@ const TABLE_SECTIONS = [
 const SEAT_ROWS = [
   { key: 'privateMailboxes', free: false, personal: false, solo: false, pro: true },
   { key: 'recipientRules',   free: false, personal: false, solo: false, pro: true },
-  { key: 'auditExport',      free: true,  personal: true,  solo: true,  pro: true },
+  { key: 'auditExport', ...securityControls.audit },
 ];
 
 /**
@@ -716,7 +715,7 @@ function FaqItem({ q, a }) {
  * the pass can be paid with Alipay or WeChat Pay in mainland China, and null
  * everywhere else.
  */
-export default function PricingClient({ compact = false, stripePrices, eurEnabled = false, businessSeat = null, chinaWallets = null }) {
+export default function PricingClient({ children, compact = false, stripePrices, eurEnabled = false, businessSeat = null, chinaWallets = null }) {
   // Annual is the default selection, not just an available option. Which
   // interval is preselected swings the annual mix far more than the size of
   // the discount does, and annual prepay is the cheapest working capital a
@@ -836,7 +835,9 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
             </p>
           )}
           <p className="pricing-footnote" style={{ marginTop: 24 }}>
-            {t('cardsFootnote.all')}
+            {t.rich('cardsFootnote.all', {
+              dpa: (chunks) => <Link href="/dpa">{chunks}</Link>,
+            })}
           </p>
           <OrganizerLinks locale={locale} className="pricing-footnote" />
           {/* A company reading these cards has to find out that Pro is the
@@ -847,13 +848,10 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
               business: (chunks) => <Link href="/for/business">{chunks}</Link>,
             })}
           </p>
-          {/* Enterprise is a conversation, not a fifth card: a DPA, invoice
-              billing and Microsoft 365 admin help, all by email. */}
           <p className="pricing-footnote" style={{ marginTop: 16 }}>
             <strong>{t('enterprise.title')}</strong>{' '}
             {t.rich('enterprise.body', {
               contact: (chunks) => <a href="mailto:hello@mcpemails.com">{chunks}</a>,
-              dpa: (chunks) => <Link href="/dpa">{chunks}</Link>,
             })}
           </p>
           {/* Security reviewers start from the one-page summary (MCPE-14). */}
@@ -864,6 +862,8 @@ export default function PricingClient({ compact = false, stripePrices, eurEnable
           </p>
         </div>
       </section>
+
+      {children}
 
       {/* Comparison table */}
       {compact ? (
