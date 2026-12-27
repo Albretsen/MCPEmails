@@ -539,17 +539,23 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     domains: [
       'yahoo.com', 'yahoo.co.uk', 'yahoo.fr', 'yahoo.de', 'yahoo.com.br', 'yahoo.com.ar', 'yahoo.com.mx',
       'yahoo.es', 'yahoo.it', 'yahoo.ca', 'ymail.com', 'rocketmail.com',
+      // Asia and Oceania. Yahoo Taiwan's help page (tw.help.yahoo.com SLN4075)
+      // gives the same two hosts; kimo.com is its older address.
+      'yahoo.com.tw', 'kimo.com', 'yahoo.com.hk', 'yahoo.com.sg', 'yahoo.com.my', 'yahoo.com.ph', 'yahoo.com.vn',
+      'yahoo.co.id', 'yahoo.co.in', 'yahoo.in', 'yahoo.co.th', 'yahoo.com.au', 'yahoo.co.nz',
     ],
     hostSuffixes: ['.mail.yahoo.com'],
     // Yahoo's OWN MX names, listed one by one (dig MX on 2026-12-02):
     // mta5/6/7.am0 for yahoo.com, mx-eu.mail.am0 for yahoo.co.uk and the
     // other EU domains, mx-biz.mail.am0 for Yahoo Small Business custom
-    // domains. Not a .am0.yahoodns.net suffix: AT&T (mx-att.mail.am0) and
+    // domains, and (2026-12-27) mx-tw.mail.gm0 for yahoo.com.tw and mx-apac
+    // for the rest of Asia. Not a .yahoodns.net suffix: AT&T (mx-att.mail.am0) and
     // Rogers (mx-rogers.mail.am0) are hosted there too but sign in to their
     // own servers with their own credentials. AT&T has its own entry below.
     mxSuffixes: [
       'mta5.am0.yahoodns.net', 'mta6.am0.yahoodns.net', 'mta7.am0.yahoodns.net',
       'mx-eu.mail.am0.yahoodns.net', 'mx-biz.mail.am0.yahoodns.net',
+      'mx-tw.mail.gm0.yahoodns.net', 'mx-apac.mail.gm0.yahoodns.net',
     ],
     imapHost: 'imap.mail.yahoo.com',
     imapPort: 993,

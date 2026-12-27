@@ -13,7 +13,7 @@ import {
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { FREE_ACTION_ALLOWANCE, PLANS as CATALOGUE } from '@/lib/stripe/plans';
 import { formatUsdCopy } from '@/lib/stripe/annual-offer';
-import { euroizeAmounts, eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
+import { eurCentsFor, formatMoneyCents } from '@/lib/stripe/eur-prices';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { routing } from '@/i18n/routing';
@@ -1178,11 +1178,12 @@ export function Quote() {
  * @param {{
  *   onGetStarted?: () => void,
  *   stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap,
- *   currency?: 'usd' | 'eur',
+ *   currency?: import('@/lib/stripe/plan-currency').PlanCurrency,
+ *   money?: (text: string) => string,
  *   businessSeat?: import('@/lib/billing/business-seat-copy').BusinessSeatPageCopy | null,
  * }} props
  *
- * `currency` comes from useDisplayCurrency in HomeClient: 'eur' only for an EU
+ * `currency` and `money` come from useDisplayMoney in HomeClient. 'eur' only for an EU
  * visitor while STRIPE_EUR_PRICES is on, and then every amount here is the
  * same digits in EUR with "incl. VAT". 'usd' renders exactly as before.
  *
@@ -1191,12 +1192,11 @@ export function Quote() {
  * the Business card then reads per person, with the minimum under the price.
  * Null keeps the card exactly as it was.
  */
-export function Pricing({ onGetStarted, stripePrices, currency = 'usd', businessSeat = null }) {
+export function Pricing({ onGetStarted, stripePrices, currency = 'usd', money = (text) => text, businessSeat = null }) {
   const t = useTranslations('home');
   const locale = useLocale();
   const signupHref = useSignupHref();
   const eur = currency === 'eur';
-  const money = (text) => (eur ? euroizeAmounts(text, locale) : text);
   // Static, non-translated attributes per tier. `msgKey` indexes the message
   // bundle; `priceKey` indexes the live Stripe prices map (Business is `pro` there).
   // Paid links intentionally go through /signup even for signed-in visitors.
@@ -1249,7 +1249,7 @@ export function Pricing({ onGetStarted, stripePrices, currency = 'usd', business
                   'eur',
                   locale,
                 )
-              : formatUsdCopy(monthlyCents, locale);
+              : money(formatUsdCopy(monthlyCents, locale));
             // Business per person: its own description, unit, minimum and features.
             const seat = tier.msgKey === 'business' ? businessSeat?.card ?? null : null;
             const features = (seat ? seat.features : t.raw(`pricing.tiers.${tier.msgKey}.features`)).map(money);
@@ -1371,15 +1371,14 @@ function FaqAnswer({ text }) {
  * same copy is emitted as FAQPage JSON-LD in app/[locale]/page.tsx, so it must
  * stay in sync with `home.faq.items`.
  */
-export function Faq({ currency = 'usd' }) {
+export function Faq({ money = (text) => text }) {
   const t = useTranslations('home');
-  const locale = useLocale();
   // The visible answers follow the price cards' currency (see Pricing). The
   // FAQPage JSON-LD stays USD, next to the USD offers it sits beside.
   const raw = t.raw('faq.items');
   const items =
-    currency === 'eur' && Array.isArray(raw)
-      ? raw.map((item) => ({ ...item, a: euroizeAmounts(item.a, locale) }))
+    Array.isArray(raw)
+      ? raw.map((item) => ({ ...item, a: money(item.a) }))
       : raw;
   if (!Array.isArray(items) || items.length === 0) return null;
   return (

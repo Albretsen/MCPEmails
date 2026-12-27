@@ -86,8 +86,18 @@ test('the opening line renders in Norwegian', async (t) => {
   assert.equal(line.startsWith('Månedlig kan velges fra'), true, line);
 });
 
-test('euro: the plans are in euros and the pass stays in dollars, as it is sold', async (t) => {
-  const { view } = await render(t, state({ canAddPass: true }), { currency: 'eur' });
+test('the pass follows the currency its own price is sold in', async (t) => {
+  const pass = { minor: 2900, currency: 'eur' };
+  const { view } = await render(t, state({ canAddPass: true }), { currency: { currency: 'eur', amounts: null, pass } });
   assert.match(buttons(view)[0], /€86\.40/);
-  assert.match(view.container.textContent, /\$29/);
+  assert.match(view.container.textContent, /€29/);
+  assert.doesNotMatch(view.container.textContent, /\$/);
+
+  const yen = { currency: 'jpy', amounts: [[900, 1480], [8640, 14200]], pass: { minor: 4680, currency: 'jpy' } };
+  const japan = (await render(t, state({ canAddPass: true }), { currency: yen })).view;
+  assert.match(buttons(japan)[0], /¥14,200/);
+  assert.match(japan.container.textContent, /¥4,680/);
+
+  const noEuroPass = (await render(t, state({ canAddPass: true }), { currency: { currency: 'eur', amounts: null, pass: null } })).view;
+  assert.match(noEuroPass.container.textContent, /\$29/, 'a pass with no euro price is sold in dollars');
 });

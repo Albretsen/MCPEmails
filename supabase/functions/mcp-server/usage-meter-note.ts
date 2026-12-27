@@ -26,11 +26,8 @@
 //     an annual sentence around whichever arm's text was chosen.
 // ---------------------------------------------------------------------------
 
-import {
-  FREE_CAP_UPGRADE_PRICE,
-  FREE_CAP_UPGRADE_ANNUAL_PRICE,
-  type PlanLimitWording,
-} from "./usage-limit-message.ts";
+import { PERSONAL_PRICE_USD, type PersonalPrice } from "./plan-price.ts";
+import type { PlanLimitWording } from "./usage-limit-message.ts";
 
 /** The `from=` tag on the usage line's link, so the funnel can tell this door apart. */
 export const USAGE_METER_PRICING_PATH = "/pricing?from=usage_meter";
@@ -67,6 +64,7 @@ export function buildUsageMeterNote(
   reading: Pick<MeterReading, "usedActions" | "cap" | "periodEnd">,
   wording: PlanLimitWording,
   appOrigin: string,
+  price: PersonalPrice = PERSONAL_PRICE_USD,
 ): string {
   const used = Math.min(reading.usedActions, reading.cap).toLocaleString("en-US");
   const cap = reading.cap.toLocaleString("en-US");
@@ -77,8 +75,8 @@ export function buildUsageMeterNote(
     : `MCPEmails usage: ${used} of the ${cap} email actions the Free plan includes this month are used. ` +
       `The counter resets on ${resetDate}.`;
   if (wording === "directory") return fact;
-  return `${fact} The Personal plan removes the monthly cap for ${FREE_CAP_UPGRADE_PRICE} or ` +
-    `${FREE_CAP_UPGRADE_ANNUAL_PRICE}: ${appOrigin}${USAGE_METER_PRICING_PATH}`;
+  return `${fact} The Personal plan removes the monthly cap for ${price.monthly} or ` +
+    `${price.yearly}: ${appOrigin}${USAGE_METER_PRICING_PATH}`;
 }
 
 /** The slice of the Supabase client the claim and the summary use. */
@@ -95,6 +93,8 @@ export async function maybeAttachUsageMeterNote(options: {
   succeeded: boolean;
   /** Only called once a line is claimed: the OpenAI test costs a query. */
   wording: () => Promise<PlanLimitWording>;
+  /** Likewise. Not called for `directory`, which names no price. */
+  price?: () => Promise<PersonalPrice>;
   appOrigin: string;
   attach: (note: string) => void;
   log?: (event: string, fields: Record<string, unknown>) => void;
@@ -113,7 +113,8 @@ export async function maybeAttachUsageMeterNote(options: {
     if (error) throw new Error(error.message ?? String(error));
     if (data !== true) return false;
     const wording = await options.wording();
-    options.attach(buildUsageMeterNote(level, reading, wording, options.appOrigin));
+    const price = wording === "directory" ? undefined : await options.price?.();
+    options.attach(buildUsageMeterNote(level, reading, wording, options.appOrigin, price));
     log("usage_meter_note_shown", { workspace_id: options.workspaceId, level, wording });
     return true;
   } catch (err) {
@@ -152,9 +153,13 @@ export function buildMonthSummarySentence(summary: MonthSummary | null | undefin
 }
 
 /** The annual price as the second option, for non-OpenAI wordings only. */
-export function annualOptionSentence(wording: PlanLimitWording, appOrigin: string): string {
+export function annualOptionSentence(
+  wording: PlanLimitWording,
+  appOrigin: string,
+  price: PersonalPrice = PERSONAL_PRICE_USD,
+): string {
   if (wording === "directory") return "";
-  return ` Personal is also ${FREE_CAP_UPGRADE_ANNUAL_PRICE} when paid yearly, at ${appOrigin}/pricing.`;
+  return ` Personal is also ${price.yearly} when paid yearly, at ${appOrigin}/pricing.`;
 }
 
 /**
@@ -168,10 +173,11 @@ export function frameCapRefusal(
   wording: PlanLimitWording,
   appOrigin: string,
   annualInOffer = false,
+  price: PersonalPrice = PERSONAL_PRICE_USD,
 ): string {
   if (!summary) return text;
   const lead = buildMonthSummarySentence(summary);
-  return `${lead ? `${lead} ` : ""}${text}${annualInOffer ? "" : annualOptionSentence(wording, appOrigin)}`;
+  return `${lead ? `${lead} ` : ""}${text}${annualInOffer ? "" : annualOptionSentence(wording, appOrigin, price)}`;
 }
 
 /**

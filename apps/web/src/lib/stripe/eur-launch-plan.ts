@@ -71,7 +71,8 @@ export interface SoldPriceSpec {
   env: string;
   usdCents: number;
   eurCents?: number;
-  interval: 'month' | 'year';
+  /** Null for a one-time price. */
+  interval: 'month' | 'year' | null;
   optional?: boolean;
   /** Required by the automatic launch even though the scripts treat it as optional. */
   requiredAtLaunch?: boolean;
@@ -104,6 +105,8 @@ export const SOLD_PRICE_ENV: readonly SoldPriceSpec[] = [
   // and the same EUR rule applies once they do (same digits, inclusive).
   { env: 'STRIPE_PRICE_BUSINESS_SEAT_MONTHLY', usdCents: 2900, interval: 'month', optional: true },
   { env: 'STRIPE_PRICE_BUSINESS_SEAT_YEARLY', usdCents: 27840, interval: 'year', optional: true },
+  // The 3-month pass: one payment, no interval, outside Stripe Tax.
+  { env: 'STRIPE_PRICE_PERSONAL_PASS_3M', usdCents: 2900, interval: null, optional: true },
   // The Japan sending route is sold from the Dashboard, not from code, so this
   // variable exists only for these scripts. EUR 108, not 120 (owner decision).
   { env: 'STRIPE_PRICE_JAPAN_ROUTE_YEARLY', usdCents: 12000, eurCents: 10800, interval: 'year', optional: true },
@@ -166,7 +169,7 @@ export function planPriceUpdate(
   if (!price || price.object !== 'price') return { problems: ['not a Stripe price'], params: null };
   if (price.currency !== 'usd') problems.push(`currency ${price.currency}, expected usd`);
   if (price.unit_amount !== spec.usdCents) problems.push(`unit_amount ${price.unit_amount}, expected ${spec.usdCents}`);
-  if (price.recurring?.interval !== spec.interval) problems.push(`interval ${price.recurring?.interval}, expected ${spec.interval}`);
+  if ((price.recurring?.interval ?? null) !== spec.interval) problems.push(`interval ${price.recurring?.interval}, expected ${spec.interval}`);
   if (!price.active) problems.push('price is archived');
   if (problems.length) return { problems, params: null };
 

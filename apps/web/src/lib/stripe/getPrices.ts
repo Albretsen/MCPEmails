@@ -10,8 +10,9 @@
 
 import { unstable_cache } from 'next/cache';
 import { stripe } from '@/lib/stripe/client';
-import { PLANS, founderPriceIdFor } from '@/lib/stripe/plans';
+import { PLANS, founderPriceIdFor, personalPassPriceId } from '@/lib/stripe/plans';
 import { eurCentsFor } from '@/lib/stripe/eur-prices';
+import { catalogueLocalOptions, LOCAL_CURRENCIES, type LocalOptions } from '@/lib/stripe/plan-currency';
 
 // ---------------------------------------------------------------------------
 // Types
@@ -57,14 +58,11 @@ export interface StripePlanPrices {
   eurMonthlyConfigured?: boolean;
   eurYearlyConfigured?: boolean;
   /**
-   * The INR amounts (paise) the Stripe price really carries, or null when it
-   * has no INR option (src/lib/stripe/inr.ts). No fallback: an amount here is
-   * one checkout can charge.
+   * The BRL, JPY and INR amounts (minor units) the Stripe price really
+   * carries; the catalogue's amounts when Stripe could not be read.
    */
-  inrMonthlyOption?: number | null;
-  inrYearlyOption?: number | null;
-  /** Set by the dashboard page only for a viewer who would be sold INR. */
-  inr?: { monthlyCents: number; yearlyCents: number };
+  localMonthly?: LocalOptions;
+  localYearly?: LocalOptions;
   /**
    * Business only, and only while the founder offer is open to the viewer:
    * the amounts above are then the founder pair, and this carries what the
@@ -100,11 +98,11 @@ export type StripePricesMap = Record<string, StripePlanPrices>;
 // Internal fetch (un-cached); called once per cache lifetime
 // ---------------------------------------------------------------------------
 
-/** What one Stripe price says about its USD and EUR amounts. */
+/** What one Stripe price says about its amounts. */
 interface RetrievedAmounts {
   usdCents: number | null;
   eurCents: number | null;
-  inrCents: number | null;
+  local: LocalOptions;
 }
 
 /**
@@ -115,11 +113,15 @@ interface RetrievedAmounts {
 async function retrieveAmounts(priceId: string): Promise<RetrievedAmounts> {
   const price = await stripe.prices.retrieve(priceId, { expand: ['currency_options'] });
   const eur = price.currency_options?.eur?.unit_amount;
-  const inr = price.currency_options?.inr?.unit_amount;
+  const local: LocalOptions = {};
+  for (const currency of LOCAL_CURRENCIES) {
+    const amount = price.currency_options?.[currency]?.unit_amount;
+    if (typeof amount === 'number' && amount > 0) local[currency] = amount;
+  }
   return {
     usdCents: price.unit_amount ?? null,
     eurCents: typeof eur === 'number' ? eur : null,
-    inrCents: typeof inr === 'number' && inr > 0 ? inr : null,
+    local,
   };
 }
 
@@ -132,8 +134,8 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
       let yearlyCents: number | null = plan.yearlyPriceCents;
       let eurMonthlyOption: number | null = null;
       let eurYearlyOption: number | null = null;
-      let inrMonthlyOption: number | null = null;
-      let inrYearlyOption: number | null = null;
+      let localMonthly: LocalOptions = {};
+      let localYearly: LocalOptions = {};
 
       // Fetch monthly price from Stripe when a price ID is configured
       if (plan.stripePriceIdMonthly) {
@@ -141,10 +143,11 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
           const live = await retrieveAmounts(plan.stripePriceIdMonthly);
           monthlyCents = live.usdCents ?? plan.monthlyPriceCents;
           eurMonthlyOption = live.eurCents;
-          inrMonthlyOption = live.inrCents;
+          localMonthly = live.local;
         } catch {
           // Fall back to static value; Stripe may be unreachable at build time
           monthlyCents = plan.monthlyPriceCents;
+          localMonthly = catalogueLocalOptions(plan.id, 'month');
         }
       }
 
@@ -154,10 +157,11 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
           const live = await retrieveAmounts(plan.stripePriceIdYearly);
           yearlyCents = live.usdCents ?? plan.yearlyPriceCents;
           eurYearlyOption = live.eurCents;
-          inrYearlyOption = live.inrCents;
+          localYearly = live.local;
         } catch {
           // Fall back to static value
           yearlyCents = plan.yearlyPriceCents;
+          localYearly = catalogueLocalOptions(plan.id, 'year');
         }
       }
 
@@ -189,8 +193,8 @@ async function _fetchStripePrices(): Promise<StripePricesMap> {
         eurYearlyCents: eurCentsFor(eurYearlyOption, yearlyCents),
         eurMonthlyConfigured: eurMonthlyOption != null && eurMonthlyOption > 0,
         eurYearlyConfigured: eurYearlyOption != null && eurYearlyOption > 0,
-        inrMonthlyOption,
-        inrYearlyOption,
+        localMonthly,
+        localYearly,
       };
     }),
   );
@@ -224,9 +228,41 @@ export const fetchStripePrices: () => Promise<StripePricesMap> = unstable_cache(
   // annual option could stay hidden for up to an hour after a deploy for no
   // reason a reader of this file could see. Bump it whenever a field is added.
   // v3: the four eur* fields. v4: the two inr* options.
-  ['stripe-prices', 'v4', priceIdFingerprint],
+  // v5: localMonthly and localYearly instead of those two.
+  ['stripe-prices', 'v5', priceIdFingerprint],
   { revalidate: 3600 },
 );
+
+// ---------------------------------------------------------------------------
+// The 3-month pass: what its Stripe price carries in each currency.
+// ---------------------------------------------------------------------------
+
+export type PassAmounts = { usd: number; eur?: number } & LocalOptions;
+
+/**
+ * The pass amounts by currency, or null when the pass has no price or Stripe
+ * did not answer. A currency that is absent is one checkout sells in USD.
+ * Cached for five minutes only: checkout charges a currency the moment the
+ * price gains it, so an hour here would show dollars and charge euros.
+ */
+export async function fetchPassAmounts(): Promise<PassAmounts | null> {
+  const priceId = personalPassPriceId();
+  if (!priceId) return null;
+  try {
+    return await unstable_cache(
+      async () => {
+        const live = await retrieveAmounts(priceId);
+        if (!live.usdCents) throw new Error('pass price has no USD amount');
+        return { usd: live.usdCents, ...(live.eurCents ? { eur: live.eurCents } : {}), ...live.local };
+      },
+      ['stripe-pass-amounts', 'v1', priceId],
+      { revalidate: 300 },
+    )();
+  } catch (err) {
+    console.error('[stripe-prices] pass amounts read failed:', err instanceof Error ? err.message : String(err));
+    return null;
+  }
+}
 
 // ---------------------------------------------------------------------------
 // The Business founder pair ($29 / $278.40), fetched the same way.

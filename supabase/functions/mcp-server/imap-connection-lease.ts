@@ -73,6 +73,9 @@ const LOW_CAP_HOST_SUFFIXES = ["yahoo.com", "aol.com", "att.net", "awsapps.com"]
 // Queue that endpoint only, leaving other QQ endpoints unchanged.
 // Operators can opt in private hosts without publishing their identities.
 const EXMAIL_HOST = "imap.exmail.qq.com";
+// NetEase business mail refused 103 logins in four minutes on two mailboxes
+// whose password was right, under up to 96 calls a minute (2026-12-26).
+const NETEASE_BUSINESS_HOST = "imaphz.qiye.163.com";
 let queuedHosts = new Set<string>();
 
 function normalizeHost(host: string): string {
@@ -85,7 +88,7 @@ function normalizeHost(host: string): string {
  */
 export function connectionCapFor(host: string): number | null {
   const h = normalizeHost(host);
-  if (h === EXMAIL_HOST || queuedHosts.has(h)) return MAX_CONNECTIONS_PER_MAILBOX;
+  if (h === EXMAIL_HOST || h === NETEASE_BUSINESS_HOST || queuedHosts.has(h)) return MAX_CONNECTIONS_PER_MAILBOX;
   for (const suffix of LOW_CAP_HOST_SUFFIXES) {
     if (h === suffix || h.endsWith(`.${suffix}`)) return MAX_CONNECTIONS_PER_MAILBOX;
   }

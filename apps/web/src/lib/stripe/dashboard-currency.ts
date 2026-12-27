@@ -8,16 +8,15 @@
  *     someone in Germany who subscribed in dollars before the EUR launch keeps
  *     dollars, and a euro customer travelling in the US keeps euros.
  *   - No live subscription: the currency Checkout will open in, from the same
- *     helper checkout-core uses (`checkoutPresentsEur`).
+ *     rules checkout-core uses (`planCurrencyFor`).
  *
- * Everything else is USD, including a subscription in BRL, JPY or INR (the
- * plan-change quote states those in their own currency) and any failed read.
+ * Everything else is USD, including any failed read. BRL, JPY and INR cover
+ * Personal, Pro and the pass only; Business stays in dollars (plan-currency.ts).
  */
 import { unstable_cache } from 'next/cache';
 import { stripe } from '@/lib/stripe/client';
-import { checkoutPresentsEur } from '@/lib/stripe/currency';
 import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
-import type { DisplayCurrency } from '@/lib/stripe/eur-prices';
+import { asPlanCurrency, planCurrencyFor, type PlanCurrency } from '@/lib/stripe/plan-currency';
 import type { StripePricesMap } from '@/lib/stripe/getPrices';
 
 /** The statuses under which a purchase is a plan change, not a new checkout. */
@@ -48,15 +47,15 @@ export async function dashboardPriceCurrency(
     readCurrency?: (subscriptionId: string) => Promise<string | null>;
     stripeEnv?: () => Promise<Record<string, string | undefined>>;
   } = {},
-): Promise<DisplayCurrency> {
+): Promise<PlanCurrency> {
   try {
     if (isLiveSubscriptionStatus(input.subscriptionStatus)) {
       if (!input.subscriptionId) return 'usd';
       const currency = await (deps.readCurrency ?? subscriptionCurrency)(input.subscriptionId);
-      return currency?.toLowerCase() === 'eur' ? 'eur' : 'usd';
+      return asPlanCurrency(currency) ?? 'usd';
     }
     const env = await (deps.stripeEnv ?? effectiveStripeEnv)();
-    return checkoutPresentsEur(input.country, env) ? 'eur' : 'usd';
+    return planCurrencyFor(input.country, env);
   } catch (err) {
     console.error('[dashboard-currency] read failed', err instanceof Error ? err.message : String(err));
     return 'usd';
