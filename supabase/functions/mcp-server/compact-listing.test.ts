@@ -75,8 +75,8 @@ Deno.test("only the description and the order change", () => {
   }
 });
 
-Deno.test("the tools only a card may call come last, and the rest keep their order", () => {
-  const appOnly = [
+Deno.test("the tools about the in-chat cards come last, and the rest keep their order", () => {
+  const aboutCards = [
     "approval_review",
     "approval_decide",
     "approval_update",
@@ -84,12 +84,22 @@ Deno.test("the tools only a card may call come last, and the rest keep their ord
     "bulk_execute",
     "bulk_cancel",
     "draft_editor_save",
+    "draft_editor_hide",
     "card_automation",
   ];
   assertEquals(names(compactListing(EVERY_TOOL)), [
-    ...names(EVERY_TOOL).filter((name) => !appOnly.includes(name as string)),
-    ...appOnly,
+    ...names(EVERY_TOOL).filter((name) => !aboutCards.includes(name as string)),
+    ...aboutCards,
   ]);
+});
+
+Deno.test("a key that may change calendars has calendar_confirm among TRAE's 40 tools", () => {
+  // subscriptions_* are for our own workspace only (cleanup_internal_owner).
+  const listed = EVERY_TOOL.filter((tool) =>
+    !contactTools.some(({ name }) => name === tool.name) && !tool.name.startsWith("subscriptions_")
+  );
+  const first40 = names(compactListing(listed)).slice(0, 40);
+  for (const { name } of calendarTools) assert(first40.includes(name), `TRAE would drop ${name}`);
 });
 
 // ── Who gets it ───────────────────────────────────────────────────────────
@@ -112,6 +122,23 @@ Deno.test("tools/list: TRAE gets the compact list without another database call,
   const logged = trae.logs.find(({ args }) => args[0] === "[mcp-server] tools/list")?.args[1] as Record<string, unknown>;
   assertEquals(logged.surface, "compact");
   assertEquals(logged.visible_tools, names(trae.body.result.tools).join(","));
+});
+
+Deno.test("tools/list: when the name lookup fails, TRAE gets the long list and no error", async () => {
+  const long = await list(null);
+  const answer = globalThis.fetch;
+  globalThis.fetch = (async (input, init) => {
+    const response = await answer(input, init);
+    const url = input instanceof Request ? input.url : String(input);
+    return url.includes("/mcp_client_capabilities") ? Response.json({ message: "down" }, { status: 500 }) : response;
+  }) as typeof fetch;
+  try {
+    const trae = await list("Trae");
+    assertEquals(trae.status, 200);
+    assertEquals(trae.text, long.text);
+  } finally {
+    globalThis.fetch = answer;
+  }
 });
 
 Deno.test("tools/list: a 2026-07-28 request is answered for the client it names, not the key's last one", async () => {
