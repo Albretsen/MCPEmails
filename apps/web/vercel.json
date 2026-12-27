@@ -4,6 +4,7 @@
   "regions": ["arn1"],
   "functions": {
     "app/.well-known/**": { "regions": ["arn1"] },
+    "app/api/mcp/.well-known/**": { "regions": ["arn1"] },
     "app/**": { "regions": ["arn1"] }
   },
   "schedules": {

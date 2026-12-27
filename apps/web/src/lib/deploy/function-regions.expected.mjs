@@ -282,6 +282,8 @@ export const ROUTES = [
   ['app/api/internal/site-feed/dispatch/route.ts', 'arn1', '3-6', 'one Supabase RPC (figure job) + albretsen.no, up to 4 POSTs; caller is the scheduler'],
   ['app/api/kiosk/health/route.ts', 'arn1', '1+', '-'],
   ['app/api/kiosk/version/route.ts', 'arn1', '1+', '-'],
+  ['app/api/mcp/.well-known/oauth-authorization-server/route.ts', 'arn1', '0', '-'],
+  ['app/api/mcp/.well-known/oauth-protected-resource/route.ts', 'arn1', '0', '-'],
   ['app/api/mcp/server-card/route.ts', 'arn1', '0', '-'],
   ['app/api/internal/mobile-push/route.ts', 'arn1', '~', 'managed staging only, signed approval push queue drain'],
   ['app/api/mobile/assistant/route.ts', 'arn1', '~', 'Verify assistant connection for mobile setup'],
