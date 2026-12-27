@@ -547,7 +547,7 @@ const NOTHING: Record<string, string> = {
 
 /** Codes with a first sentence of their own, because "nothing" is not certain or not the point. */
 const UNSURE: Partial<Record<RefusalCode, string>> = {
-  unknown_outcome: "Not confirmed.", half_saved: "Not everything is confirmed as saved.", being_changed: "", nothing_to_cancel: "",
+  made_on_platform: "", unknown_outcome: "Not confirmed.", half_saved: "Not everything is confirmed as saved.", being_changed: "", nothing_to_cancel: "",
 };
 
 const STATUS: Partial<Record<RefusalCode, string>> = {

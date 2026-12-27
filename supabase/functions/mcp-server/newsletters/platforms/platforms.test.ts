@@ -34,6 +34,7 @@ Deno.test("every refusal has its kind", async () => {
     [404, {}, "not_found"],
     [429, {}, "busy"],
     [400, { detail: "Bad subject." }, "refused"],
+    [400, { code: "invalid_parameter", message: "Invalid sender" }, "refused"],
   ] as const;
   for (const [status, body, kind] of cases) {
     const { deps } = fake(() => reply(status, body));

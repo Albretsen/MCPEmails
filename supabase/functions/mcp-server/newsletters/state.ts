@@ -19,7 +19,7 @@ export function no(code: RefusalCode, detail: string | null = null, more: Partia
 
 const REFUSAL_FOR = {
   reconnect: "reconnect", plan: "platform_plan", not_found: "gone", too_late: "is_sending", refused: "platform_refused",
-  busy: "platform_busy", unavailable: "platform_unavailable", unknown_outcome: "unknown_outcome",
+  no_people: "no_people", busy: "platform_busy", unavailable: "platform_unavailable", unknown_outcome: "unknown_outcome",
 } as const;
 
 /** Opens the account and runs calls on it. The platform's "no" becomes a refusal, and a dead sign-in is remembered. */

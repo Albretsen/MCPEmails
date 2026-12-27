@@ -71,6 +71,32 @@ const isSchedule = (method: string, path: string, body: any) => method === "PUT"
 const isUnschedule = (method: string, path: string) => method === "PUT" && path.endsWith("/status");
 const isRead = (method: string, path: string) => method === "GET" && /^\/emailCampaigns\/\d+$/.test(path);
 
+Deno.test("Brevo refuses a draft with no recipients without falling back to another list", async () => {
+  const b = await bakery();
+  const targets: number[][] = [];
+  b.brevo.before = (method, path, body) => {
+    if (method !== "POST" || path !== "/emailCampaigns") return;
+    targets.push(body?.recipients?.listIds ?? []);
+    return reply(400, { code: "invalid_parameter", message: "There are no contacts associated with the given recipients info" });
+  };
+  const { data, text } = await b.call("newsletter_create", { list_id: "3", subject: DRAFT.subject, body: DRAFT.body, preview_text: "", language: "en", unconfirmed: [] });
+  assertEquals([data.error_code, data.sent_to_list, targets, b.w.db.rows("newsletters").length], ["no_people", false, [[3]], 0]);
+  assertEquals(text, "Nothing was saved. The selected audience has no eligible recipients.");
+});
+
+Deno.test("an external campaign outside the cache names its platform without guessing its schedule", async () => {
+  const b = await bakery();
+  good(await connectAccount(b.w.deps, ALL, OWNER, { platform: "practice", secret: { kind: "key", key: "other" }, canSchedule: true }));
+  b.brevo.campaigns.set(6, { id: 6, status: "queued", scheduledAt: MONDAY });
+  const newsletter_id = `ext-${b.connection.slice(0, 8)}-6`;
+  for (const tool of ["newsletter_schedule", "newsletter_cancel"]) {
+    const { data, text } = await b.call(tool, { newsletter_id, send_at: FRIDAY });
+    assertEquals(data.error_code, "made_on_platform");
+    assert(text.includes("created in Brevo") && !text.includes("nothing is scheduled"));
+  }
+  assertEquals(b.there().status, "queued");
+});
+
 // ── Who may see it ──────────────────────────────────────────────────────────
 
 Deno.test("an app cannot open a newsletter of an account it may not use through its request", async () => {

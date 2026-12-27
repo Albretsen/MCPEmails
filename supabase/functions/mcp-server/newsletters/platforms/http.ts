@@ -99,6 +99,12 @@ function refusal(platform: PlatformId, status: number, body: unknown, account: b
   if (status === 429) return new PlatformError(platform, "busy");
   if (status === 404) return new PlatformError(platform, "not_found");
   const words = platformWords(body);
+  // Brevo checks recipients even when saving a draft. Other invalid_parameter
+  // errors (for example a bad sender) must keep their own explanation.
+  if (platform === "brevo" && status === 400 &&
+    /^There are no contacts associated with the given recipients info[.]? invalid_parameter$/i.test(words)) {
+    return new PlatformError(platform, "no_people");
+  }
   if (status === 402 || (status !== 401 && PLAN_WORDS.test(words))) {
     return new PlatformError(platform, "plan", clean(words));
   }
