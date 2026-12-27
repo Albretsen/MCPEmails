@@ -43,7 +43,7 @@
     },
     {
       "h": "Oder von Hand hinzufügen",
-      "p": "GitHub-Copilot-App: Öffnen Sie in der Seitenleiste <b>Customize</b>, wählen Sie <b>MCP</b> und fügen Sie einen eigenen Server mit der URL <code>https://mcpemails.com/api/mcp</code> hinzu. Visual Studio: Wählen Sie in Copilot Chat <b>Agent</b>, dann <b>Tools</b>, die Plus-Schaltfläche und <b>Add custom MCP server</b>, und geben Sie den Namen und die URL ein. VS Code: Führen Sie <b>MCP: Add Server</b> aus, wählen Sie HTTP, fügen Sie die URL ein und wählen Sie <b>Global</b> und dann <b>Copilot Global</b>."
+      "p": "GitHub-Copilot-App: Öffnen Sie in der Seitenleiste <b>Customize</b>, wählen Sie <b>MCP</b> und fügen Sie einen eigenen Server mit der URL <code>https://mcpemails.com/api/mcp</code> hinzu. Visual Studio: Wählen Sie in Copilot Chat <b>Agent</b>, dann <b>Tools</b>, die Plus-Schaltfläche und <b>Add custom MCP server</b>, und geben Sie den Namen und die URL ein. VS Code: Führen Sie <b>MCP: Add Server</b> aus, wählen Sie HTTP, fügen Sie die URL ein, geben Sie <code>mcpemails</code> als Server-ID ein und wählen Sie <b>Global</b> und dann <b>Copilot Global</b>."
     },
     {
       "h": "JetBrains-IDEs, Xcode und Eclipse: die MCP Registry nutzen",
@@ -69,7 +69,7 @@
       },
       {
         "h": "Als Secret speichern",
-        "p": "Legen Sie auf GitHub ein Agent-Secret an, dessen Name mit <code>COPILOT_MCP_</code> beginnt, zum Beispiel <code>COPILOT_MCP_MCPEMAILS_KEY</code>. Als Wert geben Sie <code>Bearer</code>, ein Leerzeichen und den Schlüssel ein."
+        "p": "Öffnen Sie auf GitHub <b>Personal MCP server secrets</b> unter <code>github.com/settings/copilot/agent-secrets</code> und legen Sie ein Secret an, dessen Name mit <code>COPILOT_MCP_</code> beginnt, zum Beispiel <code>COPILOT_MCP_MCPEMAILS_KEY</code>. Als Wert geben Sie <code>Bearer</code>, ein Leerzeichen und den Schlüssel ein."
       },
       {
         "h": "Server hinzufügen",
@@ -77,7 +77,7 @@
       },
       {
         "h": "Für ein ganzes Repository",
-        "p": "Ein Repository-Admin öffnet <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, fügt eine JSON-Konfiguration ein, in der <code>type</code> auf <code>http</code> steht, mit der URL, einer <code>tools</code>-Liste und dem Header <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, und wählt <b>Save MCP configuration</b>."
+        "p": "Ein Repository kann Ihr persönliches Secret nicht verwenden. Ein Repository-Admin legt deshalb zuerst ein Secret mit demselben Namen und Wert unter <b>Settings</b>, <b>Secrets and variables</b>, <b>Agents</b> an. Danach öffnet er <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, fügt eine JSON-Konfiguration ein, in der <code>type</code> auf <code>http</code> steht, mit der URL, einer <code>tools</code>-Liste und dem Header <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, und wählt <b>Save MCP configuration</b>."
       }
     ]
   },
@@ -123,11 +123,11 @@
     },
     {
       "q": "Welche Postfächer erreicht GitHub Copilot auf diesem Weg?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Client sieht alle über dieselbe Verbindung: Ihr Agent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
     },
     {
       "q": "Kann GitHub Copilot E-Mails senden, ohne dass ich es sehe?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel oder Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

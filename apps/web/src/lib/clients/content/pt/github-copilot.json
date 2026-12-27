@@ -43,7 +43,7 @@
     },
     {
       "h": "Ou adicione à mão",
-      "p": "App GitHub Copilot: abra <b>Customize</b> na barra lateral, selecione <b>MCP</b> e adicione um servidor personalizado com a URL <code>https://mcpemails.com/api/mcp</code>. Visual Studio: no Copilot Chat, escolha <b>Agent</b>, selecione <b>Tools</b>, o botão de mais e <b>Add custom MCP server</b>, depois informe o nome e a URL. VS Code: rode <b>MCP: Add Server</b>, escolha HTTP, cole a URL e escolha <b>Global</b> e depois <b>Copilot Global</b>."
+      "p": "App GitHub Copilot: abra <b>Customize</b> na barra lateral, selecione <b>MCP</b> e adicione um servidor personalizado com a URL <code>https://mcpemails.com/api/mcp</code>. Visual Studio: no Copilot Chat, escolha <b>Agent</b>, selecione <b>Tools</b>, o botão de mais e <b>Add custom MCP server</b>, depois informe o nome e a URL. VS Code: rode <b>MCP: Add Server</b>, escolha HTTP, cole a URL, digite <code>mcpemails</code> como ID do servidor e escolha <b>Global</b> e depois <b>Copilot Global</b>."
     },
     {
       "h": "IDEs da JetBrains, Xcode e Eclipse: use o MCP Registry",
@@ -69,7 +69,7 @@
       },
       {
         "h": "Guarde a chave como secret",
-        "p": "No GitHub, adicione um secret de agente cujo nome comece com <code>COPILOT_MCP_</code>, por exemplo <code>COPILOT_MCP_MCPEMAILS_KEY</code>. Como valor, digite <code>Bearer</code>, um espaço e a chave."
+        "p": "No GitHub, abra <b>Personal MCP server secrets</b> em <code>github.com/settings/copilot/agent-secrets</code> e adicione um secret cujo nome comece com <code>COPILOT_MCP_</code>, por exemplo <code>COPILOT_MCP_MCPEMAILS_KEY</code>. Como valor, digite <code>Bearer</code>, um espaço e a chave."
       },
       {
         "h": "Adicione o servidor",
@@ -77,7 +77,7 @@
       },
       {
         "h": "Para um repositório inteiro",
-        "p": "Um administrador do repositório abre <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, cola uma configuração JSON com <code>type</code> definido como <code>http</code>, a URL, uma lista <code>tools</code> e o cabeçalho <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, e seleciona <b>Save MCP configuration</b>."
+        "p": "Um repositório não pode usar o seu secret pessoal, então um administrador do repositório adiciona primeiro um com o mesmo nome e valor em <b>Settings</b>, <b>Secrets and variables</b>, <b>Agents</b>. Depois abre <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, cola uma configuração JSON com <code>type</code> definido como <code>http</code>, a URL, uma lista <code>tools</code> e o cabeçalho <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, e seleciona <b>Save MCP configuration</b>."
       }
     ]
   },
@@ -123,11 +123,11 @@
     },
     {
       "q": "Quais caixas de correio o GitHub Copilot alcança desse jeito?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e seu id, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O GitHub Copilot pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar de jeito nenhum. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, o que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até uma pessoa liberar."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar de jeito nenhum. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

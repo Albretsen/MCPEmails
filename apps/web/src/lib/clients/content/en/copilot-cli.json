@@ -68,7 +68,7 @@
     },
     {
       "h": "An agent loop and a send scope are a combination worth thinking about",
-      "p": "Copilot CLI can run unattended for long stretches, which is exactly when an accidental send hurts most. Two switches exist for that: leave <code>send:email</code> off the token, or turn on human approval in the dashboard so every send, reply, forward and scheduled send waits for a person. Approval is per inbox and applies whatever client made the call."
+      "p": "Copilot CLI can run unattended for long stretches, which is exactly when an accidental send hurts most. Two switches exist for that: leave <code>send:email</code> off the token, or set the inbox's Sending rule to Review before sending in the dashboard, so every send, reply, forward and scheduled send waits for a person. The rule is per inbox and applies whatever client made the call."
     }
   ],
   "limits": [
@@ -92,11 +92,11 @@
     },
     {
       "q": "Which mailboxes can Copilot CLI reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
     },
     {
       "q": "Can Copilot CLI send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

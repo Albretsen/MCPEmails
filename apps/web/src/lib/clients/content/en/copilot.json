@@ -46,7 +46,7 @@
       },
       {
         "label": "Microsoft 365 Copilot, work or school account",
-        "a": "Your Microsoft 365 work mailbox. Microsoft's plugin catalog also has Gmail and Zoho Mail, which an admin approves.",
+        "a": "Your Microsoft 365 work mailbox. Microsoft's plugin catalog also has Gmail and Zoho Mail, if your admin allows them.",
         "b": "Through a Copilot Studio agent, or a connector that an admin creates with a client ID and secret."
       },
       {
@@ -82,7 +82,7 @@
     },
     {
       "h": "Work account: build a Copilot Studio agent",
-      "p": "In Copilot Studio, open the agent and go to <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Enter <b>Server name</b> MCPEmails and <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>, choose <b>OAuth 2.0</b> with <b>Dynamic discovery</b>, create the connection and sign in. Publish the agent to Microsoft 365 Copilot and Teams. The Copilot Studio page has every step."
+      "p": "In Copilot Studio, open the agent and go to <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Enter <b>Server name</b> MCPEmails, a <b>Server description</b> such as Read, search, draft and send email, and <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code>. Then choose <b>OAuth 2.0</b> with <b>Dynamic discovery</b>, create the connection and sign in. Publish the agent to Microsoft 365 Copilot and Teams. The Copilot Studio page has every step."
     },
     {
       "h": "GitHub Copilot: use an install link or one command",
@@ -119,7 +119,7 @@
     },
     {
       "q": "Can Copilot access Gmail?",
-      "a": "Yes. Personal Copilot connects Gmail under Profile, Connectors. For work accounts, Microsoft publishes a Gmail plugin for Microsoft 365 Copilot, which an admin has to approve. MCPEmails is the route when you want Gmail next to other mailboxes in a Copilot Studio agent or in GitHub Copilot."
+      "a": "Yes. Personal Copilot connects Gmail under Profile, Connectors. For work accounts, Microsoft publishes a Gmail plugin for Microsoft 365 Copilot, which an admin may have to approve first. MCPEmails is the route when you want Gmail next to other mailboxes in a Copilot Studio agent or in GitHub Copilot."
     },
     {
       "q": "Can Copilot use Yahoo Mail or iCloud Mail?",
@@ -131,7 +131,7 @@
     },
     {
       "q": "Which mailboxes can it reach?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The assistant calls inbox_list first to discover every connected mailbox and its id."
     },
     {
       "q": "Is my email stored on your servers?",

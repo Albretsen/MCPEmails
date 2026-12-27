@@ -12,7 +12,7 @@
     "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
-    "title": "メールをChatGPTに接続：Outlook、Yahoo、iCloud、IMAP",
+    "title": "メールをChatGPTに接続：Any Mailboxアプリとプラグイン",
     "description": "Outlook、Hotmail、Yahoo、iCloud、Gmail、IMAPのメールをChatGPTに接続できます。プラグインディレクトリでAny Mailboxを開き、「接続」を選んでログインするだけ。受信トレイ1つは無料。"
   },
   "hero": {
@@ -114,8 +114,8 @@
         "p": "<b>OAuth</b>を選び、<b>理解したうえで続行します</b>にチェックを入れて<b>プラグインとして作成</b>をクリックし、MCPEmailsでログインしてChatGPTに持たせたいスコープを承認します。"
       },
       {
-        "h": "チャットでメンションする",
-        "p": "チャットで<b>@</b>と入力してMCPEmailsを選びます。選択はそのメッセージにだけ適用されるので、続きのやり取りでメールが必要になったら、もう一度@メンションしてください。"
+        "h": "インストールして、新しいチャットでメンションする",
+        "p": "作成したプラグインをインストールし、新しいチャットを開きます。<b>@</b>と入力してMCPEmailsを選びます。選択はそのメッセージにだけ適用されるので、続きのやり取りでメールが必要になったら、もう一度@メンションしてください。"
       }
     ]
   },

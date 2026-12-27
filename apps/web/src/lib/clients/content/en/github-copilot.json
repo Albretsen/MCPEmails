@@ -43,7 +43,7 @@
     },
     {
       "h": "Or add it by hand",
-      "p": "GitHub Copilot app: open <b>Customize</b> in the sidebar, select <b>MCP</b>, then add a custom server with the URL <code>https://mcpemails.com/api/mcp</code>. Visual Studio: in Copilot Chat choose <b>Agent</b>, select <b>Tools</b>, the plus button and <b>Add custom MCP server</b>, then enter the name and the URL. VS Code: run <b>MCP: Add Server</b>, choose HTTP, paste the URL and pick <b>Global</b>, then <b>Copilot Global</b>."
+      "p": "GitHub Copilot app: open <b>Customize</b> in the sidebar, select <b>MCP</b>, then add a custom server with the URL <code>https://mcpemails.com/api/mcp</code>. Visual Studio: in Copilot Chat choose <b>Agent</b>, select <b>Tools</b>, the plus button and <b>Add custom MCP server</b>, then enter the name and the URL. VS Code: run <b>MCP: Add Server</b>, choose HTTP, paste the URL, enter <code>mcpemails</code> as the server ID and pick <b>Global</b>, then <b>Copilot Global</b>."
     },
     {
       "h": "JetBrains IDEs, Xcode and Eclipse: use the MCP Registry",
@@ -69,7 +69,7 @@
       },
       {
         "h": "Store it as a secret",
-        "p": "On GitHub, add an agent secret whose name starts with <code>COPILOT_MCP_</code>, for example <code>COPILOT_MCP_MCPEMAILS_KEY</code>. As its value, enter <code>Bearer</code>, a space and the key."
+        "p": "On GitHub, open <b>Personal MCP server secrets</b> at <code>github.com/settings/copilot/agent-secrets</code> and add a secret whose name starts with <code>COPILOT_MCP_</code>, for example <code>COPILOT_MCP_MCPEMAILS_KEY</code>. As its value, enter <code>Bearer</code>, a space and the key."
       },
       {
         "h": "Add the server",
@@ -77,7 +77,7 @@
       },
       {
         "h": "For a whole repository",
-        "p": "A repository admin opens <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, pastes a JSON configuration with <code>type</code> set to <code>http</code>, the URL, a <code>tools</code> list and the header <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, and selects <b>Save MCP configuration</b>."
+        "p": "A repository cannot use your personal secret, so a repository admin first adds one with the same name and value under <b>Settings</b>, <b>Secrets and variables</b>, <b>Agents</b>. The admin then opens <b>Settings</b>, <b>Copilot</b>, <b>MCP servers</b>, pastes a JSON configuration with <code>type</code> set to <code>http</code>, the URL, a <code>tools</code> list and the header <code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>, and selects <b>Save MCP configuration</b>."
       }
     ]
   },
@@ -123,11 +123,11 @@
     },
     {
       "q": "Which mailboxes can GitHub Copilot reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
     },
     {
       "q": "Can GitHub Copilot send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

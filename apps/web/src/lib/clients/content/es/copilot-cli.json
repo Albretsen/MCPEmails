@@ -25,7 +25,7 @@
   },
   "method": {
     "title": "Cómo se conecta Copilot CLI: OAuth, sin clave de API",
-    "body": "Copilot CLI ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo, con un <b>documento de metadatos de client ID</b> o con el <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "body": "Copilot CLI ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo, con un <b>documento de metadatos de client ID</b> o con el <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
   },
   "answerSection": {
     "title": "Ejemplo: de un correo de soporte a una incidencia de GitHub",
@@ -34,7 +34,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Añade el servidor",
@@ -68,7 +68,7 @@
     },
     {
       "h": "Un bucle de agente con permiso de envío es una combinación que conviene pensar",
-      "p": "Copilot CLI puede trabajar sin supervisión durante mucho tiempo, que es justo cuando más daño hace un envío accidental. Hay dos interruptores para eso: deja <code>send:email</code> fuera del token, o activa la aprobación humana en el panel para que cada envío, respuesta, reenvío y envío programado espere a una persona. La aprobación va por bandeja y se aplica sea cual sea el cliente que hizo la llamada."
+      "p": "Copilot CLI puede trabajar sin supervisión durante mucho tiempo, que es justo cuando más daño hace un envío accidental. Hay dos interruptores para eso: deja <code>send:email</code> fuera del token, o pon la Regla de envío de la bandeja en Revisar antes de enviar en el panel, para que cada envío, respuesta, reenvío y envío programado espere a una persona. La regla va por bandeja y se aplica sea cual sea el cliente que hizo la llamada."
     }
   ],
   "limits": [
@@ -92,11 +92,11 @@
     },
     {
       "q": "¿A qué buzones puede acceder Copilot CLI de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
     },
     {
       "q": "¿Puede Copilot CLI enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

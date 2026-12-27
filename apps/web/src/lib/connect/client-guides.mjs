@@ -1,8 +1,9 @@
 import { CHATGPT_DIRECTORY_LISTING_URL } from './chatgpt.mjs';
 import { getProvider } from './providers.mjs';
 import { isViewable } from './release.mjs';
-import { getClient } from '../clients/clients.mjs';
+import { getClient, seeAlsoClients } from '../clients/clients.mjs';
 import { docsPageInstallAction } from '../clients/install-links.mjs';
+import { clientUi, fill as fillUi } from '../clients/ui.mjs';
 
 /**
  * Per-assistant guide pages under a provider page: /connect/<provider>/claude,
@@ -54,7 +55,9 @@ import { docsPageInstallAction } from '../clients/install-links.mjs';
  * BUTTONS. The second button on a page comes from
  * src/lib/clients/install-links.mjs, the one place install links are built.
  * A guide shows it when that file has an https link for the assistant's /docs
- * slug, and shows no button until then. Never build a link here.
+ * slug, and shows no button until then. The values the steps say to paste
+ * (Grok's name and URL, the message for Muse) come from the same file, each
+ * with a copy button under the steps. Never build a link here.
  */
 
 export const CLIENT_GUIDE_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap', 'strato', 'gmx', 'ionos', 'outlook']);
@@ -109,7 +112,7 @@ const SIBLING = Object.freeze({
   grok: 'chatgpt',
   copilot: 'chatgpt',
 });
-/** Assistants whose second button comes from install-links.mjs (ChatGPT's is its listing). */
+/** Assistants whose second button and values to paste come from install-links.mjs (ChatGPT's button is its listing). */
 const INSTALL_BUTTON_CLIENTS = Object.freeze(['gemini', 'muse', 'grok', 'copilot']);
 /**
  * Provider pages that show no guide links. /connect/outlook is in a search
@@ -117,7 +120,7 @@ const INSTALL_BUTTON_CLIENTS = Object.freeze(['gemini', 'muse', 'grok', 'copilot
  */
 const NO_PROVIDER_PAGE_LINKS = Object.freeze(['outlook']);
 /** Date of the last substantive copy change, for the sitemap. */
-export const CLIENT_GUIDES_UPDATED = '2026-12-26';
+export const CLIENT_GUIDES_UPDATED = '2026-12-27';
 
 export function clientGuidePath(providerSlug, client) {
   return `/connect/${providerSlug}/${client}`;
@@ -173,13 +176,11 @@ async function loadCopy(locale) {
  * /docs page, and only an https link: a copy-and-open action or a terminal
  * command is not a button this page can render.
  */
-function listingFor(client, locale, shared) {
+function listingFor(client, action, shared) {
   if (client === 'chatgpt') {
     return CHATGPT_DIRECTORY_LISTING_URL
       ? { href: CHATGPT_DIRECTORY_LISTING_URL, label: shared.listingLabel } : null;
   }
-  if (!INSTALL_BUTTON_CLIENTS.includes(client)) return null;
-  const action = docsPageInstallAction(client, { locale });
   if (action?.kind !== 'link' || !/^https:\/\//.test(action.href ?? '')) return null;
   return { href: action.href, label: shared.listingLabel ?? action.label };
 }
@@ -199,14 +200,16 @@ export async function buildClientGuide(locale, providerSlug, client) {
   const fill = (s) => String(s).replaceAll('{provider}', prov.name).replaceAll('{short}', prov.short ?? prov.name);
   const sibling = SIBLING[client];
   const siblingPage = copy.pages[providerSlug][sibling];
+  const action = INSTALL_BUTTON_CLIENTS.includes(client) ? docsPageInstallAction(client, { locale }) : null;
   return {
     meta: page.meta,
-    listing: listingFor(client, locale, shared),
+    listing: listingFor(client, action, shared),
     h1: page.h1,
     answer: page.answer,
     eyebrow: fill(shared.eyebrow),
     stepsTitle: fill(shared.stepsTitle),
     steps: [...prov.prep, ...shared.steps].map((s) => ({ h: fill(s.h), p: fill(s.p) })),
+    copy: action?.copy ?? null,
     note: shared.note ? fill(shared.note) : null,
     faq: page.faq,
     ui: copy.ui,
@@ -217,6 +220,11 @@ export async function buildClientGuide(locale, providerSlug, client) {
       ? { href: clientGuidePath(providerSlug, sibling), label: siblingPage.h1 }
       : { href: page.related.href, label: page.related.label },
     clientDocs: { href: `/docs/${client}`, label: shared.docsLink },
+    // The assistant's other products (GitHub Copilot, Grok Bot), which the note
+    // names. Not Claude or ChatGPT: they have a guide for this mailbox.
+    seeAlso: seeAlsoClients(client, locale)
+      .filter((c) => !CLIENT_GUIDE_CLIENTS.includes(c.slug))
+      .map((c) => ({ href: `/docs/${c.slug}`, label: fillUi(clientUi(locale).page.related.link, { client: c.name }) })),
   };
 }
 

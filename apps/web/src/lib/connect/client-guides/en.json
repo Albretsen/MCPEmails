@@ -19,14 +19,14 @@
         },
         {
           "h": "Add MCPEmails",
-          "p": "Name it MCPEmails, paste <code>https://mcpemails.com/api/mcp</code> as the URL and click <b>Continue</b>. Keep the detected sign-in settings and click <b>Add</b>."
+          "p": "Paste <code>https://mcpemails.com/api/mcp</code> as the server URL and enter the name MCPEmails if the form asks for one. Click <b>Continue</b>, keep the sign-in option Claude detected and click <b>Add</b>."
         },
         {
           "h": "Sign in and turn it on",
-          "p": "Sign in with MCPEmails and approve the access you want Claude to have. In a chat, click <b>+</b>, choose <b>Connectors</b> and turn MCPEmails on. Then ask Claude about your mail."
+          "p": "Click <b>Connect</b> if Claude shows it, then sign in with MCPEmails and approve the access you want Claude to have. In a chat, click <b>+</b>, choose <b>Connectors</b> and turn MCPEmails on. Then ask Claude about your mail."
         }
       ],
-      "note": "Claude's Free plan allows one custom connector; Pro and Max allow as many as you need. On Team and Enterprise, an Owner adds MCPEmails under Organization settings, Connectors, and members click Connect.",
+      "note": "Claude's Free plan allows one custom connector; on Pro, Max and Ultra you can add as many as you need. On Team and Enterprise, an Owner adds MCPEmails under Organization settings, Connectors, and members click Connect.",
       "docsLink": "Full Claude setup guide"
     },
     "chatgpt": {
@@ -76,7 +76,7 @@
       "steps": [
         {
           "h": "Ask Muse to create the connector",
-          "p": "Open a new chat in the Muse app or at <code>muse.ai</code>, not in WhatsApp. Paste: <code>Create a custom connector called MCPEmails for the remote MCP server at https://mcpemails.com/api/mcp using Streamable HTTP and OAuth. Show me the sign-in link.</code>"
+          "p": "Open a new chat in the Muse app or at <code>muse.ai</code>, not in WhatsApp. Paste: <code>Create a custom connector called MCPEmails for the remote MCP server at https://mcpemails.com/api/mcp using Streamable HTTP and OAuth. Show me the sign-in link. Once connected, list my inboxes without opening or changing any mail.</code>"
         },
         {
           "h": "Click Connect and sign in",
@@ -247,7 +247,7 @@
           },
           {
             "q": "Which Claude plan do I need, and what does it cost?",
-            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all Yahoo Mail needs, and Pro and Max allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all Yahoo Mail needs, and Pro, Max and Ultra allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
           },
           {
             "q": "Can I use Yahoo Mail with Claude on my phone?",
@@ -469,7 +469,7 @@
           },
           {
             "q": "Which Claude plan do I need, and what does it cost?",
-            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all iCloud Mail needs, and Pro and Max allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
+            "a": "Any plan works. Claude's Free plan allows one custom connector, which is all iCloud Mail needs, and Pro, Max and Ultra allow more. claude.ai and Claude Desktop share the same connectors. On MCPEmails, one inbox is free with no card. Personal connects three inboxes and Pro up to ten."
           },
           {
             "q": "Does it work on my iPhone, and does my Mac need to be on?",

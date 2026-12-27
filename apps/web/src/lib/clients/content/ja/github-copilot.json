@@ -43,7 +43,7 @@
     },
     {
       "h": "または手動で追加",
-      "p": "GitHub Copilotアプリ：サイドバーの<b>Customize</b>を開いて<b>MCP</b>を選び、URLを<code>https://mcpemails.com/api/mcp</code>としたカスタムサーバーを追加します。Visual Studio：Copilot Chatで<b>Agent</b>を選び、<b>Tools</b>、プラスボタン、<b>Add custom MCP server</b>の順に選んで、名前とURLを入力します。VS Code：<b>MCP: Add Server</b>を実行し、HTTPを選んでURLを貼り付け、<b>Global</b>、続いて<b>Copilot Global</b>を選びます。"
+      "p": "GitHub Copilotアプリ：サイドバーの<b>Customize</b>を開いて<b>MCP</b>を選び、URLを<code>https://mcpemails.com/api/mcp</code>としたカスタムサーバーを追加します。Visual Studio：Copilot Chatで<b>Agent</b>を選び、<b>Tools</b>、プラスボタン、<b>Add custom MCP server</b>の順に選んで、名前とURLを入力します。VS Code：<b>MCP: Add Server</b>を実行し、HTTPを選んでURLを貼り付け、サーバーIDに<code>mcpemails</code>と入力して、<b>Global</b>、続いて<b>Copilot Global</b>を選びます。"
     },
     {
       "h": "JetBrainsのIDE、Xcode、Eclipse：MCP Registryを使う",
@@ -69,7 +69,7 @@
       },
       {
         "h": "シークレットとして保存",
-        "p": "GitHubで、名前が<code>COPILOT_MCP_</code>で始まるエージェントシークレットを追加します。たとえば<code>COPILOT_MCP_MCPEMAILS_KEY</code>です。値には、<code>Bearer</code>、半角スペース、キーの順に入力します。"
+        "p": "GitHubで<code>github.com/settings/copilot/agent-secrets</code>の<b>Personal MCP server secrets</b>を開き、名前が<code>COPILOT_MCP_</code>で始まるシークレットを追加します。たとえば<code>COPILOT_MCP_MCPEMAILS_KEY</code>です。値には、<code>Bearer</code>、半角スペース、キーの順に入力します。"
       },
       {
         "h": "サーバーを追加",
@@ -77,7 +77,7 @@
       },
       {
         "h": "リポジトリ全体で使う場合",
-        "p": "リポジトリの管理者が<b>Settings</b>、<b>Copilot</b>、<b>MCP servers</b>を開き、<code>type</code>を<code>http</code>にして、URL、<code>tools</code>のリスト、ヘッダー<code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>を含むJSON設定を貼り付け、<b>Save MCP configuration</b>を選びます。"
+        "p": "リポジトリからは個人用のシークレットを使えません。リポジトリの管理者が、先に<b>Settings</b>、<b>Secrets and variables</b>、<b>Agents</b>で、同じ名前と値のシークレットを追加します。続いて<b>Settings</b>、<b>Copilot</b>、<b>MCP servers</b>を開き、<code>type</code>を<code>http</code>にして、URL、<code>tools</code>のリスト、ヘッダー<code>\"Authorization\": \"$COPILOT_MCP_MCPEMAILS_KEY\"</code>を含むJSON設定を貼り付け、<b>Save MCP configuration</b>を選びます。"
       }
     ]
   },
@@ -123,11 +123,11 @@
     },
     {
       "q": "この方法でGitHub Copilotが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
     },
     {
       "q": "GitHub Copilotが知らないうちにメールを送信することはありますか？",
-      "a": "あなたが許可した場合だけです。送信はsend:emailスコープで制御されており、そのスコープのないキーやトークンはまったく送信できません。さらに受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合はすべての送信、返信、転送、下書きの送信、予約送信が、人が解放するまで保留されます。"
+      "a": "あなたが許可した場合だけです。送信はsend:emailスコープで制御されており、そのスコープのないキーやトークンはまったく送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
     },
     {
       "q": "メールはそちらのサーバーに保存されますか？",

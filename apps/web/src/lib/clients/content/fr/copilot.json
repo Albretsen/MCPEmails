@@ -46,7 +46,7 @@
       },
       {
         "label": "Microsoft 365 Copilot, compte professionnel ou scolaire",
-        "a": "Votre boîte professionnelle Microsoft 365. Le catalogue de plugins de Microsoft propose aussi Gmail et Zoho Mail, qu'un administrateur approuve.",
+        "a": "Votre boîte professionnelle Microsoft 365. Le catalogue de plugins de Microsoft propose aussi Gmail et Zoho Mail, si votre administrateur les autorise.",
         "b": "Via un agent Copilot Studio, ou un connecteur qu'un administrateur crée avec un client ID et un secret."
       },
       {
@@ -70,7 +70,7 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Vérifiez quel Copilot vous avez",
@@ -82,7 +82,7 @@
     },
     {
       "h": "Compte professionnel : créez un agent Copilot Studio",
-      "p": "Dans Copilot Studio, ouvrez l'agent et allez dans <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Saisissez MCPEmails dans <b>Server name</b> et <code>https://mcpemails.com/api/mcp</code> dans <b>Server URL</b>, choisissez <b>OAuth 2.0</b> avec <b>Dynamic discovery</b>, créez la connexion et connectez-vous. Publiez l'agent dans Microsoft 365 Copilot et Teams. La page Copilot Studio détaille chaque étape."
+      "p": "Dans Copilot Studio, ouvrez l'agent et allez dans <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Saisissez MCPEmails dans <b>Server name</b>, une description comme Read, search, draft and send email dans <b>Server description</b> et <code>https://mcpemails.com/api/mcp</code> dans <b>Server URL</b>. Choisissez ensuite <b>OAuth 2.0</b> avec <b>Dynamic discovery</b>, créez la connexion et connectez-vous. Publiez l'agent dans Microsoft 365 Copilot et Teams. La page Copilot Studio détaille chaque étape."
     },
     {
       "h": "GitHub Copilot : un lien d'installation ou une commande",
@@ -119,7 +119,7 @@
     },
     {
       "q": "Copilot peut-il accéder à Gmail ?",
-      "a": "Oui. Copilot personnel connecte Gmail sous Profile, Connectors. Pour les comptes professionnels, Microsoft publie un plugin Gmail pour Microsoft 365 Copilot, qu'un administrateur doit approuver. MCPEmails est la voie à suivre quand vous voulez Gmail à côté d'autres boîtes dans un agent Copilot Studio ou dans GitHub Copilot."
+      "a": "Oui. Copilot personnel connecte Gmail sous Profile, Connectors. Pour les comptes professionnels, Microsoft publie un plugin Gmail pour Microsoft 365 Copilot, qu'un administrateur doit parfois approuver au préalable. MCPEmails est la voie à suivre quand vous voulez Gmail à côté d'autres boîtes dans un agent Copilot Studio ou dans GitHub Copilot."
     },
     {
       "q": "Copilot peut-il utiliser Yahoo Mail ou iCloud Mail ?",
@@ -131,7 +131,7 @@
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

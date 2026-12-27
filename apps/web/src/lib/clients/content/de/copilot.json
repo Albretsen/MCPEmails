@@ -46,7 +46,7 @@
       },
       {
         "label": "Microsoft 365 Copilot, Geschäfts-, Schul- oder Unikonto",
-        "a": "Ihr geschäftliches Microsoft-365-Postfach. Im Plugin-Katalog von Microsoft gibt es außerdem Gmail und Zoho Mail, die ein Admin freigibt.",
+        "a": "Ihr geschäftliches Microsoft-365-Postfach. Im Plugin-Katalog von Microsoft gibt es außerdem Gmail und Zoho Mail, sofern Ihr Admin sie zulässt.",
         "b": "Über einen Agenten aus Copilot Studio oder über einen Konnektor, den ein Admin mit Client-ID und Secret erstellt."
       },
       {
@@ -82,7 +82,7 @@
     },
     {
       "h": "Geschäftskonto: einen Agenten in Copilot Studio bauen",
-      "p": "Öffnen Sie in Copilot Studio den Agenten und gehen Sie zu <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Tragen Sie als <b>Server name</b> MCPEmails und als <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code> ein, wählen Sie <b>OAuth 2.0</b> mit <b>Dynamic discovery</b>, erstellen Sie die Verbindung und melden Sie sich an. Veröffentlichen Sie den Agenten in Microsoft 365 Copilot und Teams. Auf der Seite zu Copilot Studio steht jeder Schritt."
+      "p": "Öffnen Sie in Copilot Studio den Agenten und gehen Sie zu <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Tragen Sie als <b>Server name</b> MCPEmails, als <b>Server description</b> etwa Read, search, draft and send email und als <b>Server URL</b> <code>https://mcpemails.com/api/mcp</code> ein. Wählen Sie dann <b>OAuth 2.0</b> mit <b>Dynamic discovery</b>, erstellen Sie die Verbindung und melden Sie sich an. Veröffentlichen Sie den Agenten in Microsoft 365 Copilot und Teams. Auf der Seite zu Copilot Studio steht jeder Schritt."
     },
     {
       "h": "GitHub Copilot: Installationslink oder ein Befehl",
@@ -119,7 +119,7 @@
     },
     {
       "q": "Kann Copilot auf Gmail zugreifen?",
-      "a": "Ja. Der private Copilot verbindet Gmail unter Profile, Connectors. Für Geschäftskonten veröffentlicht Microsoft ein Gmail-Plugin für Microsoft 365 Copilot, das ein Admin freigeben muss. MCPEmails ist der Weg, wenn Sie Gmail neben anderen Postfächern in einem Agenten aus Copilot Studio oder in GitHub Copilot haben möchten."
+      "a": "Ja. Der private Copilot verbindet Gmail unter Profile, Connectors. Für Geschäftskonten veröffentlicht Microsoft ein Gmail-Plugin für Microsoft 365 Copilot, das ein Admin eventuell erst freigeben muss. MCPEmails ist der Weg, wenn Sie Gmail neben anderen Postfächern in einem Agenten aus Copilot Studio oder in GitHub Copilot haben möchten."
     },
     {
       "q": "Kann Copilot Yahoo Mail oder iCloud Mail nutzen?",
@@ -131,7 +131,7 @@
     },
     {
       "q": "Welche Postfächer werden erreicht?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Assistent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Der Assistent ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

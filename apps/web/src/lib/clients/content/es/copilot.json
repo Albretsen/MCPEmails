@@ -46,7 +46,7 @@
       },
       {
         "label": "Microsoft 365 Copilot, cuenta de trabajo o de centro educativo",
-        "a": "Tu buzón de trabajo de Microsoft 365. El catálogo de plugins de Microsoft también tiene Gmail y Zoho Mail, que aprueba un administrador.",
+        "a": "Tu buzón de trabajo de Microsoft 365. El catálogo de plugins de Microsoft también tiene Gmail y Zoho Mail, si tu administrador los permite.",
         "b": "Mediante un agente de Copilot Studio, o un conector que un administrador crea con un client ID y un secreto."
       },
       {
@@ -70,7 +70,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Comprueba qué Copilot tienes",
@@ -82,7 +82,7 @@
     },
     {
       "h": "Cuenta de trabajo: crea un agente en Copilot Studio",
-      "p": "En Copilot Studio, abre el agente y ve a <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Escribe MCPEmails en <b>Server name</b> y <code>https://mcpemails.com/api/mcp</code> en <b>Server URL</b>, elige <b>OAuth 2.0</b> con <b>Dynamic discovery</b>, crea la conexión e inicia sesión. Publica el agente en Microsoft 365 Copilot y Teams. La página de Copilot Studio tiene todos los pasos."
+      "p": "En Copilot Studio, abre el agente y ve a <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Escribe MCPEmails en <b>Server name</b>, una descripción como Read, search, draft and send email en <b>Server description</b> y <code>https://mcpemails.com/api/mcp</code> en <b>Server URL</b>. Después elige <b>OAuth 2.0</b> con <b>Dynamic discovery</b>, crea la conexión e inicia sesión. Publica el agente en Microsoft 365 Copilot y Teams. La página de Copilot Studio tiene todos los pasos."
     },
     {
       "h": "GitHub Copilot: usa un enlace de instalación o un comando",
@@ -119,7 +119,7 @@
     },
     {
       "q": "¿Copilot puede acceder a Gmail?",
-      "a": "Sí. Copilot personal conecta Gmail en Profile, Connectors. Para las cuentas de trabajo, Microsoft publica un plugin de Gmail para Microsoft 365 Copilot, que tiene que aprobar un administrador. MCPEmails es la vía cuando quieres Gmail junto a otros buzones en un agente de Copilot Studio o en GitHub Copilot."
+      "a": "Sí. Copilot personal conecta Gmail en Profile, Connectors. Para las cuentas de trabajo, Microsoft publica un plugin de Gmail para Microsoft 365 Copilot, que quizá tenga que aprobar antes un administrador. MCPEmails es la vía cuando quieres Gmail junto a otros buzones en un agente de Copilot Studio o en GitHub Copilot."
     },
     {
       "q": "¿Copilot puede usar Yahoo Mail o iCloud Mail?",
@@ -131,7 +131,7 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El asistente llama primero a inbox_list para descubrir cada buzón conectado y su id."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

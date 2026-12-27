@@ -12,7 +12,7 @@
     "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
-    "title": "Conectar e-mail ao ChatGPT: Outlook, Yahoo, iCloud, IMAP",
+    "title": "Conectar e-mail ao ChatGPT: app Any Mailbox",
     "description": "Conecte Outlook, Hotmail, Yahoo, iCloud, Gmail ou IMAP ao ChatGPT. Abra o Any Mailbox no diretório de plugins, selecione Connect e entre. Uma caixa grátis."
   },
   "hero": {
@@ -114,8 +114,8 @@
         "p": "Escolha <b>OAuth</b>, marque <b>Entendo e quero continuar</b>, clique em <b>Criar como plugin</b>, depois faça login no MCPEmails e aprove os escopos que você quer que o ChatGPT tenha."
       },
       {
-        "h": "Mencione o conector no chat",
-        "p": "Em um chat, digite <b>@</b> e escolha MCPEmails. A escolha vale para aquela mensagem, então mencione com @ de novo quando uma mensagem seguinte precisar do seu e-mail."
+        "h": "Instale o plugin e mencione em um chat novo",
+        "p": "Instale o plugin que você acabou de criar e abra um chat novo. Digite <b>@</b> e escolha MCPEmails. A escolha vale para aquela mensagem, então mencione com @ de novo quando uma mensagem seguinte precisar do seu e-mail."
       }
     ]
   },

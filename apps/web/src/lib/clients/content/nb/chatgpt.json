@@ -12,7 +12,7 @@
     "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
-    "title": "Koble e-post til ChatGPT: Outlook, Yahoo, iCloud, IMAP",
+    "title": "Koble e-post til ChatGPT: Any Mailbox-app",
     "description": "Koble Outlook, Hotmail, Yahoo, iCloud, Gmail eller IMAP-e-post til ChatGPT. Åpne Any Mailbox i pluginkatalogen, velg Connect og logg inn. Én innboks gratis."
   },
   "hero": {
@@ -114,8 +114,8 @@
         "p": "Velg <b>OAuth</b>, huk av for <b>I understand and want to continue</b>, klikk <b>Create as a plugin</b>, logg deretter inn med MCPEmails og godkjenn tilgangene du vil at ChatGPT skal ha."
       },
       {
-        "h": "Nevn den i samtalen",
-        "p": "I en samtale skriver du <b>@</b> og velger MCPEmails. Valget gjelder den ene meldingen, så nevn den med @ igjen når et oppfølgingsspørsmål trenger e-posten din."
+        "h": "Installer den, og nevn den i en ny samtale",
+        "p": "Installer pluginen du nettopp opprettet, og start en ny samtale. Skriv <b>@</b> og velg MCPEmails. Valget gjelder den ene meldingen, så nevn den med @ igjen når et oppfølgingsspørsmål trenger e-posten din."
       }
     ]
   },

@@ -7,8 +7,10 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Nav, Footer } from './Sections';
 import SetupBadges from './SetupBadges';
 import RichText from './RichText';
+import { wholeWords } from './wholeWords';
 import { CLIENT_LOGOS } from '../dashboard/clientLogos';
-import { MCP_URL, getClient, localizedClient, relatedClients } from '@/lib/clients/clients.mjs';
+import { MCP_URL, getClient, localizedClient, relatedClients, seeAlsoClients } from '@/lib/clients/clients.mjs';
+import { mailboxHref } from '@/lib/blog/links.mjs';
 import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
@@ -88,22 +90,39 @@ function CodeBlock({ label, code, language, copyLabels, wrap = false }) {
 /**
  * The sibling links, with the visitor's AI assistant (src/lib/clients/preferred.mjs)
  * first: moved up when it is already in the list, otherwise put in front of a
- * list one shorter. Never the page's own client, never a client without copy
- * in this locale.
+ * list one shorter. Never the page's own client or one in the see-also list
+ * beside the steps, never a client without copy in this locale.
  */
 export function relatedForVisitor(slug, locale, preferred) {
   const related = relatedClients(slug, locale);
   if (!preferred || preferred === slug) return related;
+  if (seeAlsoClients(slug, locale).some((c) => c.slug === preferred)) return related;
   if (related.some((c) => c.slug === preferred)) return orderClients(related, preferred, (c) => c.slug);
   const extra = getClient(preferred);
   if (!extra || !extra.locales.includes(locale)) return related;
   return [localizedClient(extra, locale), ...related.slice(0, Math.max(0, related.length - 1))];
 }
 
-export default async function ClientSetupView({ locale, client: entry, content, preferred = null, air = false }) {
+/** Links to other clients' setup pages. */
+function ClientLinks({ clients, label }) {
+  return (
+    <ul className="connect-related">
+      {clients.map((c) => (
+        <li key={c.slug}>
+          <Link href={`/docs/${c.slug}`}>{fill(label, { client: c.name })}</Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** `postLocales(slug)`: the languages a blog post exists in (posts.js). The page passes it in, so this file loads without the posts. */
+export default async function ClientSetupView({ locale, client: entry, content, preferred = null, air = false, postLocales = () => ['en'] }) {
   const client = localizedClient(entry, locale);
   const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
+  const heading = (text) => wholeWords(text, locale);
+  const seeAlso = seeAlsoClients(client.slug, locale);
   const related = relatedForVisitor(client.slug, locale, preferred);
   // The signup buttons name this page's client, so onboarding starts on it.
   const signupHref = withClientIntent(withReadingLang('/signup', locale), signupClientParam(client.slug));
@@ -125,11 +144,12 @@ export default async function ClientSetupView({ locale, client: entry, content, 
     <a href={ARABIC_GUIDE_PATH} lang="ar" dir="rtl" hrefLang="ar">{ARABIC_GUIDE_LABEL}</a>
   );
   const setup = (
+    <>
       <section className="section how" id="how" style={{ background: 'var(--bg-page)' }}>
         <div className="container">
           <div className="section-head">
             <div className="eye-label">{ui.how.eyebrow}</div>
-            <h2>{fill(ui.how.title, { client: client.name })}</h2>
+            <h2>{heading(fill(ui.how.title, { client: client.name }))}</h2>
             <p className="sub">{content.prompt?.intro ?? ui.how.sub}</p>
           </div>
           <div className="how-steps">
@@ -161,7 +181,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
 
           {client.guide && (
             <p className="how-guide-link">
-              {fill(ui.guideLink.intro, { client: client.name })}{' '}
+              {fill(client.guideIsMcp === false ? ui.guideLink.plain : ui.guideLink.intro, { client: client.name })}{' '}
               <a href={client.guide} target="_blank" rel="noopener noreferrer">{client.guide}</a>
             </p>
           )}
@@ -182,8 +202,41 @@ export default async function ClientSetupView({ locale, client: entry, content, 
             readers of Arabic.
           */}
           {!air && arabicGuide && <p className="how-guide-link">{arabicGuide}</p>}
+          {/*
+            Pages about the same product family (SEE_ALSO in clients.mjs). Beside
+            the steps, where a reader on the wrong page notices: five products
+            are called Copilot.
+          */}
+          {seeAlso.length > 0 && (
+            <div className="docs-see-also">
+              <h3>{ui.seeAlso}</h3>
+              <ClientLinks clients={seeAlso} label={ui.related.link} />
+            </div>
+          )}
         </div>
       </section>
+
+      {/* One line per mailbox, each with a link to its own page (ChatGPT). */}
+      {content.mailboxes?.items?.length > 0 && (
+        <section className="section" id="mailboxes">
+          <div className="container">
+            <div className="section-head">
+              <h2>{heading(content.mailboxes.title)}</h2>
+              <p className="sub"><RichText>{content.mailboxes.sub}</RichText></p>
+            </div>
+            <ul className="docs-mailboxes">
+              {content.mailboxes.items.map((m) => (
+                <li key={m.href}>
+                  <h3>{m.name}</h3>
+                  <p><RichText>{m.p}</RichText></p>
+                  <a href={mailboxHref(m.href, locale, { postLocales })}>{m.link}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
+    </>
   );
 
   return (
@@ -195,7 +248,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           <ClientLogo name={name} color={client.color} logo={client.logo} />
           <div className="eye-label">{content.hero.eyebrow}</div>
           <h1 className="pricing-page-h1">
-            {content.hero.titleLine1}<br />{content.hero.titleLine2}
+            {heading(content.hero.titleLine1)}<br />{heading(content.hero.titleLine2)}
           </h1>
           <p className="pricing-page-lead">{content.hero.lead}</p>
           {install ? (
@@ -247,7 +300,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
       */}
       <section className="section connect-intro">
         <div className="container">
-          <h2 className="providers-h2">{ui.endpoint.title}</h2>
+          <h2 className="providers-h2">{heading(ui.endpoint.title)}</h2>
           <p className="providers-sub">{content.hero.answer ?? fill(ui.endpoint.sub, { client: client.name })}</p>
           <div className="comparison-wrap">
             <table className="comparison-tbl providers-conn-tbl">
@@ -282,7 +335,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           </div>
           {content.answerSection?.title && (
             <div className="connect-intro-block">
-              <h2 className="providers-h2">{content.answerSection.title}</h2>
+              <h2 className="providers-h2">{heading(content.answerSection.title)}</h2>
               <p className="providers-sub"><RichText>{content.answerSection.body}</RichText></p>
             </div>
           )}
@@ -295,23 +348,24 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           */}
           {content.comparison?.rows?.length > 0 && (
             <div className="connect-intro-block" id="oauth-vs-password">
-              <h2 className="providers-h2">{content.comparison.title}</h2>
+              <h2 className="providers-h2">{heading(content.comparison.title)}</h2>
               <p className="providers-sub"><RichText>{content.comparison.sub}</RichText></p>
               <div className="comparison-wrap">
-                <table className="comparison-tbl providers-conn-tbl">
+                {/* Its cells are sentences: on a phone each row stacks, so the last column is not off screen. */}
+                <table className="comparison-tbl providers-conn-tbl connect-routes">
                   <thead>
                     <tr>
-                      <th className="feat-col" aria-label={content.comparison.colLabel} />
-                      <th>{content.comparison.colA}</th>
-                      <th>{content.comparison.colB}</th>
+                      <th scope="col" className="feat-col" aria-label={content.comparison.colLabel} />
+                      <th scope="col">{content.comparison.colA}</th>
+                      <th scope="col">{content.comparison.colB}</th>
                     </tr>
                   </thead>
                   <tbody>
                     {content.comparison.rows.map((r, i) => (
                       <tr key={i}>
-                        <td className="feat-name">{r.label}</td>
-                        <td className="tbl-val" style={{ fontSize: 13 }}>{r.a}</td>
-                        <td className="tbl-val" style={{ fontSize: 13 }}>{r.b}</td>
+                        <th scope="row" className="feat-name">{r.label}</th>
+                        <td className="tbl-val" style={{ fontSize: 13 }} data-label={content.comparison.colA}>{r.a}</td>
+                        <td className="tbl-val" style={{ fontSize: 13 }} data-label={content.comparison.colB}>{r.b}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -343,7 +397,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           <div className="container">
             <div className="section-head">
               <div className="eye-label">{content.fallback.eyebrow}</div>
-              <h2>{content.fallback.title}</h2>
+              <h2>{heading(content.fallback.title)}</h2>
               <p className="sub"><RichText>{content.fallback.sub}</RichText></p>
             </div>
             <div className="how-steps">
@@ -376,7 +430,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           <div className="container">
             <div className="section-head">
               <div className="eye-label">{ui.gotchas.eyebrow}</div>
-              <h2>{fill(ui.gotchas.title, { client: name })}</h2>
+              <h2>{heading(fill(ui.gotchas.title, { client: name }))}</h2>
             </div>
             <ConnectFolds gotchas={content.gotchas} limitsTitle={ui.limits.title} limits={content.limits} />
           </div>
@@ -388,7 +442,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           <div className="container">
             <div className="section-head">
               <div className="eye-label">{ui.faq.eyebrow}</div>
-              <h2>{fill(ui.faq.title, { client: client.name })}</h2>
+              <h2>{heading(fill(ui.faq.title, { client: client.name }))}</h2>
             </div>
             <div className="connect-faq">
               {content.faq.map((f, i) => (
@@ -406,16 +460,10 @@ export default async function ClientSetupView({ locale, client: entry, content, 
         <section className="section" id="related">
           <div className="container">
             <div className="section-head">
-              <h2>{ui.related.title}</h2>
+              <h2>{heading(ui.related.title)}</h2>
               <p className="sub">{ui.related.sub}</p>
             </div>
-            <ul className="connect-related">
-              {related.map((c) => (
-                <li key={c.slug}>
-                  <Link href={`/docs/${c.slug}`}>{fill(ui.related.link, { client: c.name })}</Link>
-                </li>
-              ))}
-            </ul>
+            <ClientLinks clients={related} label={ui.related.link} />
             <p className="how-guide-link">
               <Link href="/docs/clients">{ui.related.all}</Link>
               {' · '}
@@ -427,7 +475,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
 
       <section className="section cta-band">
         <div className="container">
-          <h2>{content.ctaBand.title}</h2>
+          <h2>{heading(content.ctaBand.title)}</h2>
           <p className="sub">{content.ctaBand.sub}</p>
           <div className="hero-cta">
             <a className="btn btn-primary btn-lg" href={signupHref}>{ui.ctaPrimary}</a>

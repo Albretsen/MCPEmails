@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import {
   getInstallAction, decodeInstallTarget, installSlug, INSTALLABLE_CLIENTS, docsPageInstallAction,
   claudeInstallHref, cursorInstallHref, vscodeInstallHref, gooseInstallHref, cursorWebInstallHref, vscodeWebInstallHref, INSTALL_COMMANDS,
+  githubCopilotInstallHref, visualStudioInstallHref,
   LOCAL_NAMES,
   setupInstallAction,
 } from './install-links.mjs';
@@ -16,10 +17,10 @@ import { clientUi } from './ui.mjs';
 const ALL_LOCALES = ['en', 'de', 'pt', 'ja', 'it', 'ko', 'fr', 'es', 'nb', 'zh'];
 const STAGING_MCP_URL = 'https://staging.example.test/api/mcp';
 
-/** Every MCP URL an action could hand the reader: its target, its second link and each copied value that has one. */
+/** Every MCP URL an action could hand the reader: its target, its other links and each copied value that has one. */
 function targets(action) {
   const out = [decodeInstallTarget(action)];
-  if (action.alt) out.push(decodeInstallTarget({ kind: 'link', href: action.alt.href }));
+  for (const { href } of [action.alt, ...(action.more ?? [])].filter(Boolean)) out.push(decodeInstallTarget({ kind: 'link', href }));
   for (const field of action.copy ?? []) {
     if (field.key !== 'name') out.push(decodeInstallTarget({ kind: 'copy', copy: [field] }));
   }
@@ -68,6 +69,23 @@ test('VS Code link is vscode:mcp/install with URL-encoded name/type/url JSON, pl
   assert.equal(getInstallAction('vscode').label, 'Install in VS Code');
 });
 
+test('GitHub Copilot: the app, VS Code and Visual Studio, in that order', () => {
+  const app = githubCopilotInstallHref(PRODUCTION_MCP_URL);
+  assert.equal(app, 'https://github.com/copilot/app/launch?open=ghapp%3A%2F%2Fmcp%2Finstall%3F%257B%2522name%2522%253A%2522mcpemails%2522%252C%2522type%2522%253A%2522http%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fmcpemails.com%252Fapi%252Fmcp%2522%257D');
+  assert.equal(visualStudioInstallHref(PRODUCTION_MCP_URL), 'https://vs-open.link/mcp-install?%7B%22name%22%3A%22mcpemails%22%2C%22type%22%3A%22http%22%2C%22url%22%3A%22https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp%22%7D');
+  const a = getInstallAction('github-copilot', { mcpUrl: PRODUCTION_MCP_URL });
+  assert.deepEqual([a, ...a.more].map(({ href, label }) => [href, label]), [
+    [app, 'Install in the GitHub Copilot app'],
+    [vscodeInstallHref(PRODUCTION_MCP_URL), 'Install in VS Code'],
+    [visualStudioInstallHref(PRODUCTION_MCP_URL), 'Install in Visual Studio'],
+  ]);
+  assert.ok(a.desktop && a.phoneNote);
+  // A launch link that opens something else in the app is not an install link.
+  assert.equal(decodeInstallTarget({ kind: 'link', href: 'https://github.com/copilot/app/launch?open=ghapp%3A%2F%2Fgithub.com%2Fa%2Fb' }), null);
+  // Nor is the right link on another host.
+  assert.equal(decodeInstallTarget({ kind: 'link', href: app.replace('https://github.com/', 'https://github.com.example.test/') }), null);
+});
+
 test('Goose link is a streamable_http extension link', () => {
   const u = new URL(gooseInstallHref(PRODUCTION_MCP_URL));
   assert.equal(u.protocol, 'goose:');
@@ -80,6 +98,39 @@ test('terminal clients get one copyable command', () => {
   assert.equal(getInstallAction('codex', { mcpUrl: PRODUCTION_MCP_URL }).command, 'codex mcp add mcpemails --url https://mcpemails.com/api/mcp');
   assert.equal(getInstallAction('qwen-code', { mcpUrl: PRODUCTION_MCP_URL }).command, 'qwen mcp add --transport http mcpemails https://mcpemails.com/api/mcp');
   assert.equal(getInstallAction('gemini_cli', { mcpUrl: PRODUCTION_MCP_URL }).command, 'gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp');
+  assert.equal(getInstallAction('copilot-cli', { mcpUrl: PRODUCTION_MCP_URL }).command, 'copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp');
+});
+
+test('Grok Build, the Perplexity CLI and WorkBuddy Code: the command to copy is the one the steps name', () => {
+  assert.equal(INSTALL_COMMANDS.grok(PRODUCTION_MCP_URL), 'grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp');
+  assert.equal(INSTALL_COMMANDS.perplexity(PRODUCTION_MCP_URL), 'perplexity computer connectors create "MCPEmails" --url https://mcpemails.com/api/mcp');
+  for (const slug of ['grok', 'perplexity', 'workbuddy']) {
+    const client = getClient(slug);
+    assert.match(client.fallbackGuide, /^https:\/\//, slug);
+    for (const locale of client.locales) {
+      const { fallback } = JSON.parse(readFileSync(new URL(`./content/${locale}/${slug}.json`, import.meta.url), 'utf8'));
+      const command = client.fallbackCommand(PRODUCTION_MCP_URL);
+      assert.ok(fallback.steps.some(({ p }) => p.includes(`<code>${command}</code>`)), `${locale}/${slug}: ${command}`);
+    }
+  }
+});
+
+test('Grok Bot: the link types the message the page shows, in the page\'s language', () => {
+  const { locales } = getClient('grok-bot');
+  for (const locale of ALL_LOCALES) {
+    const a = getInstallAction('grok-bot', { locale, mcpUrl: PRODUCTION_MCP_URL });
+    assert.equal(a.href.split('?')[0], 'https://cursor.com/grok-bot/link/v1/prompt', locale);
+    const file = new URL(`./content/${locales.includes(locale) ? locale : 'en'}/grok-bot.json`, import.meta.url);
+    const { prompt } = JSON.parse(readFileSync(file, 'utf8'));
+    const typed = new URL(a.href).searchParams.get('text');
+    assert.equal(typed, prompt.text.replaceAll('{url}', PRODUCTION_MCP_URL), locale);
+    // Grok Bot takes up to 1,000 characters.
+    assert.ok(typed.length <= 1000, locale);
+    // The page behind the link has its button in English.
+    assert.ok(a.after.includes('Open in Grok Bot'), locale);
+  }
+  assert.equal(getInstallAction('grok-bot', { mcpUrl: PRODUCTION_MCP_URL }).href,
+    'https://cursor.com/grok-bot/link/v1/prompt?text=Add%20this%20MCP%20server%20as%20a%20custom%20connector%20named%20MCPEmails%3A%20https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp');
 });
 
 test('ChatGPT opens the listing with a prompt that does not name MCPEmails', () => {
@@ -230,10 +281,11 @@ test('docs pages: an install action only where the page client really has one', 
   // The Gemini app page gets the app's link, never the Gemini CLI command.
   assert.equal(kinds.gemini, 'link');
   assert.equal(kinds.chatgpt, MCP_URL === PRODUCTION_MCP_URL ? 'link' : null);
-  for (const slug of ['kimi', 'trae']) assert.equal(kinds[slug], 'link', slug);
+  for (const slug of ['kimi', 'trae', 'github-copilot', 'grok-bot']) assert.equal(kinds[slug], 'link', slug);
   for (const slug of ['grok', 'perplexity', 'muse', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'cherry-studio']) assert.equal(kinds[slug], 'copy', slug);
-  assert.equal(kinds['qwen-code'], 'command');
-  for (const slug of ['cline', 'windsurf', 'zed', 'jetbrains', 'curl']) assert.equal(kinds[slug], null, slug);
+  for (const slug of ['qwen-code', 'copilot-cli']) assert.equal(kinds[slug], 'command', slug);
+  // The personal Microsoft Copilot takes no custom server, so its page offers no button.
+  for (const slug of ['cline', 'windsurf', 'zed', 'jetbrains', 'curl', 'copilot', 'copilot-studio']) assert.equal(kinds[slug], null, slug);
   for (const c of CLIENTS) {
     const action = docsPageInstallAction(c.slug);
     if (action) assert.equal(decodeInstallTarget(action), MCP_URL, c.slug);
@@ -279,6 +331,9 @@ test('desktop fallback and CLI sign-in notes preserve the steps in all languages
     goose: ['Add custom extension', 'Streamable HTTP'],
     claude_code: ['/mcp', 'mcpemails'],
     codex: ['codex mcp login mcpemails'],
+    'copilot-cli': ['/mcp auth mcpemails'],
+    'github-copilot': ['Visual Studio', 'Copilot Chat'],
+    'grok-bot': ['Premium', 'Super', 'Ultra'],
   };
   for (const [client, tokens] of Object.entries(required)) {
     const notes = new Set();

@@ -9,6 +9,7 @@ import { getClientContent, clientParams } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
+import { getPost, getPostLocales } from '@/lib/blog/posts';
 import ClientSetupView from '../../../../components/marketing/ClientSetupView';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
@@ -66,6 +67,12 @@ export async function generateMetadata({ params }) {
   };
 }
 
+/** Languages a post is translated into, for the links in the mailbox block. */
+const postLocales = (slug) => {
+  const post = getPost(slug);
+  return post ? getPostLocales(post) : ['en'];
+};
+
 export default async function ClientSetupPage({ params }) {
   const { locale, client: slug } = await params;
   requireLocale(locale);
@@ -97,7 +104,7 @@ export default async function ClientSetupPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
+      <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} postLocales={postLocales} />
     </>
   );
 }

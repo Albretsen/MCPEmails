@@ -19,14 +19,14 @@
         },
         {
           "h": "MCPEmails hinzufügen",
-          "p": "Geben Sie als Namen MCPEmails ein, fügen Sie <code>https://mcpemails.com/api/mcp</code> als URL ein und klicken Sie auf <b>Continue</b>. Behalten Sie die erkannten Anmeldeeinstellungen und klicken Sie auf <b>Add</b>."
+          "p": "Fügen Sie <code>https://mcpemails.com/api/mcp</code> als Server-URL ein und geben Sie den Namen MCPEmails ein, wenn das Formular danach fragt. Klicken Sie auf <b>Continue</b>, übernehmen Sie die Anmeldeoption, die Claude erkannt hat, und klicken Sie auf <b>Add</b>."
         },
         {
           "h": "Anmelden und einschalten",
-          "p": "Melden Sie sich bei MCPEmails an und geben Sie den Zugriff frei, den Claude erhalten soll. Klicken Sie im Chat auf <b>+</b>, wählen Sie <b>Connectors</b> und schalten Sie MCPEmails ein. Danach können Sie Claude nach Ihren E-Mails fragen."
+          "p": "Klicken Sie auf <b>Connect</b>, falls Claude das anzeigt, melden Sie sich dann bei MCPEmails an und geben Sie den Zugriff frei, den Claude erhalten soll. Klicken Sie im Chat auf <b>+</b>, wählen Sie <b>Connectors</b> und schalten Sie MCPEmails ein. Danach können Sie Claude nach Ihren E-Mails fragen."
         }
       ],
-      "note": "Im Free-Tarif von Claude ist ein Custom Connector möglich, mit Pro und Max beliebig viele. Bei Team und Enterprise fügt ein Owner MCPEmails unter Organization settings, Connectors hinzu, und Mitglieder klicken auf Connect.",
+      "note": "Im Free-Tarif von Claude ist ein Custom Connector möglich, mit Pro, Max und Ultra beliebig viele. Bei Team und Enterprise fügt ein Owner MCPEmails unter Organization settings, Connectors hinzu, und Mitglieder klicken auf Connect.",
       "docsLink": "Vollständige Anleitung für Claude"
     },
     "chatgpt": {
@@ -76,7 +76,7 @@
       "steps": [
         {
           "h": "Muse um den Connector bitten",
-          "p": "Öffnen Sie einen neuen Chat in der Muse-App oder auf <code>muse.ai</code>, nicht in WhatsApp. Fügen Sie ein: <code>Erstelle einen eigenen Konnektor namens MCPEmails für den MCP-Remoteserver unter https://mcpemails.com/api/mcp mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink.</code>"
+          "p": "Öffnen Sie einen neuen Chat in der Muse-App oder auf <code>muse.ai</code>, nicht in WhatsApp. Fügen Sie ein: <code>Erstelle einen eigenen Konnektor namens MCPEmails für den MCP-Remoteserver unter https://mcpemails.com/api/mcp mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink. Liste nach der Verbindung meine Postfächer auf, ohne E-Mails zu öffnen oder zu ändern.</code>"
         },
         {
           "h": "Auf Connect klicken und anmelden",
@@ -213,7 +213,7 @@
           },
           {
             "q": "Welchen Claude-Tarif brauche ich, und was kostet das?",
-            "a": "Jeder Tarif funktioniert. Im Free-Tarif von Claude ist ein Custom Connector möglich, mehr braucht Yahoo Mail nicht. Pro und Max erlauben mehr. claude.ai und Claude Desktop teilen sich dieselben Connectors. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
+            "a": "Jeder Tarif funktioniert. Im Free-Tarif von Claude ist ein Custom Connector möglich, mehr braucht Yahoo Mail nicht. Pro, Max und Ultra erlauben mehr. claude.ai und Claude Desktop teilen sich dieselben Connectors. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
           },
           {
             "q": "Kann ich Yahoo Mail mit Claude auf dem Smartphone nutzen?",
@@ -397,7 +397,7 @@
           },
           {
             "q": "Welchen Claude-Tarif brauche ich, und was kostet das?",
-            "a": "Jeder Tarif funktioniert. Im Free-Tarif von Claude ist ein Custom Connector möglich, mehr braucht iCloud Mail nicht. Pro und Max erlauben mehr. claude.ai und Claude Desktop teilen sich dieselben Connectors. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
+            "a": "Jeder Tarif funktioniert. Im Free-Tarif von Claude ist ein Custom Connector möglich, mehr braucht iCloud Mail nicht. Pro, Max und Ultra erlauben mehr. claude.ai und Claude Desktop teilen sich dieselben Connectors. Bei MCPEmails ist ein Postfach kostenlos, ohne Kreditkarte. Personal verbindet drei Postfächer, Pro bis zu zehn."
           },
           {
             "q": "Funktioniert es auf dem iPhone, und muss mein Mac eingeschaltet sein?",

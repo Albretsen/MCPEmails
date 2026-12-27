@@ -8,6 +8,7 @@ import { clientHubLocales } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
 import { MIcon } from '../../../../components/MarketingPrimitives';
+import { wholeWords } from '../../../../components/marketing/wholeWords';
 import { requireLocale } from '@/i18n/require-locale';
 import { orderClients } from '@/lib/clients/preferred.mjs';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
@@ -78,6 +79,7 @@ export default async function ClientHubPage({ params }) {
   const preferred = await getPreferredClient();
   const groups = CLIENT_CATEGORIES.map((c) => ({
     ...c,
+    label: ui.groups[c.id],
     clients: orderClients(available.filter((x) => x.category === c.id), preferred, (x) => x.slug),
   })).filter((g) => g.clients.length > 0);
   const url = localePath(locale, '/docs/clients');
@@ -111,7 +113,7 @@ export default async function ClientHubPage({ params }) {
         '@id': `${url}#breadcrumb`,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'MCPEmails', item: localePath(locale, '') },
-          { '@type': 'ListItem', position: 2, name: 'Docs', item: localePath(locale, '/docs') },
+          { '@type': 'ListItem', position: 2, name: ui.breadcrumbDocs, item: localePath(locale, '/docs') },
           { '@type': 'ListItem', position: 3, name: ui.breadcrumb },
         ],
       },
@@ -127,7 +129,7 @@ export default async function ClientHubPage({ params }) {
         <section className="pricing-page-hero">
           <div className="container">
             <div className="eye-label">{ui.eyebrow}</div>
-            <h1 className="pricing-page-h1">{ui.title}</h1>
+            <h1 className="pricing-page-h1">{wholeWords(ui.title, locale)}</h1>
             <p className="pricing-page-lead">{fill(ui.lead, { count })}</p>
             <p className="pricing-page-answer">{fill(ui.answer, { count, oauth })}</p>
             <p className="connect-verified">
@@ -154,7 +156,7 @@ export default async function ClientHubPage({ params }) {
         {groups.map((g) => (
           <section className="section" id={g.anchor} key={g.id} style={{ paddingTop: 40, paddingBottom: 0 }}>
             <div className="container">
-              <h2 className="providers-h2">{g.label}</h2>
+              <h2 className="providers-h2">{wholeWords(g.label, locale)}</h2>
               <ul className="connect-index">
                 {g.clients.map((c) => (
                   <li key={c.slug}>
@@ -173,7 +175,7 @@ export default async function ClientHubPage({ params }) {
 
         <section className="section cta-band">
           <div className="container">
-            <h2>{ui.genericTitle}</h2>
+            <h2>{wholeWords(ui.genericTitle, locale)}</h2>
             <p className="sub">{ui.genericSub}</p>
             <div className="hero-cta">
               <Link className="btn btn-primary btn-lg" href="/docs">{ui.genericCta}</Link>

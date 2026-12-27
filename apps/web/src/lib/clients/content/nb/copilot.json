@@ -46,7 +46,7 @@
       },
       {
         "label": "Microsoft 365 Copilot, jobb- eller skolekonto",
-        "a": "Jobbpostkassen din i Microsoft 365. Microsofts pluginkatalog har også Gmail og Zoho Mail, som en administrator godkjenner.",
+        "a": "Jobbpostkassen din i Microsoft 365. Microsofts pluginkatalog har også Gmail og Zoho Mail, hvis administratoren din tillater dem.",
         "b": "Gjennom en agent i Copilot Studio, eller en kobling som en administrator oppretter med klient-ID og hemmelighet."
       },
       {
@@ -70,7 +70,7 @@
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Sjekk hvilken Copilot du har",
@@ -82,7 +82,7 @@
     },
     {
       "h": "Jobbkonto: bygg en agent i Copilot Studio",
-      "p": "I Copilot Studio åpner du agenten og går til <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Skriv inn MCPEmails som <b>Server name</b> og <code>https://mcpemails.com/api/mcp</code> som <b>Server URL</b>, velg <b>OAuth 2.0</b> med <b>Dynamic discovery</b>, opprett tilkoblingen og logg inn. Publiser agenten til Microsoft 365 Copilot og Teams. Siden om Copilot Studio har alle trinnene."
+      "p": "I Copilot Studio åpner du agenten og går til <b>Tools</b>, <b>Add a tool</b>, <b>New tool</b>, <b>Model Context Protocol</b>. Skriv inn MCPEmails som <b>Server name</b>, en <b>Server description</b> som Read, search, draft and send email, og <code>https://mcpemails.com/api/mcp</code> som <b>Server URL</b>. Velg deretter <b>OAuth 2.0</b> med <b>Dynamic discovery</b>, opprett tilkoblingen og logg inn. Publiser agenten til Microsoft 365 Copilot og Teams. Siden om Copilot Studio har alle trinnene."
     },
     {
       "h": "GitHub Copilot: bruk en installasjonslenke eller én kommando",
@@ -119,7 +119,7 @@
     },
     {
       "q": "Har Copilot tilgang til Gmail?",
-      "a": "Ja. Personlig Copilot kobler til Gmail under Profile, Connectors. For jobbkontoer publiserer Microsoft en Gmail-plugin for Microsoft 365 Copilot, som en administrator må godkjenne. MCPEmails er veien når du vil ha Gmail ved siden av andre postkasser i en agent i Copilot Studio eller i GitHub Copilot."
+      "a": "Ja. Personlig Copilot kobler til Gmail under Profile, Connectors. For jobbkontoer publiserer Microsoft en Gmail-plugin for Microsoft 365 Copilot, som en administrator kan måtte godkjenne først. MCPEmails er veien når du vil ha Gmail ved siden av andre postkasser i en agent i Copilot Studio eller i GitHub Copilot."
     },
     {
       "q": "Kan Copilot bruke Yahoo Mail eller iCloud Mail?",
@@ -131,7 +131,7 @@
     },
     {
       "q": "Hvilke postkasser kan den nå?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

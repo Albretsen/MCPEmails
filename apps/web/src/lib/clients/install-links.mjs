@@ -11,7 +11,8 @@
  *
  * kind:
  *   'link'     href opens the client with our server filled in. `alt` is an
- *              optional second link (VS Code Insiders).
+ *              optional second link (VS Code Insiders); `more` lists links that
+ *              open other apps the same page is about (GitHub Copilot).
  *   'command'  one terminal line to copy.
  *   'copy'     the client has no form a link can fill in: `copy` lists the
  *              values to paste. `href` (optional) is the page they go into;
@@ -55,9 +56,20 @@
  *   TRAE     https://docs.trae.ai/ide/mcp-server-install-links
  *            trae://trae.ai-ide/mcp-import?type=http&name=..&config=<base64 of the
  *            server JSON>; trae-cn:// is the China edition, a separate app.
+ *   GitHub Copilot app  https://github.com/mcp/com.mcpemails/emails
+ *            github.com/copilot/app/launch?open=<encoded ghapp://mcp/install?<encoded
+ *            JSON {name, type, url}>>. GitHub's own registry page builds it; the app
+ *            shows a form to confirm. Not in GitHub's list of deep links.
+ *   Visual Studio  https://learn.microsoft.com/en-us/visualstudio/ide/mcp-servers
+ *            vs-open.link/mcp-install?<encoded JSON {name, type, url}>
+ *   Grok Bot https://docs.grok.com/grok-bot/deep-links
+ *            cursor.com/grok-bot/link/v1/prompt?text=<encoded>. Fills the message
+ *            box, sends nothing. A custom connector has no link of its own.
  *   No link: grok.com, Perplexity, Muse, WorkBuddy, Doubao, DeepSeek Harness,
  *            QwenWork, Qwen. Cherry Studio's own code reads
  *            cherrystudio://mcp/install, but its docs do not mention it.
+ *            Microsoft Copilot has no action at all: the personal app takes no
+ *            custom server.
  */
 import { MCP_URL, PRODUCTION_MCP_URL } from './mcp-url.mjs';
 import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
@@ -129,6 +141,15 @@ const COPY = {
     qwenCodeNote: `Then start qwen, type /mcp, choose ${INSTALL_SERVER_ID}, then Authenticate, and sign in to MCPEmails in your browser.`,
     traeNote: 'If TRAE does not open, add an MCP server by hand in its settings and paste this JSON.',
     cherryStudioAfter: 'In Cherry Studio, open Settings, then MCP, then MCP Servers. Choose Add, then Import from JSON, and paste this. Choose Trust and Connect, then sign in to MCPEmails in your browser.',
+    githubCopilotLabel: 'Install in the GitHub Copilot app',
+    githubCopilotAfter: 'The app opens with MCPEmails filled in. Confirm it and sign in to MCPEmails in your browser. VS Code and Visual Studio have links of their own:',
+    githubCopilotNote: 'Visual Studio starts with the new tools switched off. Turn them on in the tool picker in Copilot Chat.',
+    copilotCliNote: `Then start copilot, type /mcp auth ${INSTALL_SERVER_ID} and sign in to MCPEmails in your browser.`,
+    // The message on /docs/grok-bot (`prompt` in content/<locale>/grok-bot.json).
+    grokBotPrompt: 'Add this MCP server as a custom connector named MCPEmails: {url}',
+    grokBotLabel: 'Open in Grok Bot',
+    grokBotAfter: 'On the page that opens, choose Open in Grok Bot. The app opens with the message typed in. Send it, and when your Bot asks you to authorize, sign in to MCPEmails.',
+    grokBotNote: 'The link needs the Grok Bot app, installed and signed in. Grok Bot is part of the paid Premium, Super and Ultra plans.',
     // The setup prompt on /docs/muse (content/<locale>/muse.json) or in /onboarding.
     musePrompt: 'Create a custom connector called MCPEmails for the remote MCP server at {url} using Streamable HTTP and OAuth. Show me the sign-in link. Once connected, list my inboxes without opening or changing any mail.',
   },
@@ -174,6 +195,14 @@ const COPY = {
     qwenCodeNote: `Starten Sie dann qwen, geben Sie /mcp ein, wählen Sie ${INSTALL_SERVER_ID}, dann Authenticate, und melden Sie sich im Browser bei MCPEmails an.`,
     traeNote: 'Falls TRAE nicht startet, fügen Sie in den Einstellungen von Hand einen MCP-Server hinzu und fügen Sie dieses JSON ein.',
     cherryStudioAfter: 'Öffnen Sie in Cherry Studio Settings, dann MCP, dann MCP Servers. Wählen Sie Add, dann Import from JSON, und fügen Sie dies ein. Wählen Sie Trust and Connect und melden Sie sich im Browser bei MCPEmails an.',
+    githubCopilotLabel: 'In der GitHub-Copilot-App installieren',
+    githubCopilotAfter: 'Die App öffnet sich, MCPEmails ist schon eingetragen. Bestätigen Sie und melden Sie sich im Browser bei MCPEmails an. Für VS Code und Visual Studio gibt es eigene Links:',
+    githubCopilotNote: 'In Visual Studio sind die neuen Tools anfangs ausgeschaltet. Schalten Sie sie in der Tool-Auswahl in Copilot Chat ein.',
+    copilotCliNote: `Starten Sie dann copilot, geben Sie /mcp auth ${INSTALL_SERVER_ID} ein und melden Sie sich im Browser bei MCPEmails an.`,
+    grokBotPrompt: 'Füge diesen MCP-Server als Custom Connector mit dem Namen MCPEmails hinzu: {url}',
+    grokBotLabel: 'In Grok Bot öffnen',
+    grokBotAfter: 'Wählen Sie auf der Seite, die sich öffnet, Open in Grok Bot. Die App öffnet sich mit der eingetippten Nachricht. Senden Sie sie und melden Sie sich bei MCPEmails an, wenn Ihr Bot Sie um die Autorisierung bittet.',
+    grokBotNote: 'Der Link setzt die Grok-Bot-App voraus, installiert und angemeldet. Grok Bot gehört zu den kostenpflichtigen Tarifen Premium, Super und Ultra.',
     musePrompt: 'Erstelle einen eigenen Konnektor namens MCPEmails für den MCP-Remoteserver unter {url} mit Streamable HTTP und OAuth. Zeige mir den Anmeldelink. Liste nach der Verbindung meine Postfächer auf, ohne E-Mails zu öffnen oder zu ändern.',
   },
   pt: {
@@ -218,6 +247,14 @@ const COPY = {
     qwenCodeNote: `Depois inicie o qwen, digite /mcp, escolha ${INSTALL_SERVER_ID}, depois Authenticate, e entre no MCPEmails pelo navegador.`,
     traeNote: 'Se o TRAE não abrir, adicione um servidor MCP manualmente nas configurações dele e cole este JSON.',
     cherryStudioAfter: 'No Cherry Studio, abra Settings, depois MCP, depois MCP Servers. Escolha Add, depois Import from JSON, e cole isto. Escolha Trust and Connect e entre no MCPEmails pelo navegador.',
+    githubCopilotLabel: 'Instalar no app GitHub Copilot',
+    githubCopilotAfter: 'O app abre com os dados do MCPEmails preenchidos. Confirme e entre no MCPEmails pelo navegador. O VS Code e o Visual Studio têm links próprios:',
+    githubCopilotNote: 'No Visual Studio, as novas ferramentas começam desligadas. Ligue-as no seletor de ferramentas do Copilot Chat.',
+    copilotCliNote: `Depois inicie o copilot, digite /mcp auth ${INSTALL_SERVER_ID} e entre no MCPEmails pelo navegador.`,
+    grokBotPrompt: 'Adicione este servidor MCP como conector personalizado com o nome MCPEmails: {url}',
+    grokBotLabel: 'Abrir no Grok Bot',
+    grokBotAfter: 'Na página que abre, escolha Open in Grok Bot. O app abre com a mensagem já digitada. Envie e, quando o Bot pedir a sua autorização, entre no MCPEmails.',
+    grokBotNote: 'O link precisa do app Grok Bot instalado e com login feito. O Grok Bot faz parte dos planos pagos Premium, Super e Ultra.',
     musePrompt: 'Crie um conector personalizado chamado MCPEmails para o servidor MCP remoto em {url} com Streamable HTTP e OAuth. Mostre o link de acesso. Após conectar, liste minhas caixas de entrada sem abrir nem alterar mensagens.',
   },
   ja: {
@@ -262,6 +299,14 @@ const COPY = {
     qwenCodeNote: `次に qwen を起動して /mcp と入力し、${INSTALL_SERVER_ID}、Authenticateの順に選んで、ブラウザーでMCPEmailsにログインします。`,
     traeNote: 'TRAEが開かない場合は、TRAEの設定でMCPサーバーを手動で追加し、このJSONを貼り付けます。',
     cherryStudioAfter: 'Cherry StudioでSettings、MCP、MCP Serversの順に開きます。Add、Import from JSONの順に選び、これを貼り付けます。Trust and Connectを選び、ブラウザーでMCPEmailsにログインします。',
+    githubCopilotLabel: 'GitHub Copilotアプリにインストール',
+    githubCopilotAfter: 'MCPEmailsが入力された状態でアプリが開きます。承認して、ブラウザーでMCPEmailsにログインします。VS CodeとVisual Studioには専用のリンクがあります：',
+    githubCopilotNote: 'Visual Studioでは、新しいツールが最初はオフになっています。Copilot Chatのツール選択でオンにしてください。',
+    copilotCliNote: `次に copilot を起動して /mcp auth ${INSTALL_SERVER_ID} と入力し、ブラウザーでMCPEmailsにログインします。`,
+    grokBotPrompt: 'このMCPサーバーを、MCPEmailsという名前のカスタムコネクタとして追加してください：{url}',
+    grokBotLabel: 'Grok Botで開く',
+    grokBotAfter: '開いたページでOpen in Grok Botを選ぶと、メッセージが入力された状態でアプリが開きます。送信し、Botから認可を求められたらMCPEmailsにログインします。',
+    grokBotNote: 'このリンクを使うには、Grok Botアプリをインストールしてログインしておく必要があります。Grok Botは有料のPremium、Super、Ultraの各プランに含まれます。',
     musePrompt: '{url} のリモート MCP サーバー用に、Streamable HTTP と OAuth を使う MCPEmails というカスタムコネクタを作成してください。ログインリンクを表示してください。接続後、メールを開いたり変更したりせずに受信トレイの一覧を表示してください。',
   },
   it: {
@@ -306,6 +351,14 @@ const COPY = {
     qwenCodeNote: `Poi avvia qwen, digita /mcp, scegli ${INSTALL_SERVER_ID}, poi Authenticate, e accedi a MCPEmails nel browser.`,
     traeNote: 'Se TRAE non si apre, aggiungi a mano un server MCP nelle sue impostazioni e incolla questo JSON.',
     cherryStudioAfter: 'In Cherry Studio, apri Settings, poi MCP, poi MCP Servers. Scegli Add, poi Import from JSON, e incolla questo. Scegli Trust and Connect e accedi a MCPEmails nel browser.',
+    githubCopilotLabel: 'Installa nell’app GitHub Copilot',
+    githubCopilotAfter: 'L’app si apre con MCPEmails già inserito. Conferma e accedi a MCPEmails nel browser. VS Code e Visual Studio hanno un link a parte:',
+    githubCopilotNote: 'In Visual Studio i nuovi strumenti sono inizialmente disattivati. Attivali nel selettore degli strumenti di Copilot Chat.',
+    copilotCliNote: `Poi avvia copilot, digita /mcp auth ${INSTALL_SERVER_ID} e accedi a MCPEmails nel browser.`,
+    // No grokBotPrompt: /docs/grok-bot has no page in this language, so the English one is sent.
+    grokBotLabel: 'Apri in Grok Bot',
+    grokBotAfter: 'Nella pagina che si apre, scegli Open in Grok Bot. L’app si apre con il messaggio già scritto. Invialo e, quando il Bot ti chiede l’autorizzazione, accedi a MCPEmails.',
+    grokBotNote: 'Il link richiede l’app Grok Bot, installata e con accesso effettuato. Grok Bot è incluso nei piani a pagamento Premium, Super e Ultra.',
     musePrompt: 'Crea un connettore personalizzato chiamato MCPEmails per il server MCP remoto all’indirizzo {url} con Streamable HTTP e OAuth. Mostrami il link di accesso. Dopo la connessione, elenca le mie caselle senza aprire o modificare i messaggi.',
   },
   ko: {
@@ -350,6 +403,14 @@ const COPY = {
     qwenCodeNote: `그런 다음 qwen을 시작하고 /mcp를 입력해 ${INSTALL_SERVER_ID}, Authenticate를 차례로 선택한 뒤 브라우저에서 MCPEmails에 로그인하세요.`,
     traeNote: 'TRAE가 열리지 않으면 TRAE 설정에서 MCP 서버를 직접 추가하고 이 JSON을 붙여넣으세요.',
     cherryStudioAfter: 'Cherry Studio에서 Settings, MCP, MCP Servers를 차례로 여세요. Add, Import from JSON을 차례로 선택하고 이 내용을 붙여넣으세요. Trust and Connect를 선택하고 브라우저에서 MCPEmails에 로그인하세요.',
+    githubCopilotLabel: 'GitHub Copilot 앱에 설치',
+    githubCopilotAfter: 'MCPEmails가 입력된 상태로 앱이 열립니다. 확인한 다음 브라우저에서 MCPEmails에 로그인하세요. VS Code와 Visual Studio는 링크가 따로 있습니다:',
+    githubCopilotNote: 'Visual Studio에서는 새 도구가 처음에 꺼져 있습니다. Copilot Chat의 도구 선택기에서 켜세요.',
+    copilotCliNote: `그런 다음 copilot을 시작하고 /mcp auth ${INSTALL_SERVER_ID}를 입력한 뒤 브라우저에서 MCPEmails에 로그인하세요.`,
+    // No grokBotPrompt: /docs/grok-bot has no page in this language, so the English one is sent.
+    grokBotLabel: 'Grok Bot에서 열기',
+    grokBotAfter: '열린 페이지에서 Open in Grok Bot을 선택하세요. 메시지가 입력된 상태로 앱이 열립니다. 메시지를 보낸 다음 Bot이 인증을 요청하면 MCPEmails에 로그인하세요.',
+    grokBotNote: '이 링크를 쓰려면 Grok Bot 앱을 설치하고 로그인해 두어야 합니다. Grok Bot은 유료 Premium, Super, Ultra 요금제에 포함됩니다.',
     musePrompt: '{url}의 원격 MCP 서버에 Streamable HTTP와 OAuth로 연결하는 MCPEmails라는 사용자 지정 커넥터를 만들고 로그인 링크를 보여 주세요. 연결되면 메일을 열거나 변경하지 않고 받은편지함 목록을 보여 주세요.',
   },
   fr: {
@@ -394,6 +455,14 @@ const COPY = {
     qwenCodeNote: `Lancez ensuite qwen, tapez /mcp, choisissez ${INSTALL_SERVER_ID}, puis Authenticate, et connectez-vous à MCPEmails dans votre navigateur.`,
     traeNote: 'Si TRAE ne s’ouvre pas, ajoutez un serveur MCP à la main dans ses réglages et collez ce JSON.',
     cherryStudioAfter: 'Dans Cherry Studio, ouvrez Settings, puis MCP, puis MCP Servers. Choisissez Add, puis Import from JSON, et collez ceci. Choisissez Trust and Connect et connectez-vous à MCPEmails dans votre navigateur.',
+    githubCopilotLabel: 'Installer dans l’application GitHub Copilot',
+    githubCopilotAfter: 'L’application s’ouvre avec les informations de MCPEmails déjà remplies. Confirmez et connectez-vous à MCPEmails dans votre navigateur. VS Code et Visual Studio ont chacun leur lien :',
+    githubCopilotNote: 'Dans Visual Studio, les nouveaux outils sont désactivés au départ. Activez-les dans le sélecteur d’outils de Copilot Chat.',
+    copilotCliNote: `Lancez ensuite copilot, tapez /mcp auth ${INSTALL_SERVER_ID} et connectez-vous à MCPEmails dans votre navigateur.`,
+    grokBotPrompt: 'Ajoute ce serveur MCP comme connecteur personnalisé nommé MCPEmails : {url}',
+    grokBotLabel: 'Ouvrir dans Grok Bot',
+    grokBotAfter: 'Sur la page qui s’ouvre, choisissez Open in Grok Bot. L’application s’ouvre avec le message déjà saisi. Envoyez-le et, quand votre Bot vous demande d’autoriser, connectez-vous à MCPEmails.',
+    grokBotNote: 'Le lien demande l’application Grok Bot, installée et connectée. Grok Bot fait partie des offres payantes Premium, Super et Ultra.',
     musePrompt: 'Crée un connecteur personnalisé nommé MCPEmails pour le serveur MCP distant à l’adresse {url} avec Streamable HTTP et OAuth. Affiche le lien de connexion. Une fois la connexion établie, liste mes boîtes sans ouvrir ni modifier de message.',
   },
   es: {
@@ -438,6 +507,14 @@ const COPY = {
     qwenCodeNote: `Después inicia qwen, escribe /mcp, elige ${INSTALL_SERVER_ID}, luego Authenticate, e inicia sesión en MCPEmails en el navegador.`,
     traeNote: 'Si TRAE no se abre, añade un servidor MCP a mano en sus ajustes y pega este JSON.',
     cherryStudioAfter: 'En Cherry Studio, abre Settings, luego MCP y luego MCP Servers. Elige Add, luego Import from JSON, y pega esto. Elige Trust and Connect e inicia sesión en MCPEmails en el navegador.',
+    githubCopilotLabel: 'Instalar en la app de GitHub Copilot',
+    githubCopilotAfter: 'La app se abre con los datos de MCPEmails ya puestos. Confirma e inicia sesión en MCPEmails en el navegador. VS Code y Visual Studio tienen su propio enlace:',
+    githubCopilotNote: 'En Visual Studio, las herramientas nuevas empiezan desactivadas. Actívalas en el selector de herramientas de Copilot Chat.',
+    copilotCliNote: `Después inicia copilot, escribe /mcp auth ${INSTALL_SERVER_ID} e inicia sesión en MCPEmails en el navegador.`,
+    grokBotPrompt: 'Añade este servidor MCP como conector personalizado con el nombre MCPEmails: {url}',
+    grokBotLabel: 'Abrir en Grok Bot',
+    grokBotAfter: 'En la página que se abre, elige Open in Grok Bot. La app se abre con el mensaje ya escrito. Envíalo y, cuando tu Bot te pida autorizar, inicia sesión en MCPEmails.',
+    grokBotNote: 'El enlace necesita la app de Grok Bot instalada y con la sesión iniciada. Grok Bot forma parte de los planes de pago Premium, Super y Ultra.',
     musePrompt: 'Crea un conector personalizado llamado MCPEmails para el servidor MCP remoto en {url} con Streamable HTTP y OAuth. Muéstrame el enlace para iniciar sesión. Una vez conectado, enumera mis buzones sin abrir ni modificar ningún correo.',
   },
   nb: {
@@ -482,6 +559,14 @@ const COPY = {
     qwenCodeNote: `Start deretter qwen, skriv /mcp, velg ${INSTALL_SERVER_ID} og så Authenticate, og logg inn på MCPEmails i nettleseren.`,
     traeNote: 'Hvis TRAE ikke åpnes, legger du til en MCP-server manuelt i innstillingene og limer inn denne JSON-en.',
     cherryStudioAfter: 'I Cherry Studio åpner du Settings, så MCP, så MCP Servers. Velg Add og så Import from JSON, og lim inn dette. Velg Trust and Connect, og logg inn på MCPEmails i nettleseren.',
+    githubCopilotLabel: 'Installer i GitHub Copilot-appen',
+    githubCopilotAfter: 'Appen åpnes med opplysningene om MCPEmails fylt inn. Bekreft, og logg inn på MCPEmails i nettleseren. VS Code og Visual Studio har egne lenker:',
+    githubCopilotNote: 'I Visual Studio er de nye verktøyene slått av i starten. Slå dem på i verktøyvelgeren i Copilot Chat.',
+    copilotCliNote: `Start deretter copilot, skriv /mcp auth ${INSTALL_SERVER_ID} og logg inn på MCPEmails i nettleseren.`,
+    grokBotPrompt: 'Legg til denne MCP-serveren som en egendefinert kobling med navnet MCPEmails: {url}',
+    grokBotLabel: 'Åpne i Grok Bot',
+    grokBotAfter: 'På siden som åpnes, velger du Open in Grok Bot. Appen åpnes med meldingen skrevet inn. Send den, og logg inn på MCPEmails når boten ber deg autorisere.',
+    grokBotNote: 'Lenken krever at Grok Bot-appen er installert og innlogget. Grok Bot er en del av de betalte abonnementene Premium, Super og Ultra.',
     musePrompt: 'Lag en egendefinert kobling med navnet MCPEmails til den eksterne MCP-serveren på {url} med Streamable HTTP og OAuth. Vis meg innloggingslenken. Når tilkoblingen er klar, vis innboksene mine uten å åpne eller endre e-post.',
   },
   zh: {
@@ -527,6 +612,14 @@ const COPY = {
     qwenCodeNote: `然后启动 qwen，输入 /mcp，选择 ${INSTALL_SERVER_ID}，再选择“认证”，在浏览器中登录 MCPEmails。`,
     traeNote: '如果 TRAE 没有打开，请在 TRAE 的设置中手动添加 MCP 服务器，并粘贴这段 JSON。',
     cherryStudioAfter: '在 Cherry Studio 中打开“设置”→“MCP”→“MCP 服务器”，点击“添加”，选择“从 JSON 导入”，粘贴这段配置。点击“信任并连接”，在浏览器中登录 MCPEmails。',
+    githubCopilotLabel: '在 GitHub Copilot 应用中安装',
+    githubCopilotAfter: '应用打开后，MCPEmails 已经填好。确认后，在浏览器中登录 MCPEmails。VS Code 和 Visual Studio 有各自的链接：',
+    githubCopilotNote: 'Visual Studio 里，新工具默认是关闭的。请在 Copilot Chat 的工具选择器中开启。',
+    copilotCliNote: `然后启动 copilot，输入 /mcp auth ${INSTALL_SERVER_ID}，在浏览器中登录 MCPEmails。`,
+    // No grokBotPrompt: /docs/grok-bot has no page in this language, so the English one is sent.
+    grokBotLabel: '在 Grok Bot 中打开',
+    grokBotAfter: '在打开的页面上点击“Open in Grok Bot”，应用打开后，提示词已经填在输入框里。发送后，Bot 要求授权时登录 MCPEmails。',
+    grokBotNote: '打开这个链接前，请先安装并登录 Grok Bot 应用。Grok Bot 包含在 Premium、Super 和 Ultra 付费套餐中。',
   },
 };
 
@@ -559,8 +652,23 @@ export function cursorInstallHref(url = MCP_URL) {
 
 /** VS Code (or Insiders) install link. */
 export function vscodeInstallHref(url = MCP_URL, { insiders = false } = {}) {
-  const json = JSON.stringify({ name: INSTALL_SERVER_ID, type: 'http', url });
-  return `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${encodeURIComponent(json)}`;
+  return `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${serverJson(url)}`;
+}
+
+/** The server as the VS Code, Visual Studio and GitHub Copilot app links carry it. */
+const serverJson = (url) => encodeURIComponent(JSON.stringify({ name: INSTALL_SERVER_ID, type: 'http', url }));
+
+const COPILOT_APP_LAUNCH = 'https://github.com/copilot/app/launch';
+const COPILOT_APP_INSTALL = 'ghapp://mcp/install';
+
+/** The GitHub Copilot app, through github.com, which opens the app link inside. */
+export function githubCopilotInstallHref(url = MCP_URL) {
+  return `${COPILOT_APP_LAUNCH}?open=${encodeURIComponent(`${COPILOT_APP_INSTALL}?${serverJson(url)}`)}`;
+}
+
+/** Visual Studio, through Microsoft's redirect to its own app link. */
+export function visualStudioInstallHref(url = MCP_URL) {
+  return `https://vs-open.link/mcp-install?${serverJson(url)}`;
 }
 
 /**
@@ -600,6 +708,13 @@ export function kimiInstallHref(prompt, { china = false } = {}) {
   return `https://${china ? KIMI_SITES.china : KIMI_SITES.international}/?prefill_prompt=${encodeURIComponent(prompt)}`;
 }
 
+const GROK_BOT_PROMPT = 'https://cursor.com/grok-bot/link/v1/prompt';
+
+/** Grok Bot with a message typed into the chat box (not sent). */
+export function grokBotInstallHref(prompt) {
+  return `${GROK_BOT_PROMPT}?text=${encodeURIComponent(prompt)}`;
+}
+
 /** The Gemini app's "Connect to an MCP server" form, with the URL filled in. */
 export function geminiInstallHref(url = MCP_URL) {
   return `https://gemini.google.com/customize/connectors?mcp_url=${encodeURIComponent(url)}`;
@@ -622,9 +737,12 @@ export const INSTALL_COMMANDS = Object.freeze({
   codex: (url) => `codex mcp add ${INSTALL_SERVER_ID} --url ${url}`,
   'gemini-cli': (url) => `gemini mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
   'qwen-code': (url) => `qwen mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
-  // WorkBuddy's terminal tool: a second way in on that page (`fallbackCommand`
-  // in clients.mjs), not its install action.
+  'copilot-cli': (url) => `copilot mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
+  // The terminal tools of WorkBuddy, Grok and Perplexity: a second way in on
+  // those pages (`fallbackCommand` in clients.mjs), not their install action.
   codebuddy: (url) => `codebuddy mcp add --scope user --transport http ${INSTALL_SERVER_ID} ${url}`,
+  grok: (url) => `grok mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
+  perplexity: (url) => `perplexity computer connectors create "${INSTALL_DISPLAY_NAME}" --url ${url}`,
 });
 
 // `gemini` is the Gemini app; the CLI is `gemini-cli` or `gemini_cli`.
@@ -648,7 +766,7 @@ export function installSlug(clientSlug) {
 /** Every slug that has an install action, canonical form. */
 export const INSTALLABLE_CLIENTS = Object.freeze([
   'claude', 'cursor', 'vscode', 'goose', 'claude-code', 'codex', 'gemini-cli', 'chatgpt',
-  'gemini', 'grok', 'perplexity', 'muse',
+  'gemini', 'grok', 'grok-bot', 'perplexity', 'muse', 'github-copilot', 'copilot-cli',
   'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
 ]);
 
@@ -660,7 +778,8 @@ export const INSTALLABLE_CLIENTS = Object.freeze([
  * @param {{ locale?: string, mcpUrl?: string }} [opts]
  * @returns {null | { client: string, kind: 'link'|'command'|'copy'|'steps', href?: string, command?: string,
  *   stepsKey?: string, label: string, after?: string, note?: string, config?: string,
- *   alt?: { href: string, label: string }, copy?: { key: string, label: string, value: string, code: boolean }[],
+ *   alt?: { href: string, label: string }, more?: { href: string, label: string }[],
+ *   copy?: { key: string, label: string, value: string, code: boolean }[],
  *   openLabel?: string, copyOnOpen?: string, desktop?: boolean, phoneNote?: string }}
  */
 export function getInstallAction(clientSlug, { locale = 'en', mcpUrl = MCP_URL } = {}) {
@@ -702,15 +821,32 @@ export function getInstallAction(clientSlug, { locale = 'en', mcpUrl = MCP_URL }
         note: c.vscodeNote,
         alt: { href: vscodeInstallHref(mcpUrl, { insiders: true }), label: c.installIn('VS Code Insiders') },
       };
+    case 'github-copilot':
+      return {
+        client: 'github-copilot',
+        kind: 'link',
+        href: githubCopilotInstallHref(mcpUrl),
+        label: c.githubCopilotLabel,
+        after: c.githubCopilotAfter,
+        note: c.githubCopilotNote,
+        more: [
+          { href: vscodeInstallHref(mcpUrl), label: c.installIn('VS Code') },
+          { href: visualStudioInstallHref(mcpUrl), label: c.installIn('Visual Studio') },
+        ],
+        desktop: true,
+        phoneNote: c.phoneNote('GitHub Copilot'),
+      };
     case 'goose':
       return { client: 'goose', kind: 'link', href: gooseInstallHref(mcpUrl), label: c.addTo('Goose'), note: c.gooseNote };
     case 'claude-code':
     case 'codex':
     case 'gemini-cli':
+    case 'copilot-cli':
     case 'qwen-code': {
       const action = { client: slug, kind: 'command', command: INSTALL_COMMANDS[slug](mcpUrl), label: c.command };
       if (slug === 'claude-code') return { ...action, note: c.claudeCodeNote };
       if (slug === 'codex') return { ...action, note: c.codexNote };
+      if (slug === 'copilot-cli') return { ...action, note: c.copilotCliNote };
       if (slug === 'qwen-code') return { ...action, note: c.qwenCodeNote };
       return action;
     }
@@ -738,6 +874,15 @@ export function getInstallAction(clientSlug, { locale = 'en', mcpUrl = MCP_URL }
         copyOnOpen: mcpUrl,
         copy: [nameField(INSTALL_DISPLAY_NAME), urlField],
         after: c.grokAfter,
+      };
+    case 'grok-bot':
+      return {
+        client: 'grok-bot',
+        kind: 'link',
+        href: grokBotInstallHref(c.grokBotPrompt.replaceAll('{url}', mcpUrl)),
+        label: c.grokBotLabel,
+        after: c.grokBotAfter,
+        note: c.grokBotNote,
       };
     case 'perplexity':
       return {
@@ -865,9 +1010,16 @@ export function decodeInstallTarget(action) {
       const config = href.match(/[?&]config=([^&]+)/)?.[1];
       return config ? JSON.parse(unb64(config)).url ?? null : null;
     }
-    if (/^vscode(-insiders)?:mcp\/install\?/.test(href)) {
+    if (/^(vscode(-insiders)?:mcp\/install|https:\/\/vs-open\.link\/mcp-install)\?/.test(href)) {
       return JSON.parse(decodeURIComponent(href.slice(href.indexOf('?') + 1))).url ?? null;
     }
+    // The page a link opens, compared whole and not by how the link starts.
+    const [page] = href.split('?');
+    if (page === COPILOT_APP_LAUNCH) {
+      const [app, server] = (new URL(href).searchParams.get('open') ?? '').split('?');
+      return app === COPILOT_APP_INSTALL ? JSON.parse(decodeURIComponent(server)).url ?? null : null;
+    }
+    if (page === GROK_BOT_PROMPT) return urlInText(new URL(href).searchParams.get('text') ?? '');
     if (href.startsWith('goose://')) return new URL(href).searchParams.get('url');
   } catch {
     return null;

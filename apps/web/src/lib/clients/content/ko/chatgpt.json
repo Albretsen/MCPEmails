@@ -12,7 +12,7 @@
     "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
-    "title": "ChatGPT 이메일 연결: Outlook, Yahoo, iCloud, IMAP",
+    "title": "ChatGPT에 이메일 연결: Any Mailbox 앱과 플러그인",
     "description": "Outlook, Hotmail, Yahoo, iCloud, Gmail, IMAP 메일을 ChatGPT에 연결하세요. 플러그인 디렉터리에서 Any Mailbox를 열고 Connect를 선택한 뒤 로그인하면 됩니다. 메일함 1개 무료."
   },
   "hero": {
@@ -114,8 +114,8 @@
         "p": "<b>OAuth</b>를 선택하고 <b>I understand and want to continue</b>에 체크한 다음 <b>Create as a plugin</b>을 클릭하세요. 이어서 MCPEmails로 로그인하고 ChatGPT에 부여할 권한을 승인하세요."
       },
       {
-        "h": "채팅에서 멘션하기",
-        "p": "채팅에서 <b>@</b>를 입력하고 MCPEmails를 선택하세요. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 다시 @로 멘션하세요."
+        "h": "설치한 뒤 새 채팅에서 멘션하기",
+        "p": "방금 만든 플러그인을 설치하고 새 채팅을 여세요. <b>@</b>를 입력하고 MCPEmails를 선택하세요. 선택은 해당 메시지에만 적용되므로, 이어지는 질문에 이메일이 필요하면 다시 @로 멘션하세요."
       }
     ]
   },

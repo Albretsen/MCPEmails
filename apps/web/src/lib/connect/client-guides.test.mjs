@@ -8,7 +8,6 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  CLIENT_GUIDE_PROVIDERS,
   CLIENT_GUIDE_CLIENTS,
   CLIENT_GUIDE_LOCALES,
   buildClientGuide,
@@ -169,7 +168,7 @@ test('what each assistant cannot do is said in the answer', async () => {
 test('Gemini guides: the link that fills in the URL, a phone browser, never "US only"', async () => {
   for (const locale of CLIENT_GUIDE_LOCALES) {
     const gemini = copy(locale).clients.gemini;
-    assert.ok(gemini.steps[0].p.includes('https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp'), locale);
+    assert.equal(gemini.steps[0].p.split('https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp').length, 2, locale);
     assert.match(gemini.steps[0].p, /phone/i, locale);
     assert.match(gemini.steps[0].p, /\+ Custom/, `${locale}: the manual path stays next to the link`);
     // Google's help page names the US and English; the option shows elsewhere too.
