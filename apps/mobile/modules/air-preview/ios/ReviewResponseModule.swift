@@ -72,6 +72,9 @@ public final class ReviewResponseModule: Module {
     AsyncFunction("registerAsync") { (promise: Promise) in
       ApprovalNotifications.shared.request(promise)
     }.runOnQueue(.main)
+    AsyncFunction("clearAlertsAsync") {
+      ApprovalNotifications.shared.clearAlerts()
+    }.runOnQueue(.main)
     AsyncFunction("unregisterAsync") {
       ApprovalGrant.clear()
       ApprovalNotifications.shared.disable()

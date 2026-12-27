@@ -1,11 +1,21 @@
+import type { MailCopy } from './receipt.ts';
+
+type MailAction = {
+  scope?: string;
+  /** Read the exact version from the action, even after its list row leaves. */
+  receipt?: () => MailCopy[];
+};
+
 /** What the card says when it is over. `failed` stays until somebody dismisses it. */
-export type Ended = { message: string; title?: string; failed?: boolean; open?: () => void;
+export type Ended = MailAction & { message: string; title?: string; failed?: boolean; open?: () => void;
   /** Whoever tries the same thing again has seen that it failed: a newer card about it takes the place of this one. */
   about?: string;
   /** Somebody has read it and put it away, without opening anything. */
   closed?: () => void };
 
-export type Offer = {
+export type Offer = MailAction & {
+  /** True only when commit will restore the row without dispatching. */
+  blocked?: Promise<boolean>;
   /** The email this is about. */
   title?: string;
   /** What was done: "Approved". */
@@ -23,7 +33,7 @@ export type Offer = {
   about?: Ended['about'];
 };
 
-export type Card = {
+export type Card = MailAction & {
   id: number; title?: string; message: string;
   /** `open` is the only one with an Undo. */
   phase: 'open' | 'working' | 'done' | 'failed';
@@ -36,7 +46,8 @@ export function titleAndReason(message: string): [title: string, reason?: string
   return title ? [title, reason] : [message.replace(/(?<!\.)\.$|。$/u, '')];
 }
 
-type Entry = Card & Pick<Ended, 'closed'> & { offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
+type ReceiptStatus = Pick<Card, 'message' | 'phase'>;
+type Entry = Card & Pick<Ended, 'closed'> & { status?: ReceiptStatus; offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
   /** It has been on screen. */
   seen?: boolean;
   /** Its time to leave came while a finger was on it. */
@@ -61,6 +72,7 @@ export function createUndo(clock = realTime) {
   let count = 0;
   let slow = 0;
   let shown: Card | undefined;
+  let scope: string | undefined;
   /** What the server hasn't been told yet, or hasn't answered. */
   const running = new Set<Promise<void>>();
   const listeners = new Set<() => void>();
@@ -68,7 +80,7 @@ export function createUndo(clock = realTime) {
 
   // One card at a time. What can still be undone goes first, then what failed, oldest first, then the latest result.
   function pick(): Entry | undefined {
-    const seen = entries.filter(entry => !entry.quiet);
+    const seen = entries.filter(entry => !entry.quiet && (!scope || !entry.scope || entry.scope === scope));
     return seen.find(entry => entry.phase === 'open') ?? seen.find(entry => entry.phase === 'failed') ?? seen.at(-1);
   }
   function changed() {
@@ -79,8 +91,9 @@ export function createUndo(clock = realTime) {
       if (next.phase === 'done') leaveSoon(next);
     }
     const same = shown && next && shown.id === next.id && shown.message === next.message && shown.phase === next.phase &&
-      shown.title === next.title && shown.open === next.open;
-    if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, open: next.open };
+      shown.title === next.title && shown.open === next.open && shown.receipt === next.receipt;
+    if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, open: next.open,
+      ...(next.receipt && { receipt: next.receipt }), ...(next.scope && { scope: next.scope }) };
     listeners.forEach(notify => notify());
   }
   const find = (id: number) => entries.find(entry => entry.id === id);
@@ -130,12 +143,19 @@ export function createUndo(clock = realTime) {
       if (!entries.includes(entry)) return;
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
       Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open, closed: ended.closed,
+        receipt: ended.failed ? undefined : ended.receipt ?? entry.receipt,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
       if (ended.failed) stay(entry); else leaveSoon(entry);
     }, () => drop(entry)).then(told);
   }
 
   return {
+    /** A pending failure in another workspace must not block this workspace’s cards. */
+    showing(active: string | undefined) {
+      if (scope === active) return;
+      scope = active;
+      changed();
+    },
     /** Offers Undo for something the screen already shows as done. Settles whatever could still be undone. */
     offer(offer: Offer): number {
       forget(offer.about);
@@ -145,11 +165,15 @@ export function createUndo(clock = realTime) {
         if (entry.phase === 'working') entry.quiet = true;
         else if (entry.phase === 'done' && entry.seen) drop(entry);
       }
-      const entry: Entry = { id: ++count, title: offer.title, message: offer.message, phase: 'open', offer, quiet: false, held: false, due: false };
+      const entry: Entry = { id: ++count, title: offer.title, message: offer.message, receipt: offer.receipt, scope: offer.scope, phase: 'open', offer, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       const rest = left(entry);
       if (rest <= 0) commit(entry);
       else entry.timer = clock.set(() => expire(entry), Math.min(Math.max(slow, times.open), rest));
+      // On a known failure, there is no reason to wait out Undo to give the mail back.
+      void offer.blocked?.then(blocked => {
+        if (blocked && entries.includes(entry) && entry.phase === 'open') expire(entry);
+      });
       changed();
       return entry.id;
     },
@@ -186,7 +210,7 @@ export function createUndo(clock = realTime) {
     /** Says how something ended that has no card: it moved by itself, or its own card was gone. */
     tell(ended: Ended): number {
       forget(ended.about);
-      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
+      const entry: Entry = { id: ++count, title: ended.title, message: ended.message, receipt: ended.receipt, scope: ended.scope, open: ended.open, closed: ended.closed, phase: ended.failed ? 'failed' : 'done',
         offer: { message: ended.message, about: ended.about, commit: async () => {}, undo() {} }, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       changed();
@@ -217,6 +241,16 @@ export function createUndo(clock = realTime) {
     busy: () => running.size > 0 || entries.some(entry => entry.phase === 'open'),
     /** What this person needs at least, for a card to be read and reached: a screen reader (`true`), or the phone's own setting. */
     setReading(on: boolean | number) { slow = on === true ? reading : Number(on); },
+    // A receipt stays open after the notification times out, or another action
+    // takes its place. Track only this operation and keep the snapshot stable.
+    receiptStatus(id: number, owner?: string): ReceiptStatus | undefined {
+      const entry = find(id);
+      if (!entry || entry.scope !== owner || (scope && owner && scope !== owner)) return;
+      if (entry.status?.phase !== entry.phase || entry.status.message !== entry.message) {
+        entry.status = { phase: entry.phase, message: entry.message };
+      }
+      return entry.status;
+    },
     get: () => shown,
     subscribe(notify: () => void) { listeners.add(notify); return () => { listeners.delete(notify); }; },
   };

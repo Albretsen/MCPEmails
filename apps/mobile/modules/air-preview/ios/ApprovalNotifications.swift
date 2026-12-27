@@ -102,12 +102,16 @@ final class ApprovalNotifications: NSObject, UNUserNotificationCenterDelegate {
 
   func disable() {
     finish(nil)
+    UIApplication.shared.unregisterForRemoteNotifications()
+    clearAlerts()
+  }
+
+  func clearAlerts() {
     _ = take()
     _ = takeNotice()
-    UIApplication.shared.unregisterForRemoteNotifications()
     UserDefaults.standard.removeObject(forKey: Self.counted)
     UNUserNotificationCenter.current().setBadgeCount(0, withCompletionHandler: nil)
-    clear { _ in true }
+    UNUserNotificationCenter.current().removeAllDeliveredNotifications()
   }
 
   // The account and workspace whose requests the icon counts: the ones that were open last.

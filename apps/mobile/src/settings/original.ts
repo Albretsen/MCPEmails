@@ -1,5 +1,6 @@
 import { type FileItem, listed } from '../files/loader.ts';
 import { filesOf } from '../files/server.ts';
+import { fileSize } from '../files/size.ts';
 import { t } from '../i18n/index.ts';
 import type { ApprovalKey } from './allow.ts';
 import { scoped, type Request, type Scope, type ScopedReply } from './scoped.ts';
@@ -39,6 +40,12 @@ export function longOriginal({ preview, attachments }: Extract<Original, { statu
   // Several files have a row each, where they can be opened.
   return text.split('\n').length > 3 || text.length * fontScale * fontScale > 90 || attachments.length > 1 ||
     attachments.some(file => (file.name.length + 12) * fontScale > 34);
+}
+
+/** One line for the files: the name of a single one. Several names cut to one line would read like one file. */
+export function filesLine(files: readonly Named[]) {
+  const all = files.reduce<number | null>((sum, { bytes }) => sum === null || bytes === null ? null : sum + bytes, 0);
+  return files.length ? [files.length > 1 ? t('{count} files', { count: files.length }) : files[0].name, fileSize(all)].filter(Boolean).join(' · ') : '';
 }
 
 export function whyUnread(reason: string) {

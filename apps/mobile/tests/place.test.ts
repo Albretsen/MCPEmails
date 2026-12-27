@@ -159,6 +159,6 @@ test('a draft shown again after a short trip is read again behind the page, and 
   assert.match(source, /glance\.again<Opened>\(newest\)/);
   assert.match(source, /void load\(\);/);
   // Nothing waits for that: the server refuses a version that is no longer the one in the mailbox.
-  assert.match(source, /const busy = verifying \|\| checking \|\| lost;/);
+  assert.match(source, /const busy = verifying \|\| checking;/);
   assert.match(source, /AppState\.currentState === 'active'\) glance\.page\(newest\)/);
 });

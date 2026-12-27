@@ -17,6 +17,7 @@ type Dependencies = {
     // is only sent along with a key, `badge` only for the open workspace.
     capabilities?: readonly string[];
     registerAsync(): Promise<Device>;
+    clearAlertsAsync?(): Promise<void>;
     unregisterAsync(): Promise<void>;
     statusAsync(): Promise<string>;
   };
@@ -90,6 +91,8 @@ export function createPushController({ native, read, save, consent, preview, uui
     // device cleanup, with no fallback to a previously attached transport.
     if (!native || (userId !== null && (!userId || !request))) return;
     detach();
+    // Delivered alerts and queued taps can outlive the registration in secure storage.
+    const cleared = native.clearAlertsAsync?.().catch(() => {});
     pending = Promise.resolve();
     const control = new AbortController();
     const remove = async () => {
@@ -113,7 +116,7 @@ export function createPushController({ native, read, save, consent, preview, uui
         request('/devices', { method: 'DELETE', body: { platform, token, installationId, workspaceId }, signal: control.signal })));
     };
     const deadline = setTimeout(() => control.abort(), 1800);
-    cleaning = Promise.race([remove().catch(() => {}), new Promise<void>(done =>
+    cleaning = Promise.race([Promise.allSettled([cleared, remove()]).then(() => {}), new Promise<void>(done =>
       control.signal.addEventListener('abort', () => done(), { once: true }))]).finally(() => {
       clearTimeout(deadline);
       cleaning = undefined;
@@ -171,6 +174,7 @@ export function createPushController({ native, read, save, consent, preview, uui
         if (!current()) return;
         // A failed removal must never re-enable alerts during a later refresh.
         await put({ ...previous, disabled: true });
+        if (!current()) return;
         if (!list.some(row => row.userId === account.userId && !row.disabled)) {
           unregister();
           void preview?.rest().catch(() => {});
@@ -216,7 +220,9 @@ export function createPushController({ native, read, save, consent, preview, uui
             const back = await returns(workspaceId);
             if (!current() || (!saved && !back)) continue;
             await leaving;
+            if (!current()) return;
             device ??= await native.registerAsync();
+            if (!current()) return;
             const key = await previewKey();
             if (!current() || !device.token) return;
             if (saved?.token === device.token && saved.platform === device.platform && saved.badge === false && saved.preview === key?.id &&
@@ -260,8 +266,11 @@ export function createPushController({ native, read, save, consent, preview, uui
       // The server took it before. A check that gets no answer changes nothing.
       const accepted = action === 'refresh' && !!mine && !mine.unsent;
       if (accepted) { update('on'); lost = undefined; }
-      try { await leaving; device = await native.registerAsync(); }
-      catch {
+      try {
+        await leaving;
+        if (!current()) return;
+        device = await native.registerAsync();
+      } catch {
         if (accepted) return;
         const status = await native.statusAsync();
         update(status === 'denied' || status === 'unavailable' ? status : 'error');

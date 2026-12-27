@@ -3,9 +3,12 @@ import { AppState } from 'react-native';
 import { useUnsaved } from '../approval/unsaved';
 import { usePlace } from '../navigation/place';
 import { useAccount } from '../auth/Account';
+import { loader } from '../files/folder';
 import { lasting } from '../settings/workspace';
 import type { Shelf } from '../storage/store.ts';
 import { haptic } from '../ui/haptics';
+import { disconnected } from '../ui/connection';
+import { mailScope } from '../ui/receipt';
 import { undo } from '../ui/undo.ts';
 import type { Ref } from './contract.ts';
 import { createOutbox, type Outbox } from './outbox.ts';
@@ -42,9 +45,9 @@ export function DraftsProvider({ userId, workspaceId, shelf, sample, ...props }:
     // The visit ends with its screens. What a person did in it still has to arrive.
     const store = createDrafts(samples || ((path, options) => (options?.decidedBy
       ? lasting(link.request as typeof request, { userId, workspaceId }) : link.request)(path, options)), workspaceId, undefined, {
-      person: userId, current: () => !unsaved || unsaved.get('sends') === made, kept: shelf,
+      person: userId, current: () => !unsaved || unsaved.get('sends') === made, kept: shelf, also: loader.also,
     });
-    const made: Living = { store, outbox: createOutbox(store, undo, { kept: unsaved }), link, toJSON: () => undefined };
+    const made: Living = { store, outbox: createOutbox(store, undo, { kept: unsaved, scope: mailScope(userId, workspaceId), disconnected: samples ? undefined : disconnected }), link, toJSON: () => undefined };
     unsaved?.set('sends', made);
     return made;
   // A renewed token gives a new request function, not a new account.
@@ -88,5 +91,10 @@ export function DraftsStore({ store, outbox, verifyDecisions, open, asked, child
 export function useDrafts() {
   const shared = useContext(Saved);
   if (!shared) throw new Error('DraftsProvider is required.');
-  return { ...shared, state: useSyncExternalStore(shared.store.subscribe, shared.store.get, shared.store.get) };
+  return shared;
+}
+/** The drafts as they are now. Whoever asks is drawn again at every change of any of them. */
+export function useDraftState() {
+  const { store } = useDrafts();
+  return useSyncExternalStore(store.subscribe, store.get, store.get);
 }

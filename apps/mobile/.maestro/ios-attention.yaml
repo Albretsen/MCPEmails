@@ -47,7 +47,13 @@ appId: com.mcpemails.staging
 - tapOn:
     id: attention-design
 - assertVisible:
+    id: draft-title
+- assertVisible:
+    id: draft-summary
+- assertNotVisible:
     id: edit-draft
+- assertNotVisible:
+    id: save-draft
 - tapOn:
     id: approve-draft
 - assertVisible: "All caught up"

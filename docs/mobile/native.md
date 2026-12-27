@@ -124,6 +124,11 @@ SIMULATOR_UDID="$SIMULATOR_UDID" ./scripts/preview-ios.sh
 
 For MobileBuildMCP choose ios/MCPEmails.xcworkspace, MCPEmails, Debug, arm64 and the same simulator. A cold build can exceed the tool timeout. Check xcodebuild and `xcrun simctl get_app_container "$SIMULATOR_UDID" com.mcpemails.staging` before retrying.
 
+Notifications need two things more in a simulator build:
+
+- **Real pushes from staging:** set `MOBILE_APNS_ENV=development` for `expo prebuild`. Without it, turning on **Notify me on this phone** fails.
+- **The email in a held notification:** name the team, with `DEVELOPMENT_TEAM=<team ID> CODE_SIGN_IDENTITY=-` for xcodebuild. The keychain group that the app and the review share starts with it. `expo run:ios` names none, and then the view only says "Open MCPEmails to review this request."
+
 ### Android emulator on Apple silicon
 
 Start `emulator -avd Pixel_9_API_36 -no-snapshot` in another terminal. Select SERIAL using `adb devices -l`. Wait until `adb -s "$SERIAL" shell getprop sys.boot_completed` returns 1.

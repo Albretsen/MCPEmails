@@ -314,3 +314,30 @@ test('without a connection notifications stay on, and the server hears of the su
   await h.c.refresh();
   assert.deepEqual(h.keys(), [h.phone.native]);
 });
+
+test('a late registration for another workspace cannot restore a signed-out preview key', async () => {
+  const { phone, choice } = keeper();
+  await choice.choose('first', true);
+  const started = Promise.withResolvers<void>();
+  const registered = Promise.withResolvers<{ platform: 'android'; token: string }>();
+  let saved: string | null = JSON.stringify([{ userId: 'first', workspaceId: 'B', installationId: 'id', token: 'device', platform: 'android' }]);
+  const c = createPushController({
+    preview: choice, uuid: () => 'id',
+    consent: { async matches() { return false; }, async clear() {}, async remember() {} },
+    native: {
+      async statusAsync() { return 'authorized'; },
+      registerAsync() { started.resolve(); return registered.promise; },
+      async unregisterAsync() {},
+    },
+    read: async () => saved, save: async value => { saved = value; },
+  });
+  c.attach('first', 'A', async () => { throw Error('unexpected request'); }, ['B']);
+  const refresh = c.refresh();
+  await started.promise;
+  await c.sessionEnded();
+  registered.resolve({ platform: 'android', token: 'late' });
+  await refresh;
+  await settled();
+  assert.equal(phone.native, null);
+  assert.equal(saved, null);
+});

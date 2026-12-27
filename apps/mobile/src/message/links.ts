@@ -55,7 +55,7 @@ const unseen = /[\u0000-\u0020\u007f-\u00a0\u00ad\u034f\u061c\u115f\u1160\u17b4\
 
 /** The host the way it is looked up. Letters from other alphabets are never shown as they look. */
 function hostOf(raw: string): string | null {
-  if (unseen.test(raw)) return null;
+  if (raw.length > 1000 || unseen.test(raw)) return null;
   const host = raw.normalize('NFKC').toLowerCase().replace(/\u3002/g, '.').replace(/\.$/, '');
   if (/^\[[0-9a-f:.]{2,45}\]$/.test(host)) return host;
   const labels = host.split('.').map(label => {
@@ -73,15 +73,18 @@ const plain = (rest: string) => rest.replace(/%(?![0-9a-f]{2})/gi, '%25').replac
 
 function mail(rest: string): Target | null {
   const [, people, query] = /^([^?]*)(.*)$/s.exec(rest)!;
-  const places = decodeURIComponent(people).split(',').map(one => one.trim()).filter(Boolean).map(address => {
+  const read = (list: string) => decodeURIComponent(list).split(',').map(one => one.trim()).filter(Boolean).map(address => {
     const [, name, domain] = /^([^\s<>()[\]\\:;"/]+)@([^@]+)$/.exec(address) ?? [];
     const host = domain && !unseen.test(name) && hostOf(domain);
     return host ? name + '@' + host : '';
   });
-  if (!places.every(Boolean) || !places.length && !query) return null;
+  const places = read(people);
+  // Whoever else gets a copy.
+  const all = places.concat(query.slice(1).split('&').flatMap(part => read(/^(?:to|cc|bcc)=(.*)$/is.exec(part)?.[1] ?? '')));
+  if (!all.every(Boolean) || !all.length && !query) return null;
   const url = 'mailto:' + places.map(place => encodeURIComponent(place).replace(/%(?:40|2B)/g, decodeURIComponent)).join(',') + plain(query);
   // eslint-disable-next-line no-control-regex
-  return { url, place: places.join(', ') || url, web: false, odd: /[^\x00-\x7f]|[@.]xn--/.test(places.join(',')) };
+  return { url, place: all.join(', ') || url, web: false, odd: /[^\x00-\x7f]|[@.]xn--/.test(all.join(',')) };
 }
 
 /** A number as it is dialled. The "(0)" in +44 (0)20 is for callers in the country itself. */
@@ -92,11 +95,13 @@ const dial = (number: string) => number.replace(/^(\s*\+.*?)\(0\)/, '$1').replac
  * another app's scheme (this app's own too), or anything that can be read in two ways.
  */
 export function target(href: string): Target | null {
-  // What a browser takes out before it reads an address.
-  // eslint-disable-next-line no-control-regex
-  const raw = href.replace(/^[\x00-\x20]+|[\x00-\x20]+$/g, '').replace(/[\t\n\r]/g, '');
-  const [, scheme, rest] = /^([a-z][a-z0-9+.-]*):(.*)$/is.exec(raw) ?? [];
-  if (!scheme || raw.length > 8000) return null;
+  if (href.length > 8000) return null;
+  // What a browser takes out before it reads an address: blanks and control characters around it, and lines in it.
+  let [start, end] = [0, href.length];
+  while (href.charCodeAt(start) <= 32) start++;
+  while (end > start && href.charCodeAt(end - 1) <= 32) end--;
+  const [, scheme, rest] = /^([a-z][a-z0-9+.-]*):(.*)$/is.exec(href.slice(start, end).replace(/[\t\n\r]/g, '')) ?? [];
+  if (!scheme) return null;
   try {
     switch (scheme.toLowerCase()) {
       case 'mailto': return mail(rest);
@@ -112,14 +117,15 @@ export function target(href: string): Target | null {
       case 'https': {
         // Browsers read "\" as "/". Others don't, and would go somewhere else.
         const parts = /^\/\/([^/?#]+)(.*)$/s.exec(rest.replace(/^[^?#]*/, start => start.replace(/\\/g, '/')));
-        const [, user, name, port] = /^(.*@)?(\[[^\]]*\]|[^:]*)(?::(\d{0,5}))?$/s.exec(parts?.[1] ?? '') ?? [];
+        const at = parts?.[1].lastIndexOf('@') ?? -1;
+        const [, name, port] = /^(\[[^\]]*\]|[^:]*)(?::(\d{0,5}))?$/s.exec(parts?.[1].slice(at + 1) ?? '') ?? [];
         const host = name && hostOf(name);
         if (!parts || !host) return null;
         const path = parts[2] && !parts[2].startsWith('/') ? '/' + parts[2] : parts[2];
         return {
           // Without the name in front of "@": it only looks like the place this goes to.
           url: scheme.toLowerCase() + '://' + host + (port ? ':' + port : '') + plain(path),
-          place: host, web: true, odd: user !== undefined || /(?:^|\.)xn--/.test(host),
+          place: host, web: true, odd: at >= 0 || /(?:^|\.)xn--/.test(host),
         };
       }
     }
@@ -129,16 +135,25 @@ export function target(href: string): Target | null {
 
 // Where an address in running text ends. Chinese, Japanese and Korean go on without a space.
 const stop = '\\s<>"`{}|\\\\^\\u0000-\\u0020\\u007f-\\u00a0\\u00ab\\u00bb\\u061c\\u1100-\\u11ff\\u2000-\\u206f\\u2e80-\\ud7af\\uf900-\\ufaff\\ufe30-\\ufe4f\\ufeff\\uff00-\\uffef';
-const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?';
+// Letters of any alphabet with spaces between its words. A name is found as a whole or not at all: "exämple.com" is not "mple.com".
+const letter = 'a-z0-9\\u00c0-\\u00d6\\u00d8-\\u00f6\\u00f8-\\u10ff\\u1200-\\u1fff';
+const label = `[${letter}](?:[${letter}-]{0,61}[${letter}])?`;
+const front = `(?<![${letter}\\uff10-\\uff19\\uff21-\\uff3a\\uff41-\\uff5a_@.%+'\\/-]|\\ud835[\\udc00-\\udfff])`;
+const back = `(?![${letter}_@-]|\\.[${letter}])`;
 // Without https:// or www. only endings that are no word and no file type, so a missing space after a full stop makes no link.
 const endings = 'com|org|net|edu|gov|io|app|dev|co|info|biz|shop|eu|uk|de|fr|es|pt|br|nl|no|se|dk|fi|pl|cz|ch|ca|au|nz|jp|kr|cn|tw|hk|sg|mx|ar|cl';
 const pattern = new RegExp([
   `((?:https?:\\/\\/|www\\.)[^${stop}]+)`,
-  `(?<![\\w@.%+'\\/-])(?:`
-    + `([a-z0-9][a-z0-9._%+'-]{0,63}@(?:${label}\\.){1,8}[a-z]{2,24}(?![\\w-]))`,
-  `((?:${label}\\.){1,6}(?:${endings})(?![\\w@-]|\\.[a-z0-9])(?::\\d{2,5})?(?:[/?#][^${stop}]*)?)`,
+  front + `(?:([${letter}][${letter}._%+'-]{0,63}@(?:${label}\\.){1,8}[a-z]{2,24}(?![${letter}_-]))`,
+  `((?:${label}\\.){1,6}(?:${endings})${back}(?::\\d{2,5})?(?:[/?#][^${stop}]*)?)`,
   '([+(]{0,2}\\d[\\d \\u00a0\\u202f().\\/-]{5,24}\\d(?![\\w@])))',
 ].join('|'), 'gi');
+
+// In the words of a link, the other countries' endings and the usual ones that are words count as well: a name is meant there.
+// Not the ones that are files or numbers more often, as in "notes.md" and "Org.nr".
+const claimed = new RegExp(`${front}(?:${label}\\.){1,6}(?:${endings}|a[c-gilmoq-uwxz]|b[abd-jmnorstwyz]|c[acdf-ik-oru-z]|d[ejkmoz]|e[cegr-u]|f[i-kmor]|g[abd-ilmnp-uwy]|h[kmnrtu]|i[del-oq-t]|j[emop]`
+  + '|k[eg-imnprwyz]|l[a-cikr-vy]|m[aceghk-z]|n[acefgilopuz]|om|p[ae-hk-nrtw]|qa|r[eouw]|s[a-egi-or-vx-z]|t[cdf-hj-ortvwz]|u[agksyz]|v[aceginu]|w[fs]|y[et]|z[amw]'
+  + `|bank|blog|click|cloud|club|digital|email|finance|group|help|life|link|live|media|money|news|one|online|page|pay|pro|services|site|space|store|studio|support|team|tech|today|top|travel|vip|website|work|world|xyz|zone)${back}`, 'gi');
 
 const named = /(?:^|[\s(,;|·•])(?:tel|tlf|tél|telefon|telephone|téléphone|teléfono|telefone|telefono|phone|mobile?|mobil|mob|móvil|cell|call|fax|whatsapp|sms)\.?(?:\s+(?:no|nr|number|nummer)\.?)?\s*:?\s*$|(?:電話|電話番号|携帯|电话|手机|手机号|전화|전화번호|휴대폰|연락처)\s*[:：]?\s*$/i;
 
@@ -156,13 +171,12 @@ function phone(raw: string, before: string) {
 
 /** Without the punctuation of the sentence around it. A bracket that was opened inside belongs to it. */
 function trimmed(address: string) {
+  const [round, square] = ['()', '[]'].map(([open, close]) => address.split(close).length - address.split(open).length);
+  const extra: Record<string, number> = { ')': round, ']': square };
   let end = address.length;
   for (; end > 0; end--) {
     const last = address[end - 1];
-    if (last === ')' || last === ']') {
-      const part = address.slice(0, end);
-      if (part.split(last === ')' ? '(' : '[').length >= part.split(last).length) break;
-    } else if (!/[.,;:!?'*]/.test(last)) break;
+    if (last in extra ? extra[last]-- <= 0 : !/[.,;:!?'*]/.test(last)) break;
   }
   return address.slice(0, end);
 }
@@ -201,7 +215,7 @@ function said(text: string) {
   const words = text.trim();
   const [only] = findLinks(words);
   if (only && only.text === words) return target(only.href);
-  return target(words) ?? (/^[^\s@/]+\.[^\s@]+$/.test(words) ? target('https://' + words) : null);
+  return target(words) ?? (/^[^\s@/.]+\.[^\s@]+$/.test(words) ? target('https://' + words) : null);
 }
 
 const same = (url: string) => url.startsWith('mailto:') ? url.toLowerCase() : url.replace(/^https?:\/\/(?:www\.)?/, '//').replace(/\/$/, '');
@@ -213,12 +227,34 @@ export function asks({ text, href }: Link) {
   return !to || to.odd || !words || words.odd || same(words.url) !== same(to.url);
 }
 
-/** A place that the words of a link name, although it goes somewhere else. */
+const kind = ({ web, url }: Pick<Target, 'web' | 'url'>) => web ? 'web' : url.startsWith('mailto:') ? 'mail' : 'phone';
+/** The digits that make a number, wherever it is dialled from: "020…" is "+44 20…" abroad. */
+const digits = (number: string) => number.replace(/\D/g, '').replace(/^0+/, '');
+
+/** Whether an address that the words of a link give is where it goes. */
+function agrees(named: Pick<Target, 'web' | 'url' | 'place'>, to: Target) {
+  const [one, other] = [named.place, to.place];
+  switch (kind(named) + ' ' + kind(to)) {
+    case 'phone phone': return one[0] === '+' && other[0] === '+' ? one === other : digits(other).endsWith(digits(one)) || digits(one).endsWith(digits(other));
+    case 'mail mail': return one.toLowerCase() === other.toLowerCase();
+    case 'web web': case 'web mail': case 'mail web': {
+      const [host, ...hosts] = [one, ...other.split(', ')].map(place => place.slice(place.lastIndexOf('@') + 1).replace(/^www\./, ''));
+      return hosts.every(same => same === host);
+    }
+  }
+  return false;
+}
+
+/** An address or a number that the words of a link give, although it goes somewhere else. */
 function pretended({ text, href }: Link) {
   const to = target(href);
-  const bare = (place?: string) => place?.replace(/^www\./, '');
-  const named = findLinks(text).map(link => target(link.href)).find(place => place?.web);
-  return to?.web && named && bare(named.place) !== bare(to.place) ? named.place : undefined;
+  const wrong = [...findLinks(text).map(link => link.href), ...(text.match(claimed) ?? []).map(name => 'https://' + name)]
+    .flatMap(href => target(href) ?? []).find(named => !to || !agrees(named, to));
+  if (wrong || !to || kind(to) !== 'phone') return wrong?.place;
+  // In a link that calls, any longer number is one to call, but for a date and for the hours.
+  const numbers = (text.match(/(?:\+?\d{0,3}[ \u00a0]?\(\d{1,5}\)|\+?\d)(?:[ \u00a0\u202f./-]{0,3}\d)+/g) ?? [])
+    .filter(number => number.replace(/\D/g, '').length > 4 && phone(number, 'tel') && !/^(?:[01]?\d|2[0-4])\.[0-5]\d ?- ?(?:[01]?\d|2[0-4])\.[0-5]\d$/.test(number)).map(dial);
+  return numbers.some(number => agrees({ url: 'tel:', place: number, web: false }, to)) ? undefined : numbers[0];
 }
 
 /** What a hold on a link shows, and a tap on one that `asks`. `url` is opened, `copy` is copied.

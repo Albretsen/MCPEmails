@@ -14,6 +14,25 @@ function localConsent() {
   };
 }
 
+test('session end clears alerts even without a readable registration', async () => {
+  for (const value of [null, 'invalid', new Error('locked')]) {
+    let cleared = 0, revoked = 0;
+    const c = createPushController({
+      consent: localConsent(), uuid: () => 'id',
+      native: {
+        async statusAsync() { return 'authorized'; },
+        async registerAsync() { return { platform: 'ios', token: 'unused' }; },
+        async clearAlertsAsync() { cleared++; },
+        async unregisterAsync() { revoked++; },
+      },
+      async read() { if (value instanceof Error) throw value; return value; },
+      async save() {},
+    });
+    await c.sessionEnded();
+    assert.deepEqual([cleared, revoked], [1, 0]);
+  }
+});
+
 function harness(capabilities?: string[]) {
   let saved: string | null = null;
   let permission = 'undetermined', calls = 0, revoked = 0;
@@ -118,6 +137,33 @@ test('sign-out cannot be blocked by a native permission prompt and never attache
   release({platform:'ios',token:'late'});
   await enabled;
   assert.equal(writes,0);
+});
+
+test('ending a session while Android is deleting a token cancels a waiting registration', async () => {
+  const deletion = Promise.withResolvers<void>();
+  const checking = Promise.withResolvers<void>();
+  let saved: string | null = null, registrations = 0, wait = false;
+  const c = createPushController({
+    consent: localConsent(), uuid: () => 'id',
+    native: {
+      async statusAsync() { if (wait) checking.resolve(); return 'authorized'; },
+      async registerAsync() { registrations++; return { platform: 'android', token: 'device' }; },
+      unregisterAsync: () => deletion.promise,
+    },
+    read: async () => saved, save: async value => { saved = value; },
+  });
+  c.attach('user', 'scope', async <T>() => ({ user: { id: 'user' }, workspaceId: 'scope', ready: true }) as T);
+  await c.enable();
+  await c.disable();
+  wait = true;
+  const enabling = c.enable();
+  await checking.promise;
+  await Promise.resolve();
+  await c.sessionEnded();
+  deletion.resolve();
+  await enabling;
+  assert.equal(registrations, 1);
+  assert.equal(saved, null);
 });
 
 test('logout during dashboard loading cleans up a previously opted-in device', async () => {
@@ -559,4 +605,35 @@ test('turning on without a connection says so, and is finished when there is one
   h.offline.clear();
   await h.c.refresh();
   assert.equal(h.c.snapshot(), 'on');
+});
+
+test('a delayed opt-out save cannot unregister the next session', async () => {
+  const saving = Promise.withResolvers<void>();
+  const finish = Promise.withResolvers<void>();
+  let saved: string | null = null, revoked = 0;
+  const c = createPushController({
+    consent: localConsent(), uuid: () => 'id',
+    native: {
+      async statusAsync() { return 'authorized'; },
+      async registerAsync() { return { platform: 'android', token: 'device' }; },
+      async unregisterAsync() { revoked++; },
+    },
+    read: async () => saved,
+    async save(value) {
+      saved = value;
+      if (value && JSON.parse(value)[0]?.disabled) { saving.resolve(); await finish.promise; }
+    },
+  });
+  const open = (id: string) => c.attach(id, 'scope', async <T>() => ({ user: { id }, workspaceId: 'scope', ready: true }) as T);
+  open('first');
+  await c.enable();
+  const disabling = c.disable();
+  await saving.promise;
+  await c.sessionEnded();
+  open('second');
+  await c.enable();
+  finish.resolve();
+  await disabling;
+  assert.equal(revoked, 1);
+  assert.equal(c.snapshot(), 'on');
 });

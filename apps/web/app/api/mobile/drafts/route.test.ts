@@ -140,7 +140,7 @@ test('a draft with formatting says so, and shows it for the version on screen on
   assert.deepEqual([status, body.workspaceId, Object.keys(body).sort()], [200, 'w', ['formatted', 'user', 'workspaceId']]);
   // The mailbox is read like for the draft itself, with the same checks there.
   assert.deepEqual([asked[1].op, asked[1].args], ['read', { inbox_id: 'box', draft_id: 'd1' }]);
-  assert.match(body.formatted.html, /^<p>Pay <b>1000<\/b> on <a href="link:0">Friday<\/a><\/p><span class="picture">/);
+  assert.match(body.formatted.html, /^<p style="margin: 1em 0">Pay <b>1000<\/b> on <a href="link:0">Friday<\/a><\/p><span class="picture">/);
   assert.deepEqual(body.formatted.links, [{ text: 'Friday', href: 'https://example.org/x' }]);
   for (const row of [{ ...rich, html: null }, { ...rich, text: null, html: null }, { ...rich, html: '<p style="display:none">secret</p><b>Hi</b>' }, stored]) {
     answer = () => Response.json({ status: 'ok', draft: row });

@@ -1,7 +1,7 @@
 import { t } from '../i18n/index.ts';
 import { isHosted } from '../auth/deployment.ts';
 import { Loading } from '../ui/Loading';
-import { Sky, SkyScrollView } from './SkyScrollView';
+import { SkyScrollView } from './SkyScrollView';
 import { Touch, space } from '../ui/Touch';
 import type { Summary } from "./account";
 import type { useAuth } from "../auth/useAuth";
@@ -10,26 +10,24 @@ import { Action, ErrorText } from "../ui/Air";
 import { margin } from '../ui/bars.ts';
 import { LoadProblem } from '../ui/LoadProblem';
 import { SettingsButton } from '../ui/Sliders';
-import { LinearGradient } from 'expo-linear-gradient';
 import { SymbolView } from '../ui/Symbol';
 import { ItemIcon } from '../settings/Feed';
-import { glide, JoinedCard } from '../ui/JoinedCard';
+import { MailCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { closeRow, RowActions, type RowAction } from '../ui/RowActions';
 import { useReducedMotion } from '../ui/Motion';
 import { type ReactNode, useState } from 'react';
 import {
-  Image, RefreshControl,
+  RefreshControl,
   StyleSheet, Text, useWindowDimensions, View,
 } from 'react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { CaughtUpSky } from '../ui/CaughtUpSky';
 import { Words } from '../ui/Words';
 import type { AttentionItem, AttentionState } from './model';
 import { feedback, panel, useAttention } from './theme';
 
-const enter = FadeInDown.duration(320);
+const enter = FadeIn.duration(140);
 
 type Props = {
   state: AttentionState;
@@ -48,7 +46,7 @@ function press(action: () => void) {
   return () => { feedback(); action(); };
 }
 
-function AttentionRow({ item, first, last, openItem, decide }: Pick<Props, 'openItem' | 'decide'> & { item: AttentionItem; first: boolean; last: boolean }) {
+function AttentionRow({ item, index, last, openItem, decide }: Pick<Props, 'openItem' | 'decide'> & { item: AttentionItem; index: number; last: boolean }) {
   const id = 'attention-' + item.id;
   const review = item.kind === 'approval';
   const failed = item.kind === 'failed';
@@ -56,13 +54,13 @@ function AttentionRow({ item, first, last, openItem, decide }: Pick<Props, 'open
     { id: 'approve', label: t('Approve'), icon: { ios: 'checkmark', android: 'check' }, kind: 'main', press: () => decide(item, 'approved') },
     { id: 'reject', label: t('Reject'), icon: { ios: 'xmark', android: 'close' }, kind: 'destructive', press: () => decide(item, 'rejected') },
   ];
-  return <JoinedCard first={first} last={last}>
+  return <MailCard first={!index} last={last}>
     <RowActions id={id} {...review && { lead: approve, trail: reject, menu: [approve, reject] }}>
-      <MailRow id={id} subject={failed ? t('Not sent') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
+      <MailRow index={index} id={id} subject={failed ? t('Not sent') : item.title} to={review ? [item.recipient] : undefined} inbox={review ? undefined : item.mailbox}
         icon={!review && <ItemIcon kind={item.kind} subject={item.title} />} preview={review ? item.summary : failed ? item.title + ' · ' + item.recipient : undefined}
         scheduled={item.scheduled} source={review ? item.assistant + ' · ' + item.time : item.time} press={() => openItem(item)} />
     </RowActions>
-  </JoinedCard>;
+  </MailCard>;
 }
 
 function Group({ label, items, ...row }: { label: string; items: AttentionItem[] } & Pick<Props, 'openItem' | 'decide'>) {
@@ -70,9 +68,9 @@ function Group({ label, items, ...row }: { label: string; items: AttentionItem[]
   const reduced = useReducedMotion();
   if (!items.length) return null;
   return (
-    <Animated.View layout={reduced ? undefined : glide} style={styles.section}>
+    <Animated.View entering={reduced ? undefined : enter} style={styles.section}>
       <Text accessibilityRole="header" style={[styles.sectionTitle, { color: air.body }]}>{label}</Text>
-      <View>{items.map((item, index) => <AttentionRow key={item.eventId ?? item.id} {...row} item={item} first={!index} last={index === items.length - 1} />)}</View>
+      <View>{items.map((item, index) => <AttentionRow key={item.eventId ?? item.id} {...row} item={item} index={index} last={index === items.length - 1} />)}</View>
     </Animated.View>
   );
 }
@@ -96,9 +94,7 @@ function Status({ scenario, retry, openRecent, card }: { scenario: AttentionStat
     title={t('Couldn’t load your requests')} offline={scenario === 'offline'} />;
   return (
     <Animated.View key={scenario} entering={reduced ? undefined : enter} style={[styles.status, card && { paddingBottom: space[24] }]}>
-      {clear ? (
-        <CaughtUpSky />
-      ) : <Loading />}
+      {!clear && <Loading />}
       <Words beside={40} accessibilityRole="header" accessibilityLiveRegion="polite"
         style={[styles.statusTitle, { color: air.ink }]}>{clear ? t('All caught up') : t('Checking for updates…')}</Words>
       {clear && openRecent && <Recent onPress={openRecent} />}
@@ -111,7 +107,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const clear = state.scenario === 'clear';
-  const toolbar = { backgroundColor: air.dark ? '#253f60' : '#ffffffb8' };
+  const toolbar = { backgroundColor: air.paper };
   const populated = state.scenario === 'populated';
   const approvals = state.items.filter(row => row.kind === 'approval');
   const problems = state.items.filter(row => row.kind !== 'approval');
@@ -120,12 +116,7 @@ export function Home({ state, openItem, decide, openRecent, openSettings, openSc
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: margin(width, insets) }}
       refresh={{ refreshing: state.refreshing, onRefresh: refresh }} onScrollBeginDrag={() => closeRow()}
-      backdrop={<Sky>
-        <LinearGradient colors={[air.sky, clear ? air.dark ? '#182e50' : '#a6dbff' : air.page, air.page]}
-          locations={[0, clear ? .33 : .95, 1]} style={{ height: clear ? '84%' : 360 }} />
-        {!clear && <Image accessible={false} source={air.dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png')}
-          style={{ position: 'absolute', right: -18, top: insets.top + 52, width: width * .58, height: width * .262, opacity: .82 }} />}
-      </Sky>}>
+    >
       <View style={styles.column}>
         <View style={styles.bar}>
           <Touch accessibilityRole="button" testID="open-scenarios" onPress={press(openScenarios)}
@@ -162,7 +153,7 @@ const styles = StyleSheet.create({
   link: { fontSize: 16, fontWeight: '600', flexShrink: 1 },
   history: { marginTop: space[20] },
   accountStatus: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingVertical: space[32] },
-  status: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingBottom: 115 },
+  status: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[12], paddingBottom: 12 },
   statusTitle: { fontSize: 26, fontWeight: '700', textAlign: 'center', letterSpacing: -.75 },
   explain: { fontSize: 17, lineHeight: 24, textAlign: 'center', maxWidth: 300 },
 });
@@ -189,7 +180,7 @@ export function AccountHome({ auth, snapshot, retry, openSettings, openMailbox, 
   ] as const : [];
   const clear = summary?.mailboxConnected && counts.every(([count]) => count === 0);
   return (
-    <SkyScrollView testID="home" clock backdrop={<Sky />}
+    <SkyScrollView testID="home" clock
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingBottom: insets.bottom + space[20],
         paddingHorizontal: margin(width, insets) }}
       refreshControl={auth ? <RefreshControl refreshing={snapshot === 'loading'} onRefresh={retry} /> : undefined}>

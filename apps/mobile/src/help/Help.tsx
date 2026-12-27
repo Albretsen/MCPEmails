@@ -51,12 +51,13 @@ type HelpProps = {
   // Missing when nobody is signed in or the screen shows sample data.
   contact?: (topic?: Topic) => void;
   signedOut?: boolean;
+  setup?: ReactNode;
   shortcuts?: Partial<Record<Shortcut, () => void>>;
 };
 
 const groups = helpArticles(Platform.OS === 'ios');
 
-export function Help({ article: id, open, contact, signedOut, shortcuts }: HelpProps) {
+export function Help({ article: id, open, contact, signedOut, shortcuts, setup }: HelpProps) {
   const air = useAttention();
   const article = id && findArticle(groups, id);
   const write = (topic?: Topic) => contact && <Section label={t('Still need help?')} note={t('We reply by email within one business day.')}>
@@ -64,6 +65,7 @@ export function Help({ article: id, open, contact, signedOut, shortcuts }: HelpP
       icon={<Mark name={{ ios: 'bubble.left', android: 'chat_bubble' }} />} onPress={() => contact(topic)} />
   </Section>;
   if (!article) return <Page id="help-home">
+    {setup}
     {groups.map(group => <Section key={group.label} label={group.label}>
       {group.articles.map(item => <Row key={item.id} id={'help-' + item.id} title={item.title}
         icon={<Mark name={item.icon} />} onPress={() => open(item.id)} />)}

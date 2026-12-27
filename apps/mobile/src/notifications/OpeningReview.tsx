@@ -88,7 +88,7 @@ function Opening({ status, preview, home, onScroll }: Shown) {
           detail: t('Check your connection and open it again from Attention.'),
         } : { icon: { ios: 'envelope', android: 'mail' }, title: t('This request is no longer waiting') }} />)}
       {known && <>
-        <DraftHeading assistant={known.assistant} expires={known.expiresAt ? expiry(known.expiresAt, now) : undefined} title={known.draft.title} reserveEdit={known.editable} noEdit={known.noEdit || undefined} busy
+        <DraftHeading assistant={known.assistant} expires={known.expiresAt ? expiry(known.expiresAt, now) : undefined} title={known.draft.title} noEdit={known.noEdit || undefined}
           time={moment(known.createdAt)} />
         <SenderWarning reason={known.senderWarning} />
         {known.forward && !known.noDelivery && <OriginalView />}

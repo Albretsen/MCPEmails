@@ -1,6 +1,5 @@
 import { t } from '../i18n/index.ts';
 import { useReducedMotion } from '../ui/Motion';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { AccessibilityInfo, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, {
@@ -10,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { type Decision, practiceCard, practiceReceipt } from '../onboarding/practice';
 import { PracticeReview, usePracticeCard } from '../onboarding/PracticeReview';
-import { Action, useAir } from '../ui/Air';
+import { Action } from '../ui/Air';
 import { ArrivalCheck } from '../ui/Arrival';
 import { SKY_PAGE } from '../ui/skyLayout.ts';
 import { Sentence, Words } from '../ui/Words';
@@ -34,7 +33,6 @@ type Props = {
 
 function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAgain' | 'onSignIn' | 'onRegister'> & { decision: Decision }) {
   const air = useAttention();
-  const sky = useAir(true);
   const reduced = useReducedMotion();
   const clock = useSharedValue(reduced ? 1560 : 280);
   useEffect(() => {
@@ -51,7 +49,7 @@ function Finished({ decision, onAgain, onSignIn, onRegister }: Pick<Props, 'onAg
       <ArrivalCheck clock={clock} dark={air.dark} />
       <Animated.View entering={reduced ? undefined : FadeInDown.duration(180)}>
         <Words beside={48} page={SKY_PAGE} accessibilityRole="header" style={[s.title, { color: air.ink }]}>{t("You decide what goes out")}</Words>
-        <Sentence style={[s.receipt, { color: sky.body }]}>{practiceReceipt(decision)}</Sentence>
+        <Sentence style={[s.receipt, { color: air.body }]}>{practiceReceipt(decision)}</Sentence>
         <Sentence style={[s.next, { color: air.ink }]}>{t("Connect your inbox and assistant to review real requests here.")}</Sentence>
         <Action label={t("Create account")} testID="demo-register" onPress={onRegister} />
         <AccountLink testID="demo-sign-in" onPress={onSignIn} />
@@ -71,7 +69,6 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
 
   return (
     <View style={{ flex: 1, backgroundColor: air.page, paddingLeft: inset.left, paddingRight: inset.right }}>
-      <LinearGradient pointerEvents="none" colors={[air.sky, air.page]} style={s.tint} />
       <ScrollView contentInsetAdjustmentBehavior="never"
         contentContainerStyle={[s.body, { paddingTop: space[20], paddingBottom: inset.bottom + 24 }]}>
         {choice ? <Answer scenario={choice} onRegister={onRegister} onReview={onReview} />
@@ -83,7 +80,6 @@ export function Demo({ choiceId, review, decision, onChoose, onReview, onDecisio
 }
 
 const s = StyleSheet.create({
-  tint: { position: 'absolute', top: 0, left: 0, right: 0, height: '50%' },
   body: { width: '100%', maxWidth: 540, alignSelf: 'center', paddingHorizontal: space[20], gap: space[24] },
   disclaimer: { fontSize: 14, textAlign: 'center' },
   title: { fontSize: 31, textAlign: 'center', fontWeight: '700', letterSpacing: -1.05, marginTop: 20 },

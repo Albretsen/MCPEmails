@@ -2,9 +2,11 @@ import type { Formatted } from '../message/formatted.ts';
 import type { AttentionItem } from '../settings/contract.ts';
 
 // Emails for `held-message`: links, formatting, many recipients, and every reason
-// why there is no Edit. The formatted ones are what the server makes of such emails.
+// why there is no Edit. The formatted ones are what the server makes of such emails. Its tests check
+// each of them (apps/web/src/lib/mobile/approvals.test.ts).
 type Sample = { subject: string; body: string; to?: string[]; cc?: string[]; look?: Partial<Formatted> & Pick<Formatted, 'html'> } & Pick<Partial<AttentionItem>, 'noEdit' | 'forward'>;
 
+const p = (...texts: string[]) => texts.map(text => `<p style="margin: 1em 0">${text}</p>`).join('');
 const table = (space: number, ...rows: string[][]) => `<table style="border-collapse: collapse"><tbody>${rows.map((row, i) => `<tr>${row.map(text =>
   `<${i ? 'td' : 'th'} style="padding: ${space}px; border: 1px solid rgb(204, 204, 204)">${text}</${i ? 'td' : 'th'}>`).join('')}</tr>`).join('')}</tbody></table>`;
 const prices = [['Size', 'Price', 'Ready'], ['50 x 70 cm', '$120', 'Thursday'], ['70 x 100 cm', '$180', 'Friday']];
@@ -12,22 +14,22 @@ const orders = [['Order', 'Customer', 'Size', 'Frame', 'Glass', 'Paper', 'Ready'
   ['2040', 'Sam Lee', '50 x 70 cm', 'Oak', 'Clear', 'Matte', 'Monday', '$120', 'Yes'], ['2041', 'Lina Park', '70 x 100 cm', 'Black', 'Museum', 'Cotton', 'Wednesday', '$310', 'No']];
 const lines = (rows: string[][]) => rows.flat().join('\n');
 const short = { body: 'Hi Maya,\n\nThe prints arrive on Thursday, not Wednesday.\n\nAlex', noEdit: 'formatting',
-  look: { html: '<p>Hi Maya,</p><p>The prints arrive on <b>Thursday</b>, not Wednesday.</p><p>Alex</p>' } };
+  look: { html: p('Hi Maya,', 'The prints arrive on <b>Thursday</b>, not Wednesday.', 'Alex') } };
 
 export const messages: Sample[] = [
   { subject: 'An offer with a table and a list', noEdit: 'formatting',
     body: `Your offer is ready\nHi Maya,\n\nHere are the prices for the autumn exhibition. They include framing and glass.\n\n${lines(prices)}\n• Delivery is free over $200\n• The frames are oak or black\nSee all prices (https://example.com/prices?from=offer), or write to maya@example.com. You can also call +47 22 33 44 55.\n\nAlex`,
-    look: { html: `<div style="font-family: sans-serif"><h2>Your offer is ready</h2><p>Hi Maya,</p><p>Here are the prices for the <b>autumn exhibition</b>. They include <i>framing and glass</i>.</p>${table(8, ...prices)}<ul><li>Delivery is free over $200</li><li>The frames are oak or black</li></ul><p>See <a href="link:0">all prices</a>, or write to <a href="link:1">maya@example.com</a>. You can also call +47 22 33 44 55.</p><p>Alex</p></div>`,
+    look: { html: `<div style="font-family: sans-serif"><h2 style="line-height: 1.3; font-size: 1.5rem; margin: 0.83em 0">Your offer is ready</h2>${p('Hi Maya,', 'Here are the prices for the <b>autumn exhibition</b>. They include <i>framing and glass</i>.')}${table(8, ...prices)}<ul style="padding: 0 0 0 1.5em; margin: 1em 0"><li>Delivery is free over $200</li><li>The frames are oak or black</li></ul>${p('See <a href="link:0">all prices</a>, or write to <a href="link:1">maya@example.com</a>. You can also call +47 22 33 44 55.', 'Alex')}</div>`,
       links: [{ text: 'all prices', href: 'https://example.com/prices?from=offer' }, { text: 'maya@example.com', href: 'mailto:maya@example.com' }] } },
   // Its last link says one place and goes to another.
   { subject: 'News in colors of its own', noEdit: 'formatting',
     body: 'Sample Studio\n[Image: Prints on a wall, example.com]\nHi Maya,\n\nThe studio is open Saturday from 10 to 4.\n\nBook a visit (https://example.com/visit)\n\nYour invoice is at example.com/invoice (https://invoices.example.net/i/2040).',
-    look: { html: '<div style="background-color: rgb(244, 239, 230)"><table style="border-spacing: 0px; margin-right: auto; margin-left: auto; background-color: rgb(255, 250, 240); max-width: 600px; width: 100%"><tbody><tr><td style="padding: 24px 16px; font-size: 1.412rem; color: rgb(255, 255, 255); background-color: rgb(29, 53, 87)">Sample Studio</td></tr><tr><td style="padding: 24px 16px; color: rgb(51, 51, 51)"><span class="picture">Image: Prints on a wall, example.com</span><p>Hi Maya,</p><p>The studio is open <b style="color: rgb(193, 18, 31)">Saturday</b> from 10 to 4.</p><p><a href="link:0" style="text-decoration: none; padding: 12px 20px; border-radius: 6px; color: rgb(255, 255, 255); background-color: rgb(230, 57, 70); display: inline-block">Book a visit</a></p><p>Your invoice is at <a href="link:1">example.com/invoice</a>.</p></td></tr></tbody></table></div>',
+    look: { html: `<div style="color: rgb(0, 0, 0); background-color: rgb(244, 239, 230)"><table style="background-color: rgb(255, 250, 240); margin: 0 auto; max-width: 600px; width: 100%"><tbody><tr><td style="font-size: 1.412rem; color: rgb(255, 255, 255); background-color: rgb(29, 53, 87); padding: 24px 16px">Sample Studio</td></tr><tr><td style="color: rgb(51, 51, 51); padding: 24px 16px"><span class="picture">Image: Prints on a wall, example.com</span>${p('Hi Maya,', 'The studio is open <b style="color: rgb(193, 18, 31)">Saturday</b> from 10 to 4.', '<a href="link:0" style="color: rgb(255, 255, 255); background-color: rgb(230, 57, 70); padding: 12px 20px; border-radius: 6px; max-width: 100%; display: inline-block">Book a visit</a>', 'Your invoice is at <a href="link:1" style="color: rgb(0, 0, 238)">example.com/invoice</a>.')}</td></tr></tbody></table></div>`,
       links: [{ text: 'Book a visit', href: 'https://example.com/visit' }, { text: 'example.com/invoice', href: 'https://invoices.example.net/i/2040' }], colors: true, remote: 1 } },
   { subject: 'A table wider than the phone', noEdit: 'formatting', body: `Hi Maya,\n\nThese are the orders for next week.\n\n${lines(orders)}\nAlex`,
-    look: { html: `<p>Hi Maya,</p><p>These are the orders for next week.</p>${table(6, ...orders)}<p>Alex</p>` } },
+    look: { html: p('Hi Maya,', 'These are the orders for next week.') + table(6, ...orders) + p('Alex') } },
   { subject: 'From right to left', noEdit: 'formatting', body: 'مرحبا مايا،\n\nالصور جاهزة يوم الخميس. يمكنك زيارة موقعنا (https://example.com/ar).\n\n• التوصيل مجاني\n• الإطارات من خشب البلوط',
-    look: { html: '<div dir="rtl"><p>مرحبا مايا،</p><p>الصور جاهزة يوم <b>الخميس</b>. يمكنك زيارة <a href="link:0">موقعنا</a>.</p><ul><li>التوصيل مجاني</li><li>الإطارات من خشب البلوط</li></ul></div>', links: [{ text: 'موقعنا', href: 'https://example.com/ar' }] } },
+    look: { html: `<div dir="rtl">${p('مرحبا مايا،', 'الصور جاهزة يوم <b>الخميس</b>. يمكنك زيارة <a href="link:0">موقعنا</a>.')}<ul style="padding: 0 1.5em 0 0; margin: 1em 0"><li>التوصيل مجاني</li><li>الإطارات من خشب البلوط</li></ul></div>`, links: [{ text: 'موقعنا', href: 'https://example.com/ar' }] } },
   { ...short, subject: 'Formatting that takes a while' },
   { ...short, subject: 'Formatting that fails the first time' },
   { subject: 'Links, addresses and numbers', body: [

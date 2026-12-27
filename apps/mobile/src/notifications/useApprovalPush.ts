@@ -24,6 +24,7 @@ const native = requireOptionalNativeModule<GrantStore & {
   addListener?(event: 'tokenChanged', fn: () => void): { remove(): void };
   registerAsync(): Promise<{ platform: 'ios' | 'android'; token: string }>;
   statusAsync(): Promise<string>;
+  clearAlertsAsync?(): Promise<void>;
   unregisterAsync(): Promise<void>;
 }>('ReviewResponse');
 const shared = requireOptionalNativeModule<{ setPreviewKey?(key: string | null): boolean }>('SharedState');

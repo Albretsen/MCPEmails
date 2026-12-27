@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, AppState, Platform, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { useAttention } from '../attention/theme';
 import { t } from '../i18n/index.ts';
 import { Action, ErrorText } from './Air';
 import { isOffline } from './offline.ts';
+import { useSaid } from './onTop.ts';
 import { SymbolView, type SymbolViewProps } from './Symbol';
 import { Sentence, Words } from './Words';
 
@@ -55,9 +56,7 @@ export function Centered({ icon, tone = 'blue', title, detail, problem, action, 
   action?: { label: string; id: string; press: () => void; busy?: boolean };
 }) {
   const air = useAttention();
-  useEffect(() => {
-    if (alert && Platform.OS === 'ios') AccessibilityInfo.announceForAccessibilityWithOptions([titled(title), detail].filter(Boolean).join('. '), { queue: true });
-  }, [alert, title, detail]);
+  useSaid(alert && [titled(title), detail].filter(Boolean).join('. '));
   return <View style={s.page}>
     <View style={[s.dot, { backgroundColor: air.wash }]}><SymbolView name={icon} size={32} tintColor={air[tone]} /></View>
     <Words beside={76} accessibilityRole="header" accessibilityLiveRegion={alert ? 'polite' : undefined} style={[s.title, { color: air.ink }]}>{titled(title)}</Words>

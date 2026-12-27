@@ -3,11 +3,12 @@ import { AccountAccessLost, hasStatus, NotAsked, WorkspaceUnavailable } from '..
 import type { Options } from '../auth/fixtureClient.ts';
 import { moment } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
+import { copyRequest, mailScope } from '../ui/receipt.ts';
 import type { Ended, Undo } from '../ui/undo.ts';
 import { sameRequest, type DraftCheck } from './approval.ts';
 import { batchChange, batchSize, decidedText, isOver, outcomeOf, refused, troubleText, type Decision, type Outcome } from './batch.ts';
 import { createSettingsClient } from './client.ts';
-import type { ActivityEntry, AppData, AttentionItem } from './contract.ts';
+import type { ActivityEntry, AppData, AttentionItem, Mailbox } from './contract.ts';
 import { lasting, sessionRequest } from './workspace.ts';
 
 type Request = <T>(path: string, options?: Options) => Promise<T>;
@@ -42,6 +43,7 @@ export type Screen = {
 
 type Ports = {
   undo: Undo;
+  disconnected?: () => Promise<boolean>;
   /** The server agreed. `shown`: the card is still up. `empty`: nothing else waits. */
   agreed: (order: Order, now: { shown: boolean; empty: boolean }) => void;
   /** Something came back, or wasn't sent. */
@@ -76,7 +78,7 @@ const unsent = (row: ActivityEntry) => [unconfirmed(row) ? '' : t('Not sent'), r
  * after another, always with the exact version that was on screen. Asking twice is safe, because the server accepts a
  * version only once, but an answer that never came is first looked up.
  */
-export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) {
+export function createDecisions({ undo, disconnected, agreed, trouble, clock = real }: Ports) {
   /** What was decided here. Per account: a rebuilt sample starts afresh. */
   let decided = new WeakMap<Request, Map<string, Step>>();
   const shown = new WeakMap<AppData, Record<string, { rows: string; data: AppData }>>();
@@ -225,7 +227,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     }
   }
 
-  /** "Sending…" becomes "Sent" with the answer that shows it. */
+  /** Approval is immediate. Only confirmed delivery can say "Sent". */
   function follow({ owner, items }: Order, first: AppData | undefined) {
     return new Promise<Ended | void>(resolve => {
       const timer = clock.set(() => finish(), patience);
@@ -254,16 +256,15 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
     });
   }
 
-  async function carryOut(order: Order, id: number, say: (message: string) => void, told: () => void): Promise<Ended | void> {
+  async function carryOut(order: Order, id: number, offline: Promise<boolean> | undefined, told: () => void): Promise<Ended | void> {
     const { owner, action, items, noDelivery } = order;
     const now = visit;
     const since = clock.now();
-    if (action === 'approve' && !noDelivery && items.some(item => !item.draft?.sendAt)) say(t('Sending…'));
     const { arrived } = order;
     const there = arrived ? await within(patience, () => Promise.all(items.map(arrived))).catch(() => undefined) : items;
     if (now !== visit) return;
     const turn = line.then(async (): ReturnType<typeof tell> => {
-      if (!there) return { outcomes: items.map(() => 'connection') };
+      if (!there || (offline && await offline)) return { outcomes: items.map(() => 'connection') };
       // Another version is refused by the server. A check that fails is no answer: the send compares again.
       const found = action === 'approve' ? await order.check?.catch(() => undefined) : undefined;
       if (found === 'gone' || found === 'blocked') return { outcomes: items.map(() => found) };
@@ -300,7 +301,7 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
 
   return {
     /** False: nothing here can be decided any more. Otherwise it is out of every list, and Undo is up. */
-    decide(order: Order): boolean {
+    decide(order: Order, mailboxes: readonly Pick<Mailbox, 'id' | 'email'>[] = []): boolean {
       const rows = marks(order.owner.request);
       const items = order.items.filter(item => !rows.has(keyOf(item)) && !isOver(item, clock.now()));
       if (!items.length) return false;
@@ -310,12 +311,17 @@ export function createDecisions({ undo, agreed, trouble, clock = real }: Ports) 
       };
       const ends = items.flatMap(item => [item.expiresAt, order.action === 'approve' ? item.draft?.sendAt : undefined])
         .flatMap(time => time ? [Date.parse(time)] : []);
+      // Snapshot each sender before the list refreshes or the person switches workspaces.
+      const senders = new Map(mailboxes.map(box => [box.id, box.email]));
+      const copies = items.map(item => copyRequest(item, senders.get(item.mailboxId)));
       put(false);
+      const offline = order.live && !order.noDelivery && order.action === 'approve' ? disconnected?.() : undefined;
       const id = undo.offer({
+        blocked: offline, scope: mailScope(order.owner.userId, order.owner.workspaceId), receipt: () => copies,
         title: items.length === 1 ? items[0].subject : undefined, message: decidedText(order.action, items.length),
         quiet: order.action === 'reject', until: ends.length ? Math.min(...ends) - margin : undefined,
         undo: () => put(true),
-        commit: (say, told) => carryOut({ ...order, items }, id, say, told),
+        commit: (_, told) => carryOut({ ...order, items }, id, offline, told),
       });
       return true;
     },

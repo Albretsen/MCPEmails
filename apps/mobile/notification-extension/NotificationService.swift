@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 
 // The push carries only a reference. All display fields come from the currently
@@ -35,6 +36,63 @@ extension NotificationPreview {
   }
 }
 
+/// `moment()` in src/i18n/dates.ts: "Today, 14:30", "Monday, 14:30" within a week, otherwise "12 December, 14:30".
+func moment(_ at: Date, now: Date, locale: Locale = .current, calendar: Calendar = .current) -> String {
+  func written(_ parts: String) -> String {
+    let format = DateFormatter()
+    format.locale = locale
+    format.calendar = calendar
+    format.timeZone = calendar.timeZone
+    format.setLocalizedDateFormatFromTemplate(parts)
+    return format.string(from: at)
+  }
+  let away = calendar.dateComponents([.day], from: calendar.startOfDay(for: now), to: calendar.startOfDay(for: at)).day ?? 0
+  let day = away == 0 ? NSLocalizedString("Today", comment: "") : away == 1 ? NSLocalizedString("Tomorrow", comment: "")
+    : written(away < 7 ? "EEEE" : calendar.isDate(at, equalTo: now, toGranularity: .year) ? "MMMMd" : "yMMMMd")
+  let between = ["zh", "ja", "ko"].contains(locale.language.languageCode?.identifier ?? "") ? " " : ", "
+  return day.prefix(1).uppercased(with: locale) + day.dropFirst() + between + written("jmm")
+}
+
+/// Words of an email as they go into `width`, at most `lines` of them, and whether that is all.
+///
+/// A label puts a hyphen into every word that is longer than a line, and an address with one more hyphen is another
+/// address. So such words get a line break of ours (U+2028), after an "@" or a "." of their own where there is one.
+/// What is cut ends in "…", also between two paragraphs, where a label would stop without a sign that more follows.
+func fitted(_ text: String, font: CTFont, width: CGFloat, lines: Int = .max) -> (text: String, whole: Bool) {
+  // Enough for some screens, and little enough to measure at once.
+  let part = text.prefix(10_000)
+  var out = "", count = 0
+  func cut(_ sign: String) -> (text: String, whole: Bool) {
+    (String(out.reversed().drop { $0.isWhitespace }.reversed()) + sign, false)
+  }
+  for (number, paragraph) in part.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline).enumerated() {
+    if count >= lines { return cut("\n\n…") }
+    if number > 0 { out += "\n" }
+    if paragraph.isEmpty { count += 1 }
+    let words = NSAttributedString(string: String(paragraph), attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font])
+    let all = words.string as NSString, typesetter = CTTypesetterCreateWithAttributedString(words)
+    var at = 0
+    while at < all.length {
+      if count >= lines { return cut("…") }
+      var end = min(all.length, at + max(1, CTTypesetterSuggestLineBreak(typesetter, at, Double(width))))
+      var line = all.substring(with: NSRange(location: at, length: end - at))
+      if end < all.length, let last = line.last, !last.isWhitespace, all.character(at: end) != 32 {
+        // Inside a word. Not inside a name or a number in it, if that can be helped.
+        let rest = line.reversed().prefix { $0.isASCII && ($0.isLetter || $0.isNumber) }.count
+        if rest < line.count, !line.dropLast(rest).last!.isWhitespace {
+          line = String(line.dropLast(rest))
+          end -= rest
+        }
+        line += "\u{2028}"
+      }
+      out += line
+      at = end
+      count += 1
+    }
+  }
+  return part.endIndex == text.endIndex ? (out, true) : cut("…")
+}
+
 fileprivate struct Message: Decodable, Equatable, Sendable {
   struct Attachment: Decodable, Equatable, Sendable {
     let id, name, mime: String
@@ -58,6 +116,8 @@ fileprivate struct Message: Decodable, Equatable, Sendable {
 }
 
 private struct Unavailable: Error {}
+/// The request still waits, but it isn't the email that was shown. Nothing was decided.
+struct Changed: Error {}
 private final class NoRedirect: NSObject, URLSessionTaskDelegate {
   func urlSession(_ session: URLSession, task: URLSessionTask,
                   willPerformHTTPRedirection response: HTTPURLResponse, newRequest request: URLRequest,
@@ -191,8 +251,9 @@ enum NotificationService {
     let snapshot = try await request(ref, grant: grant)
     let items = snapshot.attention.filter { $0.id == ref["id"] }
     guard items.count == 1, let item = items.first, item.kind == "approval", item.canDecide == true,
-          item.createdAt == ref["createdAt"], String(item.revision) == ref["revision"],
-          UUID(uuidString: item.mailboxId) != nil, let draft = item.draft?.value else { throw Unavailable() }
+          item.createdAt == ref["createdAt"] else { throw Unavailable() }
+    guard String(item.revision) == ref["revision"] else { throw Changed() }
+    guard UUID(uuidString: item.mailboxId) != nil, let draft = item.draft?.value else { throw Unavailable() }
     let boxes = snapshot.mailboxes.filter { $0.id == item.mailboxId }
     let addresses = draft.to + draft.cc + draft.bcc
     guard boxes.count == 1, let box = boxes.first, box.status == "active", line(box.email),
@@ -225,11 +286,13 @@ enum NotificationService {
     try await load(reference, grant: authorized(reference))
   }
 
-  static func decide(_ reference: [String: String], preview: NotificationPreview, approve: Bool) async throws {
+  /// Returns how many requests still wait, for the number on the icon: the rows that badgeCount() counts on the server
+  /// (notices.ts). Nil when the alert is from another workspace than the one the icon stands for.
+  static func decide(_ reference: [String: String], preview: NotificationPreview, approve: Bool) async throws -> Int? {
     let grant = try authorized(reference)
     guard preview.complete, preview.reference == reference, let id = reference["id"], let created = reference["createdAt"],
-          let revision = Int(reference["revision"] ?? ""),
-          try await load(reference, grant: grant) == preview else { throw Unavailable() }
+          let revision = Int(reference["revision"] ?? "") else { throw Unavailable() }
+    guard try await load(reference, grant: grant) == preview else { throw Changed() }
     let decision = Decision(id: id, mailboxId: preview.mailboxId, createdAt: created,
                             action: approve ? "approve" : "reject", revision: revision)
     let result = try await request(reference, grant: grant, decision: decision)
@@ -239,5 +302,7 @@ enum NotificationService {
           outcome.mailboxId == preview.mailboxId, outcome.version == reference["revision"],
           outcome.status == (approve ? "approved" : "rejected"),
           try authorized(reference) == grant else { throw Unavailable() }
+    guard grant.workspaceId == reference["workspaceId"] else { return nil }
+    return result.attention.filter { $0.kind == "approval" && $0.canDecide == true }.count
   }
 }

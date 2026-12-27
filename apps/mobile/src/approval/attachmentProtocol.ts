@@ -9,6 +9,9 @@ export const maxFiles = 10;
 /** The start of the id of a file that only this phone has, until the server has the edit it was added in. */
 export const onPhone = 'local:';
 export const isNew = (file: EditAttachment) => !('id' in file) || file.id.startsWith(onPhone);
+/** The name of one file of a request, for the phone (files/loader.ts). The server's id is its place in one version of the
+ * request. One that came from this phone has the same id in all of them. */
+export const fileOf = (version: object, id: string | number) => String(id).startsWith(onPhone) ? String(id) : JSON.stringify(version) + '/' + id;
 
 export function safeName(name: string) {
   return !!name && name === name.trim() && !name.startsWith('.') && name.length <= 255 && !/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069/:\\]/.test(name) &&

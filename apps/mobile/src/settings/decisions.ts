@@ -9,6 +9,7 @@ import { createOutside } from '../launch/outside.ts';
 import { changes } from '../activity/changes.ts';
 import { recordStep } from '../journey/events';
 import { rating, testing } from '../rating/rating';
+import { disconnected } from '../ui/connection';
 import { haptic } from '../ui/haptics';
 import { reading, times, undo } from '../ui/undo.ts';
 import { reviewDraft, type DraftCheck } from './approval';
@@ -36,7 +37,7 @@ export function useDecide(): Decide {
 }
 
 export const decisions = createDecisions({
-  undo,
+  undo, disconnected,
   agreed({ action, noDelivery, choice, live }, { shown, empty }) {
     if (live) recordStep('review');
     if (action === 'reject') rating.pass();
@@ -121,7 +122,7 @@ export function useDecisions(signed: Signed): Decide {
       const { request, data, live } = now.current;
       const left = new Set(current().map(selectionKey));
       return !!data && decisions.decide({ ...how, live, action, noDelivery: data.noDelivery === true, arrived: now.current.arrived,
-        owner: { request, userId: data.user.id, workspaceId: data.workspaceId }, items: chosen.filter(item => left.has(selectionKey(item))) });
+        owner: { request, userId: data.user.id, workspaceId: data.workspaceId }, items: chosen.filter(item => left.has(selectionKey(item))) }, data.mailboxes);
     }
     if (opened || !now.current.verifyDecisions) return run();
     let done = false;

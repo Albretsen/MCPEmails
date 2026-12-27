@@ -8,6 +8,7 @@ import { useAttention } from '../attention/theme';
 import { useStoppedAutomations } from '../automations/Automations';
 import { fill } from '../ui/Air';
 import type { AppData } from '../settings/contract';
+import { tabBack } from './back';
 import { tabBadges, tabIcons, labelSize, sidewaysLabelSize, tabLabel, type TabRoutes } from './tabs';
 
 // The system's own bar: UITabBarController on iOS, Liquid Glass from iOS 26,
@@ -23,7 +24,7 @@ export function SystemTabs({ data, reduced, hidden, children }: {
   const fontSize = Platform.OS === 'android' ? labelSize(fontScale)
     : width > height ? sidewaysLabelSize((Object.keys(tabIcons) as (keyof TabRoutes)[]).map(name => tabLabel(name)), width, fontScale) : undefined;
   const badges = tabBadges(data, useStoppedAutomations());
-  return <Tab.Navigator screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden, fontSize })}>{children}</Tab.Navigator>;
+  return <Tab.Navigator backBehavior={tabBack(Platform.OS)} screenOptions={({ route }) => options(route.name, { air, badges, reduced, hidden, fontSize })}>{children}</Tab.Navigator>;
 }
 
 function options(name: keyof TabRoutes, { air, badges, reduced, hidden, fontSize }: {

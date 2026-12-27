@@ -465,3 +465,45 @@ test('the phone’s own setting for how long a choice stays is followed', async 
   assert.equal(queue.get()?.title, 'b');
   assert.equal(queue.get()?.phase, 'open');
 });
+
+test('a failure in another workspace neither leaks nor blocks the current receipt', () => {
+  const queue = createUndo(manual());
+  queue.showing('team');
+  queue.tell({ scope: 'personal', title: 'Private', message: 'Not sent', failed: true });
+  assert.equal(queue.get(), undefined);
+  queue.tell({ scope: 'team', title: 'Project', message: 'Sent' });
+  assert.equal(queue.get()?.title, 'Project');
+  queue.showing('personal');
+  assert.equal(queue.get()?.title, 'Private');
+  queue.showing('team');
+  assert.equal(queue.get()?.title, 'Project');
+});
+
+test('an open receipt still reports a delayed failure behind a newer toast, only in its own workspace', async () => {
+  const clock = manual();
+  const queue = createUndo(clock);
+  let finish!: (result: Ended) => void;
+  const result = new Promise<Ended>(resolve => { finish = resolve; });
+  const id = queue.offer({ message: 'Approved', scope: 'studio', undo() {}, commit: () => result });
+  queue.showing('studio');
+  const status = () => queue.receiptStatus(id, 'studio');
+  assert.equal(status()?.phase, 'open');
+  assert.equal(status(), status());
+  assert.equal(queue.receiptStatus(id), undefined);
+  assert.equal(queue.receiptStatus(id, 'other'), undefined);
+  clock.pass(times.open);
+  clock.pass(times.working);
+  assert.equal(queue.get(), undefined);
+  assert.equal(status()?.phase, 'working');
+  const other = queue.offer({ message: 'Saved', scope: 'studio', undo() {}, commit: async () => {} });
+  finish({ failed: true, message: 'Couldn’t approve' });
+  await settle();
+  assert.equal(queue.get()?.id, other);
+  assert.deepEqual(status(), { phase: 'failed', message: 'Couldn’t approve' });
+  queue.showing('personal');
+  assert.equal(status(), undefined);
+  queue.showing('studio');
+  assert.equal(status()?.phase, 'failed');
+  queue.clear();
+  assert.equal(status(), undefined);
+});

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { registerHooks } from 'node:module';
 
 // This test file runs in its own Node process. Import after setting the Expo
 // release inputs so the same module initializers run as in the signed app.
@@ -18,10 +19,24 @@ delete process.env.EXPO_PUBLIC_MOBILE_ATTENTION;
 const { production, isHosted } = await import('../src/auth/deployment.ts');
 const { callbackCode, oauthUrl, stagingAuth, assertPinnedProject } = await import('../src/auth/staging.ts');
 const { deployed } = await import('../src/auth/accountTransport.ts');
-const { CHATGPT_DIRECTORY_LISTING_URL } = await import('../../web/src/lib/connect/chatgpt.mjs');
+// Metro walks even unused exports. The web page loads its translations
+// with a computed import that the native bundle cannot resolve.
+const webCopy = new URL('../../web/src/lib/connect/chatgpt.mjs', import.meta.url).href;
+const setupImports = new Set<string>();
+const hook = registerHooks({ resolve(specifier, context, next) {
+  const result = next(specifier, context);
+  setupImports.add(result.url);
+  return result;
+} });
 const { stagingServer, chatGPT } = await import('../src/onboarding/assistantLinks.ts');
 const { desktopInstructions } = await import('../src/onboarding/instructions.ts');
+hook.deregister();
+const { CHATGPT_DIRECTORY_LISTING_URL } = await import('../../web/src/lib/connect/chatgpt.mjs');
 const { consentCallback } = await import('../src/onboarding/consentFlow.ts');
+
+test('native setup links exclude the web-only ChatGPT locale loader', () => {
+  assert.equal(setupImports.has(webCopy), false);
+});
 
 test('production release rejects staged identities, projects and callbacks', async () => {
   assert.equal(production, true);

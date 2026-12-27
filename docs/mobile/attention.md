@@ -122,6 +122,8 @@ The number on the button is what will happen: **Approve 3**. A request with a se
 
 A question (`src/ui/Question.tsx`) leaves the way it came, whether by a choice, a tap outside, a swipe or Android's Back. The answer counts at once and nothing can be tapped while it leaves. For that it has to be inside `Exit` (`src/ui/Exit.tsx`, checked in `tests/alerts.test.ts`). Under the app lock it is gone in the same frame.
 
+A screen reader begins with the question itself, as soon as the sheet has faded in: it passes over what is still transparent and would land on the last button. What a page says aloud goes through `useSaid` (`src/ui/onTop.ts`), which waits until that page is the one on screen. A tab is there before it is opened, and its error is nobody's business on another tab.
+
 `haptic.press` belongs to the tap on Approve or Reject, `success` to an approval the server has agreed to while its card is still up, `error` to a failure and a face that wasn't recognized, and `warning` to a question about something that can't be taken back. Never two at once.
 
 To check on a phone, open `held-list` and `held-problems`: approve by button, swipe, menu and selection, and undo each. Approve three requests within five seconds. Approve and go to the Home screen at once, then return. Approve **Approving fails**. Open `held-expiring` and wait, once on the page and once while typing. Repeat with “Verify each decision” on, Reduce Motion, the largest text, VoiceOver and TalkBack.
@@ -132,22 +134,25 @@ To check on a phone, open `held-list` and `held-problems`: approve by button, sw
 
 **Recipients** (`PeopleRow.tsx`). Each address has a line of its own, and a tap offers to copy it (on Android also to add it to contacts, which the contacts app does itself). A field without an address has no row, unless it holds the mistake. Over five, the first four are shown and one line opens the rest. The rest is open from the start when the wrong address is among them. A long address breaks at “@”, then behind a dot.
 
-**The text** (`MessageText.tsx`). Any word can be selected, with the phone's own menu. iOS can only copy all of React Native's selectable text, so there it is a `UITextView` (`MessageText.swift`). The page asks how high it will be before the first frame, so nothing moves. Android uses React Native's text, and `MessageTextView.kt` around it keeps a finger on a link from selecting the word.
+**The text** (`MessageText.tsx`). Any word can be selected, with the phone's own menu. On the iPhone a tap anywhere else ends the selection and still does what it does there (`Elsewhere`), also in a formatted email. iOS can only copy all of React Native's selectable text, so there it is a `UITextView` (`MessageText.swift`). The page asks how high it will be before the first frame, so nothing moves. Android uses React Native's text, and `MessageTextView.kt` around it keeps a finger on a link from selecting the word.
 
 **Links** (`links.ts`, tested). Addresses, email addresses and phone numbers in the text are found and can be tapped or held.
 
 - Only `https`, `http`, `mailto`, `tel` and `sms` are ever opened, and never a number with a code such as `*#06#`. Web addresses open in the browser inside the app, the others in the phone's own app.
-- A tap opens an address at once only when the words are that address. For anything else the real place comes first, with Open and Copy link. If the words name another place, the card says so.
+- A tap opens an address at once only when the words are that address. For anything else the real place comes first, with Open and Copy link. If the words give another web address, email address or number than the one behind them, the card says so. Somebody else who gets a copy counts as well.
 - A host in another alphabet, or a mix of them, is always shown the way it is looked up (`xn--…`), and never opens without that card. What is opened is written anew from the parts that were checked, so a browser can't read it another way.
 - Holding a link offers the same. A held link that would need a warning shows the card instead of opening.
 
-**With formatting** (`MessageBody.tsx`, `document.ts`, `exchange.ts`). When a request says `formatted`, the app asks [the server](backend.md#how-an-email-looks) how that version looks and offers **Show with formatting**. The text is there at once. The look takes its place by itself only within two seconds, while nothing was touched or scrolled, no screen reader is on and no buttons lie below it. After that only a tap changes what is on screen. If it fails, the text stays and only somebody who tapped is told.
+**With formatting** (`MessageBody.tsx`, `document.ts`, `exchange.ts`). When a request says `formatted`, the app asks [the server](backend.md#how-an-email-looks) how that version looks and offers **Show with formatting**. The text is there at once. The look takes its place by itself only within two seconds, while nothing was touched, scrolled or moved, no screen reader is on and no buttons lie below it. After that only a tap changes what is on screen. If it fails, the text stays and only somebody who tapped is told.
 
-- The page is drawn by a web view of the app's own (`MessageWeb.swift`, `MessageWebView.kt`): no scripts, no network, nothing kept, and no page after the first. The page says so itself, and the view holds it to that. `react-native-webview` isn't used: without scripts it can't tell its height, and it opens some addresses by itself.
+- **Every word in it can be read**: at least 11 pixels high, clear against what is behind it, in the order of the text, not covered, and without a long empty stretch in front of it. The server [checks each word](backend.md#how-an-email-looks) of the page it writes. When it can't be sure of one, there is no look and the text is all there is.
+- All sizes, distances and colors in an email come from the server. The styles in `document.ts` have none for what is in an email, or they could hide a word that was readable there. Tests on both sides hold them together, and the web views draw no letter smaller than 11 pixels, whatever size of text the phone has.
+- Whether something moved is measured on the page itself (`usePlaceOnPage` in `src/ui/PageScroll.tsx`). How high the bar above a page is, the phone only says a moment after it opened. On a page without `PageScroll` the look waits for a tap.
+- The page is drawn by a web view of the app's own (`MessageWeb.swift`, `MessageWebView.kt`): no scripts, no network, nothing kept, and no page after the first. The page says so itself, and the view holds it to that. `react-native-webview` isn't used: without scripts it can't tell its height, and it opens some addresses by itself. The phone can take away what draws a page. The view then draws it again, and gives up only after three times in a row.
 - iOS takes a second to start what draws a page, and next to nothing to draw one. So one stands ready with an empty page (`ready`): for the first email as soon as a list has one with formatting, for the next when this one is on screen. Each email gets its own.
-- Every link is `link:0`, `link:1` and so on. The app looks the number up and follows the rules above. Words that name one place and go to another have the real one in red behind them.
+- Every link is `link:0`, `link:1` and so on. The app looks the number up and follows the rules above. Every link is underlined, whatever the email says. Words that give one web address, email address or number and go to another have the real one in red behind them.
 - Pictures from the internet are never loaded, because that would tell the sender. A line says so, and the place of each picture says what it shows and where it is kept.
-- An email without colors of its own follows the app, dark too. One with colors stays on white. A table wider than the phone is shown whole, and two fingers make it larger.
+- An email without colors of its own follows the app, dark too. One with colors stays on white. A table wider than the phone is shown whole, and two fingers make it larger. This is the one case where words can be smaller than 11 pixels at first: about 7 on most phones. An email with a table that would make them smaller than that stays text.
 
 **No Edit** (`noEdit.ts`). Where Edit would be, a muted Edit says why on a tap and what can be done: formatting that would be lost, a forward, a saved draft with parts that only a mail app can keep, somebody else's assistant, or an inbox that has to be connected again. A reason the app doesn't know shows nothing. The website can't edit a waiting request either, so no text sends anybody there.
 
@@ -226,6 +231,14 @@ Example changes are in memory and reset when the navigation tree remounts, a sce
 Run `npm test` and `npm run typecheck` in apps/mobile. The attention tests cover URL restrictions, scenario resets, retry, stale completions, idempotent resolution, activity, refresh, login routing and the lock during a pending renewal. They use an isolated in-memory session and no provider calls. On each native target also check the signed-out preview link, scenario sheet, back gestures, resolving the last item, recent activity, preview exit, both appearances and keyboard accessibility. Keep actual sign-in and biometric verification separate from guest navigation evidence.
 
 For an isolated server check, use the [local fixture](backend.md) and run `node --experimental-strip-types --test tests/auth.integration.ts`. This exercises the session controller and route selection with a real localhost password grant and token rotation. Storage and device verification are in memory. It does not render React Native views or authenticate biometrics.
+
+VoiceOver runs in the simulator and can show its words at the bottom of the screen. A touch moves it, a flick to the side steps on, a flick down picks an action of the row and a double tap does it:
+
+```bash
+xcrun simctl spawn booted defaults write com.apple.Accessibility VoiceOverTouchEnabled -bool true
+xcrun simctl spawn booted defaults write com.apple.Accessibility VoiceOverCaptionPanelEnabled -bool true
+xcrun simctl spawn booted launchctl start com.apple.VoiceOverTouch
+```
 
 ## Native review on 2026-12-15
 

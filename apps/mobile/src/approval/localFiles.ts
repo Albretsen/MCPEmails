@@ -4,7 +4,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { dropFile, foundFile, takeFile } from '../files/folder';
 import { fromData, type FileItem } from '../files/loader.ts';
 import { fromServer, type OnBytes } from '../files/server.ts';
-import { isNew, maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
+import { fileOf, isNew, maxBytes, maxFiles, validFiles, type AttachmentInfo, type EditAttachment } from './attachmentProtocol';
 import { files } from './fixture';
 import { asName, freeName } from './photoUtils';
 
@@ -23,7 +23,7 @@ function stillHere(kept: LocalFile[] = []) {
 export type RemoteFiles = {
   attachments: AttachmentInfo[];
   /** Names the request and the exact version these belong to. */
-  version: string;
+  version: object;
   fetch: (id: string, signal: AbortSignal, onBytes: OnBytes) => Promise<unknown>;
   /** The files of text that isn’t saved yet. Like the text, they stay when a lock takes this screen away. */
   kept?: () => LocalFile[] | undefined;
@@ -74,7 +74,7 @@ export function useLocalFiles(remote?: RemoteFiles) {
   /** What the viewer and a row need of a file, whoever has it: the server, this phone or the sample. */
   function item(name: string): FileItem {
     const meta = metaOf(name);
-    if (meta) return { key: remote!.version + '/' + meta.id, name, bytes: meta.size,
+    if (meta) return { key: fileOf(remote!.version, meta.id), name, bytes: meta.size,
       load: fromServer((_, { signal, onBytes }) => remote!.fetch(meta.id, signal, onBytes), '', {}, meta) };
     const asset = assets.current.get(name);
     if (asset) return { key: asset.uri, name, bytes: asset.size ?? null, uri: asset.uri };

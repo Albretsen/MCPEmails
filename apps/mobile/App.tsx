@@ -20,10 +20,11 @@ import { ArrivalCheck, useArrival } from './src/ui/Arrival';
 import { arrival, fadeOut, skyPointerEvents } from './src/ui/arrivalTiming';
 import { useAttention } from './src/attention/theme';
 import { CloudSky, DepartingSky, type SkyLayout } from './src/ui/CloudSky';
+import { PaperFlight } from './src/ui/FlightArt';
 import { skyLayout } from './src/ui/skyLayout.ts';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useSuccessSounds } from './src/audio/useSuccessSounds';
+import { SuccessSound, useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { heldTaps, workspaceVisit } from './src/settings/workspace';
 import { t } from './src/i18n';
@@ -48,7 +49,7 @@ import { Breeze, useBreeze } from './src/ui/Breeze';
 import { ReducedMotion, useReducedMotion } from './src/ui/Motion';
 import { developmentEntry } from './src/ui/registration';
 import { undo } from './src/ui/undo';
-import { Opening, OpeningClock } from './src/ui/Opening';
+import { AccountProgress, Opening, OpeningBackdrop, OpeningClock } from './src/ui/Opening';
 import { Session } from './src/ui/Session';
 import { SwipeRoot } from './src/ui/SwipeRoot';
 
@@ -57,7 +58,7 @@ type Auth = ReturnType<typeof useAuth>;
 // Mount the destination immediately. The opaque sky consumes a touch to
 // dismiss it, so the same tap cannot trigger an unseen action underneath.
 function Arrival({ auth, play, reducedMotion }: {
-  auth: Auth | null; play: () => () => void; reducedMotion: boolean;
+  auth: Auth; play: () => () => void; reducedMotion: boolean;
 }) {
   const air = useAttention();
   const departure = useContext(DepartingSky);
@@ -69,27 +70,31 @@ function Arrival({ auth, play, reducedMotion }: {
   const offset = useSharedValue(0);
   const [finished, setFinished] = useState(false);
   const fade = useAnimatedStyle(() => ({
-    opacity: fadeOut(clock?.value ?? arrival.end, arrival.reveal, arrival.end),
-    pointerEvents: skyPointerEvents(clock?.value ?? arrival.end),
+    opacity: fadeOut(clock.value, arrival.reveal, arrival.end),
+    pointerEvents: skyPointerEvents(clock.value),
   }));
   const check = useAnimatedStyle(() => ({
-    opacity: fadeOut(clock?.value ?? arrival.end, 950, arrival.clearCheck),
+    opacity: fadeOut(clock.value, 950, arrival.clearCheck),
   }));
   useAnimatedReaction(
-    () => clock !== null && clock.value >= arrival.end,
+    () => clock.value >= arrival.end,
     done => { if (done) scheduleOnRN(setFinished, true); },
   );
-  if (dismissed || finished || !clock || reducedMotion) return null;
+  if (dismissed || finished || reducedMotion) return null;
   const artHeight = source?.height ?? skyLayout({ width, height, ...inset }, [.31, .36]).art;
+  const provider = source?.provider;
   return (
     <Animated.View
-      onTouchStart={() => setDismissed(true)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
+      onTouchStart={auth.exchanging ? undefined : () => setDismissed(true)} accessibilityElementsHidden importantForAccessibility="no-hide-descendants"
       style={[StyleSheet.absoluteFill, {
-        backgroundColor: air.page, justifyContent: 'center', overflow: 'hidden', zIndex: 1,
+        backgroundColor: air.page, justifyContent: 'center', overflow: 'hidden', zIndex: 2,
       }, fade]}
     >
-      <CloudSky width={width} height={artHeight} canvas={height} clock={clock}
-        dark={air.dark} offset={offset} insetFlight={source?.inset} />
+      <OpeningBackdrop />
+      {provider ? <View pointerEvents="none" style={{ position: 'absolute', top: provider.y, left: provider.x }}>
+        <PaperFlight width={provider.width} registration={provider.registration} clock={clock} distance={width} />
+      </View> : <CloudSky width={width} height={artHeight} clock={clock}
+        dark={air.dark} offset={offset} insetFlight={source?.inset} />}
       <Animated.View style={check}>
         <ArrivalCheck takeoff clock={clock} dark={air.dark} />
       </Animated.View>
@@ -107,7 +112,7 @@ const normal: Entry = { startedAuth: true, preview: null };
 function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) {
   const [sample, setSample] = useState(false);
   const welcome = preview.scenario === 'welcome';
-  const wind = useBreeze(welcome && !sample, useReducedMotion());
+  const wind = useBreeze(welcome, useReducedMotion());
   if (!__DEV__) return null;
   const { AttentionNavigation } = require('./src/attention/Navigation') as typeof import('./src/attention/Navigation');
   if (preview.scenario.startsWith('drafts/')) {
@@ -121,10 +126,10 @@ function PreviewHome({ preview, exit }: { preview: Preview; exit: () => void }) 
     return <HeldPreview sample={preview.scenario as HeldSample} exit={exit} />;
   }
   if (preview.scenario !== 'welcome') return <AttentionNavigation scenario={preview.scenario as Scenario} auth={null} exitPreview={exit} />;
-  if (sample) return <AttentionNavigation startMailbox auth={null} exitPreview={exit} />;
   return <Breeze.Provider value={wind}>
-    <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
-      onTestSignIn={defaultMode === 'regular' ? undefined : exit} />
+    {sample ? <AttentionNavigation startMailbox auth={null} exitPreview={exit} />
+      : <FirstRun auth={null} onExit={exit} onSample={() => setSample(true)}
+        onTestSignIn={defaultMode === 'regular' ? undefined : exit} />}
   </Breeze.Provider>;
 }
 
@@ -177,6 +182,7 @@ function LockedPreview({ exit }: { exit: () => void }) {
 // A cold preview has no authentication effects. A warm preview preserves
 // the mounted session controller so its lock and expiry checks still run.
 function EntryPoint() {
+  const play = useSuccessSounds();
   const [mode, setMode] = useState<typeof defaultMode>(defaultMode);
   const [entry, setEntry] = useState<Entry | null>(__DEV__ ? null : normal);
   const open = useCallback((scenario: PreviewTarget) => {
@@ -206,12 +212,13 @@ function EntryPoint() {
   }, [open]);
   const exit = useCallback(() => setEntry(normal), []);
   if (!entry) return <Opening shown />;
-  if (!entry.startedAuth && entry.preview) {
-    return <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />;
-  }
-  return <AppContent key={mode} mode={mode} preview={entry.preview} exit={exit}
-    changeMode={defaultMode === 'regular' ? undefined :
-      () => setMode(mode === 'regular' ? defaultMode : 'regular')} />;
+  return <SuccessSound.Provider value={play}>
+    {!entry.startedAuth && entry.preview
+      ? <PreviewHome key={entry.preview.sequence} preview={entry.preview} exit={exit} />
+      : <AppContent key={mode} mode={mode} preview={entry.preview} exit={exit}
+        changeMode={defaultMode === 'regular' ? undefined :
+          () => setMode(mode === 'regular' ? defaultMode : 'regular')} />}
+  </SuccessSound.Provider>;
 }
 
 const hintKey = 'mcpemails.assistant.v1';
@@ -302,6 +309,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
     return () => { subscription.remove(); assistant.reset(); };
   }, [assistant]);
   const loading = returning && <View style={{ flex: 1, justifyContent: 'center', backgroundColor: air.page }}>
+    <OpeningBackdrop />
     <ActivityIndicator size="large" color={air.blue} accessibilityLabel={t('Opening workspace…')} />
   </View>;
   return <Account.Provider value={{ request: auth.request, signOut: auth.signOut, locks: auth.lockEnabled }}>
@@ -312,7 +320,7 @@ function WorkspaceHome({ auth: account, owner, switchAccount, onReady, consent, 
   </Account.Provider>;
 }
 
-// Select the first route under the moving sky before starting the arrival.
+// Select the first route while the sign-in animation is already running.
 // A lock, logout or user switch unmounts this scope and drops late reads.
 function SignedIn(props: Home) {
   const { auth, onReady } = props;
@@ -435,7 +443,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
       if (auth.signedOut()) changeMode();
     } finally { switching.current = false; }
   };
-  const play = useSuccessSounds();
+  const play = useContext(SuccessSound)!;
   const reducedMotion = useReducedMotion();
   useEffect(() => {
     if (auth.status === 'signedIn' || auth.status === 'locked' || auth.status === 'signingOut') {
@@ -487,7 +495,13 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   const [leaving, setLeaving] = useState(false);
   if (auth.status === 'signingOut' && !leaving) setLeaving(true);
   if (leaving && !signIn && auth.status !== 'signingOut') setLeaving(false);
-  const covered = auth.status === 'restoring' || auth.status === 'signingOut' ||
+  // Keep the flight mounted when its one-shot success event is consumed.
+  // Cancellation and lock immediately discard it, as does changing accounts.
+  const [arrivalFor, setArrivalFor] = useState<string | null>(null);
+  const arriving = home && (auth.freshSignIn || arrivalFor === target);
+  if (arriving && arrivalFor !== target) setArrivalFor(target);
+  if (!arriving && arrivalFor !== null) setArrivalFor(null);
+  const covered = auth.exchanging || auth.status === 'restoring' || auth.status === 'signingOut' ||
     (!!target && target !== ready);
   // The unlock was needed after all: what was on screen is read again after it.
   useEffect(() => { if (!home && !auth.away) glance.drop(); }, [home, auth.away]);
@@ -497,7 +511,10 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
   useEffect(() => {
     if (Platform.OS === 'android' && !covered) void SystemUI.setBackgroundColorAsync(air.page).catch(() => {});
   }, [covered, air.page]);
-  const wind = useBreeze(!preview && !auth.away && (covered || !home) && !providerOpen, reducedMotion);
+  // The flight has its own native clock. Stop advancing the idle breeze as
+  // soon as it starts, even if the first dashboard is still loading.
+  const wind = useBreeze(!preview && !auth.away && !arriving && (covered || !home) &&
+    (!providerOpen || !!auth.exchanging), reducedMotion);
   return (
     <Breeze.Provider value={wind}>
       <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
@@ -510,9 +527,13 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
           : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned}><NoAlerts /></View>
             : !covered ? <><NoAlerts /><Session auth={auth} /></> : <NoAlerts />}
       </View>
-      {covered && home && auth.resumed && <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]} />}
-      <Opening shown={covered && !(home && auth.resumed)} fly={home} leaving={leaving} signedIn={home && auth.freshSignIn} />
-      {home && !covered && <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />}
+      {covered && home && auth.resumed && <View style={[StyleSheet.absoluteFill, { zIndex: 2, backgroundColor: air.page }]}>
+        <OpeningBackdrop />
+      </View>}
+      {auth.exchanging || arriving ? <>
+        {covered && <AccountProgress exchanging={!!auth.exchanging} />}
+        <Arrival auth={auth} play={play} reducedMotion={reducedMotion} />
+      </> : <Opening shown={covered && !(home && auth.resumed)} fly={home} leaving={leaving} />}
     </Breeze.Provider>
   );
 }

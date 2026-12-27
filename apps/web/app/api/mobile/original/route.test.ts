@@ -121,7 +121,7 @@ test('the formatted version is never cached, and null when the text is all there
   const response = await show();
   assert.equal(response.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual(await response.json(), { user: { id: 'u' }, workspaceId: 'w', formatted: {
-    html: '<p>Hi <b>Maya</b></p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
+    html: '<p style="margin: 1em 0">Hi <b>Maya</b></p>', links: [], colors: false, remote: 0, missing: 0, before: '', after: '' } });
   for (rich of [undefined, { html: '<p>Hi Maya</p>', text: 'Hi Maya' }, { html: '<b>Hi Sam</b>', text: 'Hi Sam' }])
     assert.equal((await (await show()).json()).formatted, null);
 });

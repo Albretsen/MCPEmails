@@ -59,6 +59,10 @@ export function sized({ y, turn: before, ...was }: Left, width: number, height: 
   return { y: turn && turn.y > 0 ? turn.y * height / turn.height : y, width, height, turn };
 }
 
+/** How far below the top of its page something is, as far as that is on screen. Not from the top of the screen: how high
+ * the bar above a page is, the phone only says a moment after it opened. */
+export const placeOf = (part: { top: number }, page: { top: number }) => part.top - page.top;
+
 /** `row`: what the title and the buttons are centered in. `height`: where the bar ends. */
 export type Bar = { row: number; height: number };
 
@@ -95,17 +99,7 @@ export const goneAt = (bottom: number, bar: Bar) => bottom - bar.height - 8;
 export const settledAt = (y: number, end: number, most: number) =>
   y > 1 && y < end - 1 && most >= end ? y < end / 2 ? 0 : end : undefined;
 
-/** Where the sky at the top of a tab has turned into the color of the page. */
-export const horizon = (height: number) => Math.min(340, height / 2);
-
-/** The color at a height in that sky. Behind the clock it is one color. */
-export function skyAt(at: number, { sky, page, top, height }: { sky: string; page: string; top: number; height: number }) {
-  const share = clamp((at - top) / (horizon(height) - top));
-  const part = (color: string, i: number) => parseInt(color.slice(1 + 2 * i, 3 + 2 * i), 16);
-  return '#' + [0, 1, 2].map(i => Math.round(part(sky, i) + (part(page, i) - part(sky, i)) * share).toString(16).padStart(2, '0')).join('');
-}
-
 /** What lies behind a bar, down to nothing. Eased, or the eye finds the line where it starts. */
-export const fade = (from: string, to = from) => ({
-  colors: [from, from + 'bd', to + '42', to + '00'] as const, locations: [0, .33, .67, 1] as const,
+export const fade = (from: string) => ({
+  colors: [from, from + 'bd', from + '42', from + '00'] as const, locations: [0, .33, .67, 1] as const,
 });

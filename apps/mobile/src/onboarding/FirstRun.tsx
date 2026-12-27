@@ -3,12 +3,18 @@ import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
+import { BackHandler } from 'react-native';
+import { JourneyChoice } from '../journey/JourneyChoice';
+import { isHosted } from '../auth/deployment';
 import { selectGoal, recordStep } from '../journey/events';
 import type { useAuth } from '../auth/useAuth';
 import type { Scenario } from '../firstRun/scenarios';
 import { useReducedMotion } from '../ui/Motion';
 import { Demo } from '../firstRun/Demo';
 import { Welcome } from '../firstRun/Welcome';
+import { MailReceipt } from '../attention/MailReceipt';
+import { copyFields } from '../ui/receipt';
+import { practiceDraft } from './practice';
 import { UndoCard } from '../attention/DecisionToast';
 import { useAttention } from '../attention/theme';
 import { haptic } from '../ui/haptics';
@@ -18,13 +24,14 @@ import { Credentials } from '../ui/Credentials';
 import { BarButton, pageLayout, pageOptions } from '../ui/Header';
 import { ProviderSignIn } from '../ui/ProviderSignIn';
 import { ResetPassword } from '../ui/ResetPassword';
-import { bottomPage, createEntryStore, entryReady, firstScreen, signInTransition, type Entry, type Intent } from './entry';
+import { bottomPage, createEntryStore, entryReady, exampleStack, firstScreen, accountTransition, type Entry, type Intent } from './entry';
 
 type Routes = {
   Welcome: undefined;
   Demo: undefined;
   Example: { id: Scenario['id'] };
   Review: undefined;
+  PracticeReceipt: { id: number };
   Result: { decision: 'approved' | 'rejected' };
   Register: undefined;
   SignIn: undefined;
@@ -56,12 +63,18 @@ type Props = {
 
 export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestSignIn, realEntry, backToTest }: Props) {
   const air = useAir();
-  const { page, sky } = useAttention();
+  const { page } = useAttention();
   const reduced = useReducedMotion();
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const environment = auth?.environment;
   const staging = environment !== 'fixture';
   const busy = auth?.status === 'submitting';
+  // Match the disabled native back button and swipe during a provider or password exchange.
+  useEffect(() => {
+    if (!busy) return;
+    const listener = BackHandler.addEventListener('hardwareBackPress', () => true);
+    return () => listener.remove();
+  }, [busy]);
   const realSession = auth && staging && !auth.automatic;
   const signup = !staging || !auth || auth.automatic || auth.methods?.signup === true;
   const [entry, setEntry] = useState<Entry | null>(auth && !realEntry ? null : 'Welcome');
@@ -96,42 +109,44 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   function signIn(navigation: NativeStackNavigationProp<Routes>) {
     if (!navigation.isFocused() || busy) return;
     auth?.clearError();
-    const transition = signInTransition(navigation.getState().routes.map(route => route.name));
+    const transition = accountTransition(navigation.getState().routes.map(route => route.name), 'SignIn');
     if (transition === 'pop') navigation.popTo('SignIn');
     else if (transition === 'replace') navigation.replace('SignIn');
-    else navigation.navigate('SignIn');
+    else navigation.push('SignIn');
   }
   function register(navigation: Navigation) {
     if (!navigation.isFocused() || busy) return;
     auth?.clearError();
-    if (navigation.getState().routes.some(route => route.name === 'Register')) navigation.popTo('Register');
-    else navigation.navigate('Register');
+    const transition = accountTransition(navigation.getState().routes.map(route => route.name), 'Register');
+    if (transition === 'pop') navigation.popTo('Register');
+    else navigation.push('Register');
   }
 
   function demo(navigation: NativeStackNavigationProp<Routes>) {
+    function result(answer: Routes['Result']['decision'] | 'undo') {
+      const { routes } = navigation.getState();
+      // Undo can also come from the read-only page covering this result.
+      if (!navigation.isFocused() && !(answer === 'undo' && routes.at(-1)?.name === 'PracticeReceipt')) return;
+      const state = exampleStack(routes.map(({ key, name, params }) => ({ key, name, params })), answer);
+      if (!state) return;
+      if (answer !== 'undo' && realSession) recordStep('sample');
+      navigation.reset(state);
+    }
     return {
       onChoose: (id: Scenario['id']) => {
+        if (!navigation.isFocused()) return;
         if (realSession) selectGoal(id);
         navigation.navigate('Example', { id });
       },
-      onReview: () => navigation.navigate('Review'),
-      onDecision: (decision: Routes['Result']['decision']) => {
-        if (!navigation.isFocused()) return;
-        if (realSession) recordStep('sample');
-        // Back from the receipt must not reopen a decided request. Undo does.
-        navigation.reset({ index: 2, routes: [
-          { name: 'Welcome' }, { name: 'Demo' }, { name: 'Result', params: { decision } },
-        ] });
-      },
-      onAgain: () => navigation.reset({ index: 3, routes: [
-        { name: 'Welcome' }, { name: 'Demo' }, { name: 'Example', params: { id: 'reply' } }, { name: 'Review' },
-      ] }),
+      onReview: () => { if (navigation.isFocused()) navigation.navigate('Review'); },
+      onDecision: result,
+      onAgain: () => result('undo'),
       onRegister: () => register(navigation),
       onSignIn: () => signIn(navigation),
     };
   }
   const example = (navigation: Navigation) => ({
-    headerStyle: { backgroundColor: sky },
+    headerStyle: { backgroundColor: air.page },
     headerRight: () => <BarButton id="demo-skip" label={t('Create account')} press={() => register(navigation)} />,
   });
 
@@ -158,16 +173,23 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
         <Stack.Screen name="Result" options={{ headerTransparent: true }}>
           {({ navigation, route }) => <>
             <Demo {...demo(navigation)} decision={route.params.decision} />
-            <UndoCard />
+            <UndoCard view={({ id }) => {
+              if (navigation.isFocused()) navigation.push('PracticeReceipt', { id });
+            }} />
           </>}
         </Stack.Screen>
-        <Stack.Screen name="Register" options={{ headerTransparent: true }}
+        <Stack.Screen name="PracticeReceipt" options={{ title: t('Details'), headerStyle: { backgroundColor: page } }}>
+          {({ route }) => <MailReceipt receipt={{ id: route.params.id, items: [copyFields(practiceDraft)] }} />}
+        </Stack.Screen>
+        <Stack.Screen name="Register" options={{ headerShown: !staging, headerTransparent: true }}
           listeners={{
             focus: () => { if (realSession) recordStep('register'); },
             beforeRemove: () => auth?.clearError(),
           }}>
-          {({ navigation }) => staging ? (
+          {({ navigation, route }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} registration
+              back={bottomPage(navigation.getState().routes, route.key) ? undefined : () => navigation.goBack()}
+              openHelp={() => navigation.navigate('Help')} openExamples={() => navigation.navigate('Demo')}
               onNativeRegistration={() => navigation.navigate('Credentials', { registration: true })}
               openPreview={realEntry ? openPreview : undefined} onSignIn={() => signIn(navigation)}
               onBrowserRegistration={signupStartedAt => { setResetFor(undefined); navigation.navigate('Credentials', { signupStartedAt }); }} onPreviewRegistration={onSample}
@@ -177,11 +199,12 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
           )}
         </Stack.Screen>
         <Stack.Screen name="SignIn" options={({ navigation, route }) => ({
-          headerShown: !bottomPage(navigation.getState().routes, route.key), headerTransparent: true,
+          headerShown: !staging && !bottomPage(navigation.getState().routes, route.key), headerTransparent: true,
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
           {({ navigation, route }) => staging ? (
             <ProviderSignIn auth={auth} onTestSignIn={onTestSignIn} backToTest={backToTest} openHelp={() => navigation.navigate('Help')}
-              showWelcome={realSession && bottomPage(navigation.getState().routes, route.key) ? () => navigation.replace('Welcome') : undefined}
+              back={bottomPage(navigation.getState().routes, route.key) ? undefined : () => navigation.goBack()}
+              openExamples={() => navigation.navigate('Demo')}
               openPreview={openPreview} openRegistration={signup ? () => register(navigation) : undefined}
               openPassword={() => navigation.navigate('Credentials')} onPreviewRegistration={onSample} />
           ) : (
@@ -190,11 +213,12 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
         </Stack.Screen>
         <Stack.Screen name="Help" options={{ title: t('Help'), headerStyle: { backgroundColor: page } }}>
           {({ navigation, route }) => <Help signedOut article={route.params?.article}
+            setup={realSession && auth.status === 'signedOut' && isHosted(auth.environment) ? <JourneyChoice /> : undefined}
             open={article => navigation.push('Help', { article })} />}
         </Stack.Screen>
         <Stack.Screen name="Credentials" options={({ route }) => ({
           title: route.params?.registration ? t('Create account') : t('Sign in with password'),
-          headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' },
+          headerStyle: { backgroundColor: air.page },
           // Leaving has to take a moment, so a password is out of its field before the page is gone.
           animation: reduced ? 'fade' : 'default',
         })} listeners={{ beforeRemove: () => auth?.clearError() }}>
@@ -202,7 +226,7 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
             resetFor={route.params?.registration ? undefined : resetFor} openReset={email => navigation.navigate('Reset', { email })}
             onSignIn={() => signIn(navigation)} openRegistration={signup ? () => register(navigation) : undefined} />}
         </Stack.Screen>
-        <Stack.Screen name="Reset" options={{ title: t('Reset password'), headerStyle: { backgroundColor: air.dark ? '#13284e' : '#75c3ff' } }}>
+        <Stack.Screen name="Reset" options={{ title: t('Reset password'), headerStyle: { backgroundColor: air.page } }}>
           {({ navigation, route }) => auth && <ResetPassword auth={auth} address={route.params.email} onOpen={setResetFor}
             onDone={() => { if (navigation.isFocused()) navigation.goBack(); }} />}
         </Stack.Screen>

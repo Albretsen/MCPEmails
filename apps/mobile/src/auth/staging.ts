@@ -135,16 +135,20 @@ export function stagingAuth(config: Config, transport: Transport) {
     throw new Error();
   }
 
-  async function validate(session: Session) {
+  const mobileSettings = euOrigin + '/api/mobile/settings';
+  const direct = production || config.project === 'eustaging';
+  const probeSettings = () => request(mobileSettings, { method: 'GET' }).catch(() => null);
+
+  async function validate(session: Session, checking?: ReturnType<typeof probeSettings>) {
     const payload = claims(session.access);
     if (payload.sub !== session.id || typeof payload.session_id !== 'string'
         || payload.role !== 'authenticated' || payload.app_metadata?.provider?.startsWith('sso:')) {
       throw new InvalidSession(denied);
     }
-    if (production || config.project === 'eustaging') {
-      const url = euOrigin + '/api/mobile/settings';
-      const probe = await request(url, { method: 'GET' });
-      if (probe.url !== url || probe.redirected || probe.status !== 401 ||
+    if (direct) {
+      const url = mobileSettings;
+      const probe = await (checking ?? probeSettings());
+      if (!probe || probe.url !== url || probe.redirected || probe.status !== 401 ||
           probe.headers.get('x-mcpemails-mobile') !== 'settings-v1') throw new AuthError(unavailable);
       const result = await request(url, {
         method: 'GET', headers: { Authorization: 'Bearer ' + session.access, 'Cache-Control': 'no-store' },
@@ -177,7 +181,11 @@ export function stagingAuth(config: Config, transport: Transport) {
   }
 
   async function grant(type: 'signup' | 'password' | 'pkce' | 'id_token' | 'refresh_token', data: object, expected?: ExpectedIdentity, signupStartedAt?: number) {
-    const response = await post(type === 'signup' ? '/signup' : '/token?grant_type=' + type, data);
+    const exchange = post(type === 'signup' ? '/signup' : '/token?grant_type=' + type, data);
+    // The anonymous route check needs no identity. Overlap it with the
+    // provider exchange, then verify both before sending a bearer.
+    const checking = expected && direct ? probeSettings() : undefined;
+    const response = await exchange;
     if (response.status === 429) throw new AuthError('Couldn’t continue. Wait a moment and try again.');
     if (!response.ok) {
       const reason = await response.json().catch(() => null);
@@ -213,7 +221,7 @@ export function stagingAuth(config: Config, transport: Transport) {
             (identity.identity_data?.sub ?? identity.id) === expected.subject));
         if (!matches) throw new InvalidSession('Couldn’t sign in. Try again.');
       }
-      const sessionCreated = await validate(session);
+      const sessionCreated = await validate(session, checking);
       if (type === 'signup') session.newAccount = true;
       // Browser registration may leave a second session. Compare the server's
       // account age to elapsed time in this signup flow, avoiding clock skew.

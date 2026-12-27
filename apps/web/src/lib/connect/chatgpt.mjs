@@ -44,12 +44,8 @@
  * copy against the live listing when the URL is set.
  */
 
-/**
- * The name the ChatGPT plugin directory shows. OpenAI does not allow "MCP" in
- * a plugin's name, so the listing is not called MCPEmails. The developer shown
- * is MCPEmails.
- */
-export const CHATGPT_APP_NAME = 'Any Mailbox';
+import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from './chatgpt-listing.mjs';
+export { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL };
 
 /**
  * The marker in the placeholder listing URL. Written in two halves so that
@@ -57,18 +53,6 @@ export const CHATGPT_APP_NAME = 'Any Mailbox';
  * src/lib/connect/chatgpt-listing.test.mjs keeps failing until it is replaced.
  */
 export const CHATGPT_DIRECTORY_LISTING_PLACEHOLDER_MARK = 'ANY_MAILBOX_LISTING_' + 'URL_TBD';
-
-/**
- * The Any Mailbox listing in the ChatGPT plugin directory (published
- * 2026-11-16). The one place it is written down: /connect/<provider>,
- * /docs/chatgpt, the home FAQ, the JSON-LD alternateName and llms.txt
- * (generated, `npm run gen:llms`) all read it from here. Until OpenAI's
- * listing URL is known it is a placeholder, and the listing test fails on
- * purpose. It is OpenAI's page, so it carries no UTM of ours: installs that
- * start there are attributed as `connector_chatgpt` by
- * connectorSourceFromAuthorize in src/lib/acquisition-context.mjs.
- */
-export const CHATGPT_DIRECTORY_LISTING_URL = 'https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e';
 
 /** The token copy uses where the listing URL goes (home FAQ). */
 export const LISTING_URL_TOKEN = '{listingUrl}';

@@ -83,6 +83,27 @@ private fun Context.recount(count: Int) {
 }
 
 private object Reviews {
+  // A permission dialog or a Firebase callback may finish after sign-out.
+  // Serialize delivery with cleanup so a message already in flight cannot
+  // put an alert back after cancelAll.
+  @Volatile var generation = 0L
+    private set
+
+  @Synchronized fun enable(context: Context, started: Long): Boolean {
+    if (started != generation) return false
+    context.getSharedPreferences(channel, 0).edit().putBoolean("enabled", true).apply()
+    return true
+  }
+
+  @Synchronized fun stop(context: Context?, all: Boolean) {
+    generation++
+    tap.set(null)
+    notice.set(null)
+    if (context == null) return
+    context.getSharedPreferences(channel, 0).edit().remove("enabled").apply()
+    if (all) NotificationManagerCompat.from(context).cancelAll() else context.clear { true }
+  }
+
   val tap = AtomicReference<Pair<Long, Map<String, String>>?>()
   val notice = AtomicReference<Pair<Long, Map<String, String>>?>()
   @Volatile var module = WeakReference<ReviewResponseModule>(null)
@@ -158,6 +179,7 @@ class ReviewResponseModule : Module() {
       }
     }
     AsyncFunction("registerAsync") { promise: Promise ->
+      val started = Reviews.generation
       val context = appContext.reactContext
       val messaging = context?.messaging()
       val permissions = appContext.permissions
@@ -171,8 +193,7 @@ class ReviewResponseModule : Module() {
           promise.reject("ERR_DENIED", "Notifications disabled", null)
         } else {
           messaging.token.addOnCompleteListener { task ->
-            if (task.isSuccessful && !task.result.isNullOrBlank()) {
-              context.getSharedPreferences(channel, 0).edit().putBoolean("enabled", true).apply()
+            if (task.isSuccessful && !task.result.isNullOrBlank() && Reviews.enable(context, started)) {
               promise.resolve(mapOf("platform" to "android", "token" to task.result))
             } else promise.reject("ERR_UNAVAILABLE", "Registration failed", null)
           }
@@ -184,14 +205,12 @@ class ReviewResponseModule : Module() {
         permissions.askForPermissions({ register() }, Manifest.permission.POST_NOTIFICATIONS)
       } else register()
     }
+    AsyncFunction("clearAlertsAsync") {
+      Reviews.stop(appContext.reactContext, all = true)
+    }
     AsyncFunction("unregisterAsync") { promise: Promise ->
-      Reviews.tap.set(null)
-      Reviews.notice.set(null)
       val context = appContext.reactContext
-      context?.let {
-        it.getSharedPreferences(channel, 0).edit().remove("enabled").apply()
-        it.clear { true }
-      }
+      Reviews.stop(context, all = false)
       val messaging = context?.messaging()
       if (messaging == null) promise.resolve() else messaging.deleteToken().addOnCompleteListener {
         if (it.isSuccessful) promise.resolve() else promise.reject("ERR_UNAVAILABLE", "Unregistration failed", null)
@@ -242,7 +261,11 @@ class ApprovalMessagingService : FirebaseMessagingService() {
     }
   }
 
-  override fun onMessageReceived(message: RemoteMessage) {
+  override fun onMessageReceived(message: RemoteMessage) = synchronized(Reviews) {
+    deliver(message)
+  }
+
+  private fun deliver(message: RemoteMessage) {
     if (!getSharedPreferences(channel, 0).getBoolean("enabled", false)) return
     message.data["badge"]?.toIntOrNull()?.let { recount(it) }
     message.data["notice"]?.let { return showNotice(it) }

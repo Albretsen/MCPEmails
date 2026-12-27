@@ -65,6 +65,13 @@ export function dropNews(news: News, id?: string): News {
   return refs.length === news.refs.length ? news : { ...news, refs };
 }
 
+/** What is still news with this page on screen. A request that is open isn't. In the list of requests, with its first
+ * row in sight (`listed`), a new one comes in as a row: a card would only lie over it. */
+export function unseen(news: News, page: { name: string; params?: object } | undefined, listed: boolean): News {
+  if (page?.name === 'Request') return dropNews(news, (page.params as { id: string }).id);
+  return page?.name === 'Feed' && listed ? dropNews(news) : news;
+}
+
 /** The requests on the card that this person can still decide, newest first. */
 export const newsRows = ({ refs }: News, data: AppData) => refs.flatMap(ref => {
   const target = resolveReview(ref, data);

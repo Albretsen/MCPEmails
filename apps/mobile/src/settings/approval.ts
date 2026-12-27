@@ -92,9 +92,12 @@ export function unsaved(error: { status: number; reason?: string } | undefined, 
   return 'unknown';
 }
 
-/** The words of two versions are the same, for example when only the claim of a saved draft moved the revision. */
-const sameWords = (a: AttentionItem, b: AttentionItem) => a.revision === b.revision ||
-  JSON.stringify([a.draft, a.edit]) === JSON.stringify([b.draft, b.edit]);
+/** The entire email is here. Names and sizes alone never establish which file or original would be sent. */
+const whole = ({ draft, edit, files, forward, formatted }: AttentionItem) =>
+  !files?.length && !draft?.attachments?.length && !edit?.files?.length && !forward && !formatted;
+
+/** Everything outside the fields a text edit can actually replace. */
+const contextOf = ({ revision, expiresAt, draft, edit, subject, recipients, ...rest }: AttentionItem) => JSON.stringify(rest);
 
 /**
  * The request that a text is saved to. One that ran out while somebody was writing is put back up first, without a
@@ -136,9 +139,10 @@ export async function saveEdit({ opened, base }: Editing, draft: Draft, files: E
   if (!item) return { why: 'gone', base };
   if (!sameEdit(opened, item)) return { why: 'replaced', base };
   const change = approvalEdit(item, draft, files);
-  if (!sameWords(base, item)) {
+  if (!sameEmail(base, item)) {
     // An earlier save that landed without its answer. Nothing of anyone else is replaced.
-    if (confirmed({ attention: [item] }, { ...change, revision: base.revision }) &&
+    if (sameRequest(item, base) && whole(base) && whole(item) && contextOf(base) === contextOf(item) &&
+        confirmed({ attention: [item] }, { ...change, revision: base.revision }) &&
         (!item.edit || item.edit.body === change.draft!.body)) return { saved: item };
     return { why: 'changed', base: item };
   }
@@ -156,7 +160,6 @@ export async function saveEdit({ opened, base }: Editing, draft: Draft, files: E
  * here, and can be others under the same names. So of an email that has any of them, every version counts as another.
  */
 export function sameEmail(a: AttentionItem, b: AttentionItem) {
-  const whole = ({ draft, files, forward, formatted }: AttentionItem) => !files?.length && !draft?.attachments?.length && !forward && !formatted;
   const email = ({ revision: _, expiresAt: __, ...rest }: AttentionItem) => JSON.stringify(rest);
   return sameRequest(a, b) && (a.revision === b.revision || whole(a) && whole(b) && email(a) === email(b));
 }
@@ -164,8 +167,8 @@ export function sameEmail(a: AttentionItem, b: AttentionItem) {
 /**
  * The request a screen shows. `moved`: a later version than the one it was opened
  * with, and another email than the one that was `read` there. That says so, and is
- * decided with new taps. `kept` is what an editor or a check holds on to, also when
- * the request is gone.
+ * decided with new taps. `kept` is what an open editor holds on to, also when the
+ * request is gone. Nothing else may: it keeps quiet about a later version.
  */
 export function requestShown(rows: AttentionItem[], key: ApprovalKey, kept?: AttentionItem, read?: AttentionItem): { item?: AttentionItem; moved: boolean } {
   const latest = rows.find(row => sameRequest(row, key) && row.draft);

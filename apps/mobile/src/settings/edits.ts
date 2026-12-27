@@ -1,12 +1,12 @@
-import { onPhone, type AttachmentInfo, type EditAttachment } from '../approval/attachmentProtocol.ts';
+import { fileOf, onPhone, type AttachmentInfo, type EditAttachment } from '../approval/attachmentProtocol.ts';
 import type { Draft } from '../approval/fixture.ts';
-import { within } from '../approval/memory.ts';
+import { within, type Known } from '../approval/memory.ts';
 import { AccountAccessLost, hasStatus, NotOurs } from '../auth/accountTransport.ts';
 import { t } from '../i18n/index.ts';
 import type { Courier, Outbox } from '../storage/outbox.ts';
 import type { Shelf } from '../storage/store.ts';
 import type { Undo } from '../ui/undo.ts';
-import type { ApprovalKey } from './allow.ts';
+import { approvalKey, type ApprovalKey } from './allow.ts';
 import { canAct, confirmed, requestKey, reviewDraft, sameRequest, saveEdit, unsavedMessage, type Unsaved } from './approval.ts';
 import type { AppData, ApprovalChange, AttentionItem, DraftFields, HeldEdit, Mailbox } from './contract.ts';
 import { activityEntry } from './recovery.ts';
@@ -18,7 +18,11 @@ export type RequestTyping = { item: AttentionItem; box: Mailbox; base: Attention
   /** It was saved before, with these files from this phone. */
   files?: AttachmentInfo[];
   /** The server didn’t take it. Here until somebody has been told. */
-  why?: Unsaved };
+  why?: Unsaved;
+  /** A conflict stays unresolved even after its notification is dismissed. */
+  blocked?: Unsaved;
+  /** Inline edits can advance the base as earlier keystrokes are saved. */
+  inline?: true };
 
 type Name = Pick<ApprovalKey, 'id' | 'createdAt' | 'mailboxId'>;
 /** A saved edit that the server doesn’t have yet. */
@@ -41,6 +45,9 @@ export type Copies = {
   /** Makes one again, where it was. */
   write: (uri: string, bytes: Uint8Array) => Promise<void>;
   drop: (uri: string) => void;
+  /** For whoever shows a file (files/loader.ts): it is here, and it has another key now. */
+  put: (key: string, name: string, bytes: Uint8Array) => void;
+  also: (from: string, to: string) => void;
 };
 /** For as long as the app runs, whichever screens come and go: the pages that are open, and the added files that are kept. */
 type Working = { pages: Map<string, number>; added: Map<string, Promise<boolean>> };
@@ -93,7 +100,19 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
   const listeners = new Set<() => void>();
   let version = 0;
   const changed = () => { version++; listeners.forEach(notify => notify()); };
-  shelf.late?.(changed);
+  // The manual editor forgot a dismissed conflict but kept the other person's revision as the
+  // next save's base. Require an explicit retry before inline autosave can replace that version.
+  function restoreConflicts(saved: Known) {
+    for (const typing of saved.all<RequestTyping>('request/')) {
+      const { item, base, inline, why, blocked } = typing;
+      if (inline || why || blocked || !item || !base || item.revision === base.revision) continue;
+      const key = requestKey(item);
+      // A slow restore must leave anything written since opening the page alone.
+      if (typed.get(key) === typing) typed.set(key, { ...typing, blocked: 'changed' } satisfies RequestTyping);
+    }
+  }
+  restoreConflicts(typed);
+  typed.late?.(came => { restoreConflicts(came); changed(); });
   const views = new WeakMap<AppData, { version: number; view: AppData }>();
 
   const pending = (key: Name) => outbox.find<Edit>(kind, requestKey(key));
@@ -141,7 +160,9 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
       if (lost?.length) return { refused: { why: 'unknown', base: item, lost } };
       const latest = data();
       if (!latest) return 'later';
-      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined, inBetween: false };
+      const server = { latest, fresh: false, refusal: undefined as { status: number; reason?: string } | undefined, inBetween: false,
+        /** What it has now is this version with this change, and nobody else was in between. */
+        exact: false };
       const read = () => load().then(latest => { Object.assign(server, { latest, fresh: true }); });
       const now = () => find(server.latest, item);
       const attempt = () => saveEdit({ opened: item, base: item }, reviewDraft(change.draft, box.email), files as EditAttachment[] | undefined, {
@@ -152,7 +173,11 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
           if (!canAct({ ...server.latest, attention: [now()!] }, next)) { server.refusal = { status: 403 }; return false; }
           try {
             server.latest = await tell(next);
-            return confirmed(server.latest, next);
+            server.exact = next.revision === item.revision && now()?.revision === item.revision + 1;
+            // A successful edit can be followed by a peer write before the account snapshot arrives.
+            // A held mailbox draft advances once to claim it and again to save it.
+            const expected = next.revision + (item.saved ? 2 : 1);
+            return now()?.revision === expected && confirmed(server.latest, next);
           } catch (error) {
             if (hasStatus(error) && !(error instanceof AccountAccessLost)) server.refusal = error;
             server.inBetween = error instanceof NotOurs;
@@ -170,6 +195,9 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         result = await attempt();
       }
       if ('saved' in result) {
+        // The same files in the same order. Those that are on the phone don't have to be fetched again.
+        if (server.exact) (attachments?.length ? attachments : item.files ?? []).forEach((file, i) =>
+          copies.also(fileOf(approvalKey(item), 'id' in file ? file.id : i), fileOf(approvalKey(result.saved), result.saved.draft?.attachments?.[i]?.id ?? i)));
         shelf.set(numbers, { ...shelf.get<Landed>(numbers), [requestKey(item)]: { shown, now: result.saved } } satisfies Landed);
         void refresh();
         return { done: result.saved };
@@ -200,6 +228,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
 
   return {
     known,
+    pending: (key: Name) => !!pending(key),
     /** Brings what waits to the server, until the returned call. */
     start() {
       const stop = outbox.subscribe(changed);
@@ -264,6 +293,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
         if ('id' in file) return there.find(({ name }) => name === file.name) ?? file;
         const id = name();
         void shelf.putFile('file/' + id, file.bytes);
+        copies.put(onPhone + id, file.name, file.bytes);
         return { id: onPhone + id, name: file.name, mime: file.mime, size: file.bytes.length };
       });
       outbox.put(kind, requestKey(item), { item, box,
@@ -279,9 +309,9 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
     },
 
     /** What somebody has typed and not saved yet, with the files they added. Nothing: they are done with it. */
-    keep(key: Name, typing: Pick<RequestTyping, 'item' | 'box' | 'base' | 'next'> | undefined) {
+    keep(key: Name, typing: Pick<RequestTyping, 'item' | 'box' | 'base' | 'next' | 'blocked'> | undefined) {
       const before = typed.get<RequestTyping>(requestKey(key));
-      typed.set(requestKey(key), typing && { ...typing, files: before?.files, why: before?.why } satisfies RequestTyping);
+      typed.set(requestKey(key), typing && { ...typing, inline: true, files: before?.files, why: before?.why } satisfies RequestTyping);
       const files = typing?.next.files ?? [];
       if (typing ? before?.next.files?.some(({ uri }) => !files.some(file => file.uri === uri)) : before) void tidyFiles();
       for (const { uri } of files) {
@@ -330,7 +360,7 @@ export function createEdits({ shelf, outbox, copies, name, data, refresh, load, 
     told(key: Name) {
       const { why, ...typing } = typed.get<RequestTyping>(requestKey(key)) ?? {};
       if (!why) return;
-      typed.set(requestKey(key), typing);
+      typed.set(requestKey(key), { ...typing, blocked: why });
       changed();
     },
     /**

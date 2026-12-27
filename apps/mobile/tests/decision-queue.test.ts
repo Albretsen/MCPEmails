@@ -34,7 +34,7 @@ const settle = async () => { for (let i = 0; i < 12; i++) await new Promise<void
 const failure = (status: number, reason?: string) => Object.assign(new Error('Request failed'), { status, ...(reason ? { reason } : {}) });
 
 /** A phone, its clock and a server that accepts each version once, as the real one. */
-function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: AttentionItem[] } = {}) {
+function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: AttentionItem[]; disconnected?: () => Promise<boolean> } = {}) {
   let now = start;
   let timers: { at: number; run: () => void }[] = [];
   const clock = {
@@ -110,7 +110,7 @@ function phone(rows: AttentionItem[], more: { noDelivery?: boolean; other?: Atte
   const heard: string[] = [];
   const opened: Target[] = [];
   const undo = createUndo(clock);
-  const queue = createDecisions({ undo, clock,
+  const queue = createDecisions({ undo, clock, disconnected: more.disconnected,
     agreed: ({ action, items }, { shown, empty }) => { heard.push(action + ' ' + items.length + (shown ? ' shown' : '') + (empty ? ' empty' : '')); },
     trouble: () => { heard.push('trouble'); } });
   const owner = { request, userId: me, workspaceId };
@@ -156,7 +156,7 @@ test('the request leaves at once, the server is told once when Undo has passed, 
   assert.deepEqual(p.server.calls, []);
   await p.pass(1);
   assert.deepEqual(p.server.asked, ['approve Email 1']);
-  assert.equal(p.card(), 'Sending…');
+  assert.equal(p.card(), 'Approved');
   assert.deepEqual(p.heard, ['approve 1 shown']);
   assert.equal(p.refreshed(), 1);
   // The email goes out, and the next answer that the app reads says so.
@@ -370,7 +370,7 @@ test('text that was typed and not saved is never passed over: approving opens it
   const shelf = createStore().shelf('staging:alex', workspaceId);
   const typed = within(shelf, 'typed/');
   const edits = createEdits({ shelf, outbox: createOutbox(shelf), name: () => 'n', data: () => data, refresh: async () => {}, load: async () => data, change: async () => data,
-    copies: { has: () => true, drop() {}, read: async () => new Uint8Array(), write: async () => {} } });
+    copies: { has: () => true, drop() {}, read: async () => new Uint8Array(), write: async () => {}, put() {}, also() {} } });
   // They left the app in the middle of a sentence, and came back to the list through the widget.
   edits.keep(rows[0], { item: rows[0], box, base: rows[0], next: { ...reviewDraft(rows[0].draft!, box.email), summary: 'Noon is better.' } });
   const text = () => typed.get<RequestTyping>(requestKey(rows[0]))?.next.summary;
@@ -469,7 +469,7 @@ test('leaving the app tells the server at once and waits only for its yes', asyn
   assert.equal(left, true);
   assert.deepEqual(p.server.asked, ['approve Email 1']);
   // The email itself is still on its way.
-  assert.equal(p.card(), 'Sending…');
+  assert.equal(p.card(), 'Approved');
 });
 
 test('no connection: it is tried again by itself and arrives once, and nobody hears of it', async () => {
@@ -811,11 +811,11 @@ test('several at once are one request and one card', async () => {
   await p.pass(times.open);
   assert.deepEqual(p.server.calls.map(call => call.path), ['/settings/approvals']);
   assert.deepEqual((p.server.calls[0].options!.body as { items: object[] }).items, rows.map(({ id, createdAt, revision }) => ({ id, mailboxId, createdAt, revision })));
-  assert.equal(p.card(), 'Sending…');
+  assert.equal(p.card(), '3 approved');
   p.server.send(rows[0], 'sent');
   p.seen();
   await settle();
-  assert.equal(p.card(), 'Sending…');
+  assert.equal(p.card(), '3 approved');
   p.server.send(rows[1], 'sent');
   p.seen();
   await settle();
@@ -934,7 +934,7 @@ test('what the inbox itself showed ends an approval before the server is asked, 
     // Nobody waits for the inbox: the request has left, and the time to undo runs.
     assert.deepEqual(p.list(), []);
     await p.pass(times.open + 3000);
-    assert.equal(p.card(), 'Sending…');
+    assert.equal(p.card(), 'Approved');
     assert.deepEqual(p.server.calls, []);
     answer(found);
     await settle();
@@ -1020,4 +1020,29 @@ test('the pages of another workspace aren’t opened from its card', async () =>
   await p.pass(times.open);
   assert.equal(p.phase(), 'failed');
   assert.equal(p.undo.get()?.open, undefined);
+});
+
+test('an approval receipt is scoped, read-only and leaves Undo intact', async () => {
+  const a = item(1), p = phone([a]);
+  p.decide('approve', [a]);
+  const card = p.undo.get()!;
+  assert.equal(card.scope, JSON.stringify([me, workspaceId]));
+  assert.equal(card.receipt!()[0].body, a.draft!.body);
+  assert.equal(p.undo.undo(card.id), true);
+  await p.pass(times.open);
+  assert.deepEqual(p.server.calls, []);
+  assert.deepEqual(p.list(), [a.subject]);
+});
+
+test('a disconnected approval returns to Attention and opens the failed item without dispatch', async () => {
+  const a = item(1), p = phone([a], { disconnected: async () => true });
+  p.decide('approve', [a], { live: true });
+  await p.pass(0);
+  assert.deepEqual(p.server.calls, []);
+  assert.deepEqual(p.list(), [a.subject]);
+  const card = p.undo.get()!;
+  assert.equal(card.phase, 'failed');
+  assert.equal(card.receipt, undefined);
+  card.open!();
+  assert.deepEqual(p.opened, [{ item: a }]);
 });

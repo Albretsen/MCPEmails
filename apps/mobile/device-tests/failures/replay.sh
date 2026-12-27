@@ -26,8 +26,8 @@ tap attention-failed-0
 mode reset
 wait_for approval-notification
 tap approval-notification
-wait_for edit-draft
-tap edit-draft
+wait_for draft-title
+wait_for draft-summary
 mode peer
 wait_for request-close
 capture changed

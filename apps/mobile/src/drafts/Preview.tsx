@@ -1,9 +1,12 @@
 import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { UnsavedProvider } from '../approval/unsaved';
+import { MailReceipt } from '../attention/MailReceipt';
+import { type Receipt } from '../ui/receipt';
 import { UndoCard } from '../attention/DecisionToast';
 import { useAttention } from '../attention/theme';
+import { loader } from '../files/folder';
 import { t } from '../i18n/index.ts';
 import { SystemTabs, Tab, TabPane } from '../navigation/TabBar';
 import { TabHeader } from '../navigation/TabHeader';
@@ -23,7 +26,7 @@ import type { DraftScenario } from '../onboarding/entry';
 import { sampleRequest } from './sample.ts';
 import { createDrafts } from './store.ts';
 
-type Routes = { Tabs: undefined; Draft: Ref };
+type Routes = { Receipt: undefined; Tabs: undefined; Draft: Ref };
 const Stack = createNativeStackNavigator<Routes>();
 const kept = createStore().shelf('sample', '');
 
@@ -32,10 +35,11 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const air = useAttention();
   const reduced = useReducedMotion();
   const [{ store, outbox }] = useState(() => {
-    const store = createDrafts(sampleRequest('sample', scenario), 'sample');
+    const store = createDrafts(sampleRequest('sample', scenario), 'sample', undefined, { also: loader.also });
     return { store, outbox: createOutbox(store, undo, { kept }) };
   });
   const pages = useNavigationContainerRef<Routes>();
+  const receipt = useRef<Receipt>(undefined);
   const [selecting, setSelecting] = useState(false);
   const data = sampleSettings();
   const header = (name: keyof TabRoutes) => <TabHeader data={data} title={t(name)} settings={exit} />;
@@ -51,14 +55,20 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
           {({ navigation }) => <SystemTabs data={data} reduced={reduced} hidden={selecting}>
             <Tab.Screen name="Attention">{() => empty('Attention')}</Tab.Screen>
             <Tab.Screen name="Drafts">
-              {() => <TabPane toast={<UndoCard />}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
+              {() => <TabPane toast={<UndoCard view={copy => {
+    if (pages.isReady()) { receipt.current = copy; pages.navigate('Receipt'); }
+  }} />}><Drafts header={header('Drafts')} canWrite={data.canWrite} mailboxes={2} selecting={setSelecting}
                 reconnect={() => false} open={ref => navigation.navigate('Draft', ref)} /></TabPane>}
             </Tab.Screen>
             <Tab.Screen name="Automations">{() => empty('Automations')}</Tab.Screen>
             <Tab.Screen name="Activity">{() => empty('Activity')}</Tab.Screen>
           </SystemTabs>}
         </Stack.Screen>
-        <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
+        <Stack.Screen name="Receipt" options={{ title: t('Details') }} listeners={{ beforeRemove: () => { receipt.current = undefined; } }}>
+        {({ navigation }) => receipt.current
+          ? <MailReceipt receipt={receipt.current} close={() => { if (navigation.isFocused()) navigation.goBack(); }} /> : null}
+      </Stack.Screen>
+      <Stack.Screen name="Draft" options={{ title: t('Draft') }}>
           {({ navigation, route }) => <DraftReview target={route.params} back={navigation.goBack} openAttention={navigation.goBack} reconnect={() => false} />}
         </Stack.Screen>
       </Stack.Navigator>

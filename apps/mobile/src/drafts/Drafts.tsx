@@ -1,11 +1,12 @@
 import { useIsFocused } from '@react-navigation/native';
-import { type ComponentRef, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, memo, type ReactElement, type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, BackHandler, Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { notYou, useVerification } from '../approval/useVerification';
 import { Loading } from '../ui/Loading';
 import { TabList } from '../ui/TabList';
 import { feedback, useAttention } from '../attention/theme';
+import { startOfDay } from '../i18n/dates.ts';
 import { t } from '../i18n/index.ts';
 import { ready } from '../message/native';
 import { headingAction, Mark, Row, Section, SectionHeading, Unlinked } from '../settings/Rows';
@@ -14,7 +15,7 @@ import { Centered, LoadProblem } from '../ui/LoadProblem';
 import { Field } from '../ui/Field';
 import { haptic } from '../ui/haptics';
 import { WayBack } from '../ui/Header';
-import { JoinedCard } from '../ui/JoinedCard';
+import { MailCard } from '../ui/JoinedCard';
 import { MailRow } from '../ui/MailRow';
 import { useReducedMotion } from '../ui/Motion';
 import { RowActions, type RowAction } from '../ui/RowActions';
@@ -27,8 +28,8 @@ import { useRetry } from '../ui/useRetry';
 import { Sentence, Words } from '../ui/Words';
 import type { Listed, Ref } from './contract.ts';
 import { useKept } from '../navigation/place';
-import { useDrafts } from './Provider';
-import { keyOf, listOf } from './store.ts';
+import { useDrafts, useDraftState } from './Provider';
+import { hasOlder, keyOf, listOf } from './store.ts';
 import { byDay, rowStatus, subjectOf } from './words.ts';
 
 /** The keyboard is open during a search, so this is right under it. */
@@ -41,9 +42,9 @@ function NoMatch({ title, detail }: { title: string; detail?: string }) {
 }
 
 function Search() {
-  const { store, state } = useDrafts();
+  const { store } = useDrafts();
   const air = useAttention();
-  const [text, setText] = useKept('drafts-search', state.query);
+  const [text, setText] = useKept('drafts-search', store.get().query);
   const input = useRef<ComponentRef<typeof Field>>(null);
   useEffect(() => {
     store.find(text);
@@ -85,15 +86,25 @@ function useAct() {
   return { act, busy, error };
 }
 
-function DraftRow({ row, first, last, mailbox, canWrite, checked, toggle, open, act }: {
-  row: Listed; first: boolean; last: boolean;
+type RowProps = {
+  row: Listed;
+  /** Of `row` (store.ts). It changes with everything this shows. */
+  face: string;
+  index: number; last: boolean;
   /** Named when there is more than one. */
   mailbox: boolean;
-  canWrite: boolean; act: Act; toggle: () => void; open: () => void;
+  canWrite: boolean;
+  /** Always the same ones. */
+  on: { open: (row: Listed) => void; toggle: (row: Listed) => void; act: Act };
   /** While drafts are being selected. */
   checked?: boolean;
-}) {
-  const { store, state } = useDrafts();
+};
+/** One draft. Drawn again when something about it changes, not whenever the list or another draft does. */
+const DraftRow = memo(function DraftRow({ row, index, last, mailbox, canWrite, checked, on }: RowProps) {
+  const { store } = useDrafts();
+  const state = store.get();
+  const { act } = on;
+  const open = () => on.open(row), toggle = () => on.toggle(row);
   const copy = store.copy(row);
   const ready = canWrite && store.sendable(row);
   const look: RowAction = { id: 'open', label: t('Open'), icon: { ios: 'envelope.open', android: 'drafts' }, stays: true, press: open };
@@ -104,14 +115,14 @@ function DraftRow({ row, first, last, mailbox, canWrite, checked, toggle, open, 
     kind: 'destructive', press: () => act('discard', [row]) } : undefined;
   const choose: RowAction = { id: 'select', label: t('Select'), icon: { ios: 'checkmark.circle', android: 'check_circle' }, stays: true, press: toggle };
   const menu = [lead, ...(ready ? [look] : []), ...(canWrite ? [choose] : []), ...(trail ? [trail] : [])];
-  return <JoinedCard first={first} last={last}>
+  return <MailCard first={!index} last={last}>
     <RowActions key={wording(row)} id={'draft-row-' + row.id} off={checked !== undefined} lead={canWrite ? lead : undefined} trail={trail} menu={menu}>
-      <MailRow id={'draft-row-' + row.id} subject={subjectOf(row)} time={row.writtenAt} to={copy ? [...copy.to, ...copy.cc, ...copy.bcc] : row.to}
+      <MailRow index={index} id={'draft-row-' + row.id} subject={subjectOf(row)} time={row.writtenAt} to={copy ? [...copy.to, ...copy.cc, ...copy.bcc] : row.to}
         files={copy?.attachments.length} status={rowStatus(state.sends.get(keyOf(row))?.result, store.doubtful(row))} preview={row.preview || undefined}
         inbox={mailbox ? row.mailbox : undefined} checked={checked} press={checked === undefined ? open : toggle} />
     </RowActions>
-  </JoinedCard>;
-}
+  </MailCard>;
+}, (before, now) => (Object.keys(now) as (keyof RowProps)[]).every(name => name === 'row' || before[name] === now[name]));
 
 function useSelected(rows: Listed[]) {
   const { store } = useDrafts();
@@ -157,7 +168,7 @@ function ActionBar({ selected, all, close }: { selected: Listed[]; all: ReactNod
           : several && ready.length ? t('Send {count}', { count: ready.length }) : t('Send') },
     ]}
     above={!!error && <ErrorText message={error} />}>
-    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber, paddingBottom: 4 }]}>
+    {unread > 0 && <Text testID="drafts-unread" accessibilityLiveRegion="polite" maxFontSizeMultiplier={OVERLAY} style={[s.detail, { color: air.amber }]}>
       {t('{count} must be opened before sending.', { count: unread })}
     </Text>}
   </SelectionBar>;
@@ -173,18 +184,33 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   /** Null when this person has nothing to reconnect it with. */
   reconnect: (mailboxId: string) => boolean;
 }) {
-  const { store, state } = useDrafts();
+  const { store } = useDrafts();
+  const state = useDraftState();
   const air = useAttention();
   useFresh(useCallback(() => store.visit(), [store]));
   const refresh = useCallback(() => { void store.refresh(); }, [store]);
   // Older pages that are open stay.
   useRetry(!!state.drafts && state.stale, useCallback(() => { void store.refresh(false); }, [store]));
-  const { drafts, away, unsaved, failed, query, stale, cursor, partial, loadingMore, moreFailed } = state;
+  const { drafts, away, unsaved, failed, query, stale, loadingMore, moreFailed } = state;
+  const older = hasOlder(state);
   const rows = useMemo(() => listOf(state) ?? [], [drafts, away, unsaved]);
-  const sections = useMemo(() => byDay(rows), [rows]);
+  // The next morning there may be nothing new to read, and what was Today is Yesterday.
+  const today = startOfDay(Date.now());
+  const sections = useMemo(() => byDay(rows), [rows, today]);
   const selection = useSelected(rows);
   const { active, selected } = selection;
   const { act } = useAct();
+  const latest = useRef({ open, act, toggle: selection.toggle });
+  useLayoutEffect(() => { latest.current = { open, act, toggle: selection.toggle }; });
+  const [on] = useState((): RowProps['on'] => ({
+    open({ id, mailboxId }) {
+      // iOS would bring it back over what was found, when somebody returns from the draft.
+      Keyboard.dismiss();
+      latest.current.open({ id, mailboxId });
+    },
+    toggle: row => latest.current.toggle(row),
+    act: (what, rows) => latest.current.act(what, rows),
+  }));
   const some = !!rows.length;
   useEffect(() => { if (some) ready(); }, [some]);
   const reduced = useReducedMotion();
@@ -217,8 +243,8 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
   const nothing = !drafts ? stale
     ? <LoadProblem id="drafts-retry" title={t('Couldn’t load your drafts')} busy={state.refreshing} retry={refresh} />
     : <Loading />
-    : query ? <NoMatch title={t('No matching drafts')} detail={cursor || stale && partial ? t('Only your newest drafts were searched.') : undefined} />
-      : cursor ? undefined
+    : query ? <NoMatch title={t('No matching drafts')} detail={older ? t('Only your newest drafts were searched.') : undefined} />
+      : older ? undefined
         // Not known while a mailbox could not be asked. The rows above say so.
         : failed.length ? undefined
           : <Animated.View entering={had.current && !reduced ? FadeIn.duration(300).delay(160) : undefined} style={{ flexGrow: 1 }}>
@@ -228,20 +254,19 @@ export function Drafts({ open, header, canWrite, selecting, reconnect, mailboxes
     : moreFailed ? <Touch testID="drafts-more-retry" accessibilityRole="button" style={[s.press, s.more]} onPress={() => void store.more()}>
       <Text style={[s.detail, { color: air.blue, textAlign: 'center' }]}>{t('Couldn’t load more. Tap to try again.')}</Text>
     </Touch>
-      : drafts && cursor ? <View style={s.more}>
+      : drafts && older ? <View style={s.more}>
         <Action secondary testID="drafts-more" label={query ? t('Search older drafts') : t('Show older drafts')} onPress={() => void store.more()} />
       </View> : undefined;
   // Not collapsable: the tab bar looks for the list in here, to scroll it up when the open tab is tapped.
   return <View collapsable={false} style={{ flex: 1, backgroundColor: air.page }}>
     <TabList testID="drafts" sections={sections} style={{ flex: 1 }} refresh={refresh} refreshing={state.refreshing} failed={stale} paused={active}
       keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-      keyExtractor={store.nameOf} extraData={[active, selected, state]} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}
+      keyExtractor={store.nameOf} ListHeaderComponent={top} ListEmptyComponent={nothing} ListFooterComponent={footer}
       // A search asks for more only when told to: it may have to read many drafts to find one.
       onEndReachedThreshold={.6} onEndReached={() => { if (drafts?.length && !query && !moreFailed) void store.more(); }}
       renderSectionHeader={({ section }) => <SectionHeading apart title={section.title} action={section.key === sections[0]?.key && control} />}
-      renderItem={({ item, index, section }) => <DraftRow row={item} first={!index} last={index === section.data.length - 1} mailbox={mailboxes > 1} canWrite={canWrite}
-        checked={active ? selected.includes(item) : undefined} toggle={() => selection.toggle(item)} act={act}
-        open={() => open({ id: item.id, mailboxId: item.mailboxId })} />} />
+      renderItem={({ item, index, section }) => <DraftRow row={item} face={store.face(item)} index={index} last={index === section.data.length - 1}
+        mailbox={mailboxes > 1} canWrite={canWrite} checked={active ? selected.includes(item) : undefined} on={on} />} />
     {active && <ActionBar selected={selected} all={all} close={selection.reset} />}
   </View>;
 }

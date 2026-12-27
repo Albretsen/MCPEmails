@@ -4,7 +4,7 @@ import { AccessibilityInfo, Keyboard, PanResponder, Platform, StyleSheet, Text, 
 import { SymbolView } from '../ui/Symbol';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
-import { bannerFrame, finishBanner, remainingBannerTime, takeLease, thrown, type Banner, type Lease } from './bannerTransition';
+import { bannerFrame, bannerSays, finishBanner, remainingBannerTime, takeLease, thrown, type Banner, type Lease } from './bannerTransition';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAttention } from '../attention/theme';
 import { alerts } from '../ui/alert';
@@ -81,7 +81,7 @@ function Card({ banner, leaving, finished, dismiss, open, lease }: Actions & {
     return () => cancelAnimation(progress);
   }, [finished, key, leaving, progress, reduced]);
 
-  const spoken = [title, line, inbox].filter(Boolean).join('. ');
+  const spoken = bannerSays(banner);
   useEffect(() => {
     if (leaving) return;
     const taken = takeLease(lease.current, { key, count });

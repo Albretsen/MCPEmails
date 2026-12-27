@@ -32,7 +32,7 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
   const wrong = problem?.reason ?? (failed ? t('Couldn’t add a file. Check your connection and try again, or choose another one.') : undefined);
   return (
     <View>
-      <SectionHeading title={t('Attachments')} />
+      {!!names.length && <SectionHeading title={t('Attachments')} />}
       <View style={[panel, { backgroundColor: air.paper }]}>
         {!!names.length && <View style={[s.line, { borderBottomColor: air.line }]}>
           <FileRows id="file" files={names.map(local.item)} wrong={problem?.name}
@@ -46,10 +46,10 @@ export function Files({ local, names, setNames, form, add, problem }: Props) {
           <Text style={[s.control, { color: air.blue }]}>{t('Add files')}</Text>
         </Touch>
       </View>
-      <View style={s.note}>
+      {(!!wrong || !!names.length || working) && <View style={s.note}>
         {wrong ? <ErrorText field message={wrong} />
           : <Text style={{ fontSize: 14, lineHeight: 20, color: air.muted }}>{t('Up to {count} files, {size} in total.', { count: maxFiles, size: fileSize(maxWithNew) })}</Text>}
-      </View>
+      </View>}
     </View>
   );
 }

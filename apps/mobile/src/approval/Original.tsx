@@ -2,11 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, type LayoutChangeEvent, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { feedback, useAttention } from '../attention/theme';
 import { FileRows } from '../files/FileRows';
-import { fileSize } from '../files/size.ts';
 import { useFiles } from '../files/useFiles';
 import { dateLocale, t } from '../i18n/index';
 import { MessageText } from '../message/MessageText';
-import { longOriginal, unread, whyUnread, type Original } from '../settings/original';
+import { filesLine, longOriginal, unread, whyUnread, type Original } from '../settings/original';
 import { Row, Section } from '../settings/Rows';
 import { SymbolView } from '../ui/Symbol';
 import { Touch, space } from '../ui/Touch';
@@ -85,7 +84,7 @@ export function OriginalView({ view }: { view?: Original }) {
       {line}
       {expanded && files.length ? <><Row title={t('Attachments')} /><FileRows id="original-file" files={files} /></>
         : <Row id={files.length ? 'original-files' : undefined} title={t('Attachments')} clip
-          detail={!read ? BLANK : files.map(f => [f.name, fileSize(f.bytes)].filter(Boolean).join(' · ')).join(', ') || t('None')}
+          detail={!read ? BLANK : filesLine(files) || t('None')}
           // One file opens at once. The rows also say how far it is, and what went wrong.
           onPress={files.length ? () => { setExpanded(true); if (files.length === 1) void open(files[0]); } : undefined} />}
       {line}

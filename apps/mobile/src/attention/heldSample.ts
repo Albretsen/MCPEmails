@@ -271,7 +271,9 @@ export function heldRequest(sample: HeldSample, delay = 500, place?: Place & { w
       uploads.set(id, bytes);
       return { id, name: file.name, mime: file.mime, size: bytes.length };
     }) };
-    const next = rewrite({ ...item, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields, ...files } }, body);
+    // A mailbox draft is claimed before the edited version is recorded.
+    const claimed = item.saved ? { ...item, revision: item.revision + 1 } : item;
+    const next = rewrite({ ...claimed, subject: draft.subject, recipients: draft.to, draft: { ...item.draft!, ...fields, ...files } }, body);
     data.attention = data.attention.map(row => row === item ? next : row);
   }
   function manage({ action, id, version, sendAt }: ActivityCommand) {

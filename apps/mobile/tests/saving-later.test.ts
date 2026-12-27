@@ -63,7 +63,7 @@ function phone() {
   let seen = structuredClone(data);
   const load = async () => seen = structuredClone(await client.load());
   const edits = createEdits({ shelf, outbox, name: () => 'n' + ++next, data: () => seen, refresh: load, load, change: client.changeApproval,
-    copies: { has: () => true, drop: () => {}, read: async () => new Uint8Array(1), write: async () => {} } });
+    copies: { has: () => true, drop: () => {}, read: async () => new Uint8Array(1), write: async () => {}, put: () => {}, also: () => {} } });
   let refused = 0;
   const inboxes = createInboxChanges({ outbox, account: () => seen, fresh: () => undefined, load, show: data => { seen = data; }, back: () => { refused++; },
     notify: client.setNotifications, rename: (id, name, previous) => inboxClient(ask, { userId: person, workspaceId }, id).rename(name, previous) });

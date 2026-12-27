@@ -17,6 +17,8 @@ export type Change = {
   come: ReadonlySet<string>;
   /** They close, and the others move together. */
   gone: ReadonlySet<string>;
+  /** The first batch appears in its final position, including its headings. */
+  fade: boolean;
   /** The others move to their new place. */
   glide: boolean;
   /** What stayed is somewhere else now, maybe just under a finger. */
@@ -28,10 +30,13 @@ const none: ReadonlySet<string> = new Set();
 const FEW = 8;
 
 export function firstRows(keys: readonly string[]): Change {
-  return { keys, seen: new Set(keys), come: none, gone: none, glide: true, moved: false };
+  return { keys, seen: new Set(keys), come: none, gone: none, fade: keys.length > 0, glide: false, moved: false };
 }
 
 export function nextRows(before: Change, keys: readonly string[]): Change {
+  // The first pass can be a loading page. Undo after the last removal
+  // still has a history and should bring the missing row back normally.
+  if (!before.seen.size) return keys.length ? firstRows(keys) : before;
   const old = new Map(before.keys.map((key, at) => [key, at]));
   const now = new Set(keys);
   const gone = before.keys.filter(key => !now.has(key));
@@ -42,6 +47,7 @@ export function nextRows(before: Change, keys: readonly string[]): Change {
   const last = keys.lastIndexOf(stayed.at(-1) ?? '');
   const come = keys.filter((key, at) => !old.has(key) && (at < last || before.seen.has(key)));
   const other = come.length > FEW || (!stayed.length && !!keys.length && !!old.size);
-  return { keys, seen, come: other ? none : new Set(come), gone: other ? none : new Set(gone), glide: !other,
-    moved: keys.some((key, at) => old.has(key) && old.get(key) !== at) };
+  const moved = keys.some((key, at) => old.has(key) && old.get(key) !== at);
+  const glide = !other && (moved || come.length > 0 || gone.length > 0);
+  return { keys, seen, come: other ? none : new Set(come), gone: other ? none : new Set(gone), fade: false, glide, moved };
 }

@@ -67,7 +67,7 @@ type Props = { width: number; height: number; clock?: Clock; wind: Clock; dark: 
 export function Flight({ width, height, clock, wind, dark, inset }: Props) {
   const scale = Math.max(height / 887, width / 1774);
   const offset = (height - 887 * scale) / 2;
-  const ink = dark ? '#b4ccff' : 'white';
+  const ink = dark ? '#9fb5ff' : '#a5b5ee';
   // Keep the glider and its full wake together, clear of a floating back button.
   const left = inset ? Math.max(76, width * .5 - 325 * scale) : 0;
   // Keep the original wind-up, then cross the sky at the crest of the air

@@ -1,6 +1,6 @@
 import { t } from '../i18n/index.ts';
 import { SymbolView } from '../ui/Symbol';
-import { Image, useWindowDimensions, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { panel, useAttention } from '../attention/theme';
 import { troubleText, usePhase } from '../files/FileRows';
 import { type FileItem, fromData } from '../files/loader.ts';
@@ -20,22 +20,9 @@ const symbols = {
   reply: { ios: 'arrowshape.turn.up.left', android: 'reply' },
 } as const;
 
-function Wisps({ dark }: { dark: boolean }) {
-  const src = dark ? require('../ui/wisp-night.png') : require('../ui/wisp-day.png');
-  return (
-    <View pointerEvents="none" style={styles.sky}>
-      <Image accessible={false} source={src} style={[styles.wisp, { left: -117, transform: [{ scaleX: -1 }] }]} />
-      <Image accessible={false} source={src} style={[styles.wisp, { right: -110, top: -16 }]} />
-    </View>
-  );
-}
-
 export function Choices({ choose }: { choose: (scenario: Scenario) => void }) {
   const air = useAttention();
-  const { width, fontScale } = useWindowDimensions();
-  const narrow = width < 370 || fontScale > 1.15;
   return <>
-    {!narrow && <Wisps dark={air.dark} />}
     <View style={styles.intro}>
       <Words beside={40} page={540} accessibilityRole="header" style={[styles.title, { color: air.ink }]}>{t("What should your assistant do?")}</Words>
       <Sentence style={[styles.explanation, { color: air.body }]}>{t("Choose an example. No inbox needed.")}</Sentence>
@@ -139,8 +126,6 @@ export function Answer({ scenario, onRegister, onReview }: AnswerProps) {
 }
 
 const styles = StyleSheet.create({
-  sky: { position: 'absolute', top: 34, left: 0, right: 0, opacity: .65 },
-  wisp: { position: 'absolute', width: 208, height: 94 },
   intro: { gap: space[12], alignItems: 'center', marginBottom: space[8] },
   explanation: { textAlign: 'center', fontSize: 17, lineHeight: 24, maxWidth: 300 },
   title: { fontWeight: '700', fontSize: 33, letterSpacing: -1.2, textAlign: 'center' },

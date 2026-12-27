@@ -23,6 +23,7 @@ import {
   currentItem, reduceAttention, sample, type AttentionAction, type AttentionItem, type AttentionState, type Scenario,
 } from './model';
 import { Detail, Recent, Scenarios, Settings } from './Secondary';
+import { copyFields } from '../ui/receipt';
 import { UndoCard } from './DecisionToast';
 import { useAttention } from './theme';
 import { haptic } from '../ui/haptics';
@@ -41,12 +42,9 @@ type Routes = {
 };
 const Stack = createNativeStackNavigator<Routes>();
 
-function setupStack(progress: SetupState) {
-  const steps = setupPages(progress);
-  return {
-    index: steps.length,
-    routes: [{ name: 'Home' as const }, ...steps.map(params => ({ name: 'Setup' as const, params }))],
-  };
+function setupStack(progress: SetupState, previous: { name: keyof Routes; key?: string; params?: object }[] = [{ name: 'Home' }]) {
+  const routes = [...previous, ...setupPages(progress).map(params => ({ name: 'Setup' as const, params }))];
+  return { routes, index: routes.length - 1 };
 }
 
 type Props =
@@ -193,7 +191,7 @@ function FixtureNavigation({ scenario, exitPreview }: { scenario: Scenario; exit
     dispatch(done);
     const back = () => dispatch({ type: 'undo', item, before });
     card.current = undo.offer({
-      title: draft?.title ?? item.title, message: choice === 'approved' ? t('Approved') : t('Rejected'), undo: back,
+      receipt: () => [copyFields(draft ?? draftFor(item))], title: draft?.title ?? item.title, message: choice === 'approved' ? t('Approved') : t('Rejected'), undo: back,
       async commit() {
         if (!item.eventId || await publishPreviewDecision(item.eventId, decision).catch(() => false)) {
           if (choice === 'approved') haptic.success();
@@ -297,7 +295,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
       if (guide) setCompleted(true);
       else setSetup(initialSetup());
     }
-    navigation.popToTop();
+    if (!finish && navigation.getState().routes.some(route => route.name === 'Settings')) navigation.popTo('Settings');
+    else navigation.popToTop();
   }
 
   const [snapshot, setSnapshot] = useState<Summary | 'loading' | 'error' | 'unknown'>('unknown');
@@ -334,7 +333,8 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
     const progress = mailbox || completed ? initialSetup(!!auth) : setup;
     setSetup(progress);
     setCompleted(false);
-    navigation.reset(setupStack(progress));
+    // Keep the page that opened setup, including Settings, under the resumed steps.
+    navigation.reset(setupStack(progress, navigation.getState().routes.map(({ key, name, params }) => ({ key, name, params }))));
   }
 
   return (
@@ -361,7 +361,7 @@ function AccountNavigation({ auth, guide, exitPreview, air, base, onTestComplete
             focus: () => setSetup(route.params),
           })}
           options={({ navigation, route }) => ({
-            title: '', headerBackVisible: route.params.step !== 'mailbox',
+            title: '',
             headerRight: route.params.step === 'approvals' ? undefined
               : () => <BarButton id="setup-skip" label={guide ? t('Finish later') : t('Exit setup')} press={() => leaveSetup(navigation, false)} />,
           })}>

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } fro
 import { AppState } from 'react-native';
 import type { Access } from '../auth/Account';
 import { WorkspaceUnavailable } from '../auth/accountTransport';
-import { bringFile, dropFile, foundFile } from '../files/folder';
+import { bringFile, dropFile, foundFile, loader } from '../files/folder';
 import { t } from '../i18n/index.ts';
 import { outboxOf } from '../storage/outbox.ts';
 import { keepAnswer } from '../storage/start.ts';
@@ -26,6 +26,8 @@ const copies: Copies = {
   read: uri => new File(foundFile(uri) ?? uri).bytes(),
   write: bringFile,
   drop: uri => dropFile(foundFile(uri) ?? uri),
+  put: loader.put,
+  also: loader.also,
 };
 
 const none = () => () => {};

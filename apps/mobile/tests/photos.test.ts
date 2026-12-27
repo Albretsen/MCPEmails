@@ -269,20 +269,17 @@ test('a form keeps its photos through a lock, and lets go of them when it is sav
   const form = readFileSync('src/approval/Sheets.tsx', 'utf8');
   // The references go with the text, and never to the server.
   assert.match(form, /attachments, files: local\.picked\(attachments\)/);
-  assert.match(form, /const whole = \(\{ files: _, \.\.\.next \}: Draft\)/);
-  // Also while the phone shows its own screen over a form nobody has changed yet.
-  assert.match(form, /keep\.current\?\.\(edited \|\| onWay \|\| choosingPerson \? next : undefined\)/);
-  // The next editor starts from what was saved, not from what was typed before the lock.
-  assert.match(readFileSync('src/approval/Review.tsx', 'utf8'), /if \(!on\) \{ setTyped\(undefined\);/);
+  assert.match(readFileSync('src/approval/inlineEdit.ts', 'utf8'), /const whole = \(\{ files: _, \.\.\.next[ ]*\}: Draft\)/);
+  // A lock while a photo is arriving keeps even a previously untouched request.
+  assert.match(form, /const active = dirty \|\| waiting \|\| badFile/);
+  assert.match(form, /keep\.current\?\.\(active \? next : undefined, why\)/);
 });
 
-test('Save waits for what is on its way, and makes no new version of an email that is the same', () => {
+test('autosave waits for photos and never silently leaves a file out', () => {
   const form = readFileSync('src/approval/Sheets.tsx', 'utf8');
-  assert.match(form, /if \(onWay\) return wait\(true\);/);
-  assert.match(form, /if \(!waiting \|\| onWay\) return;/);
-  assert.match(form, /if \(!onWay && !failed && about === words\(initial\)\) return leave\(\);/);
-  // A mistake that was there before is still shown, also when nothing else changed.
-  assert.ok(form.indexOf('setWrong({ ...problem, about })') < form.indexOf('about === words(initial)'));
+  assert.match(form, /const onWay = !!adding.open \|\| !!adding.photos.length \|\| !!ready.length/);
+  assert.match(form, /if \(waiting \|\| badFile/);
+  assert.match(form, /if \(attachments === null\) \{[^}]*return 'unknown'/);
 });
 
 test('a photo that could not be added is said until the next try', async () => {

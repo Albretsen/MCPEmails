@@ -31,11 +31,11 @@
       <key>UNNotificationExtensionCategory</key>
       <string>MCP_APPROVAL_REVIEW_V1</string>
       <key>UNNotificationExtensionInitialContentSizeRatio</key>
-      <real>0.85</real>
+      <real>0.17</real>
       <key>UNNotificationExtensionDefaultContentHidden</key>
       <true/>
       <key>UNNotificationExtensionUserInteractionEnabled</key>
-      <true/>
+      <false/>
     </dict>
   </dict>
 </dict>

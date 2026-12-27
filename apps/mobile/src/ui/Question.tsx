@@ -51,15 +51,16 @@ export function Question({ id, title, text, email, choices, cancel, children, ab
     back();
   };
   const back = () => { pulled.value = withTiming(0, { duration: 160, easing: Easing.out(Easing.cubic) }); };
+  // Screen readers begin with the question. They pass over what is still transparent, and would land on the last button.
+  const begin = () => { if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus'); };
   useLayoutEffect(() => {
-    shown.value = leaving ? withTiming(0, { duration: exitTime, easing: Easing.bezier(.8, 0, .8, .2) })
-      : reduced ? 1 : withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) });
+    if (leaving) shown.value = withTiming(0, { duration: exitTime, easing: Easing.bezier(.8, 0, .8, .2) });
+    else if (!reduced) shown.value = withTiming(1, { duration: 240, easing: Easing.bezier(.2, .8, .2, 1) }, done => { if (done) scheduleOnRN(begin); });
+    else shown.value = 1;
   }, [leaving, reduced, shown]);
   useLayoutEffect(() => () => { cancelAnimation(shown); cancelAnimation(pulled); }, [shown, pulled]);
-  useEffect(() => {
-    Keyboard.dismiss();
-    if (heading.current) AccessibilityInfo.sendAccessibilityEvent(heading.current, 'focus');
-  }, []);
+  useEffect(() => { if (reduced && !leaving) begin(); }, [reduced, leaving]);
+  useEffect(() => { Keyboard.dismiss(); }, []);
   const shade = useAnimatedStyle(() => ({ opacity: shown.value * (1 - Math.min(1, pulled.value / away)) }));
   const sheet = useAnimatedStyle(() => ({ opacity: shown.value, transform: [{ translateY: 40 * (1 - shown.value) + pulled.value }] }));
 

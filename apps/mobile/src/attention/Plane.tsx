@@ -10,7 +10,7 @@ const AnimatedPath = Animated.createAnimatedComponent(Path);
 export function Plane({ at, clock, height, sky }: {
   at: Readonly<{ value: { x: number; y: number; tilt: number; size: number; plane: number; thread: number; air: number } }>;
   clock: SharedValue<number>; height: number;
-  /** Over the deep sky of the opening screen, where the thread is white. */
+  /** The opening animation uses a wider, softer trail. */
   sky?: boolean;
 }) {
   const air = useAttention();
@@ -28,7 +28,7 @@ export function Plane({ at, clock, height, sky }: {
   }));
   return <>
     <Svg width={width} height={height} style={StyleSheet.absoluteFill}>
-      <AnimatedPath animatedProps={line} stroke={air.dark ? '#b4ccff' : sky ? '#fff' : '#2143c8'} strokeOpacity={sky ? .95 : air.dark ? .7 : .42}
+      <AnimatedPath animatedProps={line} stroke={sky && !air.dark ? '#a5b5ee' : air.blue} strokeOpacity={sky ? .95 : air.dark ? .7 : .42}
         strokeWidth={sky ? 2.4 : 1.5} strokeLinecap="round" fill="none" />
     </Svg>
     <Animated.Image accessible={false} style={[s.plane, plane]}

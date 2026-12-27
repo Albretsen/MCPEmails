@@ -25,6 +25,19 @@ function list(first: AttentionItem[]) {
     notice: () => selecting.get().notice?.message };
 }
 
+test('holding a row starts a selection with exactly that revision and later taps add or remove rows', () => {
+  const p = list([a, b, c]);
+  p.toggle(b);
+  assert.deepEqual(p.chosen(), ['b']);
+  p.toggle(a);
+  assert.deepEqual(p.chosen(), ['b', 'a']);
+  p.toggle(a);
+  assert.deepEqual(p.chosen(), ['b']);
+  p.show([a, { ...b, revision: 2 }, c]);
+  assert.equal(p.chosen(), undefined);
+  p.close();
+});
+
 test('one that Undo brought back is followed like any other, once it is selected again', async () => {
   const p = list([a, b, c]);
   p.choose([a, b]);

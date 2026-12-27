@@ -6,7 +6,7 @@ import Animated, { FadeIn, FadeOut, type SharedValue, useAnimatedReaction, useAn
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { useAttention } from '../attention/theme';
-import { barOf, collapsedAt, edge, FADE, fade, firstLine, goneAt, isLow, margin, skyAt, smallTitle } from './bars.ts';
+import { barOf, collapsedAt, edge, FADE, fade, firstLine, goneAt, isLow, margin, smallTitle } from './bars.ts';
 import { glass } from './ClockEdge';
 import { SettingsButton } from './Sliders';
 import { SymbolView } from './Symbol';
@@ -129,7 +129,6 @@ function usePast(y: SharedValue<number>, line: number) {
 /** Lies over the page. `y`: how far that has scrolled. */
 export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnType<typeof useTopBar>; toTop: () => void }) {
   const air = useAttention();
-  const { height } = useWindowDimensions();
   const { top, low, side, row, end, title, way } = bar;
   const bottom = top + bar.height;
   const under = usePast(y, end - FADE / 2);
@@ -151,17 +150,16 @@ export function TopBar({ y, bar, toTop }: { y: SharedValue<number>; bar: ReturnT
   }, [returning, away, press]);
   const shade = useAnimatedStyle(() => ({ opacity: edge(y.value) }));
   const small = useAnimatedStyle(() => ({ opacity: low ? 1 : smallTitle(y.value, end) }));
-  const behind = (at: number) => skyAt(at, { ...air, top, height });
-  const { colors, locations } = fade(behind(bottom), behind(bottom + FADE));
+  const { colors, locations } = fade(air.page);
   const part = (at: number) => at / (bottom + FADE);
   const shown = low || under;
   // As wide on both sides, so the title is in the middle of the screen.
   const beside = { flex: 1, minWidth: past ? 96 : 48 };
   const workspace = low && title && <Text numberOfLines={1} maxFontSizeMultiplier={1.3} style={[s.workspace, { color: air.body }]}>{title.workspace}</Text>;
   return <>
-    {/* The sky once more, without what is written on it. */}
+    {/* Fade scrolled text into the page beneath the fixed controls. */}
     <Animated.View pointerEvents="none" style={[s.top, { height: bottom + FADE }, shade]}>
-      <LinearGradient style={{ flex: 1 }} colors={[air.sky, ...colors]}
+      <LinearGradient style={{ flex: 1 }} colors={[air.page, ...colors]}
         locations={[part(top), ...locations.map(at => part(bottom + at * FADE))] as [number, number, ...number[]]} />
     </Animated.View>
     {/* A row that is under the bar can't be pressed. At rest none is, and a finger that starts up here pulls the page. */}

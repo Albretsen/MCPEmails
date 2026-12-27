@@ -4,9 +4,10 @@
 // image addresses and Outlook-only blocks are written out. Markup that plain
 // text cannot represent faithfully (hidden or generated text, forms, frames,
 // a message that is only pictures) throws, and the request stays closed.
-import { defaultTreeAdapter as tree, html as spec, parse, type DefaultTreeAdapterTypes } from 'parse5';
+import { defaultTreeAdapter as tree, html as spec, type DefaultTreeAdapterTypes } from 'parse5';
 import { neutralizeText } from '@/lib/textSafety';
 import { quotedHtmlStart, splitQuotedText } from '../../../../../supabase/functions/mcp-server/quoted-reply.ts';
+import { treeOf } from './email-tree';
 
 type Node = DefaultTreeAdapterTypes.ChildNode;
 const block = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'center', 'dd', 'div', 'dl', 'dt', 'fieldset',
@@ -15,6 +16,8 @@ const block = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'cen
 const refused = new Set(['form', 'input', 'textarea', 'select', 'button', 'iframe', 'object', 'embed', 'template', 'bdo', 'video', 'audio']);
 // A backslash can spell any of these words another way.
 const css = /\\|content\s*:|display\s*:\s*none|visibility\s*:|\bfont\s*:\s*0|opacity\s*:\s*0(?![\d.]*[1-9])|line-through|unicode-bidi|direction\s*:\s*rtl|mso-hide|url\s*\(|text-indent\s*:\s*-/i;
+// Words that only the style sheet has: another mark for the items of a list, other quotation marks, or a style sheet somewhere else.
+const added = /@(?:import|counter-style)|image-set\s*\(|(?:list-style(?:-type)?|quotes|hyphenate-character|text-emphasis(?:-style)?|text-overflow)\s*:[^:;}"']*(?:["']|var\s*\()/i;
 // Zero-size boxes are common spacers. Only words left at that size are hidden,
 // and a relative size inside one is still zero.
 const zero = /font-size\s*:\s*0(?![\d.]*[1-9])/i;
@@ -26,6 +29,9 @@ const maxDepth = 400;
 
 const refuse = (): never => { throw new RangeError('Cannot show this message as text'); };
 const squeeze = (s: string) => neutralizeText(s).replace(/\s+/g, ' ').trim();
+/** A comment can stand between any two parts of a style, and inside a string it is none. */
+const has = (style: string, ...patterns: RegExp[]) => (style.includes('/*') ? [style, style.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, ' ')] : [style])
+  .some(one => patterns.some(pattern => pattern.test(one)));
 
 /** `plain`: the words alone, with each link's address after its words between two NULs. */
 function render(html: string, imageLabel: string, plain: boolean, nested = false): string {
@@ -60,15 +66,16 @@ function render(html: string, imageLabel: string, plain: boolean, nested = false
     const name = node.tagName;
     if (node.namespaceURI === spec.NS.HTML && (name === 'script' || name === 'title')) return;
     if (name === 'style') {
-      if (node.namespaceURI !== spec.NS.HTML || node.childNodes.some(c => tree.isTextNode(c) && (css.test(c.value) || zero.test(c.value)))) refuse();
+      if (node.namespaceURI !== spec.NS.HTML || node.childNodes.some(c => tree.isTextNode(c) && has(c.value, css, added, zero))) refuse();
       return;
     }
     if (refused.has(name)) refuse();
     const raw = (key: string) => node.attrs.find(a => a.name === key)?.value;
     const attr = (key: string) => squeeze(raw(key) ?? '');
-    if (raw('hidden') !== undefined || css.test(raw('style') ?? '')) refuse();
     const style = raw('style') ?? '';
-    const small = zero.test(style) || (tiny && !sized.test(style));
+    // Some browsers show the label of an option and not what is in it.
+    if (raw('hidden') !== undefined || (/^opt(?:ion|group)$/.test(name) && raw('label') !== undefined) || has(style, css, added)) refuse();
+    const small = has(style, zero) || (tiny && !sized.test(style));
     if (name === 'br') { add('\n'); return; }
     const picture = name === 'img' ? attr('src') : attr('background');
     if (!plain && (name === 'img' || picture)) {
@@ -96,7 +103,7 @@ function render(html: string, imageLabel: string, plain: boolean, nested = false
     if (breaks) line();
     if (name === 'p') add('\n');
   }
-  for (const child of parse(html, { scriptingEnabled: false }).childNodes) walk(child, 0);
+  for (const child of treeOf(html).childNodes) walk(child, 0);
   if (!words && !nested && !plain) refuse();
   return out.join('').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
 }

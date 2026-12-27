@@ -160,6 +160,9 @@ test('a held sample can be edited, and answers the mailbox check like the server
   const saved = data.attention.filter(item => item.saved);
   const found = await Promise.all(saved.map(item => checkDraft(request as Request, scope, item, signal)));
   assert.deepEqual(found, ['same', 'changed', 'gone', 'blocked']);
+  const mailbox = saved[0];
+  const updated = await client.changeApproval(approvalEdit(mailbox, { ...reviewDraft(mailbox.draft!, ''), summary: 'New time' }));
+  assert.equal(updated.attention.find(row => row.id === mailbox.id)!.revision, mailbox.revision + 2);
   stop();
 });
 
@@ -294,6 +297,19 @@ test('an edit without a conflict saves at once', async () => {
   assert.ok('why' in await phone(version(2, 'Mine and more')).save({ opened: held, base: held }));
 });
 
+test('matching text cannot carry an autosave or a decision across unverified content or a new warning', async () => {
+  for (const extra of [{ formatted: true }, { forward: true }, { files: [{ name: 'Same.pdf', bytes: 7 }] },
+    { senderWarning: 'sender_failed' }, { notes: ['Another address'] }]) {
+    const opened = 'senderWarning' in extra || 'notes' in extra ? held : { ...held, ...extra };
+    for (const body of ['Old', 'Mine']) {
+      const current = version(2, body, extra);
+      const app = phone(current);
+      assert.deepEqual(await app.save({ opened, base: opened }), { why: 'changed', base: current });
+      assert.deepEqual(app.asked, []);
+    }
+  }
+});
+
 test('a request that ran out while somebody was writing goes back up when they save', async () => {
   const next = version(1, 'Old', { id: 'next' });
   /** `waits`: whether the phone still lists it, and whether it does after asking again. */
@@ -362,6 +378,10 @@ test('a request that changes while it is read shows the new version and says so'
   // An open editor follows it by itself, and stays when it is gone.
   assert.deepEqual(requestShown([newer], held, held), { item: newer, moved: false });
   assert.deepEqual(requestShown([], held, held), { item: held, moved: false });
+  // Nothing but the editor may hold it: comparing a saved draft with the inbox takes seconds, and the page has to say when it changed.
+  const page = readFileSync('src/settings/RequestScreen.tsx', 'utf8');
+  assert.deepEqual([page.match(/\bfollow\b/g)?.length, page.match(/\bhold\(/g)?.length], [2, 2]);
+  assert.match(page, /const follow = [\s\S]+ hold: follow,/);
 });
 
 test('a new number for the same email is no change, and anything the app can’t compare is one', async t => {
@@ -436,7 +456,7 @@ test('a tap meant for the old version never decides the new one', async () => {
   // Every version gets its own buttons and device check.
   const review = readFileSync('src/approval/Review.tsx', 'utf8');
   assert.match(review, /const version = id \+ '-' \+ revision;/);
-  assert.match(review, /<DraftReview key=\{editing \?\? version\}/);
+  assert.match(review, /<DraftReview key=\{\(editing \?\? version\) \+/);
 });
 
 test('an approval in the sample leaves the list at once, and its card follows the email', async t => {
@@ -456,7 +476,7 @@ test('an approval in the sample leaves the list at once, and its card follows th
   assert.equal(undo.get()?.message, 'Approved');
   await pass(times.open);
   await pass(0);
-  assert.deepEqual([undo.get()?.message, undo.get()?.title], ['Sending…', item.subject]);
+  assert.deepEqual([undo.get()?.message, undo.get()?.title], ['Approved', item.subject]);
   await pass(5000);
   queue.seen(request, await read());
   await pass(0);

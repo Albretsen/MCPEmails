@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { validateDraft } from '../src/approval/fixture.ts';
-import { practiceCard, practiceDraft, practiceReceipt } from '../src/onboarding/practice.ts';
+import { practiceAnswer, practiceCard, practiceDraft, practiceReceipt } from '../src/onboarding/practice.ts';
 import { undo } from '../src/ui/undo.ts';
 
 const settled = () => new Promise(done => setImmediate(done));
@@ -40,9 +40,32 @@ test('both answers say that it was practice, and the draft is one that could be 
   assert.match(practiceDraft.mailbox + ' ' + practiceDraft.recipient, /^\S+@example\.com \S+@example\.com$/);
 });
 
-test('nothing in the practice can reach the server, the list of requests, the rating or the vibration of a real decision', () => {
+test('practice feedback remains isolated from real decisions, mail transport and ratings', () => {
   for (const file of ['practice.ts', 'PracticeReview.tsx']) {
     const source = readFileSync(new URL('../src/onboarding/' + file, import.meta.url), 'utf8');
-    assert.doesNotMatch(source, /auth\/|useSettings|transport|rating|haptic|success|recordStep/, file);
+    assert.doesNotMatch(source, /auth\/|useSettings|transport|rating|useDecide|decisionQueue|recordStep/, file);
   }
+});
+
+test('practice sounds and feels approved once, and rejection gets only the button press', () => {
+  for (const decision of ['approved', 'rejected'] as const) {
+    const events: string[] = [];
+    const press = practiceAnswer();
+    const respond = (focused: boolean) => press(decision, focused, result => events.push(result), {
+      success: () => events.push('success'), press: () => events.push('press'),
+    }, cue => events.push(cue));
+    respond(false);
+    assert.deepEqual(events, []);
+    respond(true);
+    respond(true);
+    assert.deepEqual(events, decision === 'approved' ? ['success', 'practice', 'approved'] : ['press', 'rejected']);
+  }
+});
+
+test('approval and haptics still work without audio', () => {
+  const events: string[] = [];
+  practiceAnswer()('approved', true, result => events.push(result), {
+    success: () => events.push('success'), press: () => assert.fail(),
+  });
+  assert.deepEqual(events, ['success', 'approved']);
 });

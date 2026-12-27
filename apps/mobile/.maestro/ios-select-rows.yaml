@@ -1,0 +1,34 @@
+# Start in the guest preview in the staging development build. No live data.
+appId: com.mcpemails.staging
+---
+- openLink: "com.mcpemails.staging://preview/attention/held-list"
+- assertVisible: ".*Offer for the autumn exhibition.*"
+- longPressOn:
+    id: attention-approval-1
+- assertVisible: "1 selected"
+# Pressing the same row after release must remove it from the selection.
+- tapOn:
+    id: attention-approval-1
+- assertVisible: "0 selected"
+- tapOn:
+    id: attention-approval-0
+- tapOn:
+    id: attention-approval-1
+- assertVisible: "2 selected"
+- tapOn:
+    id: batch-cancel
+- assertVisible:
+    id: batch-select
+- openLink: "com.mcpemails.staging://preview/drafts"
+- assertVisible:
+    id: draft-row-sample-2
+- longPressOn:
+    id: draft-row-sample-2
+- assertVisible: "1 selected"
+- tapOn:
+    id: draft-row-sample-2
+- assertVisible: "0 selected"
+- tapOn:
+    id: drafts-cancel
+- assertVisible:
+    id: drafts-select

@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { EditAttachment } from '../src/approval/attachmentProtocol.ts';
+import { fileOf, type EditAttachment } from '../src/approval/attachmentProtocol.ts';
 import type { Draft } from '../src/approval/fixture.ts';
+import { inlineEdit } from '../src/approval/inlineEdit.ts';
+import type { Known } from '../src/approval/memory.ts';
 import { approvalKey } from '../src/settings/allow.ts';
 import { approvalEdit, requestKey, requestShown, reviewDraft, sameVersion, saveEdit, type Unsaved } from '../src/settings/approval.ts';
 import type { ActivityEntry, AppData, ApprovalChange, AttentionItem } from '../src/settings/contract.ts';
@@ -33,7 +35,9 @@ function setup(first = account([request()])) {
     seen: first as AppData | undefined, reads: true,
     online: true, refuse: undefined as { status: number; reason?: string } | undefined,
     /** Holds every change until the test lets it go. */
-    hold: undefined as Promise<void> | undefined, lost: false, asked: [] as ApprovalChange[], loads: 0,
+    hold: undefined as Promise<void> | undefined, lost: false,
+    /** What somebody else does right after a change. */
+    meanwhile: undefined as (() => void) | undefined, asked: [] as ApprovalChange[], loads: 0,
   };
   const reload = async () => { if (server.online && server.reads) server.seen = server.truth; };
   /** Every file that is there already is named as this version has it. */
@@ -43,7 +47,7 @@ function setup(first = account([request()])) {
   function write(change: ApprovalChange) {
     const { attachments, ...draft } = change.draft!;
     const files = attachments?.map((file: EditAttachment, i) => inFile(i, file.name, 'id' in file ? file.size : file.bytes.length));
-    server.truth = { ...server.truth, attention: server.truth.attention.map(item => item.id !== change.id ? item : { ...item, revision: item.revision + 1, subject: draft.subject,
+    server.truth = { ...server.truth, attention: server.truth.attention.map(item => item.id !== change.id ? item : { ...item, revision: item.revision + (item.saved ? 2 : 1), subject: draft.subject,
       recipients: draft.to, ...(item.edit ? { edit: { ...item.edit, body: draft.body } } : {}),
       draft: { ...item.draft!, ...draft, body: item.edit ? item.draft!.body.replace(item.edit.body, draft.body) : draft.body, attachments: files ?? item.draft!.attachments } }) };
   }
@@ -64,6 +68,7 @@ function setup(first = account([request()])) {
     if (item?.revision !== change.revision) throw refused({ status: 409 });
     if (!knows(change, item)) throw refused({ status: 400 });
     write(change);
+    server.meanwhile?.();
     if (server.lost) { server.lost = false; throw new Error('No connection'); }
     return server.truth;
   }
@@ -71,13 +76,17 @@ function setup(first = account([request()])) {
   /** Where the form and the viewer read what somebody added. The phone may empty it. */
   const cache = new Map<string, Uint8Array>();
   const read: string[] = [];
+  /** What is in the files that the phone can show without asking for them, by their key. */
+  const opened = new Map<string, string>();
   const copies = {
     has: (uri: string) => cache.has(uri), drop: (uri: string) => { cache.delete(uri); },
     async read(uri: string) { read.push(uri); await undefined; return cache.get(uri) ?? assert.fail('gone'); },
     async write(uri: string, bytes: Uint8Array) { cache.set(uri, bytes); },
+    put(key: string, _: string, bytes: Uint8Array) { opened.set(key, new TextDecoder().decode(bytes)); },
+    also(from: string, to: string) { if (opened.has(from) && !opened.has(to)) opened.set(to, opened.get(from)!); },
   };
   return {
-    server, shelf, write, reload, cache, read,
+    server, shelf, write, reload, cache, read, opened,
     typed: () => shelf().get<RequestTyping>('typed/' + requestKey(request())),
     type: (typing: RequestTyping | undefined) => shelf().set('typed/' + requestKey(request()), typing),
     start() {
@@ -130,6 +139,17 @@ test('the page shows what was saved at once, and the server gets it as a change 
   // A notification only knows the server’s number.
   assert.equal(app.here({ ...request(), revision: 6 }).revision, item.revision);
   assert.equal(phone.typed(), undefined);
+});
+
+test('a held mailbox draft with files advances through the claim and the edit before a decision', async () => {
+  const phone = setup(account([request({ saved: true, files: [{ name: 'plan.png', bytes: 3 }] })]));
+  const app = phone.start();
+  await app.save({ summary: 'New time' });
+  const written = app.shown()!;
+  await settle();
+  assert.deepEqual([app.returned(), app.outbox.snapshot(), phone.server.loads], [[], [], 0]);
+  assert.equal((await app.arrived(written))?.revision, 7);
+  assert.equal(text(app.shown()), 'New time');
 });
 
 test('a notification about words that were edited here is about the page that shows them', async () => {
@@ -490,7 +510,14 @@ test('without one of its files a request has the others under new ids, and the e
     go();
     await phone.reload();
     await app.tick();
-    assert.deepEqual([app.returned(), app.outbox.snapshot(), text(phone.server.truth.attention[0])], [[], [], 'Without the first']);
+    assert.deepEqual(app.outbox.snapshot(), []);
+    if (lost) {
+      // A peer can replace a file with an identically named one while the answer is missing.
+      assert.deepEqual(app.returned().map(({ why, next }) => [why, next.summary]), [['changed', 'Without the first']]);
+      assert.equal(text(phone.server.truth.attention[0]), text(request()));
+    } else {
+      assert.deepEqual([app.returned(), text(phone.server.truth.attention[0])], [[], 'Without the first']);
+    }
     assert.deepEqual(app.shown()!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'c.txt')]);
   }
 
@@ -515,6 +542,63 @@ test('without one of its files a request has the others under new ids, and the e
   await settle();
   assert.deepEqual([app.returned(), text(phone.server.truth.attention[0])], [[], 'With a new one']);
   assert.deepEqual(phone.server.asked.at(-1)!.draft!.attachments, [inFile(0, 'b.txt'), inFile(1, 'new.txt')]);
+});
+
+test('a file that was opened or added here is there at once in the next version, and never another one', async () => {
+  const files = ['a.txt', 'b.txt', 'c.txt'].map((name, i) => inFile(i, name));
+  const fresh = { name: 'new.txt', mime: 'text/plain', bytes: bytes('New') };
+  function start() {
+    const phone = setup(account([request({ draft: { ...request().draft!, attachments: files } })]));
+    for (const { id, name } of files) phone.opened.set(fileOf(approvalKey(request()), id), 'What was in ' + name);
+    const app = phone.start();
+    /** What the page can show of each file without asking for it. */
+    const seen = () => {
+      const { draft, ...item } = app.shown()!;
+      return draft!.attachments!.map(({ id, name }) => [name, phone.opened.get(fileOf(app.known(approvalKey(item)), id))]);
+    };
+    // One goes, one comes, and all of them have another place.
+    return { phone, app, seen, save: () => app.save({ attachments: ['c.txt', 'new.txt', 'b.txt'] }, [files[2], fresh, files[1]]) };
+  }
+  const all = [['c.txt', 'What was in c.txt'], ['new.txt', 'New'], ['b.txt', 'What was in b.txt']];
+  const none = all.map(([name]) => [name, undefined]);
+  {
+    const { phone, app, seen, save } = start();
+    await save();
+    assert.deepEqual(seen(), all);
+    // Saved once more, before the server had the first one.
+    await app.save({ summary: 'More' }, app.shown()!.draft!.attachments);
+    assert.deepEqual(seen(), all);
+    await settle();
+    assert.deepEqual([phone.server.asked.length, app.outbox.snapshot(), seen()], [2, [], all]);
+  }
+  // Names and sizes say nothing about what is in a file. After each of these it can be somebody else's.
+  const same = { ...request(), draft: { ...request().draft!, attachments: files } };
+  const theirs = approvalEdit(same, { ...reviewDraft(same.draft, ''), attachments: ['c.txt', 'new.txt', 'b.txt'] }, [files[2], fresh, files[1]]);
+  for (const way of ['lost', 'before', 'after'] as const) {
+    const { phone, app, seen, save } = start();
+    if (way === 'lost') phone.server.lost = true;
+    if (way === 'before') phone.server.online = false;
+    if (way === 'after') phone.server.meanwhile = () => { phone.write(theirs); };
+    await save();
+    await settle();
+    if (way === 'before') { phone.write(theirs); phone.server.online = true; }
+    await phone.reload();
+    await app.tick();
+    assert.deepEqual([app.outbox.snapshot(), app.returned().map(({ why }) => why), seen()], [[], ['changed'], none], way);
+    assert.equal(app.known(app.shown()!).revision, phone.server.truth.attention[0].revision);
+    assert.equal(phone.typed()!.next.summary, text(request()));
+  }
+});
+
+test('files that can’t be changed are the same ones in the next version', async () => {
+  const { attachments: _, ...draft } = request().draft!;
+  const phone = setup(account([request({ draft, files: [{ name: 'plan.png', bytes: 3 }, { name: 'map.png', bytes: 3 }] })]));
+  phone.opened.set(fileOf(approvalKey(request()), 1), 'The map');
+  const app = phone.start();
+  await app.save({ summary: 'Mine' });
+  await settle();
+  const key = app.known(approvalKey(app.shown()!));
+  assert.deepEqual([key.revision, phone.opened.get(fileOf(key, 0)), phone.opened.get(fileOf(key, 1))], [6, undefined, 'The map']);
 });
 
 test('a file that came back with its text goes along when that is saved again', async () => {
@@ -557,6 +641,61 @@ test('a file that is gone from the phone is said to be, and the rest comes back'
   // Also what came back is still needed.
   await app.tidy(phone.server.seen!);
   assert.ok(await app.file(b));
+});
+
+test('an upgrade preserves a dismissed manual conflict until the reviewer explicitly retries', async () => {
+  const item = request();
+  const base = request({ revision: 6, draft: { ...item.draft!, body: 'Their version' } });
+  const phone = setup(account([base]));
+  const original = reviewDraft(item.draft!, box.email);
+  const next = { ...original, summary: 'Mine' };
+  phone.type({ item, box, base, next });
+  const app = phone.start();
+  const restored = phone.typed()!;
+  assert.deepEqual(restored, { item, box, base, next, blocked: 'changed' });
+  assert.deepEqual(app.returned(), [], 'the old error is not announced again');
+  const writer = inlineEdit(original, restored.next, restored.blocked);
+  const save = async (draft: Draft) => {
+    const result = await app.save(draft, undefined, restored.item, restored.base);
+    return 'saved' in result ? approvalKey(result.saved) : result.why;
+  };
+  assert.equal(await writer.flush(save), undefined);
+  assert.deepEqual(app.outbox.snapshot(), []);
+  assert.ok(await writer.flush(save, undefined, true));
+  await settle();
+  assert.equal(text(phone.server.truth.attention[0]), 'Mine');
+  assert.deepEqual(phone.server.asked.map(change => change.revision), [6]);
+});
+
+test('late manual conflicts are restored without overriding newer input or existing refusal reasons', () => {
+  const item = request();
+  const next = { ...reviewDraft(item.draft!, box.email), summary: 'Mine' };
+  const typing = { item, base: request({ revision: 6 }), next, box };
+  const phone = setup();
+  const listeners: ((came: Known) => void)[] = [];
+  const shelf = phone.shelf();
+  shelf.late = take => listeners.push(take);
+  const app = phone.start();
+  const came = new Map([['typed/' + requestKey(item), typing]]);
+  const restore = () => listeners.forEach(take => take({
+    get: <T>(key: string) => came.get(key) as T | undefined,
+    all: <T>(prefix: string) => [...came].filter(([key]) => key.startsWith(prefix)).map(([, value]) => value as T),
+  }));
+  phone.type(typing);
+  restore();
+  assert.equal(phone.typed()?.blocked, 'changed');
+  app.keep(item, { ...typing, next: { ...next, summary: 'Newer' } });
+  restore();
+  assert.equal(phone.typed()?.next.summary, 'Newer');
+  assert.equal(phone.typed()?.blocked, undefined);
+  app.stop();
+  phone.start().stop();
+  assert.equal(phone.typed()?.blocked, undefined, 'a newer inline save can advance the base');
+  for (const kept of [{ ...typing, why: 'invalid' }, { ...typing, blocked: 'locked' }, { ...typing, base: item }] as RequestTyping[]) {
+    phone.type(kept);
+    phone.start().stop();
+    assert.equal(phone.typed(), kept);
+  }
 });
 
 test('whoever has been told finds the text in its form, without hearing it again', async () => {
