@@ -994,6 +994,7 @@ import { fastmailAccessToken, isFastmailOAuthInbox } from "./fastmail-oauth.ts";
 import { freshMailOAuthAccessToken, isYahooOAuthInbox } from "./mail-oauth.ts";
 import { openApprovalSummary, sealApprovalSummary } from "./approval-summary.ts";
 import { imapSelectCommand, isReadOnlyScopeSet, runWithImapReadOnly } from "./imap-read-only.ts";
+import { type YahooSearch, YahooFolderReader, yahooSearchFlags } from "./yahoo-search.ts";
 import { currentImapTimings, ImapCallTimings, imapClockMs, imapTimingStore } from "./imap-timing.ts";
 import {
   fetchNewestFirst,
@@ -1447,6 +1448,7 @@ if (!INTROSPECTION_ONLY) {
  * error, try again" wrapper the individual handler put around the error.
  */
 interface ActivityContext {
+  crossInboxLeg?: boolean;
   directory?: boolean;
   lookup?: { state: "empty" | "found" | "failed" | "unreadable"; ms: number };
   inboxId: string | null;
@@ -7381,6 +7383,13 @@ const LEGACY_TOOLS: ToolDefinition[] = [
             "items if the result set changes between calls. For a follow-up page, " +
             "pass the previous response's next_offset exactly.",
         },
+        ...(yahooSearchFlags().previews ? {
+          preview_mode: {
+            type: "string",
+            enum: ["standard", "brief", "none"],
+            description: "Single Yahoo mailbox only. Standard (default) fills previews, brief reads only the first 2 KB and may be blank, none skips previews. Other mailboxes use standard.",
+          },
+        } : {}),
         include_folders: {
           type: "array",
           items: { type: "string" },
@@ -13359,6 +13368,8 @@ async function connectInboxImap(
       security: inbox.imap_security ?? "tls",
       email: imapAuthUser(inbox),
       password,
+      allowSearchPeer: activityInboxStore.getStore()?.dispatchName === "email_search" &&
+        !activityInboxStore.getStore()?.crossInboxLeg && yahooSearchFlags().parallel,
       relayMode: await inboxRelayMode(inbox.id),
       signedInRecently: () => inboxSignedInRecently(inbox),
     });
@@ -16371,7 +16382,7 @@ async function searchImapMessages(
    * allows a page to come in batches and stop part-way. See
    * imap-search-partial.ts.
    */
-  progress?: SearchProgress<SearchEmailsResult>,
+  progress?: SearchProgress<SearchEmailsResult> & { yahoo?: YahooSearch },
 ): Promise<SearchEmailsResult> {
   if (!imapConfigured(inbox)) {
     throw new Error("imap_auth_failed");
@@ -16437,6 +16448,9 @@ async function searchImapMessages(
     // before it removes mail, and a branch nobody can hold in their head is how
     // the wrong messages get deleted.
     const singlePass = searchFolders.length === 1;
+    const yahoo = progress?.yahoo;
+    if (yahoo?.preview === "none") needPreview = false;
+    const briefPreview = yahoo?.preview === "brief";
 
     let total = 0;
     const notes: string[] = [];
@@ -16564,7 +16578,30 @@ async function searchImapMessages(
         };
       };
     }
+    const keep = (folder: string, summaries: ImapMessageSummary[]) => {
+      for (const summary of summaries) {
+        const date = Date.parse(summary.envelope.date ?? "");
+        candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
+      }
+    };
+    if (yahoo?.parallel && searchFolders.length >= 5 && deadlineAtMs !== undefined &&
+        deadlineAtMs - imapClockMs() >= 10_000) {
+      yahoo.peer = new YahooFolderReader(client, timings);
+    }
+    let ahead: ReturnType<YahooFolderReader["read"]>;
     for (const [index, folder] of searchFolders.entries()) {
+      current = folder;
+      currentMatches = null;
+      const ready = ahead ? await ahead : null;
+      ahead = undefined;
+      if (ready) {
+        largestMailbox = Math.max(largestMailbox, ready.size);
+        keep(folder, ready.summaries);
+        total += ready.matches;
+        folderTimesMs.push(ready.elapsed);
+        timings?.setFacts({ folders_done: folderTimesMs.length, mailbox_size: sizeBucket(largestMailbox) });
+        continue;
+      }
       if (
         deadlineAtMs !== undefined &&
         !hasTimeForNextFolder(deadlineAtMs - imapClockMs(), folderTimesMs)
@@ -16573,8 +16610,9 @@ async function searchImapMessages(
         break;
       }
       const folderStartedMs = imapClockMs();
-      current = folder;
-      currentMatches = null;
+      if (index + 1 < searchFolders.length) {
+        ahead = yahoo?.peer?.read(searchFolders[index + 1], criteria, CANDIDATE_CAP, needPreview);
+      }
       await session.select(folder);
       largestMailbox = Math.max(largestMailbox, client.selectedMessageCount() ?? 0);
       timings?.setFacts({ mailbox_size: sizeBucket(largestMailbox) });
@@ -16610,15 +16648,11 @@ async function searchImapMessages(
       const fetchCandidates = (uids: number[]) =>
         client.fetchSummaries(uids, {
           includePreview: singlePass && needPreview,
+          briefPreview,
           rank: !singlePass && needPreview,
           envelopeOnly,
         });
-      const keep = (summaries: ImapMessageSummary[]) => {
-        for (const summary of summaries) {
-          const date = Date.parse(summary.envelope.date ?? "");
-          candidates.push({ folder, summary, time: Number.isFinite(date) ? date : -Infinity });
-        }
-      };
+
       // For email_search over one folder the page is cut from the UID list
       // here, and sorted by date afterwards. Cutting it after the date sort, as
       // the callers below still do, moves the page boundaries whenever UID and
@@ -16641,18 +16675,19 @@ async function searchImapMessages(
           deadlineAtMs,
           fetch: fetchCandidates,
           onBatch: (summaries, covered) => {
-            keep(summaries);
+            keep(folder, summaries);
             reach.covered = covered;
           },
         });
       } else {
         const summaries = await fetchCandidates(pageUids);
         total += allUids.length;
-        keep(summaries);
+        keep(folder, summaries);
       }
       folderTimesMs.push(imapClockMs() - folderStartedMs);
       timings?.setFacts({ folders_done: folderTimesMs.length });
     }
+    yahoo?.peer?.stop();
     current = null;
 
     const rankedPage = rankPage();
@@ -16679,7 +16714,7 @@ async function searchImapMessages(
       // the ranked page below remains the authority for the response order.
       for (const [folder, uids] of session.selectedFirst(pageByFolder)) {
         await session.select(folder);
-        const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids });
+        const summaries = await client.fetchSummaries([...uids.keys()], { ranked: uids, briefPreview });
         for (const summary of summaries) previews.set(`${folder}\u0000${summary.uid}`, summary);
       }
       page = withPreviews(rankedPage);
@@ -16692,6 +16727,7 @@ async function searchImapMessages(
     await session.invalidate();
     throw err;
   } finally {
+    progress?.yahoo?.peer?.stop();
     if (!sharedSession) await session.close();
   }
 }
@@ -26043,7 +26079,18 @@ async function executeSearchEmails(
 
   let searchResult: SearchEmailsResult;
   // What the IMAP search has found so far, for when its time runs out.
-  const progress: SearchProgress<SearchEmailsResult> = { salvage: null };
+  const progress: SearchProgress<SearchEmailsResult> & { yahoo?: YahooSearch } = { salvage: null };
+  if (providerName === "imap" && inbox.imap_host?.toLowerCase() === "imap.mail.yahoo.com" &&
+      !firstPartyContext.getStore() && !activityInboxStore.getStore()?.crossInboxLeg && !onInboxSurface()) {
+    const flags = yahooSearchFlags();
+    const mode = args["preview_mode"];
+    const preview = flags.previews && (mode === "brief" || mode === "none") ? mode : "standard";
+    progress.yahoo = { parallel: flags.parallel, preview };
+    currentImapTimings()?.setFacts({
+      yahoo_search: 1, search_limit: limit, preview_mode: preview === "none" ? 2 : preview === "brief" ? 1 : 0,
+      parallel_eligible: 0, search_complete: 0,
+    });
+  }
   let scopeNotes: string[] = [];
   let known: string | undefined;
   const isImap = isImapProvider(inbox);
@@ -26131,6 +26178,7 @@ async function executeSearchEmails(
         throw new IncludeFoldersFailure(err);
       }
       scopeNotes = scope.notes;
+      if (progress.yahoo && scope.notes.length > 0) currentImapTimings()?.setFacts({ folders_capped: 1 });
       const found = await runSearch(scope.folders);
       return scope.notes.length > 0 ? { ...found, notes: [...scope.notes, ...(found.notes ?? [])] } : found;
     };
@@ -26294,6 +26342,7 @@ async function executeSearchEmails(
       });
     }
   } finally {
+    progress.yahoo?.peer?.stop();
     // Closed on every exit path, including every early return above. After an
     // abort this is a no-op, because the session has already dropped the
     // client; on the ordinary path it hands the connection back to the provider
@@ -26334,6 +26383,18 @@ async function executeSearchEmails(
   }
   // A partial answer says so before it shows anything.
   const partial = currentImapTimings()?.fact("partial_result") !== undefined;
+  if (progress.yahoo) {
+    currentImapTimings()?.setFacts({
+      search_returned: searchResult.messages.length,
+      search_complete: !partial && !scopeNotes.length ? 1 : 0,
+    });
+    const mode = progress.yahoo.preview;
+    if (mode !== "standard") {
+      searchResult.notes = [...(searchResult.notes ?? []), mode === "none"
+        ? "Previews were skipped by request."
+        : "Brief previews use only the first 2 KB and may be empty."];
+    }
+  }
   if (partial && searchResult.notes) searchResult = { notes: searchResult.notes, ...searchResult };
   return {
     result: {
@@ -38064,7 +38125,7 @@ async function executeCrossInbox(
       buckets: (inbox) => crossInboxBuckets(inbox),
     },
     (inbox) =>
-      activityInboxStore.run({ inboxId: null, dispatchName, directory: !!apiKey.directory_grant }, () =>
+      activityInboxStore.run({ inboxId: null, dispatchName, crossInboxLeg: true, directory: !!apiKey.directory_grant }, () =>
         runExecutor(dispatchName, crossInboxLegArgs(rawArgs, inbox.id, fetchLimit), apiKey)
       ),
   );

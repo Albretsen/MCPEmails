@@ -45,7 +45,10 @@ export type SearchFact =
   | "q_since" | "q_before" | "q_span_days" | "q_non_ascii"
   | "all_folders" | "folders_requested" | "folders_done" | "mailbox_size"
   /** 1: stopped by its own time check. 2: built after the deadline fired. */
-  | "partial_result";
+  | "partial_result"
+  | "yahoo_search" | "search_limit" | "search_returned" | "search_complete"
+  | "preview_mode" | "parallel_eligible" | "parallel_folders" | "parallel_fallback"
+  | "folders_capped";
 
 const PHASES: readonly ImapPhase[] = [
   "select",
@@ -72,13 +75,18 @@ export class ImapCallTimings {
    * now left no trace at all.
    */
   connectAttempts = 0;
-  /** Wall time inside ImapClient.connect, back-off sleeps included. */
+  peer?: ImapCallTimings;
+  previewExtensionMs = 0;
+  previewExtensions = 0;
+  selects = 0;
+  searches = 0;
+  /** Primary connect includes lease wait and retry sleeps. */
   connectMs = 0;
   /** The part of `connectMs` spent asleep between attempts. */
   backoffMs = 0;
   /**
    * Time spent queued for a mailbox connection slot before dialling
-   * (imap-connection-lease.ts). Not part of `connectMs`.
+   * (imap-connection-lease.ts). Included in `connectMs`.
    */
   leaseWaitMs = 0;
   /** Host validation (cached DNS) plus the TCP handshake. */
@@ -136,6 +144,8 @@ export class ImapCallTimings {
   /** Charge one command's wall time, and the bytes it read, to a phase. */
   addCommand(phase: ImapPhase, elapsedMs: number, bytesRead: number): void {
     this.commands += 1;
+    if (phase === "select") this.selects++;
+    if (phase === "search") this.searches++;
     this.#phaseMs.set(phase, (this.#phaseMs.get(phase) ?? 0) + elapsedMs);
     if (phase === "fetch") this.fetchBytes += bytesRead;
   }
@@ -171,6 +181,19 @@ export class ImapCallTimings {
     for (const phase of PHASES) fields[`${phase}_ms`] = Math.round(this.phaseMs(phase));
     if (this.connectStartedMs !== null) {
       fields.aborted_connect_ms = Math.round(imapClockMs() - this.connectStartedMs);
+    }
+    if (this.fact("yahoo_search")) {
+      const peer = this.peer;
+      fields.connect_nonlease_ms = Math.round(Math.max(0, this.connectMs - this.leaseWaitMs));
+      fields.select_count = this.selects + (peer?.selects ?? 0);
+      fields.search_count = this.searches + (peer?.searches ?? 0);
+      fields.preview_extension_ms = Math.round(this.previewExtensionMs);
+      fields.preview_extensions = this.previewExtensions;
+      fields.summary_fetch_ms = Math.round(Math.max(0, this.phaseMs("fetch") - this.previewExtensionMs));
+      // Concurrent work overlaps primary wall time. Keep it separate.
+      if (peer) {
+        for (const [name, value] of Object.entries(peer.logFields() ?? {})) fields["peer_" + name] = value;
+      }
     }
     return { ...fields, ...this.#aborted, ...Object.fromEntries(this.#facts) };
   }

@@ -192,6 +192,8 @@ function keepAlive(task: Promise<unknown>): void {
 export interface AcquireOptions {
   /** Connections allowed at once; defaults to {@link MAX_CONNECTIONS_PER_MAILBOX}. */
   max?: number;
+  /** Optional second search connection. Never queue or dial without a lease. */
+  immediate?: boolean;
   /** Absolute leaseClock time to give up at; defaults to now + {@link LEASE_WAIT_MS}. */
   deadlineMs?: number;
 }
@@ -259,16 +261,20 @@ export async function acquireImapLease(
     let pause = POLL_MIN_MS;
     let attempts = 0;
     for (;;) {
+      if (options.immediate && pollTails.has(key)) return NO_LEASE;
       if (!turn && pollTails.has(key)) await enqueue();
       if (queued && leaseClock.now() >= deadlineMs) throw busy();
       attempts += 1;
       let id: string | null;
+      const request = Promise.resolve().then(() => source.acquire(key, max, LEASE_TTL_SECONDS));
       try {
-        id = await withTimeout(
-          source.acquire(key, max, LEASE_TTL_SECONDS),
-          LEASE_RPC_TIMEOUT_MS,
-        );
+        id = await withTimeout(request, LEASE_RPC_TIMEOUT_MS);
       } catch (err) {
+        // An RPC may finish after its caller timed out. Give any late slot back.
+        if (err instanceof LeaseTimeout) {
+          keepAlive(request.then((late) => late ? source.release(late) : undefined).catch(() => {}));
+        }
+        if (options.immediate) return NO_LEASE;
         console.warn("[mcp-server] imap_lease: acquire failed, dialling without a lease", {
           error: err instanceof LeaseTimeout ? "timeout" : err instanceof Error ? err.message : String(err),
         });
@@ -300,6 +306,7 @@ export async function acquireImapLease(
         };
       }
 
+      if (options.immediate) return NO_LEASE;
       if (!turn && await enqueue()) continue;
       if (leaseClock.now() + pause > deadlineMs) throw busy();
       // Jitter so a burst of waiters does not ask again in lockstep.

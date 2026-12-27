@@ -309,3 +309,60 @@ Deno.test("Exmail and configured bursts admit three dials and queue the rest unt
     }
   }
 });
+
+Deno.test("Yahoo helper makes one immediate lease attempt, leaving a slot for ordinary calls", async () => {
+  for (const concurrency of [1, 3, 5, 10]) {
+    const rec = recordingStore();
+    configureImapLeaseStore(rec.store);
+    try {
+      await withStub(() => Promise.resolve(server().client()), async (pauses) => {
+        const main = await ImapClient.connect({ ...YAHOO, allowSearchPeer: true });
+        assert(main.openSearchPeer);
+        const signal = new AbortController().signal;
+        const peers = await Promise.all(Array.from({ length: concurrency }, () => main.openSearchPeer!(signal)));
+        assertEquals(peers.filter(Boolean).length, 1);
+        assertEquals(rec.live.size, 2);
+        const ordinary = await ImapClient.connect(YAHOO);
+        assertEquals(rec.live.size, 3);
+        assertEquals(rec.events.filter(e => e === "acquire").length, concurrency + 2);
+        assertEquals(pauses, []);
+        for (const connection of [ordinary, ...peers, main]) connection?.destroy();
+        assertEquals(rec.live.size, 0);
+      });
+    } finally {
+      configureImapLeaseStore(null);
+    }
+  }
+});
+
+Deno.test("Yahoo helper never dials unleased or retries a refused login", async () => {
+  const rec = recordingStore();
+  configureImapLeaseStore(rec.store);
+  let attempts = 0;
+  try {
+    await withStub(async () => {
+      if (++attempts > 1) throw new ImapConnectionLimitError("busy");
+      return server().client();
+    }, async (pauses) => {
+      const main = await ImapClient.connect({ ...YAHOO, allowSearchPeer: true });
+      assert(main.openSearchPeer);
+      const control = new AbortController();
+      rec.setFailing(true);
+      assertEquals(await main.openSearchPeer(control.signal), null);
+      assertEquals(attempts, 1);
+      rec.setFailing(false);
+      assertEquals(await main.openSearchPeer(control.signal), null);
+      assertEquals(attempts, 2);
+      assertEquals(rec.live.size, 1);
+      assertEquals(rec.events.at(-1), "refused");
+      assertEquals(pauses, []);
+      control.abort();
+      assertEquals(await main.openSearchPeer(control.signal), null);
+      assertEquals(attempts, 2);
+      main.destroy();
+      assertEquals(rec.live.size, 0);
+    });
+  } finally {
+    configureImapLeaseStore(null);
+  }
+});

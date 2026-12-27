@@ -94,6 +94,7 @@ import {
   acquireImapLease,
   connectionCapFor,
   type ImapLease,
+  MAX_CONNECTIONS_PER_MAILBOX,
   ImapMailboxBusyError,
   LEASE_WAIT_MS,
   leaseClock,
@@ -361,6 +362,9 @@ export class ImapMessageTooLargeError extends Error {
 }
 
 export interface ImapConnectConfig {
+  /** Staging interactive search only. */
+  allowSearchPeer?: boolean;
+  peerSignal?: AbortSignal;
   host: string;
   port: number;
   /** Full email address — the SASL username. */
@@ -986,6 +990,10 @@ export class ImapClient {
           if (timing) timing.connectAttempts += 1;
           const client = await ImapClient.connectOnceWithRelayFallback(cfg, timing);
           if (timing) timing.connects += 1;
+          if (cfg.allowSearchPeer && lease.held && attempt === 1 && lease.waitedMs < 500 &&
+              cfg.host.toLowerCase() === "imap.mail.yahoo.com" && cfg.security !== "starttls") {
+            client.openSearchPeer = (signal) => ImapClient.trySearchPeer(cfg, signal);
+          }
           client.releaseLease = () => lease.release();
           client.refuseLease = () => lease.refused();
           return client;
@@ -1019,6 +1027,45 @@ export class ImapClient {
           lastErr instanceof Error ? lastErr.message : String(lastErr)
         }`,
     );
+  }
+
+  /** Only on a healthy leased primary. Forget the opener on close. */
+  openSearchPeer?: (signal: AbortSignal) => Promise<ImapClient | null>;
+
+  private static async trySearchPeer(cfg: ImapConnectConfig, signal: AbortSignal): Promise<ImapClient | null> {
+    const timing = currentImapTimings();
+    const started = imapClockMs();
+    const lease = await acquireImapLease(cfg.host, cfg.email, {
+      immediate: true,
+      max: MAX_CONNECTIONS_PER_MAILBOX - 1,
+    });
+    if (!lease.held) return null;
+    if (signal.aborted || lease.waitedMs >= 500) {
+      lease.release();
+      return null;
+    }
+    try {
+      if (timing) {
+        timing.leaseWaitMs = lease.waitedMs;
+        timing.connectAttempts++;
+      }
+      // No connection-limit backoff or additional relay retry for speculative work.
+      const peer = await ImapClient.connectOnce({ ...cfg, peerSignal: signal }, timing);
+      peer.releaseLease = () => lease.release();
+      peer.refuseLease = () => lease.refused();
+      if (signal.aborted) {
+        peer.destroy();
+        return null;
+      }
+      if (timing) timing.connects++;
+      return peer;
+    } catch (error) {
+      if (error instanceof ImapConnectionLimitError) lease.refused();
+      else lease.release();
+      return null;
+    } finally {
+      if (timing) timing.connectMs += imapClockMs() - started;
+    }
   }
 
   /** The dial {@link connect} has always performed: timed connect-with-retry. */
@@ -1322,54 +1369,70 @@ export class ImapClient {
     dialFromMs: number,
   ): Promise<ImapClient> {
     let conn: Deno.TcpConn | Deno.TlsConn = socket;
-    const tlsFromMs = imapClockMs();
-    if (timing) timing.dialMs += tlsFromMs - dialFromMs;
-
-    if (cfg.security !== "starttls") {
-      // Implicit TLS on a PINNED address. Deno.connectTls cannot express this:
-      // its `hostname` is both the dial target and the certificate name, so
-      // pinning through it would check the certificate against an IP. startTls
-      // separates the two — the peer comes from the socket, the certificate
-      // name from this option — so the address stays pinned and certificate
-      // validation is untouched. The eager handshake keeps the failure at the
-      // connect step, where connectTls used to raise it.
-      const tcp = conn as Deno.TcpConn;
-      let tls: Deno.TlsConn;
-      try {
-        tls = await Deno.startTls(tcp, { hostname: cfg.host });
-      } catch (err) {
-        try {
-          tcp.close();
-        } catch { /* startTls may already have consumed the socket */ }
-        throw err;
-      }
-      try {
-        await tls.handshake();
-      } catch (err) {
-        try {
-          tls.close();
-        } catch { /* nothing was spoken on it */ }
-        if (err instanceof Error && charterHandshakeFailed(cfg.host, cfg.port, err)) {
-          throw new CharterHandshakeError(err.message, { cause: err });
-        }
-        throw err;
-      }
-      conn = tls;
+    // The primary may finish during a speculative login. Close even if the
+    // dial arrived late, and interrupt a pending TLS handshake or greeting.
+    const signal = cfg.peerSignal;
+    const cancel = () => {
+      try { conn.close(); } catch { /* socket already closed */ }
+    };
+    if (signal?.aborted) {
+      cancel();
+      throw new Error("search_peer_cancelled");
     }
-    const authFromMs = imapClockMs();
-    if (timing) timing.tlsMs += authFromMs - tlsFromMs;
-
-    const client = new ImapClient(conn, cfg.host);
+    signal?.addEventListener("abort", cancel, { once: true });
     try {
-      return await ImapClient.greetAndLogin(client, conn, cfg, timing, authFromMs);
-    } catch (err) {
-      // Whatever failed, this socket is finished. Closing it matters most for a
-      // read that timed out: left open, the stalled session keeps one of the
-      // account's connection slots (Yahoo allows 5) while the relay retry opens
-      // another.
-      client.close();
-      if (client.passwordSent) markAfterPassword(err);
-      throw err;
+      const tlsFromMs = imapClockMs();
+      if (timing) timing.dialMs += tlsFromMs - dialFromMs;
+
+      if (cfg.security !== "starttls") {
+        // Implicit TLS on a PINNED address. Deno.connectTls cannot express this:
+        // its `hostname` is both the dial target and the certificate name, so
+        // pinning through it would check the certificate against an IP. startTls
+        // separates the two — the peer comes from the socket, the certificate
+        // name from this option — so the address stays pinned and certificate
+        // validation is untouched. The eager handshake keeps the failure at the
+        // connect step, where connectTls used to raise it.
+        const tcp = conn as Deno.TcpConn;
+        let tls: Deno.TlsConn;
+        try {
+          tls = await Deno.startTls(tcp, { hostname: cfg.host });
+        } catch (err) {
+          try {
+            tcp.close();
+          } catch { /* startTls may already have consumed the socket */ }
+          throw err;
+        }
+        try {
+          conn = tls;
+          if (signal?.aborted) signal.throwIfAborted();
+          await tls.handshake();
+        } catch (err) {
+          try {
+            tls.close();
+          } catch { /* nothing was spoken on it */ }
+          if (err instanceof Error && charterHandshakeFailed(cfg.host, cfg.port, err)) {
+            throw new CharterHandshakeError(err.message, { cause: err });
+          }
+          throw err;
+        }
+      }
+      const authFromMs = imapClockMs();
+      if (timing) timing.tlsMs += authFromMs - tlsFromMs;
+
+      const client = new ImapClient(conn, cfg.host);
+      try {
+        return await ImapClient.greetAndLogin(client, conn, cfg, timing, authFromMs);
+      } catch (err) {
+        // Whatever failed, this socket is finished. Closing it matters most for a
+        // read that timed out: left open, the stalled session keeps one of the
+        // account's connection slots (Yahoo allows 5) while the relay retry opens
+        // another.
+        client.close();
+        if (client.passwordSent) markAfterPassword(err);
+        throw err;
+      }
+    } finally {
+      signal?.removeEventListener("abort", cancel);
     }
   }
 
@@ -2008,6 +2071,7 @@ export class ImapClient {
     uids: number[],
     options: {
       includePreview?: boolean;
+      briefPreview?: boolean;
       maxLiteralBytes?: number;
       gmailLabels?: boolean;
       envelopeOnly?: boolean;
@@ -2078,6 +2142,7 @@ export class ImapClient {
     set: string,
     options: {
       includePreview?: boolean;
+      briefPreview?: boolean;
       maxLiteralBytes?: number;
       gmailLabels?: boolean;
       envelopeOnly?: boolean;
@@ -2138,7 +2203,17 @@ export class ImapClient {
       }
     }
     finishSummaryParse(parseStart, summaries.length, retained);
-    if (cut.size > 0) await this.extendCutPreviewsUnlocked(summaries, cut, prefixBytes);
+    if (cut.size > 0 && !options.briefPreview) {
+      const start = imapClockMs();
+      try {
+        await this.extendCutPreviewsUnlocked(summaries, cut, prefixBytes);
+      } finally {
+        if (this.timing) {
+          this.timing.previewExtensions++;
+          this.timing.previewExtensionMs += imapClockMs() - start;
+        }
+      }
+    }
     return { status: resp.status, text: resp.text, summaries };
   }
 
@@ -3102,6 +3177,7 @@ export class ImapClient {
     } catch {
       // already closed
     }
+    this.openSearchPeer = undefined;
     const release = this.peerHungUp ? this.refuseLease : this.releaseLease;
     this.releaseLease = null;
     this.refuseLease = null;
