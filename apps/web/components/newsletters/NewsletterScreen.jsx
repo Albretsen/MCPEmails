@@ -10,7 +10,7 @@ import { clock, day, number, when, zoneName } from './format.mjs';
 import { Banner, Button, Shell } from './parts';
 import { Preview } from './Preview';
 import { TimeEditor } from './TimeEditor';
-import { useAction, useClock, useFocus } from './useAction';
+import { useAction, useClock, useFocus, useRequestClosed } from './useAction';
 
 /**
  * One newsletter, as its platform holds it now: /approvals/<request id> and
@@ -125,6 +125,7 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
   const noButton = explained || !view.can.schedule;
   // After an approve or a cancel. A test changes nothing about the newsletter.
   const unknown = message?.code === 'unknown_outcome' && message.action !== 'test';
+  const closedElsewhere = useRequestClosed(waiting ? view.requestId : null, !closed && !superseded && !busy && !unknown);
   const canDecide = canManage && open && !unknown;
   const cancelUntil = view.cancelUntil;
   const canCancel = canManage && status === 'scheduled' && view.can.cancel && (!cancelUntil || now < Date.parse(cancelUntil));
@@ -240,10 +241,11 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
     setAnnounce(fill(t.test.done, { to: answer.view?.test?.to ?? '' }));
   };
 
-  if (superseded) return (
+  if (superseded || closedElsewhere) return (
     <Shell alt={t.brandAlt}>
-      <header className="review-head"><h1>{t.after.closed}</h1></header>
-      <Link className="nlp-link" href={`/newsletters/${view.id}`}>{t.after.latest}</Link>
+      <header className="review-head" role="status"><h1>{t.after.closed}</h1></header>
+      {/* The current URL may already be the newsletter. Load a fresh view even then. */}
+      <a className="nlp-link" href={`/newsletters/${view.id}`}>{t.after.latest}</a>
     </Shell>
   );
 

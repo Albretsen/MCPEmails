@@ -221,7 +221,7 @@ async function run(
       }
       return await answer(
         await testNewsletter(deps, policy, actor, access, newsletter, to),
-        (view) => ({ first: `The list got nothing. A test went only to ${to}. ${stateLine(view)}` }),
+        (view) => ({ first: `The list got nothing. ${view.platform.name} accepted a test addressed only to ${to}. ${stateLine(view)}` }),
       );
     }
 
@@ -380,6 +380,8 @@ const MOVES_ON: readonly string[] = ["waiting_for_approval", "scheduled", "sendi
 const lookAgain = (deps: Deps, zone: string, id: "newsletter_id" | "request_id") =>
   `This was checked at ${zonedIso(deps.now(), zone).slice(11, 16)}. People decide outside the chat, so read it again with newsletter_read (${id}) before you answer whether it was approved${id === "newsletter_id" ? ", scheduled or sent" : ""}.`;
 
+const PRACTICE_NOTE = "Practice simulates newsletter tests and list sends. Practice newsletters never reach a real inbox.";
+
 function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<NewsletterAnswer> = {}): Outcome {
   const view = neutralizeDeep(raw);
   const zone = view.timeZone;
@@ -398,7 +400,7 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
     from: { name: view.from.name, email: view.from.email }, subject: view.subject, preview_text: view.previewText,
     excerpt: excerptOf(view), words, facts_to_check: view.facts,
     links: view.links.map(({ label, host, url }) => ({ label, host, url })), pictures_to_add: view.picturesToAdd,
-    checks: { unsubscribe_link: view.checks.unsubscribeLink, postal_address: view.checks.postalAddress, verified_sender: view.checks.verifiedSender },
+    checks: !view.content || view.editBlockedBy === "external" ? null : { unsubscribe_link: view.checks.unsubscribeLink, postal_address: view.checks.postalAddress, verified_sender: view.checks.verifiedSender },
     problems, send_at: iso(view.sendAt), send_at_label: at(view.sendAt, view), sent_at_label: at(view.sentAt, view),
     test: view.test && { to: view.test.to, at: iso(view.test.at)!, at_label: at(view.test.at, view)!, current: view.test.current },
     approval: review && decideBy
@@ -427,11 +429,17 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
     : null;
   const lines = [
     told.first,
+    view.platform.key === "practice" && PRACTICE_NOTE,
     editNote,
     `Newsletter: ${view.id}`,
     `To: ${audience(view)}, ${people(view.list.people)}`,
     `From: ${view.from.name} (${view.from.email})`,
     `Subject: ${view.subject}`,
+    // The display text can omit the HTML footer. External campaigns have no checked HTML here.
+    structured.checks &&
+      `HTML checks (including platform placeholders): unsubscribe link ${view.checks.unsubscribeLink ? "found" : "not found"}, ` +
+      `postal address ${view.checks.postalAddress ? "found" : "not found"}. ` +
+      `Sender verification: ${view.checks.verifiedSender === null ? "unknown" : view.checks.verifiedSender ? "verified" : "not verified"}.`,
     view.previewText && `Preview text: ${view.previewText}`,
     view.sendAt && view.status !== "sent" && `Send time: ${at(view.sendAt, view)}`,
     ...problems.map((p) => (p.blocks ? "Has to be fixed: " : "Worth a look: ") + p.text),
@@ -441,7 +449,7 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
       `${f.kind} “${f.text}”${f.context ? ` in “${f.context}”` : ""}`
     ).join("; ")}`,
     view.links.length > 0 && `Links: ${view.links.map((l) => l.url).join(" ; ")}`,
-    view.test && `Last test requested for ${view.test.to}, ${at(view.test.at, view)}${view.test.current ? "" : ", before the latest change"}. This does not confirm inbox delivery.`,
+    view.test && `${view.platform.name} accepted the last test for ${view.test.to}, ${at(view.test.at, view)}${view.test.current ? "" : ", before the latest change"}. This does not confirm inbox delivery.`,
     told.next,
     waiting && review,
     waiting && decideBy && `The request closes ${at(decideBy, view)}.`,
@@ -545,6 +553,7 @@ async function overview(deps: Deps, key: NewsletterKey, accounts: AccountView[],
   const lines = [
     "Nothing was changed.",
     `Now: ${structured.now_label}`,
+    accounts.some((a) => a.platform.key === "practice") && PRACTICE_NOTE,
     ...structured.accounts.flatMap((a) => [
       `\n${a.platform}, ${a.account_name}${several ? ` (account_id ${a.account_id})` : ""}: ` +
         (a.needs_reconnect ? "no longer connected. An owner or admin can reconnect it on the Newsletters page."
@@ -562,7 +571,7 @@ async function overview(deps: Deps, key: NewsletterKey, accounts: AccountView[],
       `- ${n.subject || "No subject"}: ${"stopped" in n ? "stopped on its way out, some people may have it" : n.status.replaceAll("_", " ")}${"sent_at" in n && n.sent_at ? `, ${n.sent_at}` : "send_at" in n && n.send_at ? `, ${n.send_at}` : ""}` +
       `${n.audience_unknown ? ", audience unknown" : n.list ? `, to ${n.list}` : ""} on ${n.platform}` +
       `${n.updated_at ? `, updated ${n.updated_at}` : ""}` +
-      `${n.last_test_at ? `, separate test requested ${n.last_test_at}` : ""} (${n.newsletter_id})`),
+      `${n.last_test_at ? `, separate test accepted ${n.last_test_at}` : ""} (${n.newsletter_id})`),
     `\nNewsletters page: ${structured.newsletters_page}`,
   ];
   return {

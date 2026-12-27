@@ -62,6 +62,22 @@ const json = (body: unknown, status = 200) =>
   NextResponse.json(body, { status, headers: { 'Cache-Control': 'no-store' } });
 const notFound = () => ({ ok: false as const, code: 'not_found' });
 
+/** A waiting tab needs only the request row. Never refresh the platform or issue a new token here. */
+export async function newsletterRequestStatus(requestId: string): Promise<NextResponse> {
+  if (!UUID_RE.test(requestId)) return json(notFound(), 404);
+  const ctx = await newsletterContextFor('newsletter_requests', requestId);
+  if (!ctx) return json(notFound(), 404);
+  const { data, error } = await ctx.deps.db.from('newsletter_requests')
+    .select('status')
+    .eq('id', requestId)
+    .eq('workspace_id', ctx.person.workspaceId)
+    .eq('kind', 'send')
+    .maybeSingle();
+  if (error || !data) return json(notFound(), 404);
+  // A scheduling attempt can still be refused and return the same request to waiting.
+  return json({ closed: data.status !== 'waiting' && data.status !== 'scheduling' });
+}
+
 interface Result {
   ok: boolean;
   code?: string;

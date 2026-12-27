@@ -209,6 +209,7 @@ export const ROUTES = [
   ['app/api/newsletters/[id]/approve/route.ts', 'arn1', '~10 (auth, role, switch, plan, claim, save)', 'newsletter platform: read, schedule, read again (US or EU)'],
   ['app/api/newsletters/[id]/cancel/route.ts', 'arn1', '~8', 'newsletter platform'],
   ['app/api/newsletters/[id]/reject/route.ts', 'arn1', '~6', '-'],
+  ['app/api/newsletters/[id]/status/route.ts', 'arn1', '~4 (workspace, auth, membership and policy, request status)', '-'],
   ['app/api/newsletters/[id]/test/route.ts', 'arn1', '~8', 'newsletter platform'],
   ['app/api/approvals/approve-rule/route.ts', 'arn1', '~', '-'],
   ['app/api/approvals/[id]/decide/route.ts', 'arn1', '3', '-'],

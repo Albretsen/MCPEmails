@@ -47,7 +47,7 @@ export interface NewsletterAnswer extends AnswerBase {
   /** What each picture that is still missing should show. */
   pictures_to_add: string[];
   /** `verified_sender` null: the platform does not say. */
-  checks: { unsubscribe_link: boolean; postal_address: boolean; verified_sender: boolean | null };
+  checks: { unsubscribe_link: boolean; postal_address: boolean; verified_sender: boolean | null } | null;
   /** Plain sentences. */
   problems: { code: string; blocks: boolean; text: string }[];
   /** ISO with offset, and written out with weekday and zone. */

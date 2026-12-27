@@ -357,6 +357,61 @@ test('somebody else at the same moment: says so, empties the tick and offers a r
   assert.ok(button(root, en.reload));
 });
 
+test('an open approval keeps local choices while pending, then closes without a reload', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const checks = [];
+  let closed = false;
+  t.mock.method(globalThis, 'fetch', async (url, init) => {
+    checks.push([url, init.method ?? 'GET', init.cache]);
+    return { ok: true, json: async () => ({ closed }) };
+  });
+  const root = await screen(t, {}, { approvalId: REQUEST });
+  await press(root.querySelector('input[type="checkbox"]'));
+  await flush(() => t.mock.timers.tick(15_000));
+  assert.deepEqual(checks, [[`/api/newsletters/${REQUEST}/status`, 'GET', 'no-store']]);
+  assert.equal(root.querySelector('input[type="checkbox"]').checked, true);
+
+  closed = true;
+  await flush(() => window.dispatchEvent(new window.Event('focus')));
+  assert.equal(root.querySelector('h1').textContent, en.after.closed);
+  assert.equal(root.querySelectorAll('button, #nlp-decide').length, 0);
+  assert.ok(root.querySelector(`a[href="/newsletters/${ID}"]`));
+  await flush(() => t.mock.timers.tick(30_000));
+  assert.equal(checks.length, 2, 'no polling after closure');
+});
+
+test('a hidden tab checks on return and a failed check cannot close a waiting newsletter', async (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  let visibility = 'hidden';
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => visibility });
+  t.after(() => { delete document.visibilityState; });
+  const fetch = t.mock.method(globalThis, 'fetch', async () => ({ ok: true, json: async () => ({ closed: true }) }));
+  fetch.mock.mockImplementationOnce(async () => { throw new Error('offline'); });
+  const root = await screen(t);
+  await flush(() => t.mock.timers.tick(30_000));
+  assert.equal(fetch.mock.callCount(), 0);
+  visibility = 'visible';
+  await flush(() => document.dispatchEvent(new window.Event('visibilitychange')));
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.ok(button(root, en.decision.approve));
+  await flush(() => t.mock.timers.tick(15_000));
+  assert.equal(root.querySelector('h1').textContent, en.after.closed);
+});
+
+test('a delayed status check never replaces the result of a local approval', async (t) => {
+  const check = Promise.withResolvers();
+  const fetch = t.mock.method(globalThis, 'fetch', async (_url, init) => {
+    if (init.method !== 'POST') return check.promise;
+    return { ok: true, json: async () => ({ ok: true, view: view({ status: 'scheduled', decideBy: null }) }) };
+  });
+  const root = await screen(t, { tickNeeded: false }, { approvalId: REQUEST });
+  await flush(() => window.dispatchEvent(new window.Event('focus')));
+  await press(button(root, en.decision.approve));
+  assert.equal(fetch.mock.calls[0].arguments[1].signal.aborted, true);
+  await flush(() => check.resolve({ ok: true, json: async () => ({ closed: true }) }));
+  assert.equal(root.querySelector('h1').textContent, en.title.scheduled);
+});
+
 test('a cancelled approval stays closed and keeps the test separate from the list', async (t) => {
   const calls = stubFetch(t, () => ({ ok: false }));
   const saved = { status: 'cancelled', decideBy: null, test: { to: 'reader@example.org', at: '2026-12-21T10:15:00Z', current: true } };
