@@ -119,13 +119,16 @@ export function detectFromAddress(email: string | null | undefined): InboxDetect
   return detectFromTable(emailDomain(value));
 }
 
-/** "a@b.co": something before the @, and a dotted domain that is not still being typed. */
+/**
+ * "a@b.co": something before the @, and a dotted domain that is not still being
+ * typed. Letters outside a-z count too (bjørnsen.no), and what DNS calls them.
+ */
 export function isCompleteAddress(value: string | null | undefined): boolean {
   const v = String(value ?? '').trim();
   const at = v.lastIndexOf('@');
   if (at < 1) return false;
   const domain = v.slice(at + 1).toLowerCase();
-  return /^[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}$/.test(domain) && !/\s/.test(v);
+  return /^[\p{L}\p{M}\p{N}-]+(\.[\p{L}\p{M}\p{N}-]+)*\.(\p{L}[\p{L}\p{M}]+|xn--[a-z0-9-]+)$/u.test(domain) && !/\s/.test(v);
 }
 
 /**

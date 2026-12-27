@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { claudeInstallHref, getInstallAction } from '@/lib/clients/install-links.mjs';
+import { claudeInstallHref, setupInstallAction } from '@/lib/clients/install-links.mjs';
 import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { adaptiveCadence } from '../useOnboardingStatus';
@@ -100,7 +100,7 @@ function newTab(href) {
 function InstallAction({ client, clientLabel, mcpUrl, locale }) {
   const t = useTranslations('onboarding');
   const vars = { client: clientLabel };
-  const action = getInstallAction(client, { locale, mcpUrl });
+  const action = setupInstallAction(client, { locale, mcpUrl });
   const urlField = <CopyField label={t('steps.add_to_ai.urlLabel')} value={mcpUrl} testId="onb-url" />;
   const clicked = () => recordActivationEvent('install_link_clicked', { client });
 
@@ -185,7 +185,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
 function PhoneClaude({ mcpUrl }) {
   const t = useTranslations('onboarding');
   const locale = useLocale();
-  const note = getInstallAction('claude', { locale, mcpUrl })?.note;
+  const note = setupInstallAction('claude', { locale, mcpUrl })?.note;
   return (
     <div data-testid="onb-phone-claude">
       <p className="onb-strong">{t('steps.add_to_ai.phone.claudeTitle')}</p>

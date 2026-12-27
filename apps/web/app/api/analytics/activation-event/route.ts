@@ -6,14 +6,14 @@ import { handleActivationEventRequest } from '@/lib/analytics/activation-events'
 
 /**
  * POST /api/analytics/activation-event
- * body: {"stage": "connect_fix_shown" | "connect_fix_link_clicked" | "first_call_prompt_copied" | "waiting_state_shown",
- *        "provider"?, "client"?, "auth_reason"?, "phase"?}
+ * body: {"stage": one of ACTIVATION_EVENT_STAGES,
+ *        "provider"?, "client"?, "auth_reason"?, "phase"?, "link"?, "entry_point"?, "way"?}
  *
  * The dashboard's activation-rescue beacons (lib/analytics/activation-events.ts,
  * browser helper lib/analytics/record-activation-event.ts). Authenticated only;
  * the workspace is the session's active workspace with its membership checked,
- * never a value from the body. Only the four stages above are accepted, each
- * field from a closed list. Other methods get Next's 405.
+ * never a value from the body. Only those stages are accepted, each field from
+ * a closed list. Other methods get Next's 405.
  */
 export async function POST(request: Request): Promise<NextResponse> {
   try {

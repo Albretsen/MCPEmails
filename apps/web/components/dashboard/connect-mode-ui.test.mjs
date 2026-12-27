@@ -39,8 +39,7 @@ const { ToastProvider } = await import('./Toast.jsx');
 const chrome = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
 /**
- * Mount the modal on the generic card, go to its credentials step and open
- * Advanced settings, which is where the connection type lives.
+ * Mount the modal on the generic form and open Advanced settings, which is where the connection type lives.
  * Returns the view and every request the modal sent to the connect route.
  */
 async function openGenericForm(t) {
@@ -52,7 +51,7 @@ async function openGenericForm(t) {
   return opened;
 }
 
-async function openCredentialsStep(t, reconnect = null, card = null) {
+async function openCredentialsStep(t, reconnect = null, card = 'generic') {
   const requests = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
@@ -67,7 +66,7 @@ async function openCredentialsStep(t, reconnect = null, card = null) {
       reconnect,
       onClose: () => {},
       onConnect: () => {},
-      preselect: reconnect ? null : { card: 'generic' },
+      preselect: reconnect ? null : { card },
       atInboxLimit: false,
       planName: 'Free',
       inboxCount: 0,
@@ -80,17 +79,7 @@ async function openCredentialsStep(t, reconnect = null, card = null) {
     await view.unmount();
     globalThis.fetch = previousFetch;
   });
-  if (!reconnect) {
-    if (card) {
-      const chip = [...view.container.querySelectorAll('.provider-chip')].find(el => el.querySelector('.pn').textContent === card);
-      assert.ok(chip);
-      await flush(async () => { chip.click(); });
-      assert.equal(chip.getAttribute('aria-checked'), 'true');
-    }
-    const next = buttonNamed(view, chrome.connect.enterCredentials);
-    assert.ok(next, 'step 1 should offer the button that opens the credentials form');
-    await flush(async () => { next.click(); });
-  } else {
+  if (reconnect) {
     // Reconnect opens on the password; the locked fields are under Server settings.
     await waitFor(() => view.container.querySelector('#cm-password'), { message: 'the reconnect password field' });
     const details = buttonNamed(view, chrome.connect.reconnectServerSettings);
@@ -313,7 +302,7 @@ test('reconnect: a failing inbox says in one line why it needs reconnecting', as
 });
 
 test('mailbox.org preselects both TLS servers and submits the primary address unchanged', async (t) => {
-  const { view, requests } = await openCredentialsStep(t, null, 'mailbox.org');
+  const { view, requests } = await openCredentialsStep(t, null, 'mailbox-org');
   assert.equal(q(view, 'cm-imap-host').value, 'imap.mailbox.org');
   assert.equal(q(view, 'cm-smtp-host').value, 'smtp.mailbox.org');
   await type(q(view, 'cm-email'), 'primary@example.org');
@@ -391,46 +380,41 @@ async function mountModal(t, { preselect = null, locale = null, answers = {} } =
   return view;
 }
 
-const cardNames = (view) => [...view.container.querySelectorAll('.provider-chip .pn')].map((n) => n.textContent);
-const checkedName = (view) => view.container.querySelector('.provider-chip[aria-checked="true"] .pn')?.textContent;
+const tileNames = (view) => [...view.container.querySelectorAll('.connect-tile .pn')].map((n) => n.textContent);
+const titleOf = (view) => view.container.querySelector('#cm-title').textContent;
 const passwordLabel = (view) => view.container.querySelector('label[for="cm-password"]').textContent;
 const guideOf = (view) => view.container.querySelector('[data-testid="cm-step-zero"]')?.getAttribute('data-guide') ?? null;
 
-async function toForm(view) {
-  await flush(async () => { buttonNamed(view, say('connect.enterCredentials')).click(); });
-  await waitFor(() => q(view, 'cm-email'), { message: 'the credentials form' });
-}
-async function typeEmail(view, value) {
-  await flush(async () => {
-    Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(q(view, 'cm-email'), value);
-    q(view, 'cm-email').dispatchEvent(new window.Event('input', { bubbles: true }));
-  });
-  await flush(async () => { q(view, 'cm-email').dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })); });
+async function typeEmail(view, value, id = 'cm-email') {
+  await type(q(view, id), value);
+  await flush(async () => { q(view, id).dispatchEvent(new window.FocusEvent('focusout', { bubbles: true })); });
 }
 
-test('Chinese cards: under "More help" in English, and one picked there joins the grid', async (t) => {
-  const view = await mountModal(t);
-  assert.ok(!cardNames(view).includes(say('connect.card.qq')));
-  await flush(async () => { buttonNamed(view, chrome.connect.moreHelp).click(); });
-  const buttons = [...view.container.querySelectorAll('[data-testid="cm-china-cards"] button')];
-  assert.deepEqual(buttons.map((b) => b.textContent), ['qq', 'netease', 'company'].map((k) => say(`connect.card.${k}`)));
-  await flush(async () => { buttons[1].click(); });
-  assert.equal(checkedName(view), say('connect.card.netease'));
-  await toForm(view);
+test('Chinese buttons: only in Chinese, and before the others', async (t) => {
+  const english = await mountModal(t);
+  assert.deepEqual(tileNames(english), ['Gmail', 'Outlook', 'Yahoo', 'iCloud']);
+  await english.unmount();
+
+  const view = await mountModal(t, { locale: 'zh' });
+  await waitFor(() => tileNames(view).length === 7, { message: 'three more buttons' });
+  assert.deepEqual(tileNames(view).slice(3), ['Gmail', 'Outlook', 'Yahoo', 'iCloud']);
+  await flush(async () => { view.container.querySelectorAll('.connect-tile')[1].click(); });
   assert.equal(guideOf(view), 'netease');
-  assert.equal(passwordLabel(view), say('connect.authCodeLabel'));
   await typeEmail(view, 'me@126.com');
   assert.equal(q(view, 'cm-imap-host').value, 'imap.126.com');
 });
 
-test('Chinese cards: first in the grid in Chinese', async (t) => {
-  const view = await mountModal(t, { locale: 'zh' });
-  await waitFor(() => view.container.querySelectorAll('.provider-chip')[2]?.nextElementSibling?.querySelector('.pn')?.textContent === 'IMAP / SMTP',
-    { message: 'three cards before IMAP / SMTP' });
-  assert.equal(checkedName(view), 'IMAP / SMTP');
+test('a Chinese address in any language: its servers, its steps and its kind of password', async (t) => {
+  const view = await mountModal(t);
+  await typeEmail(view, 'me@126.com', 'cm-start-email');
+  await flush(async () => { buttonNamed(view, say('connect.start.continue')).click(); });
+  assert.equal(q(view, 'cm-email').value, 'me@126.com');
+  assert.equal(q(view, 'cm-imap-host').value, 'imap.126.com');
+  assert.equal(guideOf(view), 'netease');
+  assert.equal(passwordLabel(view), say('connect.authCodeLabel'));
 });
 
-test('a /connect page for a Chinese service opens its card, and the servers follow the address', async (t) => {
+test('a /connect page for a Chinese service opens its form, and the servers follow the address', async (t) => {
   const { resolveConnectIntent, connectPreselectFor } = await import('../../src/lib/connect/intent.mjs');
   for (const [slug, card, guide, label] of [
     ['qq', 'connect.card.qq', 'qq', 'connect.authCodeLabel'],
@@ -443,8 +427,7 @@ test('a /connect page for a Chinese service opens its card, and the servers foll
     const preselect = connectPreselectFor(resolveConnectIntent(slug));
     assert.ok(preselect?.form, slug);
     const view = await mountModal(t, { preselect });
-    assert.equal(checkedName(view), card ? say(card) : 'IMAP / SMTP', slug);
-    await toForm(view);
+    if (card) assert.equal(titleOf(view), say('connect.titleConnectProvider', { provider: say(card) }), slug);
     assert.equal(guideOf(view), guide, slug);
     assert.equal(passwordLabel(view), say(label), slug);
     if (slug === 'netease-163') {
@@ -464,8 +447,7 @@ test('the password field asks for what the steps above it say', async (t) => {
     ['me@gmail.com', 'connect.appPasswordLabel', null],
   ]) {
     const view = await mountModal(t, { preselect: { card: 'generic' } });
-    await toForm(view);
-    await typeEmail(view, email);
+      await typeEmail(view, email);
     assert.equal(passwordLabel(view), say(label), email);
     if (hint) assert.equal(q(view, 'cm-password-hint').textContent, say(hint, { provider: 'NetEase Mail' }), email);
     // "needs an app password" would contradict "Authorization code".
@@ -479,7 +461,6 @@ test('a refused authorization code is called that in the error', async (t) => {
     preselect: { card: 'generic' },
     answers: { '/api/inboxes/imap': { status: 422, json: { error_code: 'auth_failed', auth_reason: 'app_password_required', phase: 'authentication' } } },
   });
-  await toForm(view);
   await typeEmail(view, 'me@163.com');
   await flush(async () => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(q(view, 'cm-password'), 'synthetic-value');
@@ -496,7 +477,6 @@ test('Microsoft 365 run by 21Vianet: a notice, and no Microsoft button', async (
     preselect: { card: 'generic' },
     answers: { '/api/inboxes/autodiscover': { status: 200, json: { found: false, hint: { kind: 'microsoft365_china' } } } },
   });
-  await toForm(view);
   await typeEmail(view, 'me@gongsi.no');
   const notice = await waitFor(() => view.container.querySelector('[data-testid="cm-microsoft365-china-notice"]'), { message: 'the 21Vianet notice' });
   assert.ok(view.container.textContent.includes(say('connect.microsoft365ChinaNotice')));

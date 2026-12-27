@@ -7,7 +7,7 @@ import { assistantCopy } from './assistant-copy.mjs';
 import { MobileInbox } from './MobileInbox';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
-import { getInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
+import { setupInstallAction, claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { inboxCountCommand, clineCommand, mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
 import { openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
@@ -39,7 +39,7 @@ function Guide({ client, back, safari, server, existing }) {
   // The fragment excludes this URL from Claude's Apple app-site association.
   const addClaude = claudeInstallHref(server) + '#no_universal_links';
   const name = clients[client];
-  const action = getInstallAction(client, { mcpUrl: server, locale });
+  const action = setupInstallAction(client, { mcpUrl: server, locale });
   const chat = customChatGPTSetup(client, server, locale);
   const snippet = mobileConfig(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
