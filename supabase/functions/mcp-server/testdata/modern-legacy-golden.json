@@ -135,7 +135,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -168,7 +168,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "ae292e038ac3c71874f449d1eaeb66d8227b2e66fc8b1b5a201702c4d29a95c3",
+      "sha256": "936e987ecea0061918b41e9bb75355f6169fafb1d463851773c1d395f30f1d5e",
       "length": 124816
     },
     "dbCalls": [
@@ -242,7 +242,7 @@
       "access-control-max-age": "86400",
       "content-type": "application/json"
     },
-    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resources\":[{\"uri\":\"ui://mcpemails/review-card.fedb08eb9d38.html\",\"name\":\"review_card\",\"title\":\"Review card\",\"description\":\"Interactive review surface for outbound and bulk mailbox operations: shows exactly what will be sent, deleted, or moved before it happens. Also the draft editor, where the user reads and edits an unsent draft, and the automation card, which shows a rule and switches it on or off.\",\"mimeType\":\"text/html;profile=mcp-app\",\"_meta\":{\"ui\":{\"csp\":{\"connectDomains\":[],\"resourceDomains\":[],\"frameDomains\":[],\"baseUriDomains\":[]},\"prefersBorder\":false}}}]}}",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resources\":[{\"uri\":\"ui://mcpemails/review-card.f1feb7c1b23b.html\",\"name\":\"review_card\",\"title\":\"Review card\",\"description\":\"Interactive review surface for outbound and bulk mailbox operations: shows exactly what will be sent, deleted, or moved before it happens. Also the draft editor, where the user reads and edits an unsent draft, and the automation card, which shows a rule and switches it on or off.\",\"mimeType\":\"text/html;profile=mcp-app\",\"_meta\":{\"ui\":{\"csp\":{\"connectDomains\":[],\"resourceDomains\":[],\"frameDomains\":[],\"baseUriDomains\":[]},\"prefersBorder\":false}}}]}}",
     "dbCalls": [
       "GET api_keys",
       "PATCH api_keys",
@@ -261,8 +261,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "ad8a1222f83282f15243416adda57de418f7a027cb5ae0061684859d86b14783",
-      "length": 196190
+      "sha256": "774acbc83913d2cfddf3f45e00c59bb42c34ee49cb240f54676c5f4c77e71c6a",
+      "length": 197221
     },
     "dbCalls": [
       "GET api_keys",
@@ -489,7 +489,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -573,7 +573,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -606,7 +606,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -639,7 +639,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -672,7 +672,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
@@ -1085,7 +1085,7 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
+      "sha256": "510cd86d665bae0929275d75e6820b05cf89d1fd44c0bfbbc8e2273678a331bc",
       "length": 97034
     },
     "dbCalls": [
