@@ -1454,7 +1454,7 @@ function ConnectAttempt({
    * moved on to a different domain.
    */
   const detectRunRef = useRef(0);
-  const detectedDomainRef = useRef(seedForm && seed.email ? emailDomain(seed.email) : null);
+  const detectedDomainRef = useRef(restoredSnapshot?.detectedDomain ?? (seedForm && seed.email ? emailDomain(seed.email) : null));
   /**
    * True when the last detection actually wrote the host fields, false when it
    * recognised the provider and left the user's own values alone.
@@ -1472,7 +1472,11 @@ function ConnectAttempt({
    * form for good. Hosts the user typed, or a landing page brought, stay.
    */
   const discoveredHostsRef = useRef(
-    seedHosts && (seed.email || SERVERS_FOLLOW_ADDRESS.has(seed.slug)) ? { imapHost: seedHosts.imapHost, smtpHost: seedHosts.smtpHost } : null
+    restoredSnapshot?.discoveredHosts ?? (
+      seedHosts && (seed.email || seed.card === 'mailbox-org' || SERVERS_FOLLOW_ADDRESS.has(seed.slug))
+        ? { imapHost: seedHosts.imapHost, smtpHost: seedHosts.smtpHost }
+        : null
+    )
   );
 
   /**
@@ -1603,7 +1607,10 @@ function ConnectAttempt({
         // that a later blur on the same address can try again rather than the
         // domain being permanently marked as "already looked up" on the
         // strength of one 429 or one dropped connection.
-        if (!response.ok) { detectedDomainRef.current = null; return null; }
+        if (!response.ok) {
+          if (run === detectRunRef.current) detectedDomainRef.current = null;
+          return null;
+        }
         return response.json();
       })
       .then(data => {
@@ -1614,7 +1621,7 @@ function ConnectAttempt({
       })
       .catch(() => {
         /* detection is an assist, never a gate */
-        detectedDomainRef.current = null;
+        if (run === detectRunRef.current) detectedDomainRef.current = null;
       });
   };
 
@@ -1636,11 +1643,12 @@ function ConnectAttempt({
     const domain = emailDomain(email.trim());
     if (isReconnect || submitting || !isCompleteAddress(email) || domain === stepDomainRef.current) return false;
     const known = detectFromAddress(email);
-    if (pickedRef.current && (isGeneric || !known)) return false;
+    if (pickedRef.current && ((isGeneric && !isMailboxOrg) || !known)) return false;
     const next = startFor(email, known);
     // No password step to move to: the notice under the address has the button.
     if (next.card === 'outlook') return false;
     stepDomainRef.current = domain;
+    if (isMailboxOrg && next.card === 'mailbox-org') return false;
     if (next.zoho) {
       setZohoRegion(next.zoho.region);
       setZohoAccountType(next.zoho.accountType);
@@ -1667,7 +1675,9 @@ function ConnectAttempt({
   const wasForAnother = (email) => {
     if (followAddress(email)) return true;
     const found = discoveredHostsRef.current;
-    if (found) detectMailSettings(email);
+    const own = prefillFromDomain(emailDomain(email.trim()));
+    if (!found || (own?.imapHost === found.imapHost && own.smtpHost === found.smtpHost)) return false;
+    detectMailSettings(email);
     return discoveredHostsRef.current !== found;
   };
 
@@ -2099,6 +2109,10 @@ function ConnectAttempt({
    */
   const handleAppPasswordSubmit = async (overrides) => {
     const submitMode = typeof overrides?.mode === 'string' ? overrides.mode : connectionMode;
+    if (!isReconnect && isMicrosoftConsumerAddress(form.email.trim())) {
+      handleUseOutlook();
+      return;
+    }
     if (wasForAnother(form.email)) return;
     showError(null);
 
@@ -2126,7 +2140,7 @@ function ConnectAttempt({
         ? form.password.trim()
         : normalizeAppPassword(form.password);
 
-    if (!email || !email.includes('@')) {
+    if (!isCompleteAddress(email) || email.indexOf('@') !== email.lastIndexOf('@')) {
       failValidation(tr('connect.errorEmailRequired'), ['email']);
       return;
     }
@@ -2278,6 +2292,8 @@ function ConnectAttempt({
           yandexLogin,
           yandexAccountType,
           picked: pickedRef.current,
+          discoveredHosts: discoveredHostsRef.current,
+          detectedDomain: detectedDomainRef.current,
         };
     if (snapshot) {
       checkMemory.pending = { snapshot, startedAt };
@@ -3110,8 +3126,10 @@ function ConnectAttempt({
                   value={form.email}
                   onChange={e => {
                     const email = e.target.value;
-                    // A domain nobody knows can be half of one, and waits.
-                    if (detectFromAddress(email)) followAddress(email);
+                    // While typing, web.de may still become web.design. Let blur,
+                    // submit or the idle timer decide. Pasted addresses settle now.
+                    const typing = email.length === form.email.length + 1 && email.startsWith(form.email);
+                    if (!typing && detectFromAddress(email)) followAddress(email);
                     setForm(prev => ({ ...prev, email }));
                   }}
                   // On blur rather than on change: reacting mid-typing would

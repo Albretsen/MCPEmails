@@ -23,6 +23,7 @@ const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.j
 const { ConnectModal, resetConnectCheckMemoryForTests } = await import('./ConnectModal.jsx');
 const { ToastProvider } = await import('./Toast.jsx');
 const { CONNECT_RESUME_KEY, rememberConnectResume } = await import('../../src/lib/connect/resume.ts');
+const { prefillFromDomain } = await import('../../src/lib/email-providers/host-presets.ts');
 const { app, connect } = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
 const ACCOUNT = 'ada@agency.example';
@@ -474,6 +475,14 @@ test('nor to the servers of the domain before, in the form that has them', async
   assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@web.de', 'imap.web.de']]);
 });
 
+test('an address on the servers already filled in: Enter at once is the attempt', async (t) => {
+  const { view, sent } = await open(t, { preselect: { card: 'generic', slug: 'qq', form: prefillFromDomain('qq.com') } });
+  await type(view, 'cm-email', 'me@foxmail.com');
+  await type(view, 'cm-password', 'abcdefghijklmnop');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@foxmail.com', 'imap.qq.com']]);
+});
+
 test('and without pressing anything, once the typing stops', async (t) => {
   const { view } = await openFor(t, 'me@mailbox.org', { settings: (domain) => (domain === 'still.example' ? FOUND.settings : null) });
   assert.equal(value(view, 'cm-imap-host'), 'imap.mailbox.org');
@@ -560,4 +569,56 @@ test('at the plan limit there is no first screen, and nothing is counted', async
   const { view, steps } = await open(t, { atInboxLimit: true, maxInboxes: 1, inboxCount: 1, inboxes: [CONNECTED] });
   assert.equal(has(view, '#cm-start-email'), false);
   assert.deepEqual(steps(), []);
+});
+
+test('reopening a failed check preserves which servers came from the address', async (t) => {
+  let answer;
+  const first = await openFor(t, 'me@gmx.de', { reply: () => new Promise(resolve => { answer = resolve; }) });
+  await type(first.view, 'cm-password', 'example-password');
+  await click(button(first.view, connect.connectInbox));
+  await first.close();
+  const { view, sent } = await open(t);
+  await flush(async () => { answer({ status: 422, body: { error_code: 'auth_failed', phase: 'authentication' } }); });
+  await type(view, 'cm-email', 'me@web.de');
+  await pause(600);
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ imapHost, smtpHost }) => [imapHost, smtpHost]), [['imap.web.de', 'smtp.web.de']]);
+});
+
+test('a mailbox.org landing page cannot keep its servers for a WEB.DE address', async (t) => {
+  const { view, sent } = await open(t, { preselect: { slug: 'mailbox-org', card: 'mailbox-org', form: null } });
+  await type(view, 'cm-email', 'me@web.de');
+  await pause(600);
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ imapHost }) => imapHost), ['imap.web.de']);
+});
+
+test('a Microsoft address on the Fastmail step never submits a password', async (t) => {
+  const { view, sent } = await openFor(t, 'me@fastmail.com');
+  await type(view, 'cm-email', 'me@outlook.com');
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.equal(sent.length, 0);
+  assert.equal(has(view, '#cm-password'), false);
+});
+
+test('typing through a known domain prefix keeps an explicitly chosen provider', async (t) => {
+  const { view } = await open(t);
+  await click(q(view, '.connect-tile'));
+  await type(view, 'cm-email', 'me@web.d');
+  await type(view, 'cm-email', 'me@web.de');
+  await type(view, 'cm-email', 'me@web.design');
+  await pause(600);
+  assert.equal(titleOf(view), titleFor('Gmail'));
+});
+
+test('a partial correction cannot submit to the previous provider', async (t) => {
+  const { view, sent } = await openFor(t, 'me@gmail.com');
+  await type(view, 'cm-password', 'abcdefghijklmnop');
+  await type(view, 'cm-email', 'me@web.');
+  await click(button(view, connect.connectInbox));
+  assert.equal(sent.length, 0);
+  assert.equal(q(view, '#cm-form-error')?.textContent, connect.errorEmailRequired);
 });
