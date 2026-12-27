@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "Öffnen Sie die Kontosicherheit von {provider}.",
         "step1Link": "Kontosicherheit öffnen",
+        "copiedTitle": "Haben Sie die 16 Buchstaben kopiert?",
+        "copiedYes": "Ja, ich habe sie",
+        "optionMissing": "Ich finde die Option nicht",
         "askTitle": "Sehen Sie auf dieser Seite „App-Passwort erstellen“?",
         "askYes": "Ja, die Option ist da",
         "askNo": "Nein, sie fehlt",
@@ -169,6 +172,7 @@
         "open": "Einstellungen von {provider} öffnen"
       },
       "password": {
+        "chatGptGuide": "Kehren Sie hierher zurück und fügen Sie das App-Passwort ein. Behalten Sie Ihr normales Passwort für sich. Teilen Sie niemals Passwörter in ChatGPT.",
         "labelApp": "App-Passwort",
         "labelCode": "Autorisierungscode",
         "labelMailbox": "Passwort",

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 
 import {
   ENROLL_WINDOW_MS,
+  chatGptPasswordGuide,
   clientOnboardingVariant,
   getOnboardingVariant,
   onboardingPublicEnrollment,
@@ -127,4 +128,30 @@ test('the client prop carries only the two arms', () => {
   assert.deepEqual(clientOnboardingVariant(null), { flow: 'control', convert: 'off' });
   assert.equal(onboardingPublicEnrollment({ ONBOARDING_EXPERIMENT_PUBLIC: '1' } as never), true);
   assert.equal(onboardingPublicEnrollment({} as never), false);
+});
+
+test('ChatGPT password guidance enrolls only eligible new owners and honors the stored arm', async () => {
+  const { store, writes } = fakeStore('running', { stored: { chatgpt_password_guide: 'guide' } });
+  store.getExperiment = async key => ({
+    ...experiment(key, 'running'),
+    variants: [{ id: 'control', label: 'Control', weight: 50 }, { id: 'guide', label: 'Guide', weight: 50 }],
+  });
+  const ctx = { client: 'chatgpt', owner: true, young: true, internal: false, enabled: true, store } as const;
+  for (const change of [{ client: 'codex' }, { client: null }, { owner: false }, { young: false }, { internal: true }, { enabled: false }] as const) {
+    assert.equal(await chatGptPasswordGuide(WS, { ...ctx, ...change }), false);
+  }
+  assert.equal(await chatGptPasswordGuide('invalid', ctx), false);
+  assert.equal(writes.length, 0);
+  assert.equal(await chatGptPasswordGuide(WS, ctx), true);
+  assert.deepEqual(writes.map(([key, subject]) => [key, subject]), [['chatgpt_password_guide', onboardingSubject(WS)]]);
+  store.assign = async () => 'control';
+  assert.equal(await chatGptPasswordGuide(WS, ctx), false);
+  store.assign = async () => { throw new Error('offline'); };
+  assert.equal(await chatGptPasswordGuide(WS, ctx), false);
+  store.getExperiment = async key => experiment(key, 'running');
+  assert.equal(await chatGptPasswordGuide(WS, ctx), false);
+  store.getExperiment = async key => experiment(key, 'draft');
+  assert.equal(await chatGptPasswordGuide(WS, ctx), false);
+  store.getExperiment = async () => null;
+  assert.equal(await chatGptPasswordGuide(WS, ctx), false);
 });

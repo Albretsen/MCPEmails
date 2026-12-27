@@ -43,6 +43,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/database.types';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isInternalAccount } from '@/lib/analytics/internal-accounts';
+import type { StepUpLimitedClient } from '@/lib/oauth/consent-presets';
+import { hashUnit, pickVariant } from '@/lib/experiments/bucketing';
 import { createExperimentStore } from '@/lib/experiments/store';
 import { resolveVariant, type ExperimentStore } from '@/lib/experiments/resolve';
 import {
@@ -262,4 +264,35 @@ export async function assignOnboardingAtSignup(
   ctx: OnboardingVariantContext = {},
 ): Promise<OnboardingAssignment> {
   return getOnboardingVariant(workspaceId, ctx);
+}
+
+/** Only called for the empty inbox step after OAuth client and redirect validation.
+ * The broader onboarding chip also includes Codex. Use the verified client here.
+ * An unrecorded treatment would be invisible in the readout, so fail closed. */
+export async function chatGptPasswordGuide(workspaceId: string, ctx: {
+  client: StepUpLimitedClient | null;
+  owner: boolean;
+  young: boolean;
+  internal: boolean;
+  enabled?: boolean;
+  store?: ExperimentStore;
+}): Promise<boolean> {
+  if (!(ctx.enabled ?? (process.env.CHATGPT_PASSWORD_GUIDE === '1')) ||
+      ctx.client !== 'chatgpt' || !ctx.owner || !ctx.young || ctx.internal) return false;
+  const subject = onboardingSubject(workspaceId);
+  if (!subject) return false;
+  const key = 'chatgpt_password_guide';
+  try {
+    const store = ctx.store ?? createExperimentStore();
+    const experiment = await store.getExperiment(key);
+    if (experiment?.status !== 'running') return false;
+    const [control, guide] = experiment.variants;
+    if (experiment.variants.length !== 2 || control.id !== 'control' || guide.id !== 'guide' ||
+        control.weight !== 50 || guide.weight !== 50) return false;
+    const arm = pickVariant(experiment.variants, hashUnit(subject, key));
+    return await store.assign(key, subject, arm) === 'guide';
+  } catch {
+    console.error('[onboarding] ChatGPT password guide unavailable');
+    return false;
+  }
 }

@@ -19,7 +19,7 @@ import { validateResourceIndicator } from '@/lib/oauth/resource';
 import { looksLikeUrlClientId, redirectUriAllowed, registeredRedirectUriAllowed, resolveCimdClient } from '@/lib/oauth/cimd';
 import { identifyClaudeAiClient, identifyStepUpLimitedClient } from '@/lib/oauth/consent-presets';
 import { createServiceRoleClient } from '@/lib/supabase/service';
-import { getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant';
+import { chatGptPasswordGuide, getOnboardingVariant, ENROLL_WINDOW_MS } from '@/lib/onboarding/variant';
 import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
 import { shouldStampDeviceOnDashboard, stampAcquisitionDevice } from '@/lib/acquisition-device-stamp';
@@ -422,6 +422,7 @@ export default async function AuthorizePage({ searchParams }) {
   const chipClient = chipClientFromUrl(resolvedRedirectUri);
 
   let inboxStepFlow = false;
+  let internal = false;
   if (!mobile && workspace && !roleLimited && (inboxes.length === 0 || params.connected === 'outlook')) {
     try {
       const variant = await getOnboardingVariant(workspace.id, {
@@ -429,6 +430,7 @@ export default async function AuthorizePage({ searchParams }) {
         workspaceCreatedAt: workspace.created_at ?? null,
       });
       inboxStepFlow = variant.flow === 'new';
+      internal = variant.internal;
     } catch (error) {
       console.error('[authorize] onboarding variant failed', error instanceof Error ? error.message : String(error));
     }
@@ -489,10 +491,17 @@ export default async function AuthorizePage({ searchParams }) {
   // here, after section 3 resolved the client and section 4 validated the
   // redirect_uri, because both inputs are only trustworthy once validated. The
   // rule and why client_name is not consulted: lib/oauth/consent-presets.ts.
-  const clientCannotStepUp = identifyStepUpLimitedClient({
+  const limitedClient = identifyStepUpLimitedClient({
     clientId: oauthClient.client_id,
     redirectUri: resolvedRedirectUri,
-  }) !== null;
+  });
+  const clientCannotStepUp = limitedClient !== null;
+  const passwordGuide = !directory && showInboxStep && await chatGptPasswordGuide(workspace.id, {
+    client: limitedClient,
+    owner: workspace.owner_id === user.id,
+    young: youngWorkspace,
+    internal,
+  });
 
   // Who the screen says is asking, keyed on the VALIDATED redirect_uri: the
   // code goes to that host, so that host is what the user must see. A DCR
@@ -561,6 +570,7 @@ export default async function AuthorizePage({ searchParams }) {
       } : null}
       inboxStep={!directory && showInboxStep ? {
         client: chipClient,
+        passwordGuide,
         userEmail: user.email ?? '',
         workspaceId: workspace.id,
         // Where a Microsoft sign-in started on the step comes back to.
