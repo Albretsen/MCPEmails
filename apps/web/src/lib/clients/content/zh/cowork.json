@@ -2,15 +2,16 @@
   "_sources": [
     "apps/web/src/lib/clients/content/en/claude.json (shared MCPEmails facts: scopes, limits, storage)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (client_id_metadata_document_supported, dynamic registration, PKCE S256)",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-    "https://support.claude.com/en/articles/13345190-get-started-with-cowork",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: URL first, one Continue, Add; OAuth client options \"Claude's OAuth client (CIMD)\", \"Automatic registration (DCR)\", \"Your own OAuth client\")",
+    "https://support.claude.com/en/articles/13345190-get-started-with-cowork (read 2026-12-26: Pro, Max, Ultra, Team and Enterprise; the new experience has no Chat and Cowork options; Auto is rolling out as the default on Pro, Max, Ultra and Team, Manual on Enterprise; tool levels Always allow, Needs approval, Always ask, Blocked)",
     "https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans",
     "https://academy.claude.com/tutorials/get-started-in-claude-cowork-in-three-steps",
-    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (Tool permissions labels; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)"
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: owner tool permissions are Always allow, Always ask (previously Needs approval) or Blocked; the same form with the name first and two Continues; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)",
+    "apps/web/src/lib/clients/install-links.mjs (the Add to Claude button, which this page shows too) + apps/web/messages/en/docs.json (email_compose, draft and schedule are the tools that can send)"
   ],
   "meta": {
-    "title": "Claude Cowork 连接邮箱：自定义连接器设置",
-    "description": "给 Claude Cowork 接上你的邮箱，QQ邮箱、163 邮箱、Outlook 和 Gmail 都可以。在 Customize → Connectors 里添加一个地址，OAuth 登录后，Cowork 就能读取、搜索、起草和发送邮件。1 个邮箱免费。"
+    "title": "Claude Cowork 连接邮箱：自定义连接器接入教程",
+    "description": "Claude Cowork 接入邮箱：点击“添加到 Claude”，或在 Customize → Connectors 里粘贴一个地址，OAuth 登录后，Cowork 就能读取、搜索、起草和发送 QQ邮箱、163 邮箱、Outlook、Gmail 里的邮件。"
   },
   "hero": {
     "eyebrow": "Claude Cowork + 邮箱",
@@ -20,7 +21,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "在 Claude 里打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”。粘贴 https://mcpemails.com/api/mcp（要求填名称时填 MCPEmails），点击“Continue”，保留默认的登录方式，点击“Add”，出现“Connect”时点击它，然后用 MCPEmails 账户登录。消息框里有 Chat 和 Cowork 两个选项时选 Cowork，没有就直接描述邮件任务。Cowork 需要付费的 Claude 套餐。"
+    "answer": "把邮箱接入 Claude Cowork：点击本页的“添加到 Claude”，或者在 Claude 里打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”，粘贴 https://mcpemails.com/api/mcp。点击“Continue”，保留 Claude 检测到的登录方式，点击“Add”，然后用 MCPEmails 账户登录。接着描述邮件任务；消息框里有 Chat 和 Cowork 两个选项时，先选 Cowork。Cowork 需要付费的 Claude 套餐。"
   },
   "method": {
     "title": "Cowork 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -33,29 +34,29 @@
     },
     {
       "h": "打开连接器页面",
-      "p": "在网页版 Claude 或 Claude Desktop 里，打开 <b>Customize</b> → <b>Connectors</b>。点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
+      "p": "点击本页顶部的 <b>添加到 Claude</b>，表单会直接打开，服务器地址已经填好。手动添加：在网页版 Claude 或 Claude Desktop 里，打开 <b>Customize</b> → <b>Connectors</b>，点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
     },
     {
       "h": "添加服务器",
-      "p": "把 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址，要求填名称时填 MCPEmails，然后点击 <b>Continue</b>。这个窗口不止一个版本：看到登录方式的选项时，保留检测到的或推荐的那一项，有的版本需要再点一次 <b>Continue</b>，最后点击 <b>Add</b>。"
+      "p": "把 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址；如果是按钮填好的，核对一下。表单要求填名称时，填 MCPEmails。点击 <b>Continue</b>，保留 Claude 检测到的登录方式，再点击 <b>Add</b>。这个表单不止一个版本：有的先填名称再填地址，有的要再点一次 <b>Continue</b>。"
     },
     {
       "h": "登录并批准权限范围",
-      "p": "Claude 要求登录时（有的版本要先点击 <b>Connect</b>），用你的 MCPEmails 账户登录，选好交给 Cowork 的权限范围并允许。不需要 API 密钥。"
+      "p": "如果 Claude 显示 <b>Connect</b>，先点击它。Claude 要求登录时，用你的 MCPEmails 账户登录，选好交给 Cowork 的权限范围并允许。不需要 API 密钥。"
     },
     {
       "h": "开始一个 Cowork 任务",
-      "p": "消息框里有 Chat 和 Cowork 两个选项时，选 <b>Cowork</b>；没有这个选项就直接往下做。点击 <b>+</b> 按钮，打开 <b>Connectors</b>，确认 MCPEmails 已经开启，然后描述任务，例如“列出我的邮箱，总结今天的未读邮件”。"
+      "p": "消息框里有 Chat 和 Cowork 两个选项时，选 <b>Cowork</b>；没有这两个选项，说明你用的是合并后的界面，直接描述任务就可以。点击 <b>+</b> 按钮，打开 <b>Connectors</b>，确认 MCPEmails 已经开启，然后描述任务，例如“列出我的邮箱，总结今天的未读邮件”。"
     }
   ],
   "gotchas": [
     {
       "h": "Auto 模式下，发信可能不会停下来等你",
-      "p": "Cowork 的模式选择器里有 Manual、Auto 和 Skip。Manual 模式下，每个操作都要你允许或拒绝；Auto 模式下，Claude 会一直做下去，由安全检查拦住它判断为不安全的操作。Auto 正在逐步成为 Pro、Max、Ultra 和 Team 的默认模式，Enterprise 默认是 Manual。对邮件来说，这意味着任务做到一半时，邮件可能不经询问就发出去。不希望这样的话，可以用 Manual 运行邮件任务；或者不给这个连接 <code>send:email</code>，改给 <code>manage:drafts</code>；或者在 MCPEmails 控制台开启审批，每封邮件都要等你批准才会发出。如果工具权限里已经有 Always ask，也可以把发信的工具设成它，它在任何模式下都会先问你。"
+      "p": "Cowork 的模式选择器里有 Manual、Auto 和 Skip。Manual 模式下，每个操作都要你允许或拒绝；Auto 模式下，Claude 会一直做下去，由安全检查拦住它判断为不安全的操作。Auto 正在逐步成为 Pro、Max、Ultra 和 Team 的默认模式，Enterprise 默认是 Manual。对邮件来说，这意味着任务做到一半时，邮件可能不经询问就发出去。要避免这种情况，在 <b>Customize</b> → <b>Connectors</b> 里打开 MCPEmails，把能发信的工具 <code>email_compose</code>、<code>draft</code> 和 <code>schedule</code> 设为 <b>Always ask</b>，这样无论哪种模式，Claude 每次使用前都会先问你。Anthropic 还在逐步推出这一档；<b>Needs approval</b> 和它不一样，在 Auto 模式下可能不问就运行。你也可以用 Manual 运行邮件任务；或者不给这个连接 <code>send:email</code>，改给 <code>manage:drafts</code>；或者在 MCPEmails 控制台开启审批，每封邮件都要等有人批准才会发出。"
     },
     {
       "h": "Team 和 Enterprise 由所有者添加连接器",
-      "p": "由 Owner 或 Primary Owner 为整个组织添加自定义连接器：Organization settings → Connectors，点击 Add，把鼠标移到 Custom 上，选择 Web，再输入地址。之后成员在 Customize → Connectors 里找到它，点击 Connect，用各自的 MCPEmails 账户登录。所有者可以在 Tool permissions 里为每个工具设定权限，成员不能改动。在 Cowork 里，写入类的工具每个任务都会请求批准，除非所有者在组织的 Cowork 设置里开启 Always allow。"
+      "p": "由 Owner 或 Primary Owner 为整个组织添加自定义连接器：Organization settings → Connectors，点击 Add，把鼠标移到 Custom 上，选择 Web，再输入地址。所有者点击“添加到 Claude”按钮，打开的就是这个组织表单。之后成员在 Customize → Connectors 里找到这个连接器，点击 Connect，用各自的 MCPEmails 账户登录。所有者可以在 Tool permissions 里把每个工具设为 Always allow、Always ask 或 Blocked，成员不能改动。在 Cowork 里，写入类的工具每个任务都会请求批准，除非所有者在组织的 Cowork 设置里开启 Always allow。"
     },
     {
       "h": "一个连接器，Claude 各处都能用",
@@ -71,7 +72,7 @@
   "faq": [
     {
       "q": "Claude Cowork 怎么连接邮箱？",
-      "a": "打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”。粘贴 https://mcpemails.com/api/mcp（要求填名称时填 MCPEmails），点击“Continue”，保留默认的登录方式，点击“Add”，出现“Connect”时点击它，再用 MCPEmails 账户登录。消息框里有 Cowork 选项时选中它，在“+”按钮的 Connectors 菜单里确认 MCPEmails 已经开启，然后描述你的邮件任务。"
+      "a": "点击本页的“添加到 Claude”，或者打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”，粘贴 https://mcpemails.com/api/mcp。点击“Continue”，保留 Claude 检测到的登录方式，点击“Add”，再用 MCPEmails 账户登录。消息框里有 Chat 和 Cowork 两个选项时，选 Cowork。然后在“+”按钮的 Connectors 菜单里确认 MCPEmails 已经开启，描述你的邮件任务。"
     },
     {
       "q": "Cowork 用邮箱需要哪个 Claude 套餐？",

@@ -2,127 +2,178 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://help.openai.com/en/articles/12584461",
-    "https://help.openai.com/en/articles/20001256 (Plugins in ChatGPT: the plugin directory, Install plugin, Connect, @)",
+    "https://help.openai.com/en/articles/12584461 (read 2026-12-26: custom MCP servers are for Business and Enterprise/Edu, on ChatGPT web only; Plugins, the plus button, Add custom MCP server; in Business only admins and owners create and publish one; Enterprise/Edu permission \"Create plugins with MCPs\")",
+    "https://help.openai.com/en/articles/20001256 (read 2026-12-26: the plugin directory is on every ChatGPT plan, on web, desktop and mobile; \"Select Install plugin if shown\", then Connect if prompted; installed plugins are used automatically, or with an @ mention)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (the Any Mailbox listing, seen 2026-12-26: public page, opens on Connect, a signed-out visitor returns to it after logging in)",
     "apps/web/app/authorize/page.js + apps/web/components/auth/AuthorizeApp.jsx + apps/web/messages/*/auth.json (authorize.*: the consent screen labels)",
-    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes, read 2026-12-07: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\")",
-    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")"
+    "https://help.openai.com/en/articles/6825453 (ChatGPT release notes: on 2026-07-09 \"We're also replacing the App Directory with the Plugin Directory\"; OpenAI's iCloud Mail plugin, 2026-10-27)",
+    "https://help.openai.com/en/articles/12515353 (Building with the Apps SDK, read 2026-12-07: the Apps SDK \"is built on the Model Context Protocol (MCP)\") + https://help.openai.com/en/articles/11487775 (a plugin \"can include one or more apps, skills, or both\")",
+    "https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt (OpenAI's Outlook plugin: work or school accounts and admin approval; personal Outlook.com and Hotmail accounts are not mentioned)",
+    "apps/web/src/lib/connect/client-guides.mjs (which /connect/<provider>/chatgpt pages exist: yahoo, icloud, imap, strato, gmx, ionos, in en and de)"
   ],
   "meta": {
     "title": "将邮箱连接到 ChatGPT：Any Mailbox 应用与插件",
-    "description": "从 ChatGPT 插件目录（原应用目录）安装 Any Mailbox 应用，登录后选择邮箱，给 ChatGPT 一个真实收件箱。1 个收件箱免费。"
+    "description": "ChatGPT 接入邮箱：在插件目录里打开 Any Mailbox，点击 Connect 并登录，ChatGPT 就能读取、搜索和收发 Outlook、Hotmail、Yahoo、iCloud、Gmail、QQ邮箱或 IMAP 邮箱里的邮件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "ChatGPT + 邮件",
-    "titleLine1": "把你的收件箱连接到 ChatGPT",
-    "titleLine2": "使用 Any Mailbox 插件",
-    "lead": "安装 Any Mailbox（MCPEmails 在 ChatGPT 插件目录中的应用）并登录，ChatGPT 就能读取、搜索、发送、回复、转发、定时发送和整理你的真实邮件。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "OAuth，无需 API 密钥",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "在 ChatGPT 中打开 Plugins，在插件目录中找到 MCPEmails 的 Any Mailbox，点击 Install plugin，再点击 Connect。登录 MCPEmails，选择 ChatGPT 可以访问的收件箱和权限范围。在对话中输入 @ 并选择 Any Mailbox。不使用插件时，可在 chatgpt.com 上添加自定义 MCP 服务器，URL 填 https://mcpemails.com/api/mcp 并选择 OAuth；OpenAI 列出的支持范围是 Business 和 Enterprise/Edu，Pro 仅限只读访问，且都只在网页版。"
+    "eyebrow": "ChatGPT + 邮箱",
+    "titleLine1": "把邮箱接入 ChatGPT",
+    "titleLine2": "用 Any Mailbox 插件",
+    "lead": "ChatGPT 自带 Gmail、Outlook 和 iCloud Mail 插件。Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录里的插件，什么邮箱都能连接，包括 Outlook.com 和 Hotmail、Yahoo、QQ邮箱、163 邮箱和自有域名邮箱。一个对话里可以同时用多个邮箱，ChatGPT 能访问哪些由你选择，发信还可以先等你批准。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "把邮箱接入 ChatGPT：在 ChatGPT 插件目录里打开 Any Mailbox，点击“Connect”，登录 MCPEmails，在那里选择 ChatGPT 可以访问哪些邮箱、有多大权限。所有 ChatGPT 套餐都能安装 Any Mailbox，Outlook.com、Hotmail、Gmail、Yahoo、iCloud 和任意 IMAP 邮箱都可以用。另一条路是添加自定义 MCP 服务器，地址是 https://mcpemails.com/api/mcp；OpenAI 只向 Business、Enterprise 和 Edu 工作区提供这个功能，而且只在网页版。"
   },
   "method": {
-    "title": "ChatGPT 如何连接：OAuth，无需 API 密钥",
-    "body": "ChatGPT 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "ChatGPT 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "ChatGPT 对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、收件箱 中连接你的邮箱。Outlook 和 Microsoft 365 通过 Sign in with Microsoft 连接；Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码；其他邮箱通过 IMAP 和 SMTP 连接。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱。Outlook 和 Microsoft 365 用 Microsoft 账户登录；Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码；Fastmail 和 Zoho 用各自的登录方式或应用专用密码；QQ邮箱和 163 邮箱填授权码；其他邮箱通过 IMAP 和 SMTP 连接。1 个邮箱永久免费。"
     },
     {
-      "h": "从插件目录安装 Any Mailbox",
-      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中发布的插件，该目录已于 2026 年 7 月 9 日取代应用目录。在 ChatGPT 侧边栏打开 <b>Plugins</b>，找到 Any Mailbox（或打开下方链接的插件页面），点击 <b>Install plugin</b>（安装插件），再点击 <b>Connect</b>。所有 ChatGPT 套餐都能浏览插件目录，网页版、桌面版和移动版均可；Any Mailbox 在所有套餐上都能安装，包括 Free、Go 和 Plus。"
+      "h": "打开 Any Mailbox，点击 Connect",
+      "p": "Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录里发布的插件。从本页的链接打开它，或者在 ChatGPT 侧边栏打开 <b>Plugins</b>，搜索 Any Mailbox。点击 <b>Connect</b>；如果先看到 <b>Install plugin</b>，就先点它。没有登录的话，ChatGPT 会让你先登录，再回到同一个页面。所有 ChatGPT 套餐都有插件目录，网页版、桌面应用和手机上都能用；所有套餐也都能安装 Any Mailbox，包括 Free、Go 和 Plus。"
     },
     {
       "h": "登录 MCPEmails",
-      "p": "ChatGPT 会跳转到 MCPEmails。用拥有你邮箱的账户登录。如果已经登录，会直接进入授权页面。"
+      "p": "ChatGPT 会带你到 MCPEmails。用连接了邮箱的那个账户登录。如果已经登录，会直接进入授权页面。"
     },
     {
       "h": "选择邮箱和权限，然后用 @ 调用",
-      "p": "授权页面会询问 ChatGPT 获得多少权限：只读、标准、完全访问，或用自定义逐项选择权限。选择所有邮箱或指定邮箱，然后点击 <b>允许访问</b>。回到 ChatGPT，在对话中输入 <b>@</b> 并选择 Any Mailbox，或者直接询问你的邮件：当已安装的插件与请求相关时，ChatGPT 会自动使用它。如果你在 ChatGPT 中以“Any Mailbox”开头输入提示词，ChatGPT 会在对话中显示该插件，并利用相关上下文完成任务。首次使用时，ChatGPT 会提示你连接，让你了解可能共享哪些数据。"
+      "p": "授权页面会问你给 ChatGPT 多大权限：只读、标准、完全访问，或者用自定义逐项选择。选“所有邮箱”或“指定邮箱”，再点击 <b>允许访问</b>。回到 ChatGPT，在对话里输入 <b>@</b>，选择 Any Mailbox；也可以直接问你的邮件，已安装的插件和问题相关时，ChatGPT 会使用它。提示词以“Any Mailbox”开头时，ChatGPT 会在对话里调出这个插件，并结合相关上下文完成任务。第一次使用时，ChatGPT 会请你连接，让你知道哪些数据可能会被共享。"
     }
   ],
   "listingLink": "ChatGPT 插件目录中的 Any Mailbox",
+  "mailboxes": {
+    "title": "想在 ChatGPT 里用哪个邮箱？",
+    "sub": "你连接到 MCPEmails 的每个邮箱，Any Mailbox 都能访问，一个对话里可以同时用多个。ChatGPT 也自带 Gmail、Outlook 和 iCloud Mail 插件，每个插件只对应一家邮箱服务商。",
+    "items": [
+      {
+        "name": "Outlook.com、Hotmail 和 Live",
+        "p": "用 Microsoft 账户登录来连接，不需要应用专用密码。OpenAI 介绍自己的 Outlook 插件时说的是工作和学校账户，帮助页面没有说明个人账户能不能用。",
+        "href": "/blog/connect-chatgpt-to-outlook-com-hotmail",
+        "link": "把 Outlook.com 和 Hotmail 接入 ChatGPT"
+      },
+      {
+        "name": "Yahoo 邮箱",
+        "p": "ChatGPT 没有自带的 Yahoo 插件。Yahoo 邮箱用你在 Yahoo 账户里生成的应用专用密码连接。",
+        "href": "/connect/yahoo/chatgpt",
+        "link": "把 Yahoo 邮箱接入 ChatGPT"
+      },
+      {
+        "name": "iCloud 邮箱",
+        "p": "用 Apple 账户生成的 App 专用密码连接。OpenAI 自己的 iCloud Mail 插件只能访问 iCloud；通过 Any Mailbox，iCloud 邮箱可以和其他邮箱一起用。",
+        "href": "/connect/icloud/chatgpt",
+        "link": "把 iCloud 邮箱接入 ChatGPT"
+      },
+      {
+        "name": "自有域名邮箱（IMAP）",
+        "p": "邮箱放在主机商或自己的服务器上时，ChatGPT 没有对应的自带插件。这类邮箱用服务商给出的 IMAP 和 SMTP 设置连接。",
+        "href": "/connect/imap/chatgpt",
+        "link": "ChatGPT IMAP 连接器"
+      },
+      {
+        "name": "Gmail",
+        "p": "ChatGPT 自带 Gmail 插件。通过 Any Mailbox，Gmail 用 Google 的应用专用密码连接，和其他邮箱在同一个对话里使用。",
+        "href": "/connect/gmail",
+        "link": "Gmail 设置和限制"
+      },
+      {
+        "name": "Microsoft 365 工作或学校账户",
+        "p": "用 Microsoft 账户登录来连接。可能需要 IT 管理员为整个组织批准一次这个应用。",
+        "href": "/connect/office365",
+        "link": "Microsoft 365 设置"
+      },
+      {
+        "name": "其他邮箱服务商",
+        "p": "QQ邮箱、网易163邮箱、Fastmail、Zoho、GMX、IONOS、STRATO 等服务商各有一页设置说明。",
+        "href": "/connect",
+        "link": "全部邮箱服务商的设置指南"
+      }
+    ]
+  },
   "fallback": {
-    "eyebrow": "不使用插件",
-    "title": "将同一服务器添加为自定义 MCP 服务器",
-    "sub": "如果你的 ChatGPT 账户或工作区中没有 Any Mailbox，可以改为将 MCPEmails 添加为自定义 MCP 服务器。它访问的是同样的邮箱。OpenAI 的帮助页面将 chatgpt.com 上的自定义 MCP 服务器列为 Business 和 Enterprise/Edu 支持，Pro 仅限读取和获取工具；页面未提及 Go 或 Plus。",
+    "eyebrow": "不用插件",
+    "title": "把同一个服务器添加为自定义 MCP 服务器",
+    "sub": "如果你的工作区不允许使用 Any Mailbox，管理员可以把 MCPEmails 添加为自定义 MCP 服务器，能访问的邮箱是一样的。OpenAI 只向 Business、Enterprise 和 Edu 工作区提供自定义 MCP 服务器，而且只在 chatgpt.com 上。帮助页面没有列出其他套餐，所以 Free、Go、Plus 和 Pro 请用插件。",
     "steps": [
       {
         "h": "打开 Add custom MCP server",
-        "p": "在 chatgpt.com 上打开 <b>Plugins</b>，再打开 <b>Personal</b>，点击右上角的 <b>Add</b>，然后选择 <b>Add custom MCP server</b>。只能在网页版操作，移动应用无法添加。"
+        "p": "在 chatgpt.com 打开 <b>Plugins</b>，点击加号按钮，选择 <b>Add custom MCP server</b>。只能在网页版操作，手机 App 里不能添加。在 Business 工作区里，只有管理员和所有者可以创建。在 Enterprise 和 Edu 里，管理员和所有者可以创建，其他成员需要 <b>Create plugins with MCPs</b> 权限。"
       },
       {
-        "h": "填写服务器信息",
-        "p": "将其命名为 MCPEmails，并在 <b>Connection</b> 下粘贴 <code>https://mcpemails.com/api/mcp</code>。"
+        "h": "填写服务器",
+        "p": "名称填 MCPEmails，在 <b>Connection</b> 下粘贴 <code>https://mcpemails.com/api/mcp</code>。"
       },
       {
         "h": "选择 OAuth 并登录",
-        "p": "选择 <b>OAuth</b>，勾选 <b>I understand and want to continue</b>，点击 <b>Create as a plugin</b>，然后用 MCPEmails 登录，并批准你希望 ChatGPT 拥有的权限范围。"
+        "p": "选择 <b>OAuth</b>，勾选 <b>I understand and want to continue</b>，点击 <b>Create as a plugin</b>，然后用 MCPEmails 账户登录，选好交给 ChatGPT 的权限范围并允许。"
       },
       {
-        "h": "在对话中提及它",
-        "p": "在对话中输入 <b>@</b> 并选择 MCPEmails。这个选择只对当前这条消息有效，所以当后续问题需要用到你的邮件时，请再次用 @ 提及它。"
+        "h": "安装后，在新对话里用 @ 选中它",
+        "p": "安装刚创建的插件，再新建一个对话。输入 <b>@</b>，选择 MCPEmails。这次选择只对当前这条消息有效，后面的问题要用到邮件时，再 @ 一次。"
       }
     ]
   },
   "gotchas": [
     {
-      "h": "安装一次，再确认对话中确实在用它",
-      "p": "所有 ChatGPT 套餐都能安装 Any Mailbox，包括 Free、Go 和 Plus。在 Business 和 Enterprise 中，可能需要管理员先为工作区启用该插件。作为备用方案的自定义 MCP 服务器只能在网页版添加，且需要付费套餐：OpenAI 将其列为 Business 和 Enterprise/Edu 支持，Pro 仅限读取和获取工具。两种方式最容易漏掉的一步都在对话里：如果 ChatGPT 没有查看你的邮件就作答，请输入 <b>@</b> 并选择 Any Mailbox（自定义服务器则选 MCPEmails），让这条消息使用它。"
+      "h": "安装一次，再确认对话里确实在用它",
+      "p": "所有 ChatGPT 套餐都能安装 Any Mailbox，包括 Free、Go 和 Plus。在 Business 和 Enterprise 里，可能要管理员先向工作区开放这个插件。备用的自定义 MCP 服务器只能在网页版添加，面向 Business、Enterprise 和 Edu 工作区。两种方式里，最容易漏掉的一步都在对话里：如果 ChatGPT 没有查看邮件就回答了，输入 <b>@</b>，选择 Any Mailbox（自定义服务器选 MCPEmails），让这条消息用上它。"
     },
     {
-      "h": "创建连接器时选择 OAuth，而不是无认证",
-      "p": "连接器表单会询问认证方式。本服务器拒绝匿名调用：未经认证的请求会收到一个带有 OAuth 发现指引的 401，合规的客户端会据此启动授权流程。如果选择无认证，得到的连接器会在第一次调用工具时才失败，而不是在设置阶段就报错，这是最让人困惑的一种情况。插件会跳过这个问题：它始终通过 OAuth 登录。"
+      "h": "创建自定义服务器时选 OAuth，不要选无认证",
+      "p": "自定义服务器的表单会问认证方式。这个服务器拒绝匿名调用：没有认证的请求会收到 401，里面带有 OAuth 发现信息，合规的客户端会据此开始登录流程。如果选了无认证，连接器在设置时不会报错，要到第一次调用工具才失败，很容易让人摸不着头脑。插件没有这个问题：它始终用 OAuth 登录。"
     },
     {
-      "h": "只读是一个真正可行的选项，而且往往是最合适的第一步",
-      "p": "在授权同意页面上，你可以只给 ChatGPT <code>read:email</code> 和 <code>search:email</code>。这足以完成分拣、总结和查找，同时在你决定要走多远之前，把所有不可逆的操作都排除在外。"
+      "h": "只读是可以选的，而且常常适合先选它",
+      "p": "在授权页面上，可以只给 ChatGPT <code>read:email</code> 和 <code>search:email</code>。这足够分类、总结和查找邮件，也排除了所有不可撤回的操作，你可以之后再决定要不要放宽。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，大小取决于套餐。返回 429 时带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
       "q": "ChatGPT 能读取和发送我的邮件吗？",
-      "a": "可以。从 ChatGPT 插件目录安装 Any Mailbox（MCPEmails 的插件），或者将 MCPEmails 添加为自定义 MCP 服务器。两种方式都能让 ChatGPT 获得读取、搜索、发送、回复、转发、整理和定时发送邮件的工具，并且仅限于你登录时批准的权限范围。"
+      "a": "能。安装 ChatGPT 插件目录里的 Any Mailbox（MCPEmails 的插件），或者把 MCPEmails 添加为自定义 MCP 服务器。两种方式下，ChatGPT 都会得到读取、搜索、发送、回复、转发、整理和定时发送邮件的工具，能做的事以你登录时批准的权限为限。OpenAI 公布的 ChatGPT 支持地区不包括中国大陆、香港和澳门。"
     },
     {
-      "q": "Any Mailbox 和 MCPEmails 是同一个东西吗？",
-      "a": "是的。Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录中的名称，由 MCPEmails 发布。它使用的账户、邮箱和授权页面与 https://mcpemails.com/api/mcp 的自定义 MCP 服务器完全相同，所以两者只需选一个。"
+      "q": "Any Mailbox 和 MCPEmails 是一回事吗？",
+      "a": "是。Any Mailbox 是 MCPEmails 在 ChatGPT 插件目录里的名字，由 MCPEmails 发布。它和地址为 https://mcpemails.com/api/mcp 的自定义 MCP 服务器用的是同一个账户、同一批邮箱和同一个授权页面，两者选一个就够了。"
     },
     {
       "q": "Any Mailbox 是 ChatGPT 应用还是插件？",
-      "a": "两种说法都对。OpenAI 把连接 ChatGPT 与外部服务的东西称为应用，而插件把一个或多个应用和技能打包，供你安装。应用基于 MCP，也就是 OpenAI 的 Apps SDK 所采用的标准，Any Mailbox 就是以这种方式打包的 MCPEmails MCP 服务器。2026 年 7 月 9 日，OpenAI 用插件目录取代了应用目录，所以提到 ChatGPT 应用目录的指南，指的都是侧边栏 Plugins 下的插件目录。"
+      "a": "两种叫法都对。OpenAI 把连接 ChatGPT 和外部服务的东西叫作应用（app），插件（plugin）则把一个或多个应用和技能打包，供你安装。应用建立在 MCP 之上，这也是 OpenAI 的 Apps SDK 采用的标准；Any Mailbox 就是按这种方式打包的 MCPEmails MCP 服务器。2026年7月9日，OpenAI 用插件目录（Plugin Directory）取代了应用目录（App Directory），所以别的教程里说的 ChatGPT 应用目录，指的就是侧边栏 Plugins 下的插件目录。"
     },
     {
-      "q": "为什么我无法在 ChatGPT 中添加自定义 MCP 服务器？",
-      "a": "自定义 MCP 服务器在 chatgpt.com 上添加，移动应用不提供此选项。OpenAI 的帮助页面将 Business 和 Enterprise/Edu 列为完整支持（只有管理员或所有者能添加并发布），Pro 仅限读取和获取工具；未提及 Go 或 Plus。Any Mailbox 插件是更简单的途径，所有 ChatGPT 套餐都能安装：无需粘贴 URL。如果已添加 MCPEmails 但 ChatGPT 没有使用它，请在对话中输入 <b>@</b> 并选择 MCPEmails；每次选择只对一条消息有效。"
+      "q": "为什么我在 ChatGPT 里不能添加自定义 MCP 服务器？",
+      "a": "自定义 MCP 服务器要在 chatgpt.com 上添加，手机 App 里没有这个入口。OpenAI 的帮助页面只列出了 Business 和 Enterprise/Edu。在 Business 工作区里，只有管理员或所有者可以创建和发布；在 Enterprise 和 Edu 里，其他成员需要管理员给的权限。Any Mailbox 插件更简单，所有 ChatGPT 套餐都能安装，不用粘贴地址。如果已经添加了 MCPEmails，ChatGPT 却没有用它，在对话里输入 <b>@</b> 并选中它；每次选择只对一条消息有效。"
     },
     {
       "q": "ChatGPT 需要 API 密钥吗？",
-      "a": "不需要。插件使用 OAuth 登录，自定义 MCP 服务器在选择 OAuth 时也一样：ChatGPT 会自行注册并完成授权码加 PKCE 流程。API 密钥适用于无法做到这一点的客户端以及脚本。"
+      "a": "不需要。插件用 OAuth 登录；自定义 MCP 服务器选了 OAuth 也一样：ChatGPT 会登记自己，走完 OAuth 授权码加 PKCE 的流程。API 密钥是给做不到这一点的客户端和脚本准备的。"
     },
     {
-      "q": "ChatGPT 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "ChatGPT 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 ChatGPT：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
     },
     {
-      "q": "ChatGPT 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，工作区所有者或管理员可以把收件箱的“发送规则”设为“发送前审批”，之后每一次发送都会等待有人批准。"
+      "q": "ChatGPT 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的密钥或令牌不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 ChatGPT。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     }
   ],
   "ctaBand": {
-    "title": "给 ChatGPT 一个真正的收件箱",
-    "sub": "一个插件，覆盖你已连接的所有邮箱。1 个收件箱永久免费。"
+    "title": "让 ChatGPT 用上你现有的邮箱",
+    "sub": "一个插件，你连接的所有邮箱都能用。1 个邮箱永久免费。"
   }
 }

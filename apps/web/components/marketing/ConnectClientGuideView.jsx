@@ -2,8 +2,10 @@ import imapGuide from '@/lib/connect/imap-guide.json';
 import { GuidePlans, ImapGuide, ImapLinks } from './ImapGuide';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { Link } from '@/i18n/navigation';
+import { clientUi } from '@/lib/clients/ui.mjs';
 import { Nav, Footer } from './Sections';
 import RichText from './RichText';
+import { CopyValues } from './DocsInstallCta';
 
 /**
  * A per-assistant guide page (/connect/<provider>/claude or /chatgpt),
@@ -68,6 +70,7 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
               </div>
             ))}
           </div>
+          {guide.copy && <CopyValues fields={guide.copy} labels={clientUi(locale).page.install} />}
           {guide.note && <p className="how-guide-link">{guide.note}</p>}
           <p className="how-guide-link">
             <Link href={guide.clientDocs.href}>{guide.clientDocs.label}</Link>
@@ -101,6 +104,9 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
           <ul className="connect-related">
             <li><Link href={guide.parent.href}>{guide.parent.label}</Link></li>
             <li><Link href={guide.sibling.href}>{guide.sibling.label}</Link></li>
+            {guide.seeAlso.map((page) => (
+              <li key={page.href}><Link href={page.href}>{page.label}</Link></li>
+            ))}
           </ul>
         </div>
       </section>

@@ -6,7 +6,7 @@ const translation = {
     'Collegare ChatGPT e OpenAI Codex a Gmail, Outlook, iCloud, Fastmail e alle caselle IMAP con MCPEmails',
   content: `Per una casella sul tuo dominio, usa il [connettore IMAP per ChatGPT](/connect/imap/chatgpt). Aggiungi la casella a MCPEmails, poi scegli **Any Mailbox** in ChatGPT. Per Gmail o Outlook, controlla se il tuo workspace offre già l'accesso che ti serve.
 
-Sono coinvolti due prodotti OpenAI, e si autenticano in modo diverso. ChatGPT esegue un flusso OAuth nel browser, quindi non c'è nessuna chiave API da incollare. OpenAI Codex gira nel terminale e usa invece una chiave bearer con scope limitati. Stesso endpoint, stessi strumenti.
+Sono coinvolti due prodotti OpenAI, e si configurano in modo diverso. ChatGPT esegue un flusso OAuth nel browser, quindi non c'è nessuna chiave API da incollare. OpenAI Codex gira nel terminale e accede anche lui dal browser, dopo un solo comando. Stesso endpoint, stessi strumenti.
 
 **Vai a:** [Configurazione di ChatGPT](#passaggio-2-aggiungi-il-connettore-in-chatgpt) · [OpenAI Codex](#openai-codex-nel-terminale) · [Risoluzione dei problemi](#risoluzione-dei-problemi)
 
@@ -52,10 +52,10 @@ Collega più di una casella, se il tuo piano lo consente. ChatGPT le trova con \
 
 ## Passaggio 2: aggiungi il connettore in ChatGPT
 
-**La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. In ChatGPT apri **Plugins**, cerca Any Mailbox, scegli **Install plugin** (Installa plugin) se compare, poi **Connect** (Collega) quando richiesto, e accedi a MCPEmails. Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. Se il tuo workspace non lo consente, aggiungi un server MCP personalizzato con i passaggi qui sotto.
+**La strada più rapida: la directory dei plugin.** Dal 16 novembre 2026 MCPEmails è nella directory dei plugin di ChatGPT con il nome **Any Mailbox**. Apri [Any Mailbox](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e) in ChatGPT. Il link funziona anche sul telefono. Nell'app desktop apri **Plugins** nella barra laterale e cerca Any Mailbox. Scegli **Install plugin** (Installa plugin) se compare, poi **Connect** (Collega) quando richiesto, e accedi a MCPEmails. Any Mailbox si installa su tutti i piani ChatGPT, compresi Free, Go e Plus. In un workspace Business o Enterprise un amministratore potrebbe doverlo consentire prima. Se il tuo workspace non lo consente, aggiungi un server MCP personalizzato con i passaggi qui sotto.
 
-1. Su chatgpt.com apri **Plugins**, poi **Personal** (Personali) e fai clic su **Add** (Aggiungi) in alto a destra.
-2. Scegli **Add custom MCP server** (Aggiungi server MCP personalizzato) e chiamalo MCPEmails.
+1. Su chatgpt.com apri **Plugins**, seleziona il pulsante più e scegli **Add custom MCP server** (Aggiungi server MCP personalizzato). In un workspace Business lo fa un amministratore o un proprietario.
+2. Chiamalo MCPEmails.
 3. In **Connection** (Connessione) incolla questo URL:
 
 \`\`\`
@@ -64,7 +64,7 @@ https://mcpemails.com/api/mcp
 
 4. Scegli **OAuth**, spunta **I understand and want to continue** (Ho capito e voglio continuare) e fai clic su **Create as a plugin** (Crea come plugin).
 5. Accedi con MCPEmails e approva.
-6. In una chat digita **@** e scegli MCPEmails. La scelta vale per quel messaggio, quindi menziona di nuovo MCPEmails con @ quando una richiesta successiva riguarda la tua email.
+6. Installa il plugin appena creato, apri una nuova chat, digita **@** e scegli MCPEmails. La scelta vale per quel messaggio, quindi menziona di nuovo MCPEmails con @ quando una richiesta successiva riguarda la tua email.
 
 Scegli OAuth, non "nessuna autenticazione". Questo server rifiuta le chiamate anonime, quindi un connettore creato senza autenticazione sembra a posto durante la configurazione e poi fallisce alla prima chiamata a uno strumento, ed è proprio questo a trarre in inganno. Con OAuth, ChatGPT si registra da solo e completa un flusso authorization code con PKCE: nessun client ID da creare, nessun client secret da nessuna parte. OpenAI sposta questi menu di tanto in tanto, quindi controlla il percorso aggiornato nella [pagina di configurazione di ChatGPT](/docs/chatgpt).
 
@@ -100,19 +100,19 @@ Un limite di cui tenere conto: in una chat, ChatGPT controlla se ci sono nuove e
 
 ## OpenAI Codex nel terminale
 
-Codex è un prodotto diverso dai connettori di ChatGPT, e lì il flusso OAuth nel browser non è la strada giusta. Un client da terminale si autentica invece con un token bearer:
+Codex è un prodotto diverso da ChatGPT sul web e si configura con un comando. Il terminale ora accede tramite il browser, quindi non c'è nessuna chiave da creare:
 
-1. Nella dashboard apri **Chiavi API** e crea una chiave, spuntando solo gli scope che servono a questo agente.
-2. Copiala subito. La chiave ha la forma \`mcpe_\` seguito da 64 caratteri esadecimali e viene mostrata una sola volta.
-3. Registra \`https://mcpemails.com/api/mcp\` come server MCP streamable HTTP nella configurazione MCP di Codex, passando la chiave in un'intestazione \`Authorization: Bearer\`.
+1. Esegui \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`. Codex rileva che il server supporta OAuth e apre il browser.
+2. Accedi a MCPEmails, scegli nella schermata di consenso quanto accesso dare a Codex e fai clic su **Consenti l'accesso**.
+3. Se il browser non si è aperto, esegui \`codex mcp login mcpemails\`.
 
-I collegamenti con chiave e con OAuth arrivano allo stesso endpoint e vedono lo stesso catalogo di strumenti. L'unica differenza è la provenienza del token. Per verificare prima l'endpoint, la [guida all'HTTP diretto](/docs/curl) ha una chiamata \`tools/list\` di una riga, e [OAuth o chiavi API](/blog/oauth-vs-api-keys-ai-email-access) spiega quando conviene l'una o l'altra strada.
+Su una macchina senza browser la strada resta una chiave in un'intestazione Bearer. Nella dashboard apri **Chiavi API** e crea una chiave, spuntando solo gli scope che servono a questo agente. Mettila in una variabile d'ambiente e passa il nome della variabile a \`codex mcp add\` con \`--bearer-token-env-var\`. Codex invia allora la chiave nell'intestazione \`Authorization: Bearer\`. I collegamenti con chiave e con OAuth arrivano allo stesso endpoint e vedono lo stesso catalogo di strumenti. L'unica differenza è la provenienza del token. Per verificare prima l'endpoint, la [guida all'HTTP diretto](/docs/curl) ha una chiamata \`tools/list\` di una riga, e [OAuth o chiavi API](/blog/oauth-vs-api-keys-ai-email-access) spiega quando conviene l'una o l'altra strada.
 
-Limita gli scope della chiave al minimo. Per un agente di programmazione la sola lettura è di solito la scelta giusta: uno che sa riassumere una conversazione di assistenza è utile, uno che può inviare email senza supervisione appartiene a un'altra categoria di rischio.
+Limita l'accesso al minimo. Per un agente di programmazione la sola lettura è di solito la scelta giusta: uno che sa riassumere una conversazione di assistenza è utile, uno che può inviare email senza supervisione appartiene a un'altra categoria di rischio.
 
 ## Risoluzione dei problemi
 
-- **Manca l'opzione per aggiungere un server MCP personalizzato.** I server MCP personalizzati si aggiungono su chatgpt.com da un browser, non dall'app mobile. OpenAI li elenca per Business ed Enterprise/Edu, con i soli strumenti di lettura e recupero su Pro, quindi in un workspace Business o Enterprise può doverlo aggiungere un amministratore o un proprietario.
+- **Manca l'opzione per aggiungere un server MCP personalizzato.** I server MCP personalizzati si aggiungono su chatgpt.com da un browser, non dall'app mobile. OpenAI li offre solo ai workspace Business, Enterprise ed Edu, e in un workspace Business lo crea un amministratore o un proprietario. Con gli altri piani usa Any Mailbox.
 - **Il connettore fallisce alla prima chiamata a uno strumento.** Probabilmente è stato creato senza autenticazione. Eliminalo e ricrealo con OAuth.
 - **Il connettore è stato creato, ma ChatGPT risponde senza toccare la tua posta.** Digita **@** e scegli **Any Mailbox**, o il nome che hai dato al tuo server personalizzato.
 - **Il provider rifiuta la tua password.** Controlla il nome di accesso e se il tuo provider richiede una password per le app. Alcuni provider la rilasciano solo dopo che hai attivato l'autenticazione a due fattori.
@@ -125,10 +125,10 @@ Limita gli scope della chiave al minimo. Per un agente di programmazione la sola
 Con il plugin Any Mailbox o un server MCP personalizzato, sì: lettura, ricerca, invio, risposta, inoltro, organizzazione e programmazione, il tutto limitato agli scope che approvi durante la configurazione.
 
 **Mi serve una chiave API per ChatGPT?**
-No. Scegli OAuth e ChatGPT si registra da solo e completa il flusso. Le chiavi API servono ai client che non possono eseguire un flusso nel browser, come Codex e gli script.
+No. Scegli OAuth e ChatGPT si registra da solo e completa il flusso. Le chiavi API servono agli script e alle macchine senza browser.
 
 **Codex si configura allo stesso modo?**
-No. Codex funziona nel terminale, quindi usa una chiave API con scope limitati in un'intestazione \`Authorization: Bearer\` al posto del flusso OAuth nel browser. Stesso endpoint, stessi strumenti.
+No. Codex si configura dal terminale: esegui \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\` e Codex apre il browser per lo stesso accesso. Una chiave API con scope limitati in un'intestazione \`Authorization: Bearer\` serve alle macchine senza browser. Stesso endpoint, stessi strumenti.
 
 **Le mie email vengono salvate sui vostri server?**
 MCPEmails recupera i messaggi dal tuo provider quando vengono richiesti. Cifra le credenziali della casella e può conservare il contenuto necessario a funzionalità come le approvazioni in attesa e gli invii programmati. ChatGPT riceve i risultati degli strumenti secondo le impostazioni sui dati del tuo workspace.

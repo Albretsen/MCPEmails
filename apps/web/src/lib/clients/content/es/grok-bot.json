@@ -1,0 +1,120 @@
+{
+  "_sources": [
+    "https://docs.grok.com/grok-bot/deep-links (prompt link: text of up to 1,000 characters lands in the message box and is not sent; app installed and signed in; primary Bot; a custom connector has no link of its own; read 2026-12-26)",
+    "https://cursor.com/grok-bot/link/v1/prompt?text=Hello (web form of the prompt link, with an Open in Grok Bot button)",
+    "https://docs.grok.com/grok-bot/computer-and-apps (Connect apps, Add a custom connector, Name, Type, Remote HTTPS, Server URL, HTTP headers, Client ID, Add plugin; Authorize or Authenticate; about 10 minutes to finish sign-in; team MCP policy; Bots can add a server by URL; apps belong to the account; Gmail connects one mailbox at a time; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/mcp (Streamable HTTP; OAuth 2.1 with PKCE, dynamic client registration and client ID metadata documents; MCP Apps cards inline; prompts not exposed; read 2026-12-26)",
+    "https://docs.grok.com/grok-bot/routine-triggers (mail triggers for Gmail and the Bot's own address; other apps are checked every 10 minutes unless you ask for another interval; read 2026-12-26)",
+    "https://docs.grok.com/x-subscription/pricing (Grok Bot is in Premium, Super and Ultra)",
+    "https://forum.cursor.com/t/grok-bot-please-add-an-icloud-mail-connector/176858 (staff: no iCloud Mail connector; Apple Mail on a connected Mac as the suggested route)",
+    "https://grok.com/news/cursor-is-now-grok-build (Grok, Grok Bot and Grok Build are separate products)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/grok.json (shared limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "Correo en Grok Bot: conecta iCloud, Yahoo, Outlook e IMAP",
+    "description": "Dale a Grok Bot el buzón que ya usas: iCloud, Yahoo, Outlook o cualquier cuenta IMAP, varios a la vez. Abre el enlace con el mensaje, envíalo e inicia sesión."
+  },
+  "hero": {
+    "eyebrow": "Grok Bot + correo",
+    "titleLine1": "Conecta tu buzón a Grok Bot",
+    "titleLine2": "iCloud, Yahoo, Outlook e IMAP",
+    "lead": "Grok Bot tiene sus propias apps de Gmail y Outlook, y ninguna para iCloud Mail, Yahoo o buzones IMAP. MCPEmails añade cualquier buzón, y varios a la vez, como conector personalizado. Tú eliges el acceso de cada buzón y puedes retener cada envío hasta aprobarlo.",
+    "meta0": "1 bandeja gratis, para siempre",
+    "meta1": "OAuth, sin clave de API",
+    "meta2": "Correo obtenido en vivo, nunca almacenado",
+    "answer": "Abre el enlace de Grok Bot de esta página, elige Open in Grok Bot y envía el mensaje ya preparado. Le pide a tu Bot que añada https://mcpemails.com/api/mcp como conector personalizado con el nombre MCPEmails; cuando el Bot te pida autorizar, inicia sesión en MCPEmails y elige los buzones que puede usar. En un ordenador también puedes añadirlo a mano en Connect apps, Add a custom connector, con el tipo Remote HTTPS."
+  },
+  "method": {
+    "title": "Cómo se conecta Grok Bot: OAuth, sin clave de API",
+    "body": "Grok Bot ejecuta el flujo OAuth estándar de MCP contra este servidor sobre Streamable HTTP. Se registra solo, con un <b>documento de metadatos de client ID</b> o con el <b>registro dinámico de clientes RFC 7591</b>, así que dejas vacíos <b>Client ID</b> y <b>HTTP headers</b>, y se autoriza con <b>código de autorización más PKCE</b>. El token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+  },
+  "prompt": {
+    "intro": "Usa el enlace de la parte superior de esta página, o pega el mensaje de abajo en un chat con tu Bot.",
+    "label": "Envíalo a Grok Bot",
+    "text": "Añade este servidor MCP como conector personalizado con el nombre MCPEmails: {url}"
+  },
+  "setup": [
+    {
+      "h": "Crea una cuenta gratis y conecta un buzón",
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
+    },
+    {
+      "h": "Abre el enlace con el mensaje",
+      "p": "Elige el enlace de Grok Bot en la parte superior de esta página y luego <b>Open in Grok Bot</b>. La app se abre con un mensaje que le pide a tu Bot que añada <code>https://mcpemails.com/api/mcp</code> como conector personalizado. No se envía nada hasta que tú lo envías. El enlace necesita la app de Grok Bot instalada y con la sesión iniciada, y un Bot principal."
+    },
+    {
+      "h": "O añádelo a mano en un ordenador",
+      "p": "Abre <b>Connect apps</b> en la barra lateral y elige <b>Add a custom connector</b> al final. Escribe MCPEmails en <b>Name</b>, elige <b>Remote HTTPS</b> en <b>Type</b> y pega <code>https://mcpemails.com/api/mcp</code> en <b>Server URL</b>. Deja vacíos <b>HTTP headers</b> y <b>Client ID</b> y elige <b>Add plugin</b>."
+    },
+    {
+      "h": "Inicia sesión y aprueba",
+      "p": "Cuando el Bot te pida <b>Authorize</b> o <b>Authenticate</b>, inicia sesión en MCPEmails en el navegador y elige el nivel de acceso y los buzones. Termina en unos 10 minutos o vuelve a empezar el inicio de sesión."
+    },
+    {
+      "h": "Pregunta por tu correo",
+      "p": "Pregunta a tu Bot algo como \"¿qué bandejas tengo?\" o \"resume mi correo sin leer\". Llama primero a <code>inbox_list</code> para descubrir tus buzones, así que no hay ningún id que pegar."
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "Grok Bot requiere un plan de pago",
+      "p": "Grok Bot forma parte de los planes Premium, Super y Ultra, no de Free ni de Plus. A algunas cuentas se les ofrece un crédito de prueba. Grok en grok.com es otro producto, con su propia página de configuración."
+    },
+    {
+      "h": "En el móvil, pídeselo al Bot",
+      "p": "El formulario de conector personalizado está documentado para la app de ordenador. En el móvil, usa el enlace con el mensaje o pide a tu Bot que añada el servidor MCP por su URL. Una conexión pertenece a tu cuenta, así que una hecha en un ordenador también funciona en el móvil, donde el botón para iniciar sesión es <b>Authorize</b>."
+    },
+    {
+      "h": "Esta no es la dirección de correo propia del Bot",
+      "p": "Grok Bot tiene una dirección propia para el correo que se le envía al Bot. MCPEmails hace otra cosa: conecta el buzón que ya usas, para que el Bot lea, busque y responda tu correo real."
+    },
+    {
+      "h": "El correo nuevo no inicia una rutina por sí solo",
+      "p": "La documentación de Grok indica un disparador de correo nuevo solo para Gmail y para la dirección propia del Bot. Para un buzón conectado mediante MCPEmails, ponle un horario a la rutina: el Bot revisa una app conectada cada 10 minutos, salvo que le pidas otro intervalo."
+    },
+    {
+      "h": "Un administrador del equipo puede bloquear los servidores personalizados",
+      "p": "En un plan de equipo, la directiva de MCP del administrador decide qué servidores pueden añadir los miembros. Si la directiva bloquea el servidor, el conector personalizado no se puede guardar. Pide al administrador que permita <code>https://mcpemails.com/api/mcp</code>."
+    }
+  ],
+  "limits": [
+    "Las solicitudes están limitadas según el plan: 60 por minuto en Free, 120 en Personal, 300 en Pro y 1.000 en Business. Cada clave tiene además límites por hora y por día que crecen con el plan.",
+    "La conexión MCP funciona solo por petición y respuesta. Nunca envía el correo nuevo a la aplicación, así que el correo nuevo nunca despierta a tu agente por sí solo. Para reaccionar al correo entrante, consulta periódicamente según un horario o, en Pro y Business, usa un webhook para iniciar un flujo de trabajo o un script.",
+    "El correo se obtiene en vivo de tu proveedor en cada llamada y nunca se almacena. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, así que un token revocado o un cambio de contraseña del buzón corta el acceso de inmediato."
+  ],
+  "faq": [
+    {
+      "q": "¿Cómo conecto mi correo a Grok Bot?",
+      "a": "Abre el enlace de esta página, elige Open in Grok Bot y envía el mensaje, que le pide a tu Bot que añada https://mcpemails.com/api/mcp como conector personalizado con el nombre MCPEmails. Después inicia sesión en MCPEmails cuando el Bot te pida autorizar. En un ordenador puedes añadirlo a mano en Connect apps, Add a custom connector."
+    },
+    {
+      "q": "¿Grok Bot puede leer iCloud Mail?",
+      "a": "Grok Bot no tiene una app de iCloud Mail. En un Mac conectado al Bot puede leer Apple Mail, iCloud incluido, pero solo mientras ese Mac esté encendido. Con MCPEmails, iCloud Mail se conecta con una contraseña de aplicación y funciona desde cualquier dispositivo, sin ningún Mac de por medio."
+    },
+    {
+      "q": "¿Grok Bot puede usar más de un buzón?",
+      "a": "La documentación de Grok dice que su app de Gmail conecta un solo buzón a la vez. Una conexión de MCPEmails cubre todos los buzones que tengas conectados, de distintos proveedores, y el Bot elige el correcto por su dirección."
+    },
+    {
+      "q": "¿Grok Bot es lo mismo que Grok en grok.com?",
+      "a": "No. Grok, Grok Bot y Grok Build son tres productos con pasos distintos. Grok en la web añade MCPEmails en grok.com/connectors, y Grok Build es el editor que antes se llamaba Cursor. Cada uno tiene su propia página de configuración."
+    },
+    {
+      "q": "¿A qué buzones puede acceder Grok Bot de esta forma?",
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. Grok Bot los ve todos a través de la misma conexión: llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+    },
+    {
+      "q": "¿Puede Grok Bot enviar correo sin que yo lo vea?",
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que un token sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
+    },
+    {
+      "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
+      "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    }
+  ],
+  "ctaBand": {
+    "title": "Dale a Grok Bot tu bandeja real",
+    "sub": "Un conector, un inicio de sesión. Una bandeja gratis para siempre, sin tarjeta."
+  }
+}

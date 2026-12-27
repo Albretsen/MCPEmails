@@ -3,99 +3,100 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
+    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+    "https://github.com/google-gemini/gemini-cli (README, read 2026-12-26: for Gemini Code Assist Standard and Enterprise, Code Assist for GitHub and legacy paid API or Vertex keys; free access and Google AI Pro and Ultra moved to Antigravity CLI on 2026-06-18)"
   ],
   "meta": {
-    "title": "Gemini CLI 邮件 MCP 服务器：Outlook、Gmail 设置",
-    "description": "用一个 MCP 服务器让 Gemini CLI 读取你的收件箱。运行 gemini mcp add 或在 settings.json 中设置 httpUrl，然后登录即可。支持 Outlook、Gmail、iCloud 和 IMAP。"
+    "title": "Gemini CLI 邮箱 MCP 服务器：接入 Outlook、Gmail、QQ邮箱",
+    "description": "Gemini CLI 接入邮箱：运行 gemini mcp add，或在 settings.json 里设置 httpUrl，登录一次，就能在终端里读取、搜索和收发 Outlook、Gmail、iCloud、QQ邮箱和其他 IMAP 邮箱里的邮件。"
   },
   "hero": {
-    "eyebrow": "Gemini CLI + 邮件",
-    "titleLine1": "为 Gemini CLI 添加邮件 MCP 服务器",
-    "titleLine2": "只需一条命令",
-    "lead": "运行 gemini mcp add，登录一次，Gemini CLI 就能在终端里读取、搜索、发送、回复、转发、定时发送和整理邮件。无论是 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 还是任意 IMAP 邮箱，用法都一样。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "OAuth 自动发现",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "要让 Gemini CLI 访问你的邮件，请运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp，或在 ~/.gemini/settings.json 中添加一条 mcpServers 配置，并把 httpUrl 设为该 URL。然后在 CLI 中运行 /mcp auth mcpemails，并在浏览器中登录 MCPEmails。它支持 Outlook、Microsoft 365、Gmail、iCloud、Yahoo 和任意 IMAP 邮箱，无需 API 密钥，也无需 Google Cloud 项目。"
+    "eyebrow": "Gemini CLI + 邮箱",
+    "titleLine1": "给 Gemini CLI 添加邮箱 MCP 服务器",
+    "titleLine2": "一条命令",
+    "lead": "Gemini CLI 现在面向持有 Gemini Code Assist Standard 或 Enterprise 许可、Code Assist for GitHub，或者较早的付费 API 密钥或 Vertex 密钥的组织。符合条件的话，运行 gemini mcp add，登录一次，Gemini CLI 就能读取、搜索、发送、回复、转发、定时发送和整理 Outlook、Microsoft 365、Gmail、iCloud、Yahoo、QQ邮箱或任意 IMAP 邮箱里的邮件。免费账户和 Google AI 套餐的账户已在 2026年6月18日转到 Antigravity CLI，请改看 Antigravity 指南或 Gemini 应用指南。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "自动发现 OAuth",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "让 Gemini CLI 访问你的邮箱：运行 gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp，或者在 ~/.gemini/settings.json 里添加一个 mcpServers 条目，把 httpUrl 设为这个地址。然后在 CLI 里运行 /mcp auth mcpemails，在浏览器里登录 MCPEmails。Outlook、Microsoft 365、Gmail、iCloud、Yahoo 和任意 IMAP 邮箱都可以，不需要 API 密钥，也不需要 Google Cloud 项目。Gemini CLI 本身只面向 Gemini Code Assist 许可和较早的付费 API 密钥或 Vertex 密钥；免费账户和 Google AI 套餐的账户请用 Antigravity CLI 或 Gemini 应用。"
   },
   "method": {
-    "title": "Gemini CLI 如何连接 MCP 服务器：OAuth，无需 API 密钥",
-    "body": "Gemini CLI 会对 MCPEmails 运行 MCP OAuth 流程。首次连接时，它从服务器发现 OAuth 元数据，通过 <b>Dynamic Client Registration</b> 自行注册，并使用 S256 的 <b>authorization code 加 PKCE</b> 完成授权。你无需创建客户端 ID 或客户端密钥。在登录页面上，你可以选择 Read-only、Standard、Full access 或 Custom，并指定适用于所有收件箱还是特定收件箱。这个连接会列在 Dashboard、API Keys 中，你也在那里撤销它。"
+    "title": "Gemini CLI 怎样连接 MCP 服务器：OAuth 登录，不需要 API 密钥",
+    "body": "Gemini CLI 对 MCPEmails 走 MCP OAuth 流程。第一次连接时，它从服务器读取 OAuth 元数据，用<b>动态客户端注册</b>登记自己，授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。没有 client ID 或客户端密钥要创建。在登录页面上选择只读、标准、完全访问或自定义，可以给所有邮箱，也可以只给指定的邮箱。这个连接显示在控制台的“API 密钥”页面，可以在那里撤销。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中添加邮箱：Outlook.com 和 Microsoft 365 使用 Sign in with Microsoft，Gmail、iCloud 或 Yahoo 使用应用专用密码，其他邮箱填写 IMAP 和 SMTP 信息。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面添加邮箱：Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，Gmail、iCloud 和 Yahoo 用应用专用密码，QQ邮箱和 163 邮箱填授权码，其他邮箱填 IMAP 和 SMTP 信息。1 个邮箱永久免费。"
     },
     {
       "h": "用一条命令添加服务器",
-      "p": "在终端中运行 <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。它会把该服务器写入你的 Gemini CLI 设置。"
+      "p": "在终端里运行 <code>gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。它会把服务器写进 Gemini CLI 的设置。"
     },
     {
       "h": "或者自己编辑 settings.json",
-      "p": "把下面的配置添加到 <code>~/.gemini/settings.json</code> 的 <code>mcpServers</code> 下（对所有项目生效），或添加到某个项目内的 <code>.gemini/settings.json</code> 中。Streamable HTTP 服务器使用的字段是 <code>httpUrl</code>。"
+      "p": "把下面的条目添加到 <code>mcpServers</code> 下：写在 <code>~/.gemini/settings.json</code> 里对所有项目生效，写在某个项目的 <code>.gemini/settings.json</code> 里只对这个项目生效。Streamable HTTP 服务器用的字段是 <code>httpUrl</code>。"
     },
     {
       "h": "登录",
-      "p": "启动 Gemini CLI。首次连接时，它会从服务器发现 OAuth 并打开浏览器。登录 MCPEmails 并选择访问级别。其他时候要登录，请在 CLI 中运行 <code>/mcp auth mcpemails</code>。"
+      "p": "启动 Gemini CLI。第一次连接时，它从服务器发现 OAuth 并打开浏览器。登录 MCPEmails，选择访问级别。其他时候要登录，在 CLI 里运行 <code>/mcp auth mcpemails</code>。"
     }
   ],
   "gotchas": [
     {
       "h": "用 httpUrl，不是 url 或 serverUrl",
-      "p": "在 Gemini CLI 设置中，<code>httpUrl</code> 选择的是 Streamable HTTP，这正是 MCPEmails 使用的协议。从 Cursor 指南复制的片段用的是 <code>url</code>，而 Antigravity 在它自己的配置文件中用 <code>serverUrl</code>。这两种写法在这里都无法建立可用的连接。"
+      "p": "在 Gemini CLI 的设置里，<code>httpUrl</code> 表示 Streamable HTTP，也就是 MCPEmails 用的传输方式。从 Cursor 教程里复制的配置用的是 <code>url</code>，Antigravity 在它自己的配置文件里用 <code>serverUrl</code>。这两种写法在这里都连不上。"
     },
     {
-      "h": "未付费账户和 Google One 账户现在使用 Antigravity CLI",
-      "p": "自 2026 年 6 月 18 日起，Google 已把未付费账户和 Google One 账户从 Gemini CLI 转到 Antigravity CLI。在那里，命令是 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>，然后输入 <code>/mcp</code> 并选择 <b>Authenticate</b>。完整步骤见 Antigravity 指南。"
+      "h": "免费账户和 Google AI 套餐的账户现在用 Antigravity CLI",
+      "p": "从 2026年6月18日起，Gemini CLI 面向 Gemini Code Assist Standard 和 Enterprise 许可、Code Assist for GitHub，以及较早的付费 API 密钥或 Vertex 密钥。Google 把免费账户以及 Google AI Pro 和 Ultra 套餐转到了 Antigravity CLI。那里的命令是 <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>，然后输入 <code>/mcp</code>，选择 <b>Authenticate</b>。完整步骤见 Antigravity 指南，Gemini 应用见 Gemini 指南。"
     },
     {
       "h": "浏览器没有打开时，运行 /mcp auth",
-      "p": "你不需要告诉 CLI 去哪里登录。未认证的请求会收到 401，其 <code>WWW-Authenticate</code> 头指向服务器的 OAuth 元数据，CLI 会据此继续。如果什么都没有打开，请运行 <code>/mcp auth mcpemails</code>。"
+      "p": "不用告诉 CLI 去哪里登录。没有认证的调用会收到 401，它的 <code>WWW-Authenticate</code> 响应头指向服务器的 OAuth 元数据，CLI 会顺着它完成后面的步骤。如果什么都没有打开，运行 <code>/mcp auth mcpemails</code>。"
     },
     {
-      "h": "机器上没有浏览器？改用 API 密钥",
-      "p": "登录需要浏览器。在构建代理或共用机器上，请改用 MCPEmails API 密钥作为 bearer 令牌，把它放在环境变量里，不要写进会提交的设置文件。"
+      "h": "电脑上没有浏览器？用 API 密钥",
+      "p": "登录需要浏览器。在构建机或共用的电脑上，改用 MCPEmails 的 API 密钥作为 Bearer 令牌，放在环境变量里，不要写进会提交的设置文件。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，大小取决于套餐。返回 429 时带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
-      "q": "如何为 Gemini CLI 添加 MCP 服务器？",
-      "a": "运行 gemini mcp add --transport http，后面跟名称和服务器 URL；或者在 ~/.gemini/settings.json 的 mcpServers 下添加一条配置，使用 httpUrl 字段。对于邮件，URL 是 https://mcpemails.com/api/mcp。然后运行 /mcp auth mcpemails 登录。"
+      "q": "怎么给 Gemini CLI 添加 MCP 服务器？",
+      "a": "运行 gemini mcp add --transport http，后面跟名称和服务器地址；或者在 ~/.gemini/settings.json 的 mcpServers 下添加一个条目，用 httpUrl 字段。邮箱的服务器地址是 https://mcpemails.com/api/mcp。然后运行 /mcp auth mcpemails 登录。"
     },
     {
-      "q": "Gemini CLI 能读取我的 Outlook 或 Gmail 收件箱吗？",
-      "a": "可以，前提是邮箱已连接到 MCPEmails，并且服务器已添加到 CLI。之后 Gemini CLI 就能读取、搜索、发送、回复、转发、起草、定时发送和整理该收件箱以及你连接的其他所有收件箱中的邮件。"
+      "q": "Gemini CLI 能读取我的 Outlook 或 Gmail 邮箱吗？",
+      "a": "能，前提是邮箱已经连接到 MCPEmails，服务器也已经添加到 CLI。之后 Gemini CLI 可以读取、搜索、发送、回复、转发、起草、定时发送和整理这个邮箱里的邮件，你连接的其他邮箱也一样。"
     },
     {
-      "q": "在 settings.json 里应该用 url 还是 httpUrl？",
-      "a": "用 httpUrl。在 Gemini CLI 设置中，这个键选择的是 Streamable HTTP 传输，也就是这台服务器使用的传输方式。从其他客户端复制来的 url 配置，通常就是服务器出现在列表中却没有任何工具的原因。"
+      "q": "settings.json 里应该用 url 还是 httpUrl？",
+      "a": "用 httpUrl。在 Gemini CLI 的设置里，这个键表示 Streamable HTTP 传输，也就是这个服务器用的那一种。服务器出现在列表里却没有工具，常见的原因就是从别的客户端复制了 url 条目。"
     },
     {
       "q": "这和 Google 的 Gmail MCP 服务器是一回事吗？",
-      "a": "不是。Google 自己的 Gmail MCP 服务器指南只涵盖 Google 邮箱，并且需要 Google Cloud 项目和 OAuth 客户端。MCPEmails 只需一个 URL，无需 Cloud 项目，还支持 Outlook、Microsoft 365、iCloud、Yahoo 和任意 IMAP 邮箱。"
+      "a": "不是。Google 自己的 Gmail MCP 服务器指南只涉及 Google 邮箱，需要 Google Cloud 项目和 OAuth 客户端。MCPEmails 只有一个地址，不需要 Cloud 项目，还涵盖 Outlook、Microsoft 365、iCloud、Yahoo 和任意 IMAP 邮箱。"
     },
     {
-      "q": "这在 Antigravity CLI 中也能用吗？",
-      "a": "可以，但命令不同。运行 agy mcp add --type http mcpemails https://mcpemails.com/api/mcp，然后输入 /mcp 并选择 Authenticate。Antigravity 读取 mcp_config.json 中的 serverUrl，不支持 httpUrl，所以不要把 Gemini CLI 的设置配置直接复制过去。"
+      "q": "Antigravity CLI 里能用吗？",
+      "a": "能，命令不同。运行 agy mcp add --type http mcpemails https://mcpemails.com/api/mcp，然后输入 /mcp，选择 Authenticate。Antigravity 读的是 mcp_config.json 里的 serverUrl，不支持 httpUrl，所以不要把 Gemini CLI 的设置条目照搬过去。"
     },
     {
-      "q": "Gemini CLI 用这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Sign in with Microsoft 连接，其中工作账户可能需要 IT 批准一次。Gmail、iCloud、Yahoo 和 Yandex 使用应用密码；Fastmail 和 Zoho 使用各自的登录方式或应用密码。其他任意邮箱通过 IMAP 和 SMTP 连接。"
+      "q": "Gemini CLI 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码。其他邮箱通过 IMAP 和 SMTP 连接。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每次请求都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的令牌或应用专用密码，以便 CLI 在下一次调用时能访问邮箱。"
+      "a": "不会。每次请求都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的令牌、授权码或应用专用密码，这样 CLI 下次调用时还能访问邮箱。"
     }
   ],
   "ctaBand": {
-    "title": "把你的收件箱放进终端",
-    "sub": "一条命令，一次登录，所有已连接的邮箱。1 个收件箱永久免费，无需绑卡。"
+    "title": "把邮箱放进终端",
+    "sub": "一条命令，一次登录，你连接的所有邮箱都能用。1 个邮箱永久免费，不需要银行卡。"
   }
 }

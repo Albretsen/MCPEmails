@@ -6,7 +6,7 @@ const translation = {
     '使用 MCPEmails 将 ChatGPT 和 OpenAI Codex 连接到 Gmail、Outlook、iCloud、Fastmail 与 IMAP 邮箱',
   content: `如果是你自有域名上的邮箱，请使用 [ChatGPT IMAP 连接器](/connect/imap/chatgpt)。把收件箱添加到 MCPEmails，然后在 ChatGPT 中选择 **Any Mailbox**。如果是 Gmail 或 Outlook，请先确认你的工作区是否已经提供你需要的访问方式。
 
-这里涉及两个 OpenAI 平台，它们的认证方式不同。ChatGPT 在浏览器里走 OAuth 流程，所以没有 API 密钥需要粘贴。OpenAI Codex 运行在终端里，因此改用一个受限的 bearer 密钥。端点相同，工具相同。
+这里涉及两个 OpenAI 平台，它们的设置方式不同。ChatGPT 在浏览器里走 OAuth 流程，所以没有 API 密钥需要粘贴。OpenAI Codex 运行在终端里，运行一条命令后同样在浏览器里登录。端点相同，工具相同。
 
 **跳转到：** [ChatGPT 设置](#第-2-步在-chatgpt-中添加连接器) · [OpenAI Codex](#终端里的-openai-codex) · [故障排查](#常见问题排查)
 
@@ -30,7 +30,7 @@ const translation = {
 
 ## 第 1 步：把收件箱连接到 MCPEmails
 
-在 MCPEmails 控制台中，打开 **收件箱**，再点 **连接收件箱**，然后选择你的服务商。
+在 MCPEmails 控制台中，打开 **邮箱**，再点 **连接邮箱**，然后选择你的服务商。
 
 ### Gmail 与 Google Workspace
 
@@ -46,16 +46,16 @@ Outlook 通过使用 Microsoft 登录连接，而不是应用专用密码：选�
 
 ### 其他任意 IMAP 邮箱
 
-选择 **IMAP / SMTP**，然后点击 **输入凭据**。对照邮件主机的设置检查服务器名称和端口。按要求使用邮箱密码或应用专用密码。在 **高级设置** 下可以输入单独的用户名，或选择 **Receive only**。参见[服务商对照表](/docs/providers)和[设置指南](/connect)。
+选择 **IMAP / SMTP**，然后点击 **填写登录信息**。对照邮件主机的设置检查服务器名称和端口。按要求使用邮箱密码或应用专用密码。在 **高级设置** 下可以输入单独的用户名，或选择 **只收信**。参见[服务商对照表](/docs/providers)和[设置指南](/connect)。
 
 如果你的方案允许，可以连接多个邮箱。ChatGPT 会通过 \`inbox_list\` 发现它们，所以你永远不需要把邮箱 id 粘进提示词里。
 
 ## 第 2 步：在 ChatGPT 中添加连接器
 
-**最快的方式：插件目录。** 自 2026 年 11 月 16 日起，MCPEmails 以 **Any Mailbox** 的名称上架 ChatGPT 插件目录。在 ChatGPT 中打开 **Plugins**，搜索 Any Mailbox，如果显示 **Install plugin**（安装插件）就点击它，然后在出现提示时点击 **Connect**，再登录 MCPEmails。Any Mailbox 可以在所有 ChatGPT 套餐上安装，包括 Free、Go 和 Plus。在 Business 或 Enterprise 工作区中，可能需要管理员先允许。如果你的工作区不允许，请按以下步骤添加自定义 MCP 服务器。
+**最快的方式：插件目录。** 自 2026 年 11 月 16 日起，MCPEmails 以 **Any Mailbox** 的名称上架 ChatGPT 插件目录。在 ChatGPT 中打开 [Any Mailbox](https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e)，这个链接在手机上也能打开。在桌面应用里，打开侧边栏的 **Plugins**，搜索 Any Mailbox。如果显示 **Install plugin**（安装插件）就点击它，然后在出现提示时点击 **Connect**，再登录 MCPEmails。Any Mailbox 可以在所有 ChatGPT 套餐上安装，包括 Free、Go 和 Plus。在 Business 或 Enterprise 工作区中，可能需要管理员先允许。如果你的工作区不允许，请按以下步骤添加自定义 MCP 服务器。
 
-1. 在 chatgpt.com 上依次打开 **Plugins** 和 **Personal**，点击右上角的 **Add**。
-2. 选择 **Add custom MCP server**，命名为 MCPEmails。
+1. 在 chatgpt.com 上打开 **Plugins**，点击加号按钮，然后选择 **Add custom MCP server**。在 Business 工作区中，这一步由管理员或所有者完成。
+2. 命名为 MCPEmails。
 3. 在 **Connection** 下粘贴这个 URL：
 
 \`\`\`
@@ -64,7 +64,7 @@ https://mcpemails.com/api/mcp
 
 4. 选择 **OAuth**，勾选 **I understand and want to continue**，然后点击 **Create as a plugin**。
 5. 使用 MCPEmails 登录并批准。
-6. 在对话中输入 **@** 并选择 MCPEmails。这个选择只对当前这条消息有效，所以后续问题需要用到邮件时，请再次 @ MCPEmails。
+6. 安装刚创建的插件，新建一个对话，输入 **@** 并选择 MCPEmails。这个选择只对当前这条消息有效，所以后续问题需要用到邮件时，请再次 @ MCPEmails。
 
 请选择 OAuth，不要选"无需认证"。本服务器会拒绝匿名调用，因此一个在创建时未配置认证的连接器，设置阶段看起来一切正常，却会在第一次工具调用时失败，这种先后顺序最容易让人困惑。使用 OAuth 时，ChatGPT 会自行注册并完成带 PKCE 的授权码流程：不需要创建 client id，任何地方都不需要客户端密钥。OpenAI 会不时调整这些菜单，因此请查看 [ChatGPT 设置页](/docs/chatgpt)获取当前路径。
 
@@ -72,7 +72,7 @@ https://mcpemails.com/api/mcp
 
 同意授权页面来自我们，而不是 OpenAI。对于 ChatGPT，它默认打开在**完全访问**，因为 ChatGPT 之后不会回来请求更多权限。如果你想要更窄的权限，请在点击**允许访问**之前选择：**只读**已经足以做分拣、摘要和查找，并把所有不可撤销的操作都排除在外。**自定义权限**会列出全部九项权限（读取、搜索、发送、文件夹、删除、草稿、联系人、定时和自动化）。该页面默认还允许访问工作区中的每个收件箱，包括你以后连接的收件箱；你可以在那里选择特定收件箱来加以限制。
 
-授权给得太少是可以补救的。当某个工具需要 ChatGPT 连接所缺少的权限时，工具结果会说明缺少哪一项，并请 ChatGPT 重新连接。工作区所有者或管理员还可以在控制台中把收件箱设为 **发送前审核**，从而要求[人工审批](/blog/approve-ai-agent-email-sends)，它会把每一次发送、回复、转发、草稿发送和定时发送都扣住，直到已登录的人批准。
+授权给得太少是可以补救的。当某个工具需要 ChatGPT 连接所缺少的权限时，工具结果会说明缺少哪一项，并请 ChatGPT 重新连接。工作区所有者或管理员还可以在控制台中把收件箱设为 **发送前审批**，从而要求[人工审批](/blog/approve-ai-agent-email-sends)，它会把每一次发送、回复、转发、草稿发送和定时发送都扣住，直到已登录的人批准。
 
 ## 第 4 步：给 ChatGPT 一个安全的首个任务
 
@@ -100,19 +100,19 @@ ChatGPT 会先找到收件箱，然后只读取它需要的邮件。这一步跑
 
 ## 终端里的 OpenAI Codex
 
-Codex 与 ChatGPT 连接器是不同的平台，浏览器 OAuth 流程在这里不适用。终端客户端改用 bearer 令牌认证：
+Codex 与网页版 ChatGPT 是不同的平台，用一条命令来设置。现在终端也通过浏览器登录，所以不需要创建密钥：
 
-1. 在控制台中打开 **API 密钥** 并创建一个密钥。只勾选这个智能体确实需要的权限。
-2. 立即复制密钥。它形如 \`mcpe_\` 后跟 64 位十六进制字符，并且只显示一次。
-3. 在 Codex 自己的 MCP 服务器配置中，把 \`https://mcpemails.com/api/mcp\` 注册为可流式传输的 HTTP MCP 服务器，并通过 \`Authorization: Bearer\` 请求头传入该密钥。
+1. 运行 \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`。Codex 检测到服务器支持 OAuth，就会打开浏览器。
+2. 登录 MCPEmails，在授权页面上选择给 Codex 多大的访问权限，然后点击 **允许访问**。
+3. 如果浏览器没有打开，运行 \`codex mcp login mcpemails\`。
 
-密钥连接与 OAuth 连接访问的是同一个端点，看到的也是同一份工具清单。唯一的区别在于令牌从哪里来。如果想先验证端点，[原始 HTTP 指南](/docs/curl)提供了一行 \`tools/list\` 调用，而 [OAuth 与 API 密钥的对比](/blog/oauth-vs-api-keys-ai-email-access)解释了两条路径各自适用的场景。
+在没有浏览器的机器上，仍然通过 Bearer 请求头传入密钥。在控制台中打开 **API 密钥** 并创建一个密钥，只勾选这个智能体确实需要的权限。把密钥放进环境变量，再用 \`--bearer-token-env-var\` 把变量名传给 \`codex mcp add\`。Codex 会把密钥放进 \`Authorization: Bearer\` 请求头。密钥连接与 OAuth 连接访问的是同一个端点，看到的也是同一份工具清单。唯一的区别在于令牌从哪里来。如果想先验证端点，[原始 HTTP 指南](/docs/curl)提供了一行 \`tools/list\` 调用，而 [OAuth 与 API 密钥的对比](/blog/oauth-vs-api-keys-ai-email-access)解释了两条路径各自适用的场景。
 
-请把密钥权限收紧。对编码智能体来说，只读通常是正确的选择：一个能总结支持工单的智能体很有用，一个能在无人看管时发邮件的智能体则属于完全不同的风险等级。
+请把访问权限收紧。对编码智能体来说，只读通常是正确的选择：一个能总结支持工单的智能体很有用，一个能在无人看管时发邮件的智能体则属于完全不同的风险等级。
 
 ## 常见问题排查
 
-- **没有添加自定义 MCP 服务器的选项。** 自定义 MCP 服务器需要在浏览器中的 chatgpt.com 上添加，移动端应用不行。OpenAI 列出的是 Business 和 Enterprise/Edu，Pro 仅限读取和获取工具，因此在 Business 或 Enterprise 工作区中，可能需要管理员或所有者来添加。
+- **没有添加自定义 MCP 服务器的选项。** 自定义 MCP 服务器需要在浏览器中的 chatgpt.com 上添加，移动端应用不行。OpenAI 只向 Business、Enterprise 和 Edu 工作区提供，在 Business 工作区中由管理员或所有者创建。其他套餐请使用 Any Mailbox。
 - **连接器在第一次工具调用时失败。** 它多半是在未配置认证的情况下创建的。删除它，用 OAuth 重新创建。
 - **连接器已创建，但 ChatGPT 回答时没有读取你的邮件。** 输入 **@**，选择 **Any Mailbox**，或你给自定义服务器起的名字。
 - **服务商拒绝你的密码。** 检查登录名，以及你的服务商是否要求应用专用密码。部分服务商只有在开启双重验证后才会签发。
@@ -125,10 +125,10 @@ Codex 与 ChatGPT 连接器是不同的平台，浏览器 OAuth 流程在这里�
 通过 Any Mailbox 插件或自定义 MCP 服务器可以：读取、搜索、发送、回复、转发、整理和定时发送，全部受限于你在设置时批准的权限范围。
 
 **用 ChatGPT 需要 API 密钥吗？**
-不需要。选择 OAuth，ChatGPT 会自行注册并完成流程。API 密钥面向无法运行浏览器流程的客户端，例如 Codex 和脚本。
+不需要。选择 OAuth，ChatGPT 会自行注册并完成流程。API 密钥面向脚本和没有浏览器的机器。
 
 **Codex 的设置方式相同吗？**
-不同。Codex 是终端平台，所以它用 \`Authorization: Bearer\` 请求头里的受限 API 密钥，而不是浏览器 OAuth 流程。端点相同，工具相同。
+不同。Codex 在终端里设置：运行 \`codex mcp add mcpemails --url https://mcpemails.com/api/mcp\`，Codex 会打开浏览器完成同样的登录。\`Authorization: Bearer\` 请求头里的受限 API 密钥面向没有浏览器的机器。端点相同，工具相同。
 
 **我的邮件会存在你们的服务器上吗？**  
 MCPEmails 在收到请求时从你的服务商获取邮件。它会加密邮箱凭据，并可能保留待审批和定时发送等功能所需的内容。ChatGPT 按你工作区的数据设置接收工具结果。

@@ -4,7 +4,7 @@ const translation = {
     'Conecte o Claude ao iCloud, Yahoo, Outlook ou a qualquer caixa de entrada IMAP via MCP, inclusive contas que você lê no Apple Mail. Dois minutos, sem código, nada armazenado.',
   coverAlt:
     'Conectar o Claude ao Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho e e-mail IMAP com o MCPEmails',
-  content: `O Claude consegue ler, pesquisar, organizar e enviar seus e-mails, mas precisa de um servidor MCP para chegar a uma caixa de entrada de verdade. O MCPEmails é essa ponte: você conecta uma caixa de entrada uma vez, adiciona um endpoint seguro ao Claude, e o Claude ganha o mesmo conjunto de ferramentas de e-mail para Gmail, Outlook e Microsoft 365, iCloud, Fastmail, Yahoo, Zoho e outros provedores IMAP.
+  content: `Para conectar o Claude ao seu e-mail, conecte a caixa de correio ao MCPEmails uma vez, depois adicione o MCPEmails ao Claude com um botão e faça login. Funciona com iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho e qualquer outra caixa IMAP, inclusive contas que você lê no Apple Mail. Os conectores do próprio Claude cobrem o Gmail e o Microsoft 365; o MCPEmails acrescenta os outros provedores, reúne várias caixas num só chat e permite exigir aprovação antes de um envio.
 
 Não há código para escrever, nenhum SDK para instalar e nenhuma chave de API quando você conecta pelo fluxo OAuth do Claude. O e-mail é buscado ao vivo no seu provedor a cada solicitação e não é armazenado pelo MCPEmails.
 
@@ -20,7 +20,7 @@ Para dois logins de trabalho, siga [várias contas do Microsoft 365 no Claude](/
 
 ## O que você precisa
 
-- **Claude** na web (claude.ai) ou no Claude Desktop. Todos os planos do Claude podem adicionar conectores personalizados: o Free permite um, o Pro e o Max não têm limite.
+- **Claude** na web (claude.ai), no Claude Desktop ou no celular. Todos os planos do Claude podem adicionar conectores personalizados: o Free permite um, e o Pro, o Max e o Ultra permitem mais.
 - Uma conta gratuita no **MCPEmails**: [crie a sua aqui](/signup).
 - Uma caixa de entrada de e-mail. O Outlook conecta com Entrar com a Microsoft. Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho (ou entrando com o Zoho) e a maioria dos outros provedores usam uma senha de app.
 
@@ -58,18 +58,23 @@ Precisa de ajuda provedor por provedor? Veja o [guia de configuração de dois m
 
 ## Passo 2: adicionar o MCPEmails ao Claude
 
-No claude.ai ou no Claude Desktop:
+[**Adicionar o MCPEmails ao Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) abre o formulário **Adicionar conector personalizado** do Claude com a URL do servidor preenchida. O Claude mostra um aviso de que um link externo preencheu o formulário. Confira se a URL é a que está abaixo e siga a partir do passo 4.
+
+- **No celular:** o mesmo link funciona. Se o app do Claude abrir sem o formulário, abra o link no navegador do celular.
+- **Team ou Enterprise:** um Owner usa o mesmo link. Ele abre o formulário da organização, e o conector passa a ser oferecido a todos os membros.
+
+Para adicionar à mão no claude.ai ou no Claude Desktop:
 
 1. Abra **Personalizar → Conectores**.
 2. Clique em **+ Adicionar** e depois em **Adicionar conector personalizado**.
-3. Dê o nome MCPEmails e cole esta URL:
+3. Cole esta URL e digite o nome MCPEmails se o formulário pedir:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. Clique em **Continuar**, confira as configurações de login que o Claude detectou (os padrões servem) e clique em **Adicionar**.
-5. Faça login no MCPEmails e escolha o nível de acesso do Claude: **Somente leitura**, **Padrão** (inclui envio e rascunhos) ou **Acesso total** (inclui agendamento, pastas e exclusão). **Personalizado** permite ativar ou desativar cada permissão.
+4. Clique em **Continuar**, mantenha a opção de login que o Claude detectou e clique em **Adicionar**. Algumas versões do formulário têm um segundo **Continuar**.
+5. Clique em **Conectar** se o Claude mostrar esse botão, depois faça login no MCPEmails e escolha o nível de acesso do Claude: **Somente leitura**, **Padrão** (inclui envio e rascunhos) ou **Acesso total** (inclui agendamento, pastas e exclusão). **Personalizado** permite ativar ou desativar cada permissão.
 6. Em um chat, clique em **+** no canto inferior esquerdo, escolha **Conectores** e ative o MCPEmails.
 
 No plano Team ou Enterprise, um Owner adiciona o conector uma vez em **Configurações da organização → Conectores**. Os membros então abrem **Personalizar → Conectores**, localizam o MCPEmails e clicam em **Conectar**.

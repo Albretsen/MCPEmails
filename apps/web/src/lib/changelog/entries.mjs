@@ -51,6 +51,27 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-27',
+    kind: 'added',
+    title: 'Setup guides for GitHub Copilot, Microsoft Copilot and Grok Bot',
+    body:
+      'GitHub Copilot, GitHub Copilot CLI and Grok Bot now have their own setup guides, with buttons that open the GitHub Copilot app, VS Code, Visual Studio or Grok Bot with the MCPEmails details filled in. The Microsoft Copilot guide shows which Copilot products can use your mailbox.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
+    title: '"Add to Muse" opens Muse with the message already typed',
+    body:
+      'The "Add to Muse" button in the Muse setup guides now opens Muse with the message that adds MCPEmails already typed in, so you check it and send it; before, you copied the message, opened Muse and pasted it. The Muse guide is now also in Italian and Korean.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Saved drafts are shown in the chat where there is no draft card',
+    body:
+      'In assistants that do not show the editable draft card, such as Muse, Kimi and Perplexity, the assistant now shows you the recipients, the subject and the full text of a draft it saves, in the chat. Before, it could point you to a card that was not there, so you did not see what had been saved.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'fixed',
     title: 'Signing out closes the dashboard in every tab',
     body: 'After you sign out, the Back button and any other open dashboard tab now take you to the sign-in page. Before, they could still show the dashboard, although you were signed out and nothing in it worked.',

@@ -29,13 +29,23 @@ const AUTH = {
 };
 
 /**
- * The "Works with" list: every public client page except the raw-API one.
+ * Pages that are not an app MCPEmails works with: the raw API, and Microsoft
+ * Copilot, whose personal app takes no custom server (its page says which
+ * Copilot does; Copilot Studio and GitHub Copilot are in the list themselves).
+ */
+const NOT_AN_APP = new Set(['curl', 'copilot']);
+
+/**
+ * The "Works with" list: every public client page except those above.
  * Generated so it cannot drift from the /docs pages again (it once named
  * Make, which has no page, and missed Gemini, Grok, Le Chat and others).
  */
 export function worksWith(clients = CLIENTS) {
-  return clients.filter((c) => c.slug !== 'curl').map((c) => c.name).join(', ');
+  return clients.filter((c) => !NOT_AN_APP.has(c.slug)).map((c) => c.name).join(', ');
 }
+
+/** The mailbox guides for Copilot set up GitHub Copilot: the personal Copilot app cannot add MCPEmails. */
+const guideClientName = (slug) => getClient(slug === 'copilot' ? 'github-copilot' : slug).name;
 
 /** The "Use it from your AI app" section, one line per public client page. */
 export function clientSection(clients = CLIENTS) {
@@ -45,7 +55,7 @@ export function clientSection(clients = CLIENTS) {
   });
   return [
     '## Use it from your AI app',
-    `- [All supported apps](${SITE}/docs/clients): Setup guides for every MCP client MCPEmails is tested with.`,
+    `- [All supported apps](${SITE}/docs/clients): One setup guide per app.`,
     ...lines,
   ].join('\n');
 }
@@ -111,7 +121,7 @@ ${clientSection()}
 
 ## Step-by-step for one assistant
 ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, client }) =>
-  `- [${getProvider(provider).name} with ${getClient(client).name}](${SITE}${clientGuidePath(provider, client)})`
+  `- [${getProvider(provider).name} with ${guideClientName(client)}](${SITE}${clientGuidePath(provider, client)})`
 ).join('\n')}
 
 ## Who it is for

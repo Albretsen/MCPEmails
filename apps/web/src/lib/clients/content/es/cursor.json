@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "Conecta el correo a Cursor: servidor MCP en mcp.json",
-    "description": "Añade una bandeja real a Cursor con cuatro líneas en mcp.json. Cursor pide iniciar sesión con OAuth, sin clave de API. Lee, busca y envía correo."
+    "title": "Conecta el correo a Cursor (Grok Build) con mcp.json",
+    "description": "Añade una bandeja real a Cursor, ahora llamado Grok Build, con el enlace de instalación o cuatro líneas en mcp.json. Inicio de sesión OAuth, sin clave de API."
   },
   "hero": {
-    "eyebrow": "Cursor + correo",
+    "eyebrow": "Cursor (Grok Build) + correo",
     "titleLine1": "Conecta tu bandeja a Cursor",
     "titleLine2": "con cuatro líneas de mcp.json",
-    "lead": "Dale al editor un buzón real. Responde a un informe de error desde el archivo que lo causó, envía la corrección a un cliente o vacía una bandeja sin cambiar de ventana.",
+    "lead": "Dale al editor un buzón real. Responde a un informe de error desde el archivo que lo causó, envía la corrección a un cliente o vacía una bandeja sin cambiar de ventana. Cursor ahora se llama Grok Build, y la configuración es la misma con los dos nombres.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Añade una entrada en mcpServers de ~/.cursor/mcp.json con la url https://mcpemails.com/api/mcp. Después Cursor te pide iniciar sesión con OAuth, sin ninguna clave de API de por medio."
+    "answer": "Usa el enlace de instalación de esta página y confirma en la app, o añade una entrada en mcpServers de ~/.cursor/mcp.json con la url https://mcpemails.com/api/mcp. Después Cursor, ahora llamado Grok Build, te pide iniciar sesión con OAuth, sin ninguna clave de API de por medio."
   },
   "method": {
     "title": "Cómo se conecta Cursor: OAuth, sin clave de API",
@@ -32,8 +36,8 @@
       "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
-      "h": "Abre tu mcp.json",
-      "p": "Edita <code>~/.cursor/mcp.json</code> para todos los proyectos, o <code>.cursor/mcp.json</code> dentro de un proyecto concreto."
+      "h": "Usa el enlace de instalación o abre tu mcp.json",
+      "p": "Elige el enlace de instalación en la parte superior de esta página y confirma en la app. Para hacerlo a mano, edita <code>~/.cursor/mcp.json</code> para todos los proyectos, o <code>.cursor/mcp.json</code> dentro de un proyecto concreto."
     },
     {
       "h": "Añade el servidor",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "¿Cómo conecto el correo a Cursor?",
-      "a": "Añade una entrada en mcpServers de ~/.cursor/mcp.json con la url https://mcpemails.com/api/mcp y completa el inicio de sesión OAuth que te pide Cursor. A partir de ahí Cursor tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo en todos los buzones que tengas conectados."
+      "a": "Usa el enlace de instalación de esta página, o añade una entrada en mcpServers de ~/.cursor/mcp.json con la url https://mcpemails.com/api/mcp y completa el inicio de sesión OAuth que te pide Cursor. A partir de ahí Cursor tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo en todos los buzones que tengas conectados."
     },
     {
       "q": "¿Necesito una clave de API para Cursor?",
@@ -74,7 +78,7 @@
     },
     {
       "q": "¿Por qué aquí el campo se llama url y en Windsurf serverUrl?",
-      "a": "Porque los dos clientes eligieron esquemas de configuración distintos para la misma idea. Cursor lee url dentro de mcpServers, Windsurf lee serverUrl, VS Code quiere type y url dentro de servers, y Gemini CLI quiere httpUrl. El endpoint es idéntico en los cuatro; solo cambia el nombre de la clave, y copiar un fragmento de un cliente a otro es el motivo habitual de que una configuración no haga nada sin avisar."
+      "a": "Porque los dos clientes eligieron esquemas de configuración distintos para la misma idea. Cursor lee url dentro de mcpServers, Windsurf lee serverUrl, VS Code quiere type y url en ~/.copilot/mcp-config.json, y Gemini CLI quiere httpUrl. El endpoint es idéntico en los cuatro; solo cambia el nombre de la clave, y copiar un fragmento de un cliente a otro es el motivo habitual de que una configuración no haga nada sin avisar."
     },
     {
       "q": "¿Qué buzones puede alcanzar Cursor de esta forma?",
@@ -87,6 +91,10 @@
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
       "a": "No. Cada mensaje se obtiene en vivo de tu proveedor para la solicitud que lo pidió y se entrega directamente a tu cliente. Solo se guarda el token OAuth o la contraseña de aplicación cifrados, para que las llamadas futuras puedan autenticarse. Eliminar la bandeja en el panel, o revocar el acceso en tu proveedor, corta la conexión al instante."
+    },
+    {
+      "q": "¿Cursor es lo mismo que Grok Build?",
+      "a": "Sí. Cursor pasó a llamarse Grok Build. El enlace de instalación, las rutas de ~/.cursor/mcp.json y el inicio de sesión no han cambiado, así que esta página vale para los dos nombres. En la app de terminal de Grok Build, ejecuta grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp, luego escribe /mcps, elige el servidor y pulsa i para iniciar sesión."
     }
   ],
   "ctaBand": {

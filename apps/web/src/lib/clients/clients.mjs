@@ -22,8 +22,8 @@
 //     cannot complete.
 //
 //  2. The config field names differ per client and are not interchangeable:
-//     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url`
-//     under `mcpServers` in ~/.copilot/mcp-config.json (the older
+//     Cursor wants `url` under `mcpServers`, VS Code wants `type` + `url` +
+//     `tools` under `mcpServers` in ~/.copilot/mcp-config.json (the older
 //     .vscode/mcp.json used `servers` and is now labelled deprecated),
 //     Devin Desktop (formerly Windsurf) and Antigravity want `serverUrl`,
 //     Gemini CLI wants `httpUrl`, and Zed wants `url` under `context_servers`.
@@ -53,14 +53,30 @@ export { MCP_URL } from './mcp-url.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
 import { INSTALL_COMMANDS, LOCAL_NAMES } from './install-links.mjs';
 
+/** The groups on /docs/clients. Their headings are `hub.groups` in ui.mjs, by id. */
 export const CLIENT_CATEGORIES = [
-  { id: 'assistant', label: 'AI assistants', anchor: 'assistants' },
-  { id: 'editor', label: 'Code editors and IDEs', anchor: 'editors' },
-  { id: 'terminal', label: 'Terminals, CLIs and scripts', anchor: 'terminals' },
+  { id: 'assistant', anchor: 'assistants' },
+  { id: 'editor', anchor: 'editors' },
+  { id: 'terminal', anchor: 'terminals' },
 ];
 
 /** One server under `mcpServers`, as most desktop clients read it. */
 const mcpServersJson = (server) => JSON.stringify({ mcpServers: { "mcpemails": server } }, null, 2);
+
+/**
+ * ~/.copilot/mcp-config.json, which VS Code, Copilot CLI and the GitHub Copilot
+ * app share. GitHub's reference lists `tools` as required for a remote server,
+ * and VS Code writes it too.
+ */
+const sharedCopilotConfig = (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "type": "http",
+      "url": "${url}",
+      "tools": ["*"]
+    }
+  }
+}`;
 
 export const ALL_CLIENTS = [
   {
@@ -159,7 +175,23 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://docs.grok.com/grok/connectors',
+    // Grok Build in the terminal.
+    fallbackCommand: INSTALL_COMMANDS.grok,
+    fallbackGuide: 'https://docs.grok.com/build/features/mcp-servers',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+  },
+  {
+    slug: 'grok-bot',
+    name: 'Grok Bot',
+    surface: 'the Grok Bot app, through a prompt link or Connect apps',
+    category: 'assistant',
+    logo: 'grok',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    guide: 'https://docs.grok.com/grok-bot/computer-and-apps',
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja'],
   },
   {
     slug: 'le-chat',
@@ -189,7 +221,7 @@ export const ALL_CLIENTS = [
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     fallbackCommand: (url) => `muse mcp add mcpemails --url ${url} --user`,
     fallbackGuide: 'https://dev.meta.ai/docs/muse-code/extending',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'],
   },
   {
     slug: 'perplexity',
@@ -202,12 +234,15 @@ export const ALL_CLIENTS = [
     configFile: null,
     config: null,
     guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors',
+    // The Perplexity CLI.
+    fallbackCommand: INSTALL_COMMANDS.perplexity,
+    fallbackGuide: 'https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
   },
   {
     slug: 'cursor',
     name: 'Cursor',
-    surface: 'the Cursor editor',
+    surface: 'the Cursor editor, now Grok Build',
     category: 'editor',
     logo: 'cursor',
     color: '#000000',
@@ -233,16 +268,24 @@ export const ALL_CLIENTS = [
     color: '#0078D4',
     auth: 'oauth',
     configFile: '~/.copilot/mcp-config.json',
-    config: (url) => `{
-  "mcpServers": {
-    "mcpemails": {
-      "type": "http",
-      "url": "${url}"
-    }
-  }
-}`,
-    guide: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers',
+    config: sharedCopilotConfig,
+    guide: 'https://code.visualstudio.com/docs/agent-customization/mcp-servers',
     post: { key: 'editors', href: '/blog/email-for-ai-agents-cursor-cline-vscode' },
+    locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'github-copilot',
+    name: 'GitHub Copilot',
+    surface: 'the GitHub Copilot app, VS Code, Visual Studio and other editors with Copilot',
+    category: 'editor',
+    logo: 'githubcopilot',
+    color: '#000000',
+    // The app, VS Code, Visual Studio and the CLI sign in with OAuth. Copilot
+    // on github.com takes a key instead; the page's second block covers it.
+    auth: 'oauth',
+    configFile: '~/.copilot/mcp-config.json',
+    config: sharedCopilotConfig,
+    guide: 'https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app',
     locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
   },
   {
@@ -299,6 +342,20 @@ export const ALL_CLIENTS = [
 }`,
     guide: 'https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md',
     locales: ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'],
+  },
+  {
+    slug: 'copilot-cli',
+    name: 'GitHub Copilot CLI',
+    shortName: 'Copilot CLI',
+    surface: 'GitHub Copilot in the terminal',
+    category: 'terminal',
+    logo: 'githubcopilot',
+    color: '#000000',
+    auth: 'oauth',
+    configFile: 'terminal',
+    config: INSTALL_COMMANDS['copilot-cli'],
+    guide: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers',
+    locales: ['en', 'nb', 'es', 'fr', 'zh'],
   },
   {
     slug: 'antigravity',
@@ -399,7 +456,12 @@ export const ALL_CLIENTS = [
     color: '#E05540',
     auth: 'oauth',
     configFile: 'terminal',
-    config: (url) => `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+    // Both lines go in one paste: `add` saves the server, `login` signs in.
+    // Since OpenClaw 2026.12.1 the Gateway keeps running for both.
+    config: (url) => [
+      `openclaw mcp add mcpemails --url ${url} --transport streamable-http --auth oauth`,
+      'openclaw mcp login mcpemails',
+    ].join('\n'),
     guide: 'https://docs.openclaw.ai/tools/mcp',
     locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
     originals: ['zh'],
@@ -521,6 +583,23 @@ export const ALL_CLIENTS = [
     guide: 'https://manus.im/docs/integrations/custom-mcp',
     // Released 2026-12-07: Add MCP by URL, OAuth via DCR, inbox_list called from a task.
     locales: ['en', 'nb', 'es', 'fr'],
+  },
+  {
+    slug: 'copilot',
+    name: 'Microsoft Copilot',
+    surface: 'Copilot Studio agents and GitHub Copilot; the personal Copilot app takes no custom server',
+    category: 'assistant',
+    logo: 'copilot',
+    color: '#0F6CBD',
+    // The personal app takes no custom server (read 2026-12-26), so the page has
+    // no install action. It says which Copilot does, and those sign in with OAuth.
+    auth: 'oauth',
+    configFile: null,
+    config: null,
+    // About Copilot's own connectors, so the page must not call it MCP documentation.
+    guide: 'https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services',
+    guideIsMcp: false,
+    locales: ['en', 'nb', 'es', 'fr', 'de'],
   },
   {
     slug: 'copilot-studio',
@@ -707,6 +786,8 @@ export const ALL_CLIENTS = [
     slug: 'curl',
     name: 'curl and the raw API',
     shortName: 'curl',
+    // The English words would stand in the middle of a translated heading.
+    localized: Object.fromEntries(['nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja'].map((l) => [l, { name: 'curl' }])),
     surface: 'any HTTP client, script or backend',
     category: 'terminal',
     logo: 'curl',
@@ -771,18 +852,52 @@ export function homeFirst(list, locale) {
 }
 
 /**
+ * Pages a reader of one page may need instead: the same product family (five
+ * products are called Copilot), and for the personal Copilot app, which takes
+ * no custom server, the two assistants its page sends people to. Shown beside
+ * the setup steps, in the page's Markdown copy and on the mailbox guides
+ * (client-guides.mjs). The texts name these pages but cannot link them, so this
+ * is the one place the links come from.
+ */
+const SEE_ALSO = {
+  claude: ['claude-code', 'cowork'],
+  chatgpt: ['codex'],
+  codex: ['chatgpt'],
+  gemini: ['gemini-cli', 'antigravity'],
+  'gemini-cli': ['antigravity', 'gemini'],
+  grok: ['grok-bot', 'cursor'],
+  'grok-bot': ['grok', 'cursor'],
+  cursor: ['vscode', 'grok-bot'],
+  vscode: ['github-copilot', 'cursor'],
+  'github-copilot': ['vscode', 'copilot-cli'],
+  'copilot-cli': ['github-copilot', 'claude-code'],
+  copilot: ['copilot-studio', 'github-copilot', 'claude', 'chatgpt'],
+  'copilot-studio': ['copilot'],
+};
+
+/** The see-also pages of one client that exist in `locale`, under their local names. */
+export function seeAlsoClients(slug, locale = 'en') {
+  return (SEE_ALSO[slug] ?? [])
+    .map(getClient)
+    .filter((c) => c?.locales.includes(locale))
+    .map((c) => localizedClient(c, locale));
+}
+
+/**
  * Sibling links for one client page.
  *
  * Same reasoning as the provider pages: with this site's backlink profile a
  * page reachable only from the sitemap is a page that does not get crawled
  * often enough to rank, so every page seeds the next few in its silo. Rotate
  * by slug so each page in a category seeds a different slice, then top up from
- * the other categories rather than shipping a stub list.
+ * the other categories rather than shipping a stub list. The see-also pages
+ * have a list of their own on the page, so they are left out here.
  */
 export function relatedClients(slug, locale = 'en', limit = 6) {
   const self = getClient(slug);
   if (!self) return [];
-  const pool = clientsForLocale(locale).filter((c) => c.slug !== slug);
+  const listed = [slug, ...(SEE_ALSO[slug] ?? [])];
+  const pool = clientsForLocale(locale).filter((c) => !listed.includes(c.slug));
 
   const rotate = (list) => {
     const start = Math.max(0, list.findIndex((c) => c.slug > slug));

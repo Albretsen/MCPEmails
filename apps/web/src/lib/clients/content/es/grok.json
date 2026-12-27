@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + correo",
     "titleLine1": "Conecta tu bandeja a Grok",
     "titleLine2": "como conector MCP personalizado",
-    "lead": "Añade una URL en Connectors de grok.com y Grok podrá leer, buscar, enviar, responder, reenviar, programar y organizar correo en todas las bandejas que tengas conectadas.",
+    "lead": "Grok tiene conectores integrados de Gmail y Outlook. MCPEmails añade los buzones que no cubren, como iCloud, Yahoo y cualquier dirección IMAP, y pone varias bandejas detrás de una sola conexión. Añade una URL en Connectors de grok.com y Grok podrá leer, buscar, enviar, responder, reenviar, programar y organizar correo en todas las bandejas que tengas conectadas.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Ve a grok.com/connectors, haz clic en New Connector, elige Custom, pega https://mcpemails.com/api/mcp como URL del servidor MCP, inicia sesión en MCPEmails cuando Grok te lo pida y aprueba los permisos. En Grok Business y Enterprise, primero un administrador del equipo añade el servidor en la consola de xAI."
+    "answer": "Ve a grok.com/connectors, haz clic en New Connector y elige Custom. Escribe MCPEmails en Name y https://mcpemails.com/api/mcp en Server URL, y haz clic en Add MCP. Después inicia sesión en MCPEmails en la ventana emergente que abre Grok y aprueba los permisos. En Grok Business y Enterprise, primero un administrador del equipo añade el servidor en la consola de xAI."
   },
   "method": {
     "title": "Cómo se conecta Grok: OAuth, sin clave de API",
@@ -32,21 +37,40 @@
     },
     {
       "h": "Abre Connectors en grok.com",
-      "p": "Ve a <code>grok.com/connectors</code> con tu sesión de Grok iniciada."
+      "p": "Ve a <code>grok.com/connectors</code> con tu sesión de Grok iniciada. La documentación de Grok dice que los conectores están disponibles para todos los usuarios de Grok."
     },
     {
       "h": "Añade un conector personalizado",
-      "p": "Haz clic en <b>New Connector</b> y elige <b>Custom</b>. Pega <code>https://mcpemails.com/api/mcp</code> como URL del servidor MCP."
+      "p": "Haz clic en <b>New Connector</b> y elige <b>Custom</b>. Escribe MCPEmails en <b>Name</b> y pega <code>https://mcpemails.com/api/mcp</code> en <b>Server URL</b>. Deja <b>Headers</b> vacío y haz clic en <b>Add MCP</b>."
     },
     {
       "h": "Inicia sesión y aprueba",
-      "p": "Completa la autenticación que te pide Grok: te redirige a MCPEmails, donde inicias sesión y apruebas los permisos que quieres que tenga Grok. Después Grok descubre las herramientas que expone el servidor."
+      "p": "Completa la autenticación que te pide Grok: una ventana emergente abre MCPEmails, donde inicias sesión y apruebas los permisos que quieres que tenga Grok. Después Grok descubre las herramientas que expone el servidor."
     },
     {
       "h": "Pregunta por tu correo",
       "p": "Abre un chat y pregunta algo como \"¿qué bandejas tengo?\" o \"resume mi correo sin leer\". Grok usa las herramientas de un conector cuando tu pregunta tiene que ver con él."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "Añade el correo a Grok Build en la terminal",
+    "sub": "Grok Build, el comando <code>grok</code>, lee los servidores MCP de su propia configuración, así que añade MCPEmails ahí también.",
+    "steps": [
+      {
+        "h": "Añade el servidor",
+        "p": "Ejecuta <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      },
+      {
+        "h": "Inicia sesión",
+        "p": "Abre <code>grok</code>, escribe <code>/mcps</code>, elige el servidor y pulsa <code>i</code>. Aprueba el acceso en el navegador."
+      },
+      {
+        "h": "Comprueba la conexión",
+        "p": "Ejecuta <code>grok mcp list</code> para ver el servidor, o <code>grok mcp doctor</code> si no conecta."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "En Business y Enterprise, primero lo añade un administrador",
@@ -54,7 +78,7 @@
     },
     {
       "h": "Configúralo en la web",
-      "p": "xAI solo documenta cómo añadir un conector personalizado en <code>grok.com/connectors</code>, sin pasos para las apps de iOS o Android. Añade el conector desde un navegador."
+      "p": "La documentación de Grok solo describe cómo añadir un conector personalizado en <code>grok.com/connectors</code>, sin pasos para las apps de iOS o Android. Añade el conector desde un navegador en un ordenador."
     },
     {
       "h": "Solo lectura es una opción válida, y a menudo la mejor para empezar",
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "¿Cómo conecto el correo a Grok?",
-      "a": "Ve a grok.com/connectors, haz clic en New Connector, elige Custom, pega https://mcpemails.com/api/mcp, inicia sesión en MCPEmails y aprueba los permisos. A partir de ahí Grok tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+      "a": "Ve a grok.com/connectors, haz clic en New Connector y elige Custom. Escribe MCPEmails en Name y https://mcpemails.com/api/mcp en Server URL, haz clic en Add MCP, inicia sesión en MCPEmails y aprueba los permisos. A partir de ahí Grok tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
     },
     {
       "q": "¿Necesito una clave de API para Grok?",
@@ -77,7 +101,7 @@
     },
     {
       "q": "¿Es lo mismo que el conector de Gmail integrado en Grok?",
-      "a": "No. Los conectores integrados de Gmail y Outlook de Grok solo dan acceso a esos dos proveedores. MCPEmails es un conector personalizado que da acceso a Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex y cualquier buzón IMAP con una sola conexión, con los permisos que tú eliges y aprobación humana opcional de los envíos."
+      "a": "No. Los conectores integrados de Gmail y Outlook de Grok solo dan acceso a esos dos proveedores, y la documentación de Grok describe el inicio de sesión de Outlook para una cuenta de trabajo o de centro educativo de Microsoft. MCPEmails es un conector personalizado que da acceso a Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex y cualquier buzón IMAP con una sola conexión, con los permisos que tú eliges y aprobación humana opcional de los envíos."
     },
     {
       "q": "¿Qué buzones puede alcanzar Grok de esta forma?",

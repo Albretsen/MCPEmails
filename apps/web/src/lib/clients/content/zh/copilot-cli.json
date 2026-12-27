@@ -1,0 +1,110 @@
+{
+  "_sources": [
+    "https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers (copilot mcp add --transport http SERVER-NAME URL; default transport stdio; /mcp add form with Name, Type, URL, HTTP Headers, Tools and Ctrl+S; --header; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (/mcp subcommands incl. auth; needs-auth status; ~/.copilot/mcp-config.json; copilot mcp list and get; read 2026-12-26)",
+    "https://docs.github.com/en/copilot/concepts/customizations/mcp (policy MCP servers in Copilot, off by default for Business and Enterprise)",
+    "https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app (servers from Copilot CLI appear in the GitHub Copilot app)",
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (Copilot Global is shared with other Copilot apps on the same computer)",
+    "https://docs.github.com/en/copilot/reference/supported-connectors (GitHub-verified connectors: no Gmail, Yahoo, iCloud or IMAP mailbox)",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/src/lib/clients/content/en/claude-code.json and manus.json (shared gotcha, limits and FAQ copy)"
+  ],
+  "meta": {
+    "title": "GitHub Copilot CLI 接入邮箱：一条命令配置 MCP 服务器",
+    "description": "GitHub Copilot CLI 接入邮箱：运行 copilot mcp add 添加邮箱 MCP 服务器，在浏览器里用 OAuth 登录，不需要 API 密钥，就能在终端里读取、搜索和收发 QQ邮箱、163 邮箱、Outlook、Gmail 里的邮件。"
+  },
+  "hero": {
+    "eyebrow": "GitHub Copilot CLI + 邮箱",
+    "titleLine1": "把邮箱接入 GitHub Copilot CLI",
+    "titleLine2": "一条命令",
+    "lead": "Copilot CLI 没有自带的 Gmail、Yahoo、iCloud 或 IMAP 邮箱连接器。用一条命令添加 MCPEmails 之后，Copilot 就能读取、搜索、起草、发送和整理你所有已连接邮箱里的邮件，QQ邮箱、163 邮箱和公司邮箱也可以。每个邮箱给多大权限由你选择，每封邮件都可以先等人批准再发出。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "浏览器 OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "运行 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp，然后启动 copilot。如果 /mcp 里这个服务器显示 needs-auth，运行 /mcp auth mcpemails，在浏览器里允许访问。不需要 API 密钥，服务器保存在 ~/.copilot/mcp-config.json 里。"
+  },
+  "method": {
+    "title": "Copilot CLI 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Copilot CLI 对这个服务器走标准的 MCP OAuth 流程。它用<b>客户端 ID 元数据文档</b>或 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
+  },
+  "answerSection": {
+    "title": "示例：把客服邮件变成 GitHub issue",
+    "body": "在 MCPEmails 控制台连接客服邮箱，用下面的命令添加服务器并登录。然后对 Copilot CLI 说：“找到昨天那封关于导出 bug 的邮件，写一个 GitHub issue，带上复现步骤”。它会搜索邮箱，读完整个邮件往来，写好 issue 的内容，等你检查。"
+  },
+  "setup": [
+    {
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
+    },
+    {
+      "h": "添加服务器",
+      "p": "在终端里运行下面的命令。<code>--transport http</code> 表示 Streamable HTTP 传输，也就是这个服务器用的那一种。"
+    },
+    {
+      "h": "登录",
+      "p": "启动 <code>copilot</code>，输入 <code>/mcp</code>。如果服务器显示 <code>needs-auth</code>，运行 <code>/mcp auth mcpemails</code>：浏览器会打开一个页面，你登录 MCPEmails，选好交给 Copilot 的权限范围并允许。之后服务器会自动重新连接。"
+    },
+    {
+      "h": "试一句",
+      "p": "试试“总结今天的未读邮件”。Copilot 会先调用 <code>inbox_list</code> 找到你连接的邮箱，不用粘贴任何 id。"
+    }
+  ],
+  "gotchas": [
+    {
+      "h": "不加 --transport http，添加的是本地服务器",
+      "p": "<code>copilot mcp add</code> 默认的传输方式是 stdio，它会在你的电脑上启动一个程序。MCPEmails 是远程托管的，没有程序要启动。命令里要保留 <code>--transport http</code>，再用 <code>copilot mcp list</code> 检查结果。"
+    },
+    {
+      "h": "也可以在会话里添加",
+      "p": "输入 <code>/mcp add</code> 打开表单。填写名称，类型选 <b>HTTP</b>，地址粘贴 <code>https://mcpemails.com/api/mcp</code>，<b>Tools</b> 保持 <code>*</code>，按 Ctrl+S 保存。"
+    },
+    {
+      "h": "VS Code 和 GitHub Copilot 应用看到的是同一个服务器",
+      "p": "这条命令写入的是 <code>~/.copilot/mcp-config.json</code>。在 VS Code 里选 <b>Copilot Global</b> 时，服务器也保存在这里；GitHub Copilot 应用会自动显示 Copilot CLI 的服务器。一台电脑上设置一次，三处都能用。"
+    },
+    {
+      "h": "Copilot Business 和 Enterprise 由策略决定",
+      "p": "<b>MCP servers in Copilot</b> 这项策略对组织默认关闭。管理员开启之前，成员不能在 Copilot 里使用 MCPEmails 或其他任何 MCP 服务器。Copilot Free、Pro、Pro+ 和 Max 不受它约束。"
+    },
+    {
+      "h": "智能体循环加上发信权限，值得先想一想",
+      "p": "Copilot CLI 可以长时间无人值守地运行，这正是误发邮件后果最严重的时候。有两个办法：不给令牌 <code>send:email</code> 权限；或者在控制台把邮箱的“发送规则”设为“发送前审批”，发送、回复、转发和定时发送都要等有人批准。这条规则按邮箱设置，无论哪个客户端发起调用都生效。"
+    }
+  ],
+  "limits": [
+    "请求按套餐限速：免费版每分钟 60 次，Personal 120 次，Pro 300 次，Business 1,000 次。每个密钥还有每小时和每天的上限，随套餐提高。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。",
+    "OAuth 流程需要用一次浏览器。在没有浏览器的电脑上，改用限定权限范围的 API 密钥添加服务器：在 <code>copilot mcp add</code> 命令里加上 <code>--header \"Authorization: Bearer mcpe_YOUR_API_KEY\"</code>。这样密钥会保存在配置文件里，所以不要把这个文件分享给别人。"
+  ],
+  "faq": [
+    {
+      "q": "怎么给 GitHub Copilot CLI 添加邮箱 MCP 服务器？",
+      "a": "运行 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp，启动 copilot；如果 /mcp 里这个服务器显示 needs-auth，运行 /mcp auth mcpemails。在浏览器里登录之后，Copilot CLI 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。"
+    },
+    {
+      "q": "Copilot CLI 需要 API 密钥吗？",
+      "a": "不需要。Copilot CLI 在浏览器里用 OAuth 登录，配置里不用写任何秘密。限定权限范围的密钥是给没有浏览器的电脑准备的：添加服务器时用 --header 把它放进 Authorization 请求头。"
+    },
+    {
+      "q": "Copilot CLI 把服务器保存在哪里？",
+      "a": "保存在主目录下的 ~/.copilot/mcp-config.json。在 VS Code 里选 Copilot Global 时写入的是同一个文件，GitHub Copilot 应用会自动读取 Copilot CLI 的服务器。分享这个文件之前，先把里面的密钥删掉。"
+    },
+    {
+      "q": "Copilot CLI 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Copilot CLI：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
+    },
+    {
+      "q": "Copilot CLI 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的密钥或令牌不能发信。工作区所有者或管理员还可以在控制台把邮箱的“发送规则”设为“发送前审批”，之后发送、回复、转发、发送草稿和定时发送都会等有人批准才发出。"
+    },
+    {
+      "q": "我的邮件会存储在你们的服务器上吗？",
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Copilot CLI。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
+    }
+  ],
+  "ctaBand": {
+    "title": "把邮箱放进 Copilot CLI",
+    "sub": "一条命令，一次浏览器登录。1 个邮箱永久免费，不需要银行卡。"
+  }
+}
