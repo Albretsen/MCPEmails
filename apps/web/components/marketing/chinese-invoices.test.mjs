@@ -42,7 +42,7 @@ test('search engines get the Chinese page, its date and its alternates', async (
   assert.ok(webPage.dateModified > UPDATED, 'the Chinese text is newer than the page');
   assert.equal(page.metadata.alternates.canonical, 'https://mcpemails.com/zh/invoice-collection');
   const { languages } = page.metadata.alternates;
-  assert.ok(Object.values(languages).includes('https://mcpemails.com/zh/invoice-collection'));
+  assert.ok(Object.values(languages).some((url) => url === page.metadata.alternates.canonical));
   assert.ok(!Object.values(languages).some((url) => url.includes('/ja/')), 'a language without the page is not offered');
 });
 
