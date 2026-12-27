@@ -1,7 +1,7 @@
 import '../../../styles/air/editorial.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, APP_URL } from '@/i18n/seo';
-import { getAllPosts, getAuthor, getLocalizedPost } from '@/lib/blog/posts';
+import { getPostsFor, getAuthor, getLocalizedPost } from '@/lib/blog/posts';
 import { tagLabelMap } from '@/lib/blog/tag-labels.mjs';
 import { readingTime } from '@/lib/blog/markdown';
 import { blogPostCanonicalLocale } from '@/lib/blog/seo.mjs';
@@ -43,8 +43,9 @@ export default async function BlogIndexPage({ params }) {
   const t = await getTranslations({ locale, namespace: 'blog' });
 
   // Serialise the minimal data the client list needs, each field resolved for
-  // the active locale (falling back to English when not translated).
-  const posts = getAllPosts().map((raw) => {
+  // the active locale (falling back to English when not translated). Posts
+  // written for another language only are not in the list.
+  const posts = getPostsFor(locale).map((raw) => {
     const p = getLocalizedPost(raw.slug, locale);
     const author = getAuthor(p, locale);
     return {

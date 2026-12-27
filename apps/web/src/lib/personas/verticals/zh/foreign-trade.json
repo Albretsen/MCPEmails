@@ -1,0 +1,198 @@
+{
+  "_rules": "Chinese only, no English twin. Email only: no ERP, shop or CRM access. Not a bulk outreach tool. Follow-up reminders are a Pro feature. Human review before sending stays explicit. Reply examples are samples with placeholders, never real customers, prices or results. No claim that we tested an AI app. Mainland AI apps first; Claude and ChatGPT are named as not offered in mainland China or Hong Kong. Gmail last. 21Vianet Office 365 is not supported. Only price fact: one mailbox is free, no card.",
+  "meta": {
+    "title": "外贸邮件 AI 助手：读询盘、起草英文回复、提醒跟进",
+    "description": "外贸邮件 AI 助手：把收询盘的企业邮箱、Outlook 或 163邮箱连接到 AI 应用，让它读完整段往来，按你的报价起草英文回复并存成草稿，客户没回时提醒你跟进。发送前由你审批，连接一个邮箱免费。附报价、样品、延期、跟进四个英文回复示例。"
+  },
+  "hero": {
+    "eyebrow": "外贸业务员和跨境卖家",
+    "titleLine1": "外贸邮件 AI 助手",
+    "titleLine2": "读询盘，起草英文回复",
+    "lead": "把收询盘的邮箱连接到你用的 AI 应用。它先读客户的原信和之前的往来，再按你给的价格和交期起草英文回复，存成草稿等你看。客户几天没回，它提醒你跟进。每封邮件发出前都可以由你审批。",
+    "ctaPrimary": "免费连接一个邮箱",
+    "ctaSecondary": "看提示词和回复示例"
+  },
+  "pains": {
+    "eyebrow": "怎么用",
+    "title": "从询盘到跟进，都在真实的邮件里完成",
+    "sub": "只想要一段英文模板，写作工具就够了。要让 AI 先读客户的原信和之前的往来再回复，需要把邮箱连接上。",
+    "items": [
+      {
+        "tag": "询盘",
+        "h": "先把询盘找出来",
+        "p": "让 AI 列出这几天收到的询盘：谁发的、问哪款产品、要多少、有没有问交期和付款方式，哪些还没回复。是不是有效询盘由你判断，AI 只把依据列出来。"
+      },
+      {
+        "tag": "往来",
+        "h": "读完整段往来再回复",
+        "p": "老客户的邮件常常只有一句话。让 AI 找出你和这位客户之前的报价、样品和交期，这次的回复就不会和上次说的对不上。"
+      },
+      {
+        "tag": "草稿",
+        "h": "英文回复存成草稿",
+        "p": "把价格、起订量和交期告诉 AI，它用英文写好回复，保存在原邮件的会话里，你改完再发。<b>价格和交期以你给的为准</b>，它不知道的地方让它留空。"
+      },
+      {
+        "tag": "跟进",
+        "h": "客户没回，到时间提醒你",
+        "p": "发出报价后，让 AI 设一条跟进提醒。到了那天客户还没回复，你会收到提醒，再让它起草一封跟进邮件。跟进提醒是 Pro 和 Business 套餐的功能。"
+      }
+    ]
+  },
+  "day": {
+    "eyebrow": "提示词",
+    "title": "可以直接用的五句话",
+    "sub": "把邮箱地址、产品和数字换成你自己的。先从一个邮箱开始。",
+    "prompts": [
+      "列出 sales@ 最近 7 天收到的询盘：发件人、产品、数量，以及哪些还没有回复。",
+      "找出我和这位客户之前的所有往来，总结上次报的单价、起订量和交期。",
+      "用英文回复这封询盘：单价、起订量、交期和贸易条款按我下面给的写，不确定的地方留空。存成草稿，不要发送。",
+      "这封报价如果 5 天内没有回复，提醒我跟进。",
+      "在我的企业邮箱、Outlook 和 163邮箱里都找一下这个客户的邮件，按时间列出来。"
+    ]
+  },
+  "replies": {
+    "eyebrow": "回复示例",
+    "title": "四种常见回复：你说的中文，它写的英文",
+    "sub": "每个示例上面是你对 AI 说的话，下面是它据此起草的英文邮件。方括号里的内容换成你自己的。这些是示例文字，不是真实客户的邮件。",
+    "items": [
+      {
+        "tag": "报价",
+        "ask": "回复这封询盘。单价 [单价]，FOB [港口]，起订量 [数量] 件，交期 [天数] 天，报价有效期 [天数] 天。写得简短，存成草稿。",
+        "reply": "Dear [Name],\n\nThank you for your inquiry about [product].\n\nOur price is [unit price] per piece, FOB [port], with a minimum order of [quantity] pieces. Lead time is [days] days. This quote is valid for [days] days.\n\nPlease let me know the quantity you have in mind and I will confirm the total.\n\nBest regards,\n[Your name]"
+      },
+      {
+        "tag": "样品",
+        "ask": "客户要样品。回复：可以寄 [数量] 个，样品免费，运费由对方承担。请对方提供快递账号和收件地址，收到后 [天数] 天内寄出。",
+        "reply": "Dear [Name],\n\nWe are happy to send you [quantity] samples of [product]. The samples are free of charge, and we ask you to cover the shipping cost.\n\nCould you send me your courier account number and delivery address? We will ship within [days] days of receiving them.\n\nBest regards,\n[Your name]"
+      },
+      {
+        "tag": "延期",
+        "ask": "订单 [订单号] 要晚 [天数] 天发货，原因是 [原因]，新的发货日期是 [日期]。告诉客户，道歉一次，不找借口。",
+        "reply": "Dear [Name],\n\nI am sorry to tell you that order [order number] will ship [days] days later than planned. The reason is [reason].\n\nThe new shipping date is [date]. I will send you the tracking details as soon as the goods leave.\n\nIf this date causes a problem on your side, please let me know and we will look at the options together.\n\nBest regards,\n[Your name]"
+      },
+      {
+        "tag": "跟进",
+        "ask": "我 [日期] 发的报价，客户一直没回。写一封简短的跟进邮件，不催促，问对方还需要什么信息。",
+        "reply": "Dear [Name],\n\nI am following up on the quote I sent on [date] for [product].\n\nIs there anything you would like me to clarify, such as price, quantity or lead time? If your plans have changed, a short note is enough.\n\nBest regards,\n[Your name]"
+      }
+    ]
+  },
+  "safety": {
+    "eyebrow": "权限",
+    "title": "发给客户之前，先过你这一关",
+    "sub": "连接真实邮箱之前，先决定给 AI 多大的权限。",
+    "items": [
+      {
+        "icon": "lock",
+        "h": "先从只读开始",
+        "p": "只读权限可以搜索和总结。需要把回复存进邮箱时，再加上草稿权限。"
+      },
+      {
+        "icon": "shield",
+        "h": "发送前审批",
+        "p": "如果允许 AI 发送，请为这个邮箱开启发送前审批。它要发的每封邮件都会先停在 MCPEmails，你核对收件人和内容后再批准。"
+      },
+      {
+        "icon": "inbox",
+        "h": "几个邮箱，分开设置",
+        "p": "企业邮箱、Outlook 和 163邮箱可以连接到同一个账户，AI 通过同一个服务器地址使用它们。每个邮箱的权限单独设置。"
+      },
+      {
+        "icon": "server",
+        "h": "看一下 AI 应用的数据设置",
+        "p": "你让 AI 读的邮件会交给你用的 AI 应用。处理客户资料之前，先看看它的数据设置和公司的规定。"
+      }
+    ],
+    "link": "MCPEmails 怎样处理邮件数据"
+  },
+  "data": {
+    "eyebrow": "数据",
+    "title": "邮件留在你的邮箱服务商那里",
+    "items": [
+      "邮件在每次调用时从你的邮箱服务商实时读取，不保存在我们的服务器上。",
+      "例外是需要等待的内容：定时发送的邮件、待审批的邮件和提醒，详见安全页面。",
+      "邮箱的登录凭据加密存储，数据存放在斯德哥尔摩。",
+      "MCPEmails 由挪威公司 Albretsen AS 运营，以 AGPL-3.0 许可证开源，可以自托管。"
+    ],
+    "links": [
+      {
+        "href": "/security",
+        "label": "安全"
+      },
+      {
+        "href": "/self-hosting",
+        "label": "自托管"
+      }
+    ]
+  },
+  "providers": {
+    "eyebrow": "连接",
+    "title": "连接收询盘的邮箱",
+    "sub": "选择你的邮箱。腾讯企业邮箱和阿里邮箱需要管理员先允许 IMAP/SMTP 或第三方客户端；Outlook 和 Microsoft 365 用 Microsoft 登录，工作账户可能需要 IT 管理员先批准一次，由世纪互联运营的 Office 365 暂不支持。",
+    "ctas": [
+      {
+        "label": "腾讯企业邮箱",
+        "href": "/connect/tencent-exmail"
+      },
+      {
+        "label": "阿里邮箱",
+        "href": "/connect/aliyun"
+      },
+      {
+        "label": "Outlook",
+        "href": "/connect/outlook"
+      },
+      {
+        "label": "163邮箱",
+        "href": "/connect/netease-163"
+      },
+      {
+        "label": "QQ邮箱",
+        "href": "/connect/qq"
+      },
+      {
+        "label": "其他 IMAP 邮箱",
+        "href": "/connect/imap"
+      }
+    ],
+    "matrix": "查看邮箱服务商兼容性一览表"
+  },
+  "faq": {
+    "eyebrow": "常见问题",
+    "title": "连接之前",
+    "items": [
+      {
+        "q": "AI 会自己给客户发邮件吗？",
+        "a": "只有你允许才会。只给读取和草稿权限时，它只能把回复存成草稿。允许发送时，可以开启发送前审批，每封邮件都要你批准后才发出。"
+      },
+      {
+        "q": "报价和交期会不会写错？",
+        "a": "AI 只知道邮件里写过的和你告诉它的。单价、交期和付款条件请自己给出，发送前核对草稿。"
+      },
+      {
+        "q": "可以用它群发开发信吗？",
+        "a": "MCPEmails 不是群发工具。它处理的是你邮箱里已有的往来：读询盘、起草回复、提醒跟进。"
+      },
+      {
+        "q": "在中国大陆可以用哪些 AI 应用？",
+        "a": "截至 2026 年 12 月，WorkBuddy、Kimi、豆包工作、DeepSeek Harness、千问办公、TRAE（中国版）和 Cherry Studio 都能添加远程 MCP 服务器，可以连接 MCPEmails。Claude 和 ChatGPT 也支持，但这两个应用不在中国大陆和香港提供服务。"
+      },
+      {
+        "q": "订单和库存在 ERP 或店铺后台，AI 能看到吗？",
+        "a": "不能。MCPEmails 只处理邮件。订单、库存和物流信息请在各自的系统里核对。"
+      },
+      {
+        "q": "Gmail 可以连接吗？",
+        "a": "可以。Gmail 通过 IMAP 加 Google 应用专用密码连接，这个密码要在 Google 账户页面生成。"
+      }
+    ]
+  },
+  "ctaBand": {
+    "title": "先连接一个收询盘的邮箱",
+    "sub": "连接一个邮箱免费，不需要银行卡。要连接更多邮箱或使用跟进提醒，再看套餐。",
+    "ctaPrimary": "免费连接一个邮箱",
+    "ctaSecondary": "查看套餐",
+    "secondaryPath": "/pricing"
+  }
+}

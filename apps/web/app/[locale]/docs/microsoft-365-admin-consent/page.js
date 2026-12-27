@@ -5,10 +5,12 @@ import { Link } from '@/i18n/navigation';
 import { routing } from '@/i18n/routing';
 import { metaAlternates, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
+import { BaiduDates, UpdatedLine } from '../../../../components/marketing/PageDates';
 import { EVIDENCE_LINKS, adminConsentCopy } from './content.mjs';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { DOCS_UPDATED, pageDates } from '@/lib/seo/page-dates.mjs';
 
 /**
  * "Need admin approval" when connecting a work or school Microsoft 365
@@ -62,7 +64,8 @@ function Inline({ text }) {
         : <Link key={i} href={link[2]}>{link[1]}</Link>;
     }
     if (part.startsWith('`') && part.endsWith('`')) {
-      return <code key={i} className="t-code-inline">{part.slice(1, -1)}</code>;
+      // The admin consent address is one long word, wider than a phone.
+      return <code key={i} className="t-code-inline" style={{ overflowWrap: 'anywhere' }}>{part.slice(1, -1)}</code>;
     }
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={i}>{part.slice(2, -2)}</strong>;
@@ -77,6 +80,7 @@ export default async function MicrosoftAdminConsentPage({ params }) {
   setRequestLocale(locale);
   const copy = adminConsentCopy(locale);
   const url = localePath(locale, PATH);
+  const dates = pageDates(locale, PATH, DOCS_UPDATED[PATH]);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -96,7 +100,7 @@ export default async function MicrosoftAdminConsentPage({ params }) {
         '@id': `${url}#breadcrumb`,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'MCPEmails', item: localePath(locale, '') },
-          { '@type': 'ListItem', position: 2, name: 'Docs', item: localePath(locale, '/docs') },
+          { '@type': 'ListItem', position: 2, name: copy.eyebrow, item: localePath(locale, '/docs') },
           { '@type': 'ListItem', position: 3, name: copy.breadcrumb },
         ],
       },
@@ -106,6 +110,7 @@ export default async function MicrosoftAdminConsentPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <BaiduDates url={url} title={copy.meta.title} description={copy.meta.description} dates={dates} />
       <div>
         <Nav />
 
@@ -114,6 +119,7 @@ export default async function MicrosoftAdminConsentPage({ params }) {
             <div className="eye-label">{copy.eyebrow}</div>
             <h1 className="pricing-page-h1">{copy.title}</h1>
             <p className="pricing-page-lead">{copy.lead}</p>
+            <UpdatedLine dates={dates} />
           </div>
         </section>
 

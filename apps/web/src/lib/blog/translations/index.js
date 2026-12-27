@@ -259,6 +259,11 @@ import t246 from './can-perplexity-read-my-email/fr';
 import t247 from './can-perplexity-read-my-email/de';
 import t248 from './connect-multiple-email-accounts-to-grok/es';
 import t249 from './connect-multiple-email-accounts-to-grok/de';
+import t250 from './qq-mail-ai-guide/zh';
+import t251 from './email-authorization-code/zh';
+import t252 from './can-doubao-kimi-deepseek-send-email/zh';
+import t253 from './agent-mailbox-explained/zh';
+import t254 from './email-skill/zh';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -310,6 +315,12 @@ const TRANSLATIONS = {
   'can-meta-ai-read-my-email': { nb: t239, es: t240, fr: t241, de: t242, pt: t243, ja: t244 },
   'can-perplexity-read-my-email': { es: t245, fr: t246, de: t247 },
   'connect-multiple-email-accounts-to-grok': { es: t248, de: t249 },
+  // Chinese only, no English post: src/lib/blog/locale-only-posts.mjs.
+  'qq-mail-ai-guide': { zh: t250 },
+  'email-authorization-code': { zh: t251 },
+  'can-doubao-kimi-deepseek-send-email': { zh: t252 },
+  'agent-mailbox-explained': { zh: t253 },
+  'email-skill': { zh: t254 },
 };
 
 export default TRANSLATIONS;

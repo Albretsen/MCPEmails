@@ -10,6 +10,9 @@
 // links (src/lib/support/help-links.mjs), also client-side, use the same list.
 // ---------------------------------------------------------------------------
 
+import { LOCAL_NAMES, fillNames } from './display-name.mjs';
+import { leadMailboxes } from './locale-leads.mjs';
+
 const ALL = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'];
 // Italian (scoped) has no Fastmail or Zoho page.
 const NOT_IT = ALL.filter((l) => l !== 'it' && l !== 'ko');
@@ -28,6 +31,17 @@ export const FOOTER_PROVIDERS = [
   { slug: 'zoho', key: 'links.connectZoho', locales: NOT_IT },
   { slug: 'yandex', key: 'links.connectYandex', locales: ['en', 'nb', 'es', 'fr', 'zh', 'de'] },
 ];
+
+/** The link text for a mailbox a language leads with; the others have a key of their own. */
+const LEAD_LINK = { zh: '连接 {provider}' };
+
+/** The mailboxes the footer links before all others in `locale` (locale-leads.mjs), as { slug, label }. */
+export function footerLeadProviders(locale) {
+  return leadMailboxes(locale).map((slug) => ({
+    slug,
+    label: fillNames(LEAD_LINK[locale], { provider: LOCAL_NAMES[locale][slug] }),
+  }));
+}
 
 /** The footer provider links whose page exists in `locale`. */
 export function footerProviders(locale) {
@@ -49,7 +63,24 @@ export const FOOTER_GUIDES = [
   { slug: 'multiple-email-accounts-in-claude-and-chatgpt', key: 'footer.linkMultipleAccounts', locales: ['en', 'de', 'es', 'fr', 'it', 'ja', 'nb', 'pt', 'zh'] },
 ];
 
+/**
+ * Guides written for one language only (src/lib/blog/locale-only-posts.mjs).
+ * They come first in its footer and take the place of the ones above that it
+ * has no translation of. `label` is the link text itself.
+ */
+const OWN_GUIDES = {
+  zh: [
+    { slug: 'qq-mail-ai-guide', label: '让 AI 读取 QQ邮箱' },
+    { slug: 'email-authorization-code', label: '邮箱授权码是什么？' },
+  ],
+};
+
 /** The footer guides with `localized` set where the post exists in `locale`. */
 export function footerGuides(locale) {
-  return FOOTER_GUIDES.map((g) => ({ ...g, href: `/blog/${g.slug}`, localized: g.locales.includes(locale) }));
+  const own = OWN_GUIDES[locale] ?? [];
+  return [
+    ...own.map((g) => ({ ...g, href: `/blog/${g.slug}`, localized: true })),
+    ...FOOTER_GUIDES.map((g) => ({ ...g, href: `/blog/${g.slug}`, localized: g.locales.includes(locale) }))
+      .filter((g) => own.length === 0 || g.localized),
+  ];
 }

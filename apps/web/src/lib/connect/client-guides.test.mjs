@@ -16,6 +16,7 @@ import {
   getClientGuide,
   hasClientGuide,
 } from './client-guides.mjs';
+import { LEAD_MAILBOXES } from './locale-leads.mjs';
 import { getClient } from '../clients/clients.mjs';
 import { TITLE_MAX } from '../seo/title.mjs';
 
@@ -202,6 +203,12 @@ test('the provider page links its guides where they exist, nothing elsewhere', a
   assert.equal(await clientGuideLinksFor('outlook', 'en'), null);
 });
 
+/**
+ * Chinese texts written for readers in mainland China, where ChatGPT and Claude
+ * are not offered: their last step names the AI apps that are.
+ */
+const CHINESE_APPS_FIRST = [...LEAD_MAILBOXES.zh, 'outlook'];
+
 test('every supported mailbox guide separates the ChatGPT listing from the Claude URL', async () => {
   const { readdirSync } = await import('node:fs');
   const root = new URL('./content/', import.meta.url);
@@ -211,6 +218,12 @@ test('every supported mailbox guide separates the ChatGPT listing from the Claud
       const { auth, setup } = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
       if (auth.method === 'none') continue;
       const step = setup.at(-1).p;
+      if (locale === 'zh' && CHINESE_APPS_FIRST.includes(file.replace(/\.json$/, ''))) {
+        for (const term of ['WorkBuddy', 'Kimi', 'https://mcpemails.com/api/mcp']) {
+          assert.ok(step.includes(term), locale + '/' + file + ' missing ' + term);
+        }
+        continue;
+      }
       for (const term of ['ChatGPT', 'Any Mailbox', 'Claude', 'https://mcpemails.com/api/mcp']) {
         assert.ok(step.includes(term), locale + '/' + file + ' missing ' + term);
       }

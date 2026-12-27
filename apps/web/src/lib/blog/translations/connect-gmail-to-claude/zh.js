@@ -1,7 +1,7 @@
 const translation = {
   title: '如何将 Gmail 连接到 Claude（2 分钟搞定，无需写代码）',
   description:
-    '要把 Gmail 连接到 Claude，打开 Claude 内置的 Gmail 连接器即可。如果还要用 Outlook、IMAP 或多个收件箱，通过 MCP 连接，大约两分钟。',
+    '只用 Gmail 时，在 Claude 的连接器列表中启用 Gmail，用 Google 账户登录即可。还要接入 Outlook、IMAP 或多个收件箱？本文介绍如何用 Google 应用专用密码和一个 MCP 地址完成设置。',
   coverAlt: '如何通过 MCP 在两分钟内将 Gmail 连接到 Claude：一个 Google 应用专用密码、一个端点 URL，邮件不被存储',
   content: `要把 Gmail 连接到 Claude，在 Claude 中打开 **Customize → Connectors**，启用内置的 Gmail 连接器并用 Google 账户登录。如果你只想在 Claude 里用 Gmail，到这里就完成了。自 2026 年 12 月 16 日起，同一个连接器可以通过 **Add another account** 添加第二个 Gmail 账户，这是 [Anthropic 列出的一项 beta 功能](https://claude.com/changelog/connect-multiple-google-accounts)，面向个人版 Free、Pro 和 Max 套餐。当你的需求更多时，MCPEmails 就派上用场了：在同一个对话里把 Outlook、iCloud、Yahoo 或任意 IMAP 邮箱和 Gmail 放在一起，或者在 ChatGPT、Cursor 和其他 MCP 应用中使用同样这些收件箱。本指南余下部分讲的就是如何设置。
 

@@ -5,6 +5,7 @@ import { requireLocale } from '@/i18n/require-locale';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import { pageTitle } from '@/lib/seo/title.mjs';
 import { PATH, LOCALES, UPDATED } from '@/lib/invoices/landing.mjs';
+import { updatedOn } from '@/lib/seo/page-dates.mjs';
 import { copy } from './content.mjs';
 import InvoiceCollection from './InvoiceCollection';
 
@@ -40,7 +41,7 @@ export default async function Page({ params }) {
   const jsonLd = {
     ...base,
     '@graph': [
-      { ...page, dateModified: UPDATED },
+      { ...page, dateModified: updatedOn(locale, PATH, UPDATED) },
       ...rest,
       {
         '@type': 'FAQPage',

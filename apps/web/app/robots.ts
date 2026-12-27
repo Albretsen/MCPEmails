@@ -1,4 +1,4 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
 
 import { isStaging } from '@/lib/env/app-env';
 
@@ -43,6 +43,8 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${BASE_URL}/sitemap.xml`,
+    // The second one is the Chinese pages alone, for search engines that refuse
+    // a sitemap with XML namespaces (src/lib/seo/chinese-sitemap.mjs).
+    sitemap: [`${BASE_URL}/sitemap.xml`, `${BASE_URL}/sitemap-zh.xml`],
   };
 }

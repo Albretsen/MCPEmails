@@ -399,6 +399,10 @@ const nextConfig = {
       // servers for Claude Desktop email". Send it, in every locale, there.
       { source: '/docs/claude-desktop', missing: inboxHost, destination: '/docs/claude', permanent: true },
       { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/docs/claude-desktop', missing: inboxHost, destination: '/:locale/docs/claude', permanent: true },
+      // The guessed address of the list of supported AI apps, a 404 in every
+      // language until 2026-12-27.
+      { source: '/clients', missing: inboxHost, destination: '/docs/clients', permanent: true },
+      { source: '/:locale(nb|es|fr|de|zh|pt|ja|it|ko)/clients', missing: inboxHost, destination: '/:locale/docs/clients', permanent: true },
       // Microsoft, Fastmail and Zoho return to this host's registered callbacks,
       // and Supabase to /auth/callback. A sign-in that started on the inbox host
       // goes on there, query and all: its cookies are there. The state has a

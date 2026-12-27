@@ -1,7 +1,7 @@
 const translation = {
   title: 'ChatGPT 이메일 연결: Yahoo, iCloud, Outlook, IMAP',
   description:
-    'Any Mailbox로 기존 메일함을 ChatGPT에 연결하고, 권한을 선택하고, IMAP 접근을 테스트하세요. 커스텀 MCP 설정과 Codex 안내도 함께 담았습니다.',
+    'Any Mailbox로 자체 도메인 메일함이나 Yahoo, iCloud를 ChatGPT에 연결하고 권한을 선택한 뒤 IMAP 접근을 테스트하세요. 커스텀 MCP 설정과 Codex 로그인 방법도 함께 안내합니다.',
   coverAlt:
     'MCPEmails로 ChatGPT와 OpenAI Codex를 Gmail, Outlook, iCloud, Fastmail, IMAP 이메일에 연결',
   content: `자체 도메인 메일함에는 [ChatGPT IMAP 커넥터](/connect/imap/chatgpt)를 사용하세요. MCPEmails에 메일함을 추가한 다음 ChatGPT에서 **Any Mailbox**를 선택합니다. Gmail이나 Outlook이라면 필요한 접근 기능을 워크스페이스에서 이미 제공하는지 먼저 확인하세요.

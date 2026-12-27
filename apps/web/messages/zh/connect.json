@@ -23,7 +23,7 @@
   },
   "caps": {
     "eyebrow": "你的 AI 能做什么",
-    "title": "{article, select, an {} other {}}智能体真正用得上的 {provider} 邮箱",
+    "title": "{article, select, an {} other {}}智能体真正用得上的 {provider}",
     "sub": "{toolCount} 个按操作划分的 MCP 工具：发送、回复、转发、定时发送和整理。智能体在 {provider} 里就能把事情办完。"
   },
   "capabilities": [
@@ -81,19 +81,19 @@
   },
   "hub": {
     "meta": {
-      "title": "面向 Claude 和 MCP 客户端的邮箱连接指南",
-      "description": "浏览 {count} 篇面向 Claude、Cursor 和 ChatGPT 的邮箱指南。查找核对过的 IMAP 和 SMTP 设置、登录说明，以及暂不支持的服务商的替代办法。"
+      "title": "让 AI 读取邮箱：QQ邮箱、163邮箱、企业邮箱连接教程",
+      "description": "怎么让 AI 读取邮箱？选择你的邮箱：QQ邮箱、163邮箱、腾讯企业邮箱、阿里邮箱、新浪邮箱或 Outlook，按步骤拿到授权码并连接到 WorkBuddy、Kimi 等 AI 应用。共 {count} 篇教程，附核对过的 IMAP 和 SMTP 设置。"
     },
-    "breadcrumb": "邮箱服务商",
-    "search": "按服务商或邮件服务器搜索",
-    "eyebrow": "所有服务商",
-    "title": "把邮箱连接到你的 AI",
-    "lead": "选择你的邮箱服务商，查看怎样登录、用哪些服务器设置，以及怎样解决常见的连接问题。",
-    "answer": "MCPEmails 支持 Gmail、Outlook，以及支持 IMAP 和 SMTP 的邮箱。如果你的服务商不允许直接访问，对应的指南会说明有哪些办法。",
+    "breadcrumb": "邮箱连接教程",
+    "search": "按邮箱或邮件服务器搜索",
+    "eyebrow": "所有邮箱",
+    "title": "让 AI 读取你的邮箱：按邮箱查看连接方法",
+    "lead": "选择你的邮箱，查看用什么登录（授权码、密码还是 Microsoft 登录）、填哪些服务器设置，以及连接失败时怎么处理。",
+    "answer": "MCPEmails 是邮箱 MCP 服务器，支持 QQ邮箱、163邮箱、126邮箱、腾讯企业邮箱、阿里邮箱、新浪邮箱和 Outlook，也支持其他开启了 IMAP 和 SMTP 的邮箱。连接之后，WorkBuddy、Kimi、豆包工作等 AI 应用就能读取、搜索、起草和发送邮件。连接一个邮箱免费，不需要银行卡。如果你的邮箱不允许直接访问，对应的教程会说明有哪些办法。",
     "verifiedIntro": "列出的服务器地址，我们都通过 TLS 核对过。每张设置表都标有核对日期。",
-    "countLabel": "{count} 家服务商",
-    "genericTitle": "没找到你的服务商？",
-    "genericSub": "只要邮箱开通了 IMAP 服务就能用。通用指南会教你怎样找到自己的服务器和端口。",
+    "countLabel": "{count} 种邮箱",
+    "genericTitle": "没找到你的邮箱？",
+    "genericSub": "只要邮箱开启了 IMAP 服务就能用。通用教程会教你怎样找到自己的服务器和端口。",
     "genericCta": "连接任意 IMAP 邮箱"
   },
   "badges": {

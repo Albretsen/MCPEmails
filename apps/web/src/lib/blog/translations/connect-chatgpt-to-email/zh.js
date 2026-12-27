@@ -1,7 +1,7 @@
 const translation = {
   title: '将 ChatGPT 连接到你的邮箱：Yahoo、iCloud、Outlook 与 IMAP',
   description:
-    '用 Any Mailbox 把现有收件箱接入 ChatGPT，选择权限并测试 IMAP 访问。另含自定义 MCP 设置方法和 Codex 使用说明。',
+    '用 Any Mailbox 把自有域名邮箱、Yahoo 或 iCloud 接入 ChatGPT，选择权限并测试 IMAP 访问。了解何时可以直接使用工作区的 Gmail 或 Outlook 连接器，以及如何设置自定义 MCP 连接和登录 Codex。',
   coverAlt:
     '使用 MCPEmails 将 ChatGPT 和 OpenAI Codex 连接到 Gmail、Outlook、iCloud、Fastmail 与 IMAP 邮箱',
   content: `如果是你自有域名上的邮箱，请使用 [ChatGPT IMAP 连接器](/connect/imap/chatgpt)。把收件箱添加到 MCPEmails，然后在 ChatGPT 中选择 **Any Mailbox**。如果是 Gmail 或 Outlook，请先确认你的工作区是否已经提供你需要的访问方式。
