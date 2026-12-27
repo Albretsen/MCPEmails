@@ -2,8 +2,8 @@
 // The mcpemails.com/api/mcp contract, now served by /mcp-server/web behind a
 // Vercel rewrite. Expected values are the removed Next.js route's responses as
 // measured on production 2026-10-20, so a drift here is a client-visible
-// change. Two deliberate additions: `error="invalid_token"` on a refused token
-// (RFC 6750) and `Allow` on the 405.
+// change. Discovery now uses only resource_metadata, plus `error="invalid_token"` on a refused token
+// (RFC 6750). The 405 includes `Allow`.
 //
 // Run: deno test supabase/functions/mcp-server/
 // ---------------------------------------------------------------------------
@@ -23,9 +23,9 @@ import {
 const APP = "https://mcpemails.com";
 const URL_WEB = "https://x.supabase.co/functions/v1/mcp-server/web";
 const NO_TOKEN_CHALLENGE =
-  'Bearer realm="MCPEmails", resource_metadata="https://mcpemails.com/.well-known/oauth-protected-resource", scope="read:email"';
+  'Bearer resource_metadata="https://mcpemails.com/.well-known/oauth-protected-resource"';
 const BAD_TOKEN_CHALLENGE =
-  'Bearer realm="MCPEmails", error="invalid_token", resource_metadata="https://mcpemails.com/.well-known/oauth-protected-resource", scope="read:email"';
+  'Bearer error="invalid_token", resource_metadata="https://mcpemails.com/.well-known/oauth-protected-resource"';
 const CORS = {
   "access-control-allow-origin": "*",
   "access-control-allow-methods": "POST, OPTIONS",
@@ -90,7 +90,7 @@ Deno.test("GET and DELETE get 405 with Allow and never reach the server", async 
   }
 });
 
-Deno.test("no credential: the old 401 body and discovery challenge, no error param", async () => {
+Deno.test("no credential: 401 with only the metadata URL in the Bearer challenge", async () => {
   const { seen, inner } = recorder(() => json({}));
   const res = await handleWebIngress(
     new Request(URL_WEB, { method: "POST", body: "{}" }),
