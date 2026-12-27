@@ -125,18 +125,19 @@ Both are legitimate `from` values. Any other `from` must be rejected. P2.6.
 ## 2. Phase P0: discovery and preflight
 
 - [ ] **P0.1 Tool discovery.** List the tools the client exposes. Record the exact names,
-      actions, and annotations. A full-scope key on a Pro or Business workspace advertises 37 tools: `inbox_list`,
+      actions, and annotations. A full-scope key on a Pro or Business workspace advertises 32 tools on the consolidated surface: `inbox_list`,
       `email_read`, `email_save_to_cloud`, `email_organize`, `email_search_and_move`, `email_delete`,
       `email_compose`, `folder_list`,
       `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `signature_get`,
       `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`,
-      `draft_editor_hide`, `reminder_list`, `reminder`, `inbox_memory`, `inbox_review_start`,
-      `inbox_review_finish`, `inbox_review_discard`, `inbox_shortcut_save`,
-      `inbox_shortcut_remove`, `inbox_shortcut_use`, and the eight app-only card tools
+      `draft_editor_hide`, `reminder_list`, `reminder`, `inbox_memory`, `inbox_memory_update`, and the eight app-only card tools
       (`approval_review`, `approval_decide`, `approval_update`, `approval_schedule`,
       `bulk_execute`, `bulk_cancel`, `draft_editor_save`, `card_automation`), which some
       clients hide. A key with calendars or address books also lists `calendar_*`,
       `address_book_list` and `contact_*` tools.
+      Check that `inbox_memory` is read-only. The write tool `inbox_memory_update` lists
+      `review_start`, `review_finish`, `review_discard`, `shortcut_save`, `shortcut_remove`
+      and `shortcut_use`. ChatGPT and Codex list those six separately with the `inbox_` prefix.
       **`signature` must NOT appear**: it was replaced by `signature_get`/`signature_set` on
       2026-09-09, and a client still advertising it is running a cached schema, which is a
       finding in itself. The read halves that were split out the same day (`folder_list`,

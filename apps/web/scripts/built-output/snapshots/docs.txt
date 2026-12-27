@@ -198,7 +198,7 @@ manage:automations
 Using a client without OAuth support?
 Create an API key in Dashboard → API Keys and pass it as a bearer token. API key and OAuth connections use the same MCP endpoint and the same tool catalogue.
 Tool reference
-21 tools. Every email operation your agent needs.
+24 tools. Every email operation your agent needs.
 Targeting an inbox is optional.
 When your key has exactly one inbox, every per-inbox tool auto-resolves it, with no
 inbox_id
@@ -212,9 +212,9 @@ inbox
 action
 argument that selects the operation; the badges show the scope(s) each one needs, and
 tools/list
-only returns the tools your key (or OAuth token) is scoped for. A full-scope key sees 29 tools in
+only returns the tools your key (or OAuth token) is scoped for. A full-scope key sees 32 tools in
 tools/list
-: these 21 plus 8 approval, bulk-operation, draft-editor and automation-card tools your MCP client drives from the cards it renders for you, rather than ones you compose by hand. Click "Show example" to see a full request and response.
+: these 24 plus 8 approval, bulk-operation, draft-editor and automation-card tools your MCP client drives from the cards it renders for you, rather than ones you compose by hand. Click "Show example" to see a full request and response.
 inbox_list
 read:email
 email_read
@@ -247,6 +247,11 @@ read:email
 reminder
 manage:automations
 manage:folders
+inbox_memory
+read:email
+inbox_memory_update
+read:email
+manage:automations
 signature_get
 read:email
 signature_set
@@ -977,6 +982,68 @@ id
 string (uuid)
 optional
 Reminder id from reminder_list (actions 'done' and 'cancel').
+Show example request & response
+inbox_memory
+read:email
+Read your last review, open window and saved shortcuts.
+Parameter
+Type
+Required
+Description
+inbox_id
+string
+optional
+Inbox UUID
+inbox
+string
+optional
+Inbox address
+Show example request & response
+inbox_memory_update
+read:email
+manage:automations
+Update review progress or shortcuts. Get IDs from inbox_memory. ChatGPT and Codex list each action as a separate tool with the inbox_ prefix.
+Parameter
+Type
+Required
+Description
+action
+enum
+required
+review_start · Start or resume a review. Check all pages from since through started_at.
+review_finish (id) · After checking every page, ask for confirmation before advancing to started_at.
+review_discard (id) · Discard an open review without advancing.
+shortcut_save (kind, name, query) · Save a document search or a manual workflow. Include id to replace it.
+shortcut_remove (id) · Remove the selected shortcut.
+shortcut_use (id) · Record when a shortcut was last prepared. Nothing runs automatically.
+inbox_id
+string (uuid)
+optional
+Inbox UUID
+inbox
+string
+optional
+Inbox address
+id
+string (uuid)
+optional
+Review or shortcut UUID
+kind
+enum
+optional
+document or workflow
+name
+string
+optional
+Shortcut name
+query
+string
+optional
+Search terms or instructions
+days
+integer
+optional
+Required for document. Document lookback in days (1-365)
 Show example request & response
 signature_get
 read:email

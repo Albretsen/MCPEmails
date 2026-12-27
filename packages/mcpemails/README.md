@@ -138,7 +138,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 
 ## Tools
 
-29 tools you call directly. Most take an `action` argument that selects the specific operation:
+24 tools you call directly. Most take an `action` argument that selects the specific operation:
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, plus conversations, attachments and the original `.eml` (`list`, `read`, `read_batch`, `thread`, `search`, `attachment`, `extract`, `original`, `invoice_status`). `send_status` says whether an earlier send went out.
@@ -154,12 +154,10 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, or cancels one (`create`, `cancel`).
 - `inbox_memory` - Read your last review, open window and saved shortcuts.
-- `inbox_review_start` - Start or resume a review. Check all pages from since through started_at.
-- `inbox_review_finish` - Confirm full coverage and advance to the start of this review.
-- `inbox_review_discard` - Discard an open review without advancing.
-- `inbox_shortcut_save` - Save a document search or a manual workflow. Include id to replace it.
-- `inbox_shortcut_remove` - Remove the selected shortcut.
-- `inbox_shortcut_use` - Record when a shortcut was last prepared. Nothing runs automatically.
+- `inbox_memory_update` - Change review progress or saved shortcuts for the selected inbox. Use `read:email` and `manage:automations`.
+  - `review_start` opens or resumes a review. Check every page from `since` through `started_at`. Pass the returned `review_id` as `id` to `review_finish` only after full coverage and user confirmation. Use `review_discard` with the same ID to close without advancing.
+  - `shortcut_save` takes `kind` (`document` or `workflow`), `name` and `query`. For documents, also supply `days` (1–365). Pass `id` to replace a shortcut. Use `shortcut_use` with its ID to record reuse or `shortcut_remove` to delete it. Neither executes the saved text.
+  - Example arguments for `inbox_memory_update` are `{"action":"review_start","inbox":"me@example.com"}`. ChatGPT and Codex list each write separately as `inbox_<action>`, such as `inbox_review_start`. Omit `action` there.
 - `reminder_list` - Lists the follow-ups and snoozes the server tracks. Read-only. Pro and Business.
 - `reminder` - Follows up on sent mail nobody replied to, and snoozes a message until a time you choose (`follow_up`, `snooze`, `done`, `cancel`). Pro and Business.
 - `signature_get` - Reads the signature and sender name configured for an inbox. Read-only.
@@ -170,7 +168,7 @@ with an `Authorization: Bearer mcpe_...` header, or let it run the OAuth flow. C
 - `draft_read` - Reads one unsent draft in full, for example after the user edited it in the draft editor card. Read-only.
 - `draft_editor_hide` - Hides or shows the in-chat draft editor card for one inbox or the whole workspace. A display preference only.
 
-A full-scope key sees 37 tools in `tools/list`: the 29 above plus eight app-only tools (`approval_*`, `bulk_*`, `draft_editor_save`, `card_automation`) that drive the cards your MCP client renders for a held send, a previewed bulk operation, a draft being edited or an automation rule. There are also 7 workflow prompts in `prompts/list`.
+A full-scope key sees 32 tools in `tools/list`: the 24 above plus eight app-only tools (`approval_*`, `bulk_*`, `draft_editor_save`, `card_automation`) that drive the cards your MCP client renders for a held send, a previewed bulk operation, a draft being edited or an automation rule. There are also 7 workflow prompts in `prompts/list`.
 
 Each tool is gated by the scopes on your API key, so a key issued with read scopes only cannot send or delete anything no matter what the agent asks for. Each inbox also has a sending rule in the dashboard: with **Review before sending**, every send waits until a person approves it, signed in on mcpemails.com. Full reference at [mcpemails.com/docs](https://mcpemails.com/docs).
 

@@ -450,61 +450,18 @@
         "inbox": "Postfachadresse"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Durchsicht starten oder fortsetzen. Alle Seiten von since bis started_at prüfen.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "Bearbeite den Stand der Durchsicht oder die Kurzbefehle. Die IDs findest du in inbox_memory. ChatGPT und Codex führen jede Aktion als eigenes Tool mit dem Präfix inbox_ auf.",
       "params": {
-        "inbox_id": "Postfach-UUID",
-        "inbox": "Postfachadresse"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Vollständige Prüfung bestätigen und bis zum Beginn dieser Durchsicht vorrücken.",
-      "params": {
-        "inbox_id": "Postfach-UUID",
-        "inbox": "Postfachadresse",
-        "id": "UUID der Durchsicht oder des Kurzbefehls"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Durchsicht ohne Fortschritt verwerfen.",
-      "params": {
-        "inbox_id": "Postfach-UUID",
-        "inbox": "Postfachadresse",
-        "id": "UUID der Durchsicht oder des Kurzbefehls"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Dokumentsuche oder manuellen Ablauf speichern. Zum Ersetzen id angeben.",
-      "params": {
+        "action": "review_start · Durchsicht starten oder fortsetzen. Alle Seiten von since bis started_at prüfen.\nreview_finish (id) · Vollständige Prüfung bestätigen und bis zum Beginn dieser Durchsicht vorrücken.\nreview_discard (id) · Durchsicht ohne Fortschritt verwerfen.\nshortcut_save (kind, name, query) · Dokumentsuche oder manuellen Ablauf speichern. Zum Ersetzen id angeben.\nshortcut_remove (id) · Gewählten Kurzbefehl löschen.\nshortcut_use (id) · Letzte Vorbereitung vermerken. Keine automatische Ausführung.",
         "inbox_id": "Postfach-UUID",
         "inbox": "Postfachadresse",
         "id": "UUID der Durchsicht oder des Kurzbefehls",
         "kind": "document oder workflow",
         "name": "Name des Kurzbefehls",
         "query": "Suchbegriffe oder Anweisungen",
-        "days": "Suchzeitraum in Tagen (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Gewählten Kurzbefehl löschen.",
-      "params": {
-        "inbox_id": "Postfach-UUID",
-        "inbox": "Postfachadresse",
-        "id": "UUID der Durchsicht oder des Kurzbefehls"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Letzte Vorbereitung vermerken. Keine automatische Ausführung.",
-      "params": {
-        "inbox_id": "Postfach-UUID",
-        "inbox": "Postfachadresse",
-        "id": "UUID der Durchsicht oder des Kurzbefehls"
+        "days": "Pflichtfeld für document. Suchzeitraum in Tagen (1-365)"
       }
     },
     "signature_get": {

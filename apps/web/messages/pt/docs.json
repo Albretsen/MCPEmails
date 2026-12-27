@@ -444,67 +444,24 @@
     },
     "inbox_memory": {
       "title": "inbox_memory",
-      "desc": "Read your last review, open window and saved shortcuts.",
+      "desc": "Consulte a última revisão, a revisão em aberto e os atalhos salvos.",
       "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address"
+        "inbox_id": "UUID da caixa de entrada",
+        "inbox": "Endereço da caixa de entrada"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Start or resume a review. Check all pages from since through started_at.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "Atualize o progresso da revisão ou os atalhos. Consulte os IDs em inbox_memory. No ChatGPT e no Codex, cada ação é uma ferramenta separada com o prefixo inbox_.",
       "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Confirm full coverage and advance to the start of this review.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Discard an open review without advancing.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Save a document search or a manual workflow. Include id to replace it.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID",
-        "kind": "document or workflow",
-        "name": "Shortcut name",
-        "query": "Search terms or instructions",
-        "days": "Document lookback in days (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Remove the selected shortcut.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Record when a shortcut was last prepared. Nothing runs automatically.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
+        "action": "review_start · Inicie ou retome a revisão. Confira todas as páginas de since até started_at.\nreview_finish (id) · Após a revisão completa e a confirmação do usuário, avance até started_at.\nreview_discard (id) · Descarte a revisão sem avançar.\nshortcut_save (kind, name, query) · Salve uma pesquisa de documentos ou um fluxo manual. Informe id para substituir.\nshortcut_remove (id) · Exclua o atalho selecionado.\nshortcut_use (id) · Registre o uso sem executar o atalho.",
+        "inbox_id": "UUID da caixa de entrada",
+        "inbox": "Endereço da caixa de entrada",
+        "id": "UUID da revisão ou do atalho",
+        "kind": "document ou workflow",
+        "name": "Nome do atalho",
+        "query": "Termos de pesquisa ou instruções",
+        "days": "Obrigatório para document. Dias anteriores para pesquisar documentos (1-365)"
       }
     },
     "signature_get": {

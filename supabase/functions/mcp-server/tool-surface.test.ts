@@ -123,12 +123,7 @@ Deno.test("tools/list advertises exactly the post-split surface", () => {
       // Pro gate until pro_features_enabled / pro_features_public (see the
       // reminders tests for the hidden listing).
       "inbox_memory",
-      "inbox_review_start",
-      "inbox_review_finish",
-      "inbox_review_discard",
-      "inbox_shortcut_save",
-      "inbox_shortcut_remove",
-      "inbox_shortcut_use",
+      "inbox_memory_update",
       "reminder_list",
       "reminder",
       "signature_get",
@@ -207,6 +202,14 @@ Deno.test("the write tools advertise their writes and nothing else", () => {
   ]);
   assertEquals(advertisedActions("folder"), ["create", "rename", "delete"]);
   assertEquals(advertisedActions("draft"), ["create", "reply", "update", "send", "delete", "upload_link"]);
+  assertEquals(advertisedActions("inbox_memory_update"), [
+    "review_start",
+    "review_finish",
+    "review_discard",
+    "shortcut_save",
+    "shortcut_remove",
+    "shortcut_use",
+  ]);
   assertEquals(advertisedActions("schedule"), ["create", "cancel"]);
   assertEquals(advertisedActions("automation"), [
     "create",
@@ -215,6 +218,30 @@ Deno.test("the write tools advertise their writes and nothing else", () => {
     "disable",
     "delete",
   ]);
+});
+
+Deno.test("inbox memory writes keep their per-operation schemas and handlers", () => {
+  const schema = registryEntry("inbox_memory_update").inputSchema;
+  const id = "b7d7a1b9-9601-49a5-a557-6c04448e7fc3";
+  const examples = {
+    review_start: {},
+    review_finish: { id },
+    review_discard: { id },
+    shortcut_save: { kind: "document", name: "Receipts", query: "receipt", days: 30 },
+    shortcut_remove: { id },
+    shortcut_use: { id },
+  };
+  for (const [action, args] of Object.entries(examples)) {
+    const legacy = "inbox_" + action;
+    assertEquals(CONSOLIDATED_SPECS.inbox_memory_update.actions[action].legacy, legacy);
+    const operation = PER_OPERATION_LISTING.find((tool) => tool.name === legacy)!;
+    assertEquals(validateInputSchema(operation.inputSchema, args), []);
+    assertEquals(validateInputSchema(schema, { action, ...args }), []);
+    if (action !== "review_start") assert(validateInputSchema(schema, { action }).length > 0);
+  }
+  assert(validateInputSchema(schema, { action: "review_finish", id, query: "receipt" }).length > 0);
+  assert(validateInputSchema(schema, {}).length > 0);
+  assert(validateInputSchema(registryEntry("inbox_memory").inputSchema, { action: "review_start" }).length > 0);
 });
 
 Deno.test("the read tools are read-only and carry no write action", () => {

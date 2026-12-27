@@ -450,61 +450,18 @@
         "inbox": "Dirección de la bandeja"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Inicia o reanuda la revisión. Comprueba todas las páginas entre since y started_at.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "Actualiza el progreso de la revisión o los atajos. Consulta los identificadores en inbox_memory. ChatGPT y Codex muestran cada acción como una herramienta independiente con el prefijo inbox_.",
       "params": {
-        "inbox_id": "UUID de la bandeja",
-        "inbox": "Dirección de la bandeja"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Confirma la revisión completa y avanza hasta su inicio.",
-      "params": {
-        "inbox_id": "UUID de la bandeja",
-        "inbox": "Dirección de la bandeja",
-        "id": "UUID de revisión o acceso"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Descarta la revisión sin avanzar.",
-      "params": {
-        "inbox_id": "UUID de la bandeja",
-        "inbox": "Dirección de la bandeja",
-        "id": "UUID de revisión o acceso"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Guarda una búsqueda o flujo manual. Incluye id para reemplazarlo.",
-      "params": {
+        "action": "review_start · Inicia o reanuda la revisión. Comprueba todas las páginas entre since y started_at.\nreview_finish (id) · Confirma la revisión completa y avanza hasta su inicio.\nreview_discard (id) · Descarta la revisión sin avanzar.\nshortcut_save (kind, name, query) · Guarda una búsqueda o flujo manual. Incluye id para reemplazarlo.\nshortcut_remove (id) · Elimina el acceso elegido.\nshortcut_use (id) · Registra la última preparación del acceso. No se ejecuta automáticamente.",
         "inbox_id": "UUID de la bandeja",
         "inbox": "Dirección de la bandeja",
         "id": "UUID de revisión o acceso",
         "kind": "document o workflow",
         "name": "Nombre del acceso",
         "query": "Términos o instrucciones",
-        "days": "Periodo de búsqueda en días (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Elimina el acceso elegido.",
-      "params": {
-        "inbox_id": "UUID de la bandeja",
-        "inbox": "Dirección de la bandeja",
-        "id": "UUID de revisión o acceso"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Registra la última preparación del acceso. No se ejecuta automáticamente.",
-      "params": {
-        "inbox_id": "UUID de la bandeja",
-        "inbox": "Dirección de la bandeja",
-        "id": "UUID de revisión o acceso"
+        "days": "Obligatorio para document. Periodo de búsqueda en días (1-365)"
       }
     },
     "signature_get": {

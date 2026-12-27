@@ -450,61 +450,18 @@
         "inbox": "Innboksadresse"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Start eller fortsett en gjennomgang. Sjekk alle sider fra since til started_at.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "Oppdater gjennomgangen eller snarveiene. Hent ID-er fra inbox_memory. I ChatGPT og Codex er hver handling et eget verktøy med prefikset inbox_.",
       "params": {
-        "inbox_id": "Innboksens UUID",
-        "inbox": "Innboksadresse"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Bekreft full gjennomgang og flytt grensen til starttidspunktet.",
-      "params": {
-        "inbox_id": "Innboksens UUID",
-        "inbox": "Innboksadresse",
-        "id": "UUID for gjennomgang eller snarvei"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Avbryt gjennomgangen uten å flytte grensen.",
-      "params": {
-        "inbox_id": "Innboksens UUID",
-        "inbox": "Innboksadresse",
-        "id": "UUID for gjennomgang eller snarvei"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Lagre et dokumentsøk eller en manuell arbeidsflyt. Oppgi id for å erstatte.",
-      "params": {
+        "action": "review_start · Start eller fortsett en gjennomgang. Sjekk alle sider fra since til started_at.\nreview_finish (id) · Bekreft full gjennomgang og flytt grensen til starttidspunktet.\nreview_discard (id) · Avbryt gjennomgangen uten å flytte grensen.\nshortcut_save (kind, name, query) · Lagre et dokumentsøk eller en manuell arbeidsflyt. Oppgi id for å erstatte.\nshortcut_remove (id) · Fjern valgt snarvei.\nshortcut_use (id) · Registrer siste klargjøring av snarveien. Ingenting kjøres automatisk.",
         "inbox_id": "Innboksens UUID",
         "inbox": "Innboksadresse",
         "id": "UUID for gjennomgang eller snarvei",
         "kind": "document eller workflow",
         "name": "Navn på snarvei",
         "query": "Søkeord eller instruksjoner",
-        "days": "Antall dager tilbake for dokumentsøk (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Fjern valgt snarvei.",
-      "params": {
-        "inbox_id": "Innboksens UUID",
-        "inbox": "Innboksadresse",
-        "id": "UUID for gjennomgang eller snarvei"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Registrer siste klargjøring av snarveien. Ingenting kjøres automatisk.",
-      "params": {
-        "inbox_id": "Innboksens UUID",
-        "inbox": "Innboksadresse",
-        "id": "UUID for gjennomgang eller snarvei"
+        "days": "Obligatorisk for document. Antall dager tilbake for dokumentsøk (1-365)"
       }
     },
     "signature_get": {

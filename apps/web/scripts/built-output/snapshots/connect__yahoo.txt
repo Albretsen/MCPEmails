@@ -181,7 +181,7 @@ Yahoo creates app passwords on the Account Security page under External connecti
 Is my Yahoo mail stored on your servers?
 No. Messages are fetched live from Yahoo over IMAP for each request and handed to your AI client. Credentials are encrypted at rest and message bodies are not retained. Deleting the app password in Yahoo Account Security ends the connection at Yahoo's end immediately.
 Connect a different mailbox
-Same MCP server, same 21 tools, a different provider.
+Same MCP server, same 24 tools, a different provider.
 Connect Gmail
 Connect Outlook.com
 Connect Yandex Mail

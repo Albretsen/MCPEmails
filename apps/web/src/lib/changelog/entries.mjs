@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'improved',
+    title: 'Inbox reviews and shortcuts in one place',
+    body: 'In clients such as Claude Code, use inbox_memory to check your progress and inbox_memory_update to manage reviews and saved shortcuts. ChatGPT and Codex still show each action separately.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
     title: 'Shorter tool descriptions for TRAE',
     body: 'MCPEmails now sends TRAE shorter descriptions so more mail tools fit alongside the other tools you use. If a tool is missing, you can free up space by deselecting unused tools in the agent settings.',
   },
