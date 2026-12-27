@@ -193,8 +193,8 @@
       },
       {
         "provider": "Resend",
-        "purpose": "Account, billing and support email, approval requests for held sends (these include part of the held message), and marketing email if you opted in",
-        "location": "EU (Ireland); Resend Inc. is a US company"
+        "purpose": "Account, billing and support email, approval requests for held sends, and marketing email if you opted in",
+        "location": "Sent from Ireland. Resend stores emails and delivery logs in the United States."
       },
       {
         "provider": "Migadu",

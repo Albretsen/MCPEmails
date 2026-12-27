@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Où approuver",
-        "body": "Sur la page <b>Approbations</b> du tableau de bord, depuis l’e-mail d’approbation ou dans l’application MCPEmails pour iPhone et Android. Un espace de travail peut aussi recevoir un message Slack pour chaque envoi retenu d’une boîte d’entreprise partagée avec tout le monde : connectez-le sur la page Approbations, sous <b>Réglages</b>, <b>Canal Slack</b>."
+        "body": "Sur la page <b>Approbations</b> du tableau de bord ou dans l’application MCPEmails pour iPhone et Android. Un espace de travail peut aussi recevoir un message Slack pour chaque envoi retenu d’une boîte d’entreprise partagée avec tout le monde : connectez-le sur la page Approbations, sous <b>Réglages</b>, <b>Canal Slack</b>."
       },
       "expiry": {
         "heading": "Combien de temps attend un envoi retenu",

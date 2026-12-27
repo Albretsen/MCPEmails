@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Onde aprovar",
-        "body": "Na página <b>Aprovações</b> do painel, pelo e-mail de aprovação ou no app do MCPEmails para iPhone e Android. Um espaço de trabalho também pode receber uma mensagem no Slack para cada envio retido de uma caixa da empresa compartilhada com todos: conecte na página Aprovações, em <b>Configurações</b>, <b>Canal do Slack</b>."
+        "body": "Na página <b>Aprovações</b> do painel ou no app do MCPEmails para iPhone e Android. Um espaço de trabalho também pode receber uma mensagem no Slack para cada envio retido de uma caixa da empresa compartilhada com todos: conecte na página Aprovações, em <b>Configurações</b>, <b>Canal do Slack</b>."
       },
       "expiry": {
         "heading": "Quanto tempo um envio retido espera",

@@ -18,7 +18,7 @@
 
 import { DPA_VERSION } from './content.mjs';
 
-export const DPA_EFFECTIVE_DE = 'Gültig ab 26. Dezember 2026';
+export const DPA_EFFECTIVE_DE = 'Berichtigung vom 27. Dezember 2026. Bestehende Rechte bleiben unberührt';
 
 export const DPA_DOCUMENT_DE = {
   title: 'Auftragsverarbeitungsvertrag von MCPEmails',
@@ -229,7 +229,7 @@ export const DPA_DOCUMENT_DE = {
           ol: [
             {
               label: 'Keine Unterauftragsverarbeiter.',
-              text: 'Den E-Mail-Anbieter und den KI-Client wählt der Kunde aus; sie werden nicht von MCPEmails beauftragt. Resend versendet Konto-E-Mails (Anmeldelinks, Belege, Mitteilungen), und Stripe wickelt Zahlungen ab; beide verarbeiten nur die eigenen Konto- und Abrechnungsdaten von MCPEmails, nie E-Mail-Inhalte, und fallen unter die Datenschutzerklärung.',
+              text: 'Der Kunde wählt seinen E-Mail-Anbieter, seinen KI-Client und etwaige Slack-Integrationen selbst. Stripe wickelt Zahlungen ab. Resend versendet Kontomitteilungen und allgemeine Freigabehinweise mit einem Link zum Dashboard. Die Hinweise enthalten keine Angaben zur zurückgehaltenen Nachricht. Für diese Kontodaten gilt die Datenschutzerklärung.',
             },
             {
               label: 'Bedingungen.',
@@ -252,8 +252,9 @@ export const DPA_DOCUMENT_DE = {
       h: '6. Internationale Übermittlungen (Kapitel V DSGVO)',
       blocks: [
         {
-          p: 'Gespeicherte Daten bleiben in der EU, und E-Mails werden live in der EU verarbeitet (Frankfurt, Deutschland, und Stockholm, Schweden). Übermittlungen in Länder außerhalb des EWR können weiterhin stattfinden. Die Vertragsgesellschaft von Supabase hat ihren Sitz in Singapur und Vercel Inc. in den Vereinigten Staaten, und beide können von außerhalb des EWR Zugriff haben, zum Beispiel für den Support. Beide nehmen Anfragen über weltweite Netzwerke entgegen, sodass eine Anfrage bei der Übertragung an einem Standort außerhalb der EU eintreffen, ihre TLS-Verbindung dort enden und sie diesen Standort durchlaufen kann.',
+          p: 'Die Datenbank von MCPEmails befindet sich in der EU, und E-Mails werden live in der EU verarbeitet (Frankfurt, Deutschland, und Stockholm, Schweden). Übermittlungen in Länder außerhalb des EWR können weiterhin stattfinden. Die Vertragsgesellschaft von Supabase hat ihren Sitz in Singapur und Vercel Inc. in den Vereinigten Staaten, und beide können von außerhalb des EWR Zugriff haben, zum Beispiel für den Support. Beide nehmen Anfragen über weltweite Netzwerke entgegen, sodass eine Anfrage bei der Übertragung an einem Standort außerhalb der EU eintreffen, ihre TLS-Verbindung dort enden und sie diesen Standort durchlaufen kann.',
         },
+        { p: 'Berichtigung zu früheren Freigabehinweisen. Resend (Plus Five Five, Inc.) versendet Benachrichtigungen aus Irland und speichert sie und die Zustellprotokolle in den USA. Frühere Freigabe-E-Mails konnten das sendende Postfach, Empfänger, Betreff, Anzahl der Anhänge und bis zu 4.000 Zeichen des Nachrichtentextes enthalten. Hinweise zu Weiterleitungen konnten Regelnamen und Zieladressen enthalten. Resend verarbeitete diese Daten als Unterauftragsverarbeiter unter den EU-Standardvertragsklauseln. Bereits versandte Hinweise unterliegen weiterhin den Aufbewahrungsfristen von Resend. Diese Berichtigung genehmigt frühere Übermittlungen nicht rückwirkend.' },
         {
           ol: [
             {
@@ -262,7 +263,7 @@ export const DPA_DOCUMENT_DE = {
             },
             {
               label: 'Zusätzliche Maßnahmen.',
-              text: 'E-Mail-Inhalte werden weder in den Vereinigten Staaten noch an einem anderen Standort gespeichert, den eine Anfrage bei der Übertragung durchläuft. Gespeicherte Zugangsdaten werden in der EU (Frankfurt, Deutschland, und Stockholm, Schweden), nur im Arbeitsspeicher und nur für die Dauer einer Anfrage entschlüsselt, und der Schlüssel wird getrennt von der Datenbank aufbewahrt.',
+              text: 'Beim Abruf von E-Mails speichern wir an den Durchgangsstandorten keine Kopie. Gespeicherte Zugangsdaten werden in der EU (Frankfurt, Deutschland, und Stockholm, Schweden), nur im Arbeitsspeicher und nur für die Dauer einer Anfrage entschlüsselt, und der Schlüssel wird getrennt von der Datenbank aufbewahrt.',
             },
             {
               label: 'Kunde außerhalb des EWR.',
@@ -322,7 +323,7 @@ export const DPA_DOCUMENT_DE = {
               [
                 'Sendevorgänge, die zur Freigabe zurückgehalten werden',
                 'Nachricht, Empfänger und Betreff, mit AES-256-GCM verschlüsselt',
-                'Werden höchstens 24 Stunden zurückgehalten, während sie auf eine Entscheidung warten. Die Nachricht wird 7 Tage, nachdem über den Sendevorgang entschieden wurde oder er abgelaufen ist, gelöscht, und der Freigabe-Eintrag wird nach 90 Tagen gelöscht',
+                'Die Freigabefrist beträgt standardmäßig 24 Stunden. Eigentümer oder Administratoren können bis zu 14 Tage wählen. Für automatische Weiterleitungen gelten mindestens 7 Tage. Der Nachrichteninhalt wird 7 Tage nach Entscheidung oder Ablauf gelöscht, der Freigabe-Eintrag mit verschlüsselten Empfängern und Betreff nach 90 Tagen',
               ],
               [
                 'Aktivitätsprotokoll',

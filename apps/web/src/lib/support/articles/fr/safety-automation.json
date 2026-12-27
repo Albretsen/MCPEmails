@@ -56,18 +56,18 @@
     },
     {
       "id": "approve-from-email-or-slack",
-      "title": "Approuver les envois retenus depuis un e-mail ou Slack",
-      "summary": "Les personnes qui peuvent décider d’un envoi retenu reçoivent un e-mail avec Approve et Reject. Décider demande toujours d’être connecté.",
+      "title": "Notifications par e-mail et dans Slack pour les envois en attente",
+      "summary": "La notification par e-mail renvoie au tableau de bord sans inclure les informations de la boîte ni le contenu du message.",
       "keywords": "approuver e-mail slack lien bouton envoi retenu notification webhook canal téléphone rejeter",
       "steps": [
-        "Environ une minute après qu’un envoi est retenu, vous recevez un e-mail avec Approve et Reject.",
-        "Appuyez sur l’un des deux. MCPEmails ouvre l’envoi. Connectez-vous si on vous le demande.",
+        "Ouvrez le lien dans la notification et connectez-vous si nécessaire.",
+        "Dans Approbations, sélectionnez l’envoi à vérifier.",
         "Vérifiez-le, puis appuyez sur Approuver et envoyer ou Rejeter pour confirmer.",
         "Pour Slack : dans Approbations, sous Réglages, choisissez Connecter à côté de Canal Slack. Collez l’URL du webhook entrant Slack et choisissez Connecter.",
         "Obtenir une URL de webhook, sous le champ, explique comment en créer une."
       ],
       "body": [
-        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Les transferts retenus d’une automatisation arrivent dans un seul e-mail par automatisation, avec un lien vers Approbations où vous en décidez. Il est envoyé aux propriétaires et administrateurs, ou seulement au propriétaire d’une boîte privée. Seul un propriétaire ou un administrateur peut connecter Slack. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
+        "Lorsque des transferts sont en attente, vous recevez un e-mail de notification par automatisation avec un lien vers Approbations. Il est envoyé aux propriétaires et administrateurs, ou seulement au propriétaire d’une boîte privée. Seul un propriétaire ou un administrateur peut connecter Slack. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
       ],
       "links": [
         {

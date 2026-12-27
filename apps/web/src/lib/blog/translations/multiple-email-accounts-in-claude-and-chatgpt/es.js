@@ -100,7 +100,7 @@ En Pro y Business, una sola llamada puede buscar en todos los buzones a la vez. 
 
 ## Deja a una persona en el botón de enviar
 
-Pon la **Regla de envío** de un buzón en **Revisar antes de enviar** y cada envío, respuesta, reenvío, envío de borrador y envío programado desde él esperará una aprobación con la sesión iniciada: en la página **Aprobaciones** del panel, desde el correo de aprobación o en la aplicación MCPEmails para el móvil. Se configura por buzón, así que la bandeja de facturas puede quedar retenida mientras la tuya envía libremente. Está incluido en todos los planes, también en el plan Gratis. Consulta [aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends).
+Pon la **Regla de envío** de un buzón en **Revisar antes de enviar** y cada envío, respuesta, reenvío, envío de borrador y envío programado desde él esperará una aprobación con la sesión iniciada: en la página **Aprobaciones** del panel o en la aplicación MCPEmails para el móvil. Se configura por buzón, así que la bandeja de facturas puede quedar retenida mientras la tuya envía libremente. Está incluido en todos los planes, también en el plan Gratis. Consulta [aprobación humana para los envíos de correo de un agente de IA](/blog/approve-ai-agent-email-sends).
 
 ## Cuántos buzones conecta cada plan
 

@@ -13,12 +13,7 @@ process.env.ENCRYPTION_KEY ??= 'a'.repeat(64);
 
 const {
   composeForwardNotice,
-  composeReceipt,
-  composeCoveragePaused,
-  composeFailedNotice,
   dispatchForwardNotices,
-  cleanRuleName,
-  formatDeadline,
   NOTICE_MAX_ATTEMPTS,
   NOTICE_LOOP_GUARD_HEADER,
 } = await import('./forward-notices.ts');
@@ -31,45 +26,56 @@ const RULE = '11111111-1111-4111-8111-111111111111';
 const TOKEN = '22222222-2222-4222-8222-222222222222';
 const DEADLINE = '2026-11-07T10:00:00.000Z';
 
-const facts = (over: Record<string, unknown> = {}) => ({
-  kind: 'queued' as const,
-  ruleId: RULE,
-  ruleName: 'Invoices',
-  count: 5,
-  addresses: ['books@example.test'],
-  deadline: DEADLINE,
-  ...over,
-});
-
-test('the queued email states rule, count, address, deadline and the filtered link', () => {
-  const email = composeForwardNotice(facts(), TOKEN);
-  assert.equal(email.subject, '5 forwards need your approval');
-  for (const part of [email.text, email.html]) {
-    assert.ok(part.includes('Invoices'));
-    assert.ok(part.includes('5 forwards'));
-    assert.ok(part.includes('books@example.test'));
-    assert.ok(part.includes('7 November 2026'));
-    assert.ok(part.includes(`/dashboard/approvals?rule=${RULE}`));
-    assert.ok(part.includes('c=approval_notices'));
+test('all forward emails link to a signed-in dashboard page without identifying a rule or message', async () => {
+  const notices = ['queued', 'reminder', 'failed', 'receipt', 'coverage_paused'].map((kind) => ({
+    id: kind, workspace_id: 'w1', triage_rule_id: RULE, no_approval_rule_id: 'private-rule-id', kind, attempts: 1,
+    ruleName: 'Private invoices', addresses: ['books@example.test'], summary: 'Private subject',
+  }));
+  const { store, send, state } = harness({
+    notices,
+    recipients: [{ userId: 'u1', email: 'owner@example.test', unsubscribeToken: TOKEN }],
+    waiting: { count: 81, expiringSoon: 3, deadline: DEADLINE, addresses: ['books@example.test'] },
+  });
+  const summary = await dispatchForwardNotices(store, send);
+  assert.equal(summary.sent, notices.length);
+  assert.deepEqual(state.sent.map((email) => email.subject), [
+    'Forwarding approval needed',
+    'Forwarding approval expires soon',
+    'Forwarding needs your attention',
+    'Forwarding receipt',
+    'A no-approval rule has been paused',
+  ]);
+  for (const [index, email] of state.sent.entries()) {
+    const page = index < 3 ? 'approvals' : 'automations';
+    const url = `https://app.example.test/dashboard/${page}`;
+    assert.ok(email.text.includes(`\n${url}\n`));
+    assert.ok(email.html.includes(`href="${url}"`));
+    for (const secret of [RULE, 'private-rule-id', 'Private invoices', 'Private subject', 'books@example.test', DEADLINE,
+      'November 2026', '81 forwards', '?rule=', '?runs=', '/approvals/link/']) {
+      assert.ok(!JSON.stringify(email).includes(secret), `unexpected ${secret} in ${email.subject}`);
+    }
   }
 });
 
-test('the reminder says it expires, in the singular when there is one', () => {
-  const email = composeForwardNotice(facts({ kind: 'reminder', count: 1 }), TOKEN);
-  assert.equal(email.subject, '1 forward expires soon');
-  assert.match(email.text, /Decide by 7 November 2026/);
+test('receipt and approval email preferences stay independent', () => {
+  const receipt = composeForwardNotice('receipt', TOKEN);
+  assert.ok(receipt.unsubscribe.includes('c=approval_receipts'));
+  assert.match(receipt.text, /run log/);
+  assert.match(receipt.text, /Stop these receipts/);
+  for (const kind of ['queued', 'reminder', 'failed', 'coverage_paused'] as const) {
+    const notice = composeForwardNotice(kind, TOKEN);
+    assert.ok(notice.unsubscribe.includes('c=approval_notices'));
+    assert.match(notice.text, /Stop these emails/);
+  }
 });
 
-test('the reminder says how many expire soon and how many more wait', () => {
-  const email = composeForwardNotice(facts({ kind: 'reminder', count: 7, expiringSoon: 1 }), TOKEN);
-  assert.equal(email.subject, '1 forward expires soon, 6 more waiting');
-  assert.match(email.text, /has 1 forward that expires soon, and 6 more waiting for approval/);
-  assert.ok(!email.text.includes('still has 7'));
-});
-
-test('the reminder reads as before when all of them are near the deadline', () => {
-  const email = composeForwardNotice(facts({ kind: 'reminder', count: 3, expiringSoon: 3 }), TOKEN);
-  assert.equal(email.subject, '3 forwards expire soon');
+test('failed delivery is never assumed safe to retry', () => {
+  const failed = composeForwardNotice('failed', TOKEN);
+  for (const part of [failed.text, failed.html]) {
+    assert.match(part, /could not confirm delivery/);
+    assert.match(part, /Check Approvals and your Sent folder/);
+    assert.doesNotMatch(part, /Forward again|Nothing was sent/);
+  }
 });
 
 test('a reminder with nothing near its deadline any more is cancelled', async () => {
@@ -82,60 +88,6 @@ test('a reminder with nothing near its deadline any more is cancelled', async ()
   assert.equal(state.sent.length, 0);
 });
 
-test('the address line is true for one address, several, and forwards that differ', () => {
-  assert.match(composeForwardNotice(facts(), TOKEN).text, /They go to books@example\.test\./);
-  assert.match(
-    composeForwardNotice(facts({ count: 1, addresses: ['a@example.test', 'b@example.test'] }), TOKEN).text,
-    /It goes to a@example\.test and b@example\.test\./,
-  );
-  assert.match(
-    composeForwardNotice(facts({ addresses: ['a@example.test', 'b@example.test'], addressesVary: true }), TOKEN).text,
-    /They go to different addresses: a@example\.test and b@example\.test\./,
-  );
-});
-
-test('a receipt stops receipts only; the others stop the notices', () => {
-  const receipt = composeReceipt({ ruleId: RULE, ruleName: 'Invoices', noApprovalRuleName: 'Trusted', count: 1, addresses: ['a@example.test'] }, TOKEN);
-  assert.ok(receipt.unsubscribe.includes('c=approval_receipts'));
-  assert.ok(receipt.text.includes('Stop these receipts'));
-  assert.ok(receipt.text.includes('You still hear when forwards wait or fail'));
-  assert.ok(composeForwardNotice(facts(), TOKEN).unsubscribe.includes('c=approval_notices'));
-  assert.ok(composeCoveragePaused('Trusted', TOKEN).unsubscribe.includes('c=approval_notices'));
-});
-
-const failedFacts = (over: Record<string, unknown> = {}) => ({
-  ruleId: RULE,
-  ruleName: 'Invoices',
-  count: 1,
-  addresses: ['books@example.test'],
-  canRetry: 1,
-  mayHaveSent: 0,
-  reason: 'recipient_refused' as const,
-  ...over,
-});
-
-test('the failed email says what happened and what to do, with no rule name in the subject', () => {
-  const email = composeFailedNotice(failedFacts(), TOKEN);
-  assert.equal(email.subject, '1 forward could not be sent');
-  for (const part of [email.text, email.html]) {
-    assert.ok(part.includes('Invoices'));
-    assert.ok(part.includes('books@example.test'));
-    assert.ok(part.includes('The address was refused.'));
-    assert.ok(part.includes('Forward again'));
-    assert.ok(part.includes(`/dashboard/approvals?rule=${RULE}`));
-    assert.ok(part.includes('c=approval_notices'));
-  }
-});
-
-test('the failed email never offers again what may have gone out', () => {
-  const maybe = composeFailedNotice(failedFacts({ canRetry: 0, mayHaveSent: 1, reason: 'may_have_sent' }), TOKEN);
-  assert.ok(!maybe.text.includes('Forward again'));
-  assert.match(maybe.text, /may have gone out/);
-  const mixed = composeFailedNotice(failedFacts({ count: 3, canRetry: 2, mayHaveSent: 1, reason: null }), TOKEN);
-  assert.match(mixed.text, /For 2 of them nothing was sent/);
-  assert.match(mixed.text, /1 may have gone out/);
-});
-
 test('a receipt reads the receipts opt-out, every other notice the notices one', async () => {
   const seen: string[] = [];
   const { store, send } = harness({
@@ -145,8 +97,6 @@ test('a receipt reads the receipts opt-out, every other notice the notices one',
       { id: 'n3', workspace_id: 'w1', triage_rule_id: RULE, kind: 'failed', attempts: 1 },
     ],
   });
-  store.receipt = async () => ({ count: 1, addresses: ['a@example.test'], noApprovalRuleName: null });
-  store.failed = async () => ({ count: 1, addresses: ['a@example.test'], canRetry: 1, mayHaveSent: 0, reason: 'refused' });
   store.recipients = async (_workspace: string, category: string) => {
     seen.push(category);
     return [{ userId: 'u1', email: 'owner@example.test', unsubscribeToken: TOKEN }];
@@ -157,40 +107,15 @@ test('a receipt reads the receipts opt-out, every other notice the notices one',
 
 test('a failed notice whose rows are gone is cancelled', async () => {
   const { store, send, state } = harness({ notices: [{ id: 'n1', workspace_id: 'w1', triage_rule_id: RULE, kind: 'failed', attempts: 1 }] });
-  store.failed = async () => null;
+  store.failedCount = async () => 0;
   assert.equal((await dispatchForwardNotices(store, send)).cancelled, 1);
   assert.equal(state.sent.length, 0);
-});
-
-test('the subject never names the rule, so a rule cannot match its own notice', () => {
-  const email = composeForwardNotice(facts({ ruleName: 'Invoices' }), TOKEN);
-  assert.ok(!email.subject.includes('Invoices'));
 });
 
 test('the loop guard header is the one the engine refuses', async () => {
   const { readFileSync } = await import('node:fs');
   const engine = readFileSync(new URL('../../../../../supabase/functions/mcp-server/triage-engine.ts', import.meta.url), 'utf8');
   assert.ok(engine.includes(`RULE_FORWARD_HEADER = "${NOTICE_LOOP_GUARD_HEADER}"`));
-});
-
-test('a rule name stays on one line and bounded', () => {
-  assert.equal(cleanRuleName('a\r\nBcc: x@example.test'), 'a Bcc: x@example.test');
-  assert.ok(cleanRuleName('x'.repeat(300)).length <= 80);
-});
-
-test('a rule name is escaped in the html', () => {
-  const email = composeForwardNotice(facts({ ruleName: '<img src=x>' }), TOKEN);
-  assert.ok(!email.html.includes('<img src=x>'));
-});
-
-test('a long address list is cut, not dropped', () => {
-  const addresses = Array.from({ length: 7 }, (_, i) => `a${i}@example.test`);
-  const email = composeForwardNotice(facts({ addresses }), TOKEN);
-  assert.ok(email.text.includes('and 2 more'));
-});
-
-test('the deadline is labelled UTC', () => {
-  assert.match(formatDeadline(DEADLINE), /UTC$/);
 });
 
 function harness(over: Record<string, any> = {}) {
@@ -201,7 +126,10 @@ function harness(over: Record<string, any> = {}) {
   };
   const store: any = {
     claim: async () => over.notices ?? [{ id: 'n1', workspace_id: 'w1', triage_rule_id: RULE, kind: 'queued', attempts: 1 }],
-    ruleName: async () => ('ruleName' in over ? over.ruleName : 'Invoices'),
+    ruleExists: async () => true,
+    noApprovalRuleExists: async () => true,
+    receiptCount: async () => 1,
+    failedCount: async () => 1,
     waiting: async () => ('waiting' in over ? over.waiting : { count: 5, addresses: ['books@example.test'], deadline: DEADLINE }),
     recipients: async () => over.recipients ?? [
       { userId: 'u1', email: 'owner@example.test', unsubscribeToken: TOKEN },
@@ -237,8 +165,12 @@ test('the system event never carries an address', async () => {
 test('the idempotency key differs per person and holds per notice', async () => {
   const { store, send, state } = harness();
   await dispatchForwardNotices(store, send);
-  assert.equal(state.sent[0].idempotencyKey, 'forward-notice-n1-u1');
-  assert.equal(state.sent[1].idempotencyKey, 'forward-notice-n1-u2');
+  const keys = state.sent.map((email) => email.idempotencyKey);
+  for (const key of keys) assert.match(key, /^forward-notice-[a-f0-9]{64}$/);
+  assert.notEqual(keys[0], keys[1]);
+  const retry = harness();
+  await dispatchForwardNotices(retry.store, retry.send);
+  assert.deepEqual(retry.state.sent.map((email) => email.idempotencyKey), keys);
 });
 
 test('nothing still waiting: no email, no event', async () => {
@@ -343,29 +275,8 @@ test('the label is hidden at zero and honest at the list limit', () => {
   assert.equal(waitingLabel(APPROVAL_LIST_LIMIT, APPROVAL_LIST_LIMIT), `${APPROVAL_LIST_LIMIT}+`);
 });
 
-test('a receipt states count, address, rule and the run log, and what remains if you stop them', () => {
-  const email = composeReceipt({
-    ruleId: RULE,
-    ruleName: 'Invoices',
-    noApprovalRuleName: 'Bookkeeping',
-    count: 3,
-    addresses: ['books@example.test'],
-  }, TOKEN);
-  assert.equal(email.subject, '3 forwards sent without approval');
-  assert.ok(!email.subject.includes('Invoices'), 'a rule can not match its own receipt by subject');
-  for (const part of [email.text, email.html]) {
-    assert.ok(part.includes('Invoices'));
-    assert.ok(part.includes('Bookkeeping'));
-    assert.ok(part.includes('books@example.test'));
-    assert.ok(part.includes(`/dashboard/automations?runs=${RULE}`));
-    assert.ok(part.includes('c=approval_receipts'));
-    assert.ok(part.includes('the run log on the Automations page is the record'));
-  }
-});
-
 test('a paused rule says what happens to the mail and how to resume', () => {
-  const email = composeCoveragePaused('Bookkeeping', TOKEN);
-  assert.ok(email.text.includes('Bookkeeping'));
+  const email = composeForwardNotice('coverage_paused', TOKEN);
   assert.ok(email.text.includes('wait for approval'));
   assert.ok(email.text.includes('switch it off and on'));
 });
@@ -374,10 +285,10 @@ function receiptStore(over: Record<string, unknown>) {
   const finished: unknown[] = [];
   const store: any = {
     claim: async () => [over],
-    ruleName: async () => 'Invoices',
+    ruleExists: async () => true,
     waiting: async () => { throw new Error('a receipt does not read the waiting list'); },
-    receipt: async () => ({ count: 2, addresses: ['books@example.test'], noApprovalRuleName: 'Bookkeeping' }),
-    noApprovalRuleName: async () => 'Bookkeeping',
+    receiptCount: async () => 2,
+    noApprovalRuleExists: async () => true,
     recipients: async () => [{ userId: 'u1', email: 'owner@example.test', unsubscribeToken: TOKEN }],
     finish: async (_id: string, outcome: unknown) => { finished.push(outcome); },
     logEvent: async () => {},
@@ -390,17 +301,17 @@ test('the dispatcher sends a receipt from the rows it counted', async () => {
   const sent: any[] = [];
   const summary = await dispatchForwardNotices(store, async (email: any) => { sent.push(email); return { ok: true, id: 'r1' }; });
   assert.equal(summary.sent, 1);
-  assert.equal(sent[0].subject, '2 forwards sent without approval');
+  assert.equal(sent[0].subject, 'Forwarding receipt');
   assert.deepEqual(finished, [{ status: 'sent' }]);
 });
 
 test('a receipt with nothing behind it is cancelled, and so is one for a removed rule', async () => {
   const empty = receiptStore({ id: 'n1', workspace_id: 'w', triage_rule_id: RULE, kind: 'receipt', attempts: 1 });
-  empty.store.receipt = async () => null;
+  empty.store.receiptCount = async () => 0;
   const summary = await dispatchForwardNotices(empty.store, async () => { throw new Error('no send'); });
   assert.equal(summary.cancelled, 1);
   const gone = receiptStore({ id: 'n2', workspace_id: 'w', triage_rule_id: null, no_approval_rule_id: 'x', kind: 'coverage_paused', attempts: 1 });
-  gone.store.noApprovalRuleName = async () => null;
+  gone.store.noApprovalRuleExists = async () => false;
   assert.equal((await dispatchForwardNotices(gone.store, async () => { throw new Error('no send'); })).cancelled, 1);
 });
 
@@ -416,6 +327,35 @@ test('the paused notice goes out with no automation attached', async () => {
 // ---------------------------------------------------------------------------
 
 const { SupabaseForwardNoticeStore } = await import('./forward-notices-store.ts');
+
+test('forward counts and existence checks never load message summaries, names or provider errors', async () => {
+  const queries: string[] = [];
+  const store = new SupabaseForwardNoticeStore({
+    from(table: string) {
+      return {
+        select(columns: string, options?: { head?: boolean }) {
+          queries.push(`${table}.${columns}${options?.head ? ':head' : ''}`);
+          return this;
+        },
+        eq() { return this; },
+        gt() { return this; },
+        order() { return this; },
+        limit() { return { data: [{ expires_at: new Date(Date.now() + 60000).toISOString() }] }; },
+        maybeSingle() { return { data: { id: RULE } }; },
+        then(resolve: (v: unknown) => unknown) { return resolve({ count: 2 }); },
+      };
+    },
+  } as any);
+  assert.equal(await store.ruleExists(RULE), true);
+  assert.equal(await store.noApprovalRuleExists(RULE), true);
+  assert.deepEqual(await store.waiting(RULE), { count: 1, expiringSoon: 1 });
+  assert.equal(await store.receiptCount('receipt-id'), 2);
+  assert.equal(await store.failedCount('failure-id'), 2);
+  assert.deepEqual(queries, [
+    'triage_rules.id', 'no_approval_rules.id', 'send_approvals.expires_at',
+    'send_approvals.id:head', 'send_approvals.id:head',
+  ]);
+});
 
 function storeDb(visibility: string | null) {
   const tables: Record<string, Array<Record<string, unknown>>> = {

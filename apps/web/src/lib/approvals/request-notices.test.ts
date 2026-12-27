@@ -1,5 +1,5 @@
 // ---------------------------------------------------------------------------
-// Approve held sends from email or Slack (MCPE-12): who is asked, what the
+// Notify approvers by email or Slack (MCPE-12): who is asked, what the
 // email and the Slack message say, and who may use a link.
 //
 // Run with: npm run test:approval-requests
@@ -14,7 +14,6 @@ const {
   composeRequestEmail,
   dispatchApprovalRequests,
   slackAllowed,
-  withholdContent,
 } = await import('./request-notices.ts');
 const { approvalAccess } = await import('./access.ts');
 const { checkLink, hashLinkToken, isLinkTokenShape, linkPath, newLinkToken } = await import('./request-links.ts');
@@ -114,7 +113,7 @@ test('a token is 43 base64url characters and only its hash is kept', () => {
   assert.equal(linkPath(token, 'approve'), `/approvals/link/${token}?d=approve`);
 });
 
-test('an email link works for its person only, once, until it expires', () => {
+test('a legacy email link works for its person only, once, until it expires', () => {
   const future = new Date(Date.now() + 60_000).toISOString();
   const link: any = { id: 'l', approval_id: 'a', workspace_id: 'w', user_id: 'u-1', channel: 'email', expires_at: future, used_at: null };
   assert.equal(checkLink(link, 'u-1').ok, true);
@@ -131,37 +130,17 @@ test('a Slack link names no person: any signed-in user passes the link check (th
 
 // --- the email -------------------------------------------------------------
 
-test('the email carries recipients, subject and body, escaped, and both links', () => {
-  const email = composeRequestEmail(model(), { approve: 'https://mcpemails.test/approvals/link/T?d=approve', reject: 'https://mcpemails.test/approvals/link/T?d=reject' }, 'unsub-token');
-  assert.equal(email.subject, 'A send from sales@example.com needs your approval');
-  assert.equal(email.subject.includes('Quote'), false, 'the held subject stays out of the subject line');
-  assert.match(email.text, /To: buyer@example\.org/);
-  assert.match(email.text, /Subject: Quote <b>Q4<\/b>/);
-  assert.match(email.text, /price is <script>/);
-  assert.match(email.text, /Approve: https:\/\/mcpemails\.test\/approvals\/link\/T\?d=approve/);
-  assert.match(email.text, /Reject: https:\/\/mcpemails\.test\/approvals\/link\/T\?d=reject/);
-  assert.equal(email.html.includes('<script>'), false);
-  assert.equal(email.html.includes('<b>Q4</b>'), false);
-  assert.match(email.html, /&lt;script&gt;/);
-  assert.match(email.html, /approvals\/link\/T\?d=approve/);
-  assert.match(email.html, /approvals\/link\/T\?d=reject/);
+test('the email sends reviewers to the signed-in dashboard without a decision link', () => {
+  const email = composeRequestEmail('unsub-token');
+  assert.equal(email.subject, 'A message is waiting for approval');
+  assert.match(email.text, /^https:\/\/mcpemails\.test\/dashboard\/approvals$/m);
+  assert.match(email.html, /href="https:\/\/mcpemails\.test\/dashboard\/approvals"/);
+  for (const part of [email.text, email.html]) {
+    assert.doesNotMatch(part, /approvals\/link|\?d=approve|\?d=reject/);
+    assert.match(part, /Sign in to MCPEmails/);
+    assert.match(part, /unsub-token/);
+  }
   assert.match(email.unsubscribe, /c=approval_notices/);
-});
-
-test('a redacted view stays redacted in the email', () => {
-  const email = composeRequestEmail(
-    model({ subject: '', recipients: { to: [], cc: [], bcc: [], bcc_count: 0 }, body: { text: null, html: null, truncated: false, unavailable: 'withheld_private' } }),
-    { approve: 'a', reject: 'r' },
-    'u',
-  );
-  assert.equal(/Subject:/.test(email.text), false);
-  assert.match(email.text, /only to people who can send from this mailbox/);
-});
-
-test('a long body is clipped and says so', () => {
-  const email = composeRequestEmail(model({ body: { text: 'x'.repeat(9000), html: null, truncated: false, unavailable: null } }), { approve: 'a', reject: 'r' }, 'u');
-  assert.match(email.text, /longer than this/);
-  assert.ok(email.text.length < 7000);
 });
 
 // --- Slack -----------------------------------------------------------------
@@ -230,7 +209,7 @@ function fakeStore(opts: {
   return { store, minted, events };
 }
 
-test('dispatch: a company mailbox emails each owner and admin with their own link, and posts once to Slack', async () => {
+test('dispatch: a company mailbox emails each owner and admin a generic notice and only creates a link for Slack', async () => {
   const held = { id: 'a-1', workspace_id: 'w', status: 'pending', expires_at: '2026-12-02T10:00:00.000Z', hold_reason: null, inbox_id: 'inbox-1', inbox: { visibility: 'company', owner_user_id: 'u-m', everyone_access: 'send' } };
   const { store, minted, events } = fakeStore({
     held,
@@ -246,15 +225,20 @@ test('dispatch: a company mailbox emails each owner and admin with their own lin
   );
   assert.deepEqual(sent.map((s) => s.to).sort(), ['u-a@example.com', 'u-o@example.com']);
   assert.equal(new Set(sent.map((s) => s.idempotencyKey)).size, 2);
-  assert.deepEqual(minted.map((m) => [m.channel, m.userId]), [['email', 'u-o'], ['email', 'u-a'], ['slack', null]]);
+  assert.deepEqual(minted.map((m) => [m.channel, m.userId]), [['slack', null]]);
   assert.ok(minted.every((m) => m.expiresAt === held.expires_at), 'links expire with the hold');
   assert.equal(posts.length, 1);
   assert.equal(summary.emailed, 2);
   assert.equal(summary.slacked, 1);
   assert.equal(events[0].status, 'sent');
-  // Each email has its own token: one person's link is not in another's email.
-  const tokenOf = (s: any) => /approvals\/link\/([A-Za-z0-9_-]+)\?d=approve/.exec(s.text)?.[1];
-  assert.notEqual(tokenOf(sent[0]), tokenOf(sent[1]));
+  assert.match(JSON.stringify(posts), /sales@example\.com/);
+  assert.match(JSON.stringify(posts), /price is/);
+  for (const email of sent) {
+    const body = JSON.stringify(email);
+    assert.doesNotMatch(body, /sales@example|buyer@example|Quote|price is|2026-12-02|approvals\/link|a-1|inbox-1/);
+    assert.match(email.idempotencyKey, /^approval-request-[0-9a-f]{64}$/);
+    assert.match(email.text, /dashboard\/approvals/);
+  }
 });
 
 test('dispatch: the person who renewed an expired request is not emailed, the others and Slack are', async () => {
@@ -291,10 +275,11 @@ test('dispatch: a private mailbox emails its owner only and posts nothing to Sla
   );
   assert.deepEqual(sent.map((s) => s.to), ['u-m@example.com']);
   assert.equal(posted, 0);
-  assert.deepEqual(minted.map((m) => m.channel), ['email']);
+  assert.deepEqual(minted, []);
+  assert.doesNotMatch(JSON.stringify(sent), /sales@example|buyer@example|Quote|price is|approvals\/link/);
 });
 
-test('dispatch: a chosen-people mailbox posts nothing to Slack; only people who can send get content', async () => {
+test('dispatch: a chosen-people mailbox posts nothing to Slack and no inbox information reaches email', async () => {
   const held = { id: 'a-5', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-5', inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: null } };
   const redacted = model({ subject: '', recipients: { to: [], cc: [], bcc: [], bcc_count: 0 }, body: { text: null, html: null, truncated: false, unavailable: 'withheld_private' } });
   const { store, minted, events } = fakeStore({
@@ -314,32 +299,36 @@ test('dispatch: a chosen-people mailbox posts nothing to Slack; only people who 
     async () => { posted += 1; return { ok: true }; },
   );
   assert.equal(posted, 0, 'nothing reaches the channel');
-  assert.deepEqual(minted.map((m) => m.channel), ['email', 'email', 'email'], 'no Slack link is minted');
+  assert.deepEqual(minted, []);
   assert.equal(summary.slacked, 0);
   assert.equal(events[0].payload.slack, 'none');
   const byTo = Object.fromEntries(sent.map((s) => [s.to, s]));
   assert.deepEqual(Object.keys(byTo).sort(), ['u-n@example.com', 'u-o@example.com', 'u-r@example.com']);
-  assert.match(byTo['u-o@example.com'].text, /buyer@example\.org/);
-  assert.match(byTo['u-o@example.com'].text, /Subject: Quote/);
-  for (const who of ['u-r@example.com', 'u-n@example.com']) {
-    const email = byTo[who];
-    assert.equal(email.text.includes('buyer@example.org'), false, `${who}: no recipients`);
-    assert.equal(/Subject:/.test(email.text), false, `${who}: no subject`);
-    assert.equal(email.text.includes('price is'), false, `${who}: no body`);
-    assert.equal(email.html.includes('price is'), false, `${who}: no body in the HTML`);
-    assert.match(email.text, /Approve: /, `${who}: may still decide`);
+  for (const email of sent) {
+    assert.doesNotMatch(JSON.stringify(email), /sales@example|buyer@example|Quote|price is|approvals\/link/);
+    assert.match(email.text, /dashboard\/approvals/);
   }
 });
 
-test('withholdContent keeps the decision, drops everything else', () => {
-  const out = withholdContent(model({ attachment_count: 2, attachments: [{ filename: 'a.pdf', mime_type: null, size_bytes: 1 }], reply_to: ['r@example.org'] }));
-  assert.deepEqual(out.recipients, { to: [], cc: [], bcc: [], bcc_count: 0 });
-  assert.equal(out.subject, '');
-  assert.equal(out.attachment_count, 0);
-  assert.deepEqual(out.attachments, []);
-  assert.deepEqual(out.reply_to, []);
-  assert.equal(out.body.unavailable, 'withheld_private');
-  assert.equal(out.canDecide, true);
+test('dispatch: a read-only approver gets a generic email and cannot supply Slack content', async () => {
+  const held = { id: 'a-6', workspace_id: 'w', status: 'pending', expires_at: null, hold_reason: null, inbox_id: 'inbox-6', inbox: { visibility: 'company', owner_user_id: 'x', everyone_access: 'read' } };
+  const { store, minted } = fakeStore({
+    held,
+    members: [{ userId: 'u-r', role: 'admin' }],
+    senders: [],
+    webhook: 'https://hooks.slack.com/services/T000/B000/XXXXXXXXXXXX',
+  });
+  const summary = await dispatchApprovalRequests(
+    store,
+    async (email) => {
+      assert.doesNotMatch(JSON.stringify(email), /sales@example|buyer@example|Quote|price is/);
+      return { ok: true, id: 'id' };
+    },
+    async () => assert.fail('Slack must not receive a read-only approver’s review'),
+  );
+  assert.equal(summary.emailed, 1);
+  assert.equal(summary.failed, 0);
+  assert.deepEqual(minted, []);
 });
 
 test('dispatch: someone the review page would not let decide gets nothing', async () => {

@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-27',
+    kind: 'changed',
+    title: 'Approval emails now link to the dashboard',
+    body: 'Sign in to review a message and decide whether to send it. Earlier notifications could include a message preview or forwarding addresses. New notices keep those details in the dashboard.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'improved',
     title: 'Permissions, prompts and dates follow your language',
     body:

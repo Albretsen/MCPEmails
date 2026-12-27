@@ -193,8 +193,8 @@
       },
       {
         "provider": "Resend",
-        "purpose": "Konto-, Abrechnungs- und Support-E-Mails, Freigabeanfragen für angehaltene Sendungen (sie enthalten einen Teil der angehaltenen Nachricht) sowie Marketing-E-Mails, wenn Sie eingewilligt haben",
-        "location": "EU (Irland); Resend Inc. ist ein US-Unternehmen"
+        "purpose": "Konto-, Abrechnungs- und Support-E-Mails, Freigabeanfragen für angehaltene Sendungen sowie Marketing-E-Mails, wenn Sie eingewilligt haben",
+        "location": "Versand aus Irland. Resend speichert E-Mails und Zustellprotokolle in den USA."
       },
       {
         "provider": "Migadu",

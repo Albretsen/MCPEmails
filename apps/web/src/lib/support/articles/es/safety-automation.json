@@ -56,18 +56,18 @@
     },
     {
       "id": "approve-from-email-or-slack",
-      "title": "Aprobar envíos retenidos desde el correo o Slack",
-      "summary": "Quienes pueden decidir un envío retenido reciben un correo con Approve y Reject. Decidir sigue requiriendo iniciar sesión.",
+      "title": "Avisos por correo y Slack para envíos retenidos",
+      "summary": "El aviso por correo enlaza al panel y no incluye datos del buzón ni el contenido del mensaje.",
       "keywords": "aprobar correo slack enlace botón envío retenido aviso webhook canal móvil rechazar",
       "steps": [
-        "Más o menos un minuto después de retener un envío, recibes un correo con Approve y Reject.",
-        "Pulsa uno. MCPEmails abre el envío. Inicia sesión si te lo pide.",
+        "Abre el enlace del aviso e inicia sesión si se te solicita.",
+        "En Aprobaciones, selecciona el envío que quieres revisar.",
         "Revísalo y pulsa Aprobar y enviar o Rechazar para confirmar.",
         "Para Slack: en Aprobaciones, en Ajustes, elige Conectar junto a Canal de Slack. Pega la URL del webhook entrante de Slack y elige Conectar.",
         "Cómo obtener una URL de webhook, debajo del campo, explica cómo crear una."
       ],
       "body": [
-        "Cada enlace funciona una vez y caduca con el envío. Los reenvíos retenidos de una automatización llegan en un solo correo por automatización, con un enlace a Aprobaciones, donde los decides. Lo reciben los propietarios y administradores, o solo el propietario si el buzón es privado. Solo un propietario o administrador puede conectar Slack. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
+        "Si una automatización retiene reenvíos, recibes un aviso por automatización con un enlace a Aprobaciones. Lo reciben los propietarios y administradores, o solo el propietario si el buzón es privado. Solo un propietario o administrador puede conectar Slack. Solo se publican en Slack los envíos de buzones de empresa compartidos con todos, nunca de buzones privados ni de los compartidos con personas elegidas."
       ],
       "links": [
         {

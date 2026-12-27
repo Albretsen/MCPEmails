@@ -193,8 +193,8 @@
       },
       {
         "provider": "Resend",
-        "purpose": "E-mails de compte, de facturation et de support, demandes d'approbation des envois retenus (elles contiennent une partie du message retenu) et e-mails marketing si vous y avez consenti",
-        "location": "UE (Irlande) ; Resend Inc. est une entreprise américaine"
+        "purpose": "E-mails de compte, de facturation et de support, demandes d'approbation des envois retenus et e-mails marketing si vous y avez consenti",
+        "location": "Envoi depuis l’Irlande. Resend stocke les e-mails et les journaux de livraison aux États-Unis."
       },
       {
         "provider": "Migadu",

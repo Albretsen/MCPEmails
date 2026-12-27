@@ -100,7 +100,7 @@ In Pro und Business kann ein Aufruf alle Postfächer auf einmal durchsuchen. In 
 
 ## Ein Mensch bleibt am Senden-Knopf
 
-Stellen Sie die **Versandregel** eines Postfachs auf **Vor dem Senden prüfen**, und jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden aus diesem Postfach wartet auf die Freigabe durch eine angemeldete Person: auf der Seite **Freigaben** im Dashboard, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Smartphone. Die Einstellung gilt pro Postfach: Das Rechnungspostfach kann zurückgehalten werden, während Ihr eigenes frei sendet. Sie ist in jedem Tarif enthalten, auch in Free. Siehe [Freigabe durch einen Menschen für KI-E-Mails](/blog/approve-ai-agent-email-sends).
+Stellen Sie die **Versandregel** eines Postfachs auf **Vor dem Senden prüfen**, und jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden aus diesem Postfach wartet auf die Freigabe durch eine angemeldete Person: auf der Seite **Freigaben** im Dashboard oder in der MCPEmails-App auf dem Smartphone. Die Einstellung gilt pro Postfach: Das Rechnungspostfach kann zurückgehalten werden, während Ihr eigenes frei sendet. Sie ist in jedem Tarif enthalten, auch in Free. Siehe [Freigabe durch einen Menschen für KI-E-Mails](/blog/approve-ai-agent-email-sends).
 
 ## Wie viele Postfächer jeder Tarif verbindet
 
