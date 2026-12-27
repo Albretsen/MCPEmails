@@ -36,7 +36,7 @@ Un [cabinet comptable](/for/accountants) peut faire ce test avant d’envoyer de
 Chaque voie se termine par la décision d’une personne connectée.
 
 - **La page Approbations** du tableau de bord. Cliquez sur **Vérifier et approuver**, puis sur **Approuver et envoyer**, ou cliquez sur **Refuser**.
-- **L’e-mail d’approbation.** Environ une minute après qu’un envoi a été retenu, les personnes qui peuvent en décider reçoivent un e-mail avec des boutons pour approuver ou refuser. Chaque bouton ouvre une page où vous confirmez en étant connecté. Les liens cessent de fonctionner une fois l’envoi décidé ou expiré. Les transferts d’une automatisation arrivent dans un seul e-mail par automatisation, avec un lien vers **Approbations** à la place des boutons.
+- **Notifications par e-mail.** Le lien ouvre la page **Approbations** du tableau de bord. Connectez-vous pour lire le message et décider de son envoi. La notification ne contient ni les informations de la boîte ni le contenu du message.
 - **Slack**, pour les boîtes d’entreprise partagées avec tout l’espace de travail. Un propriétaire ou un administrateur ouvre **Approbations**, puis **Réglages**, **Canal Slack** et **Connecter**, et colle une URL de webhook entrant Slack. Le canal reçoit un message par envoi retenu, avec des boutons qui ouvrent MCPEmails. Les envois des boîtes privées et des boîtes partagées avec des personnes choisies ne sont jamais publiés dans Slack.
 - **L’application MCPEmails** pour iPhone et Android. Vérifiez, modifiez, approuvez ou rejetez un envoi retenu, un par un ou plusieurs à la fois, avec des notifications push facultatives. L’application est gratuite, et les liens figurent en bas de chaque page de mcpemails.com.
 

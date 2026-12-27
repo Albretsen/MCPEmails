@@ -100,7 +100,7 @@ Med Pro og Business kan ett kall søke i alle postkassene samtidig. Med Gratis o
 
 ## Hold et menneske ved sendeknappen
 
-Sett **Senderegel** for en postkasse til **Se gjennom før sending**, så venter hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagte sending fra den på en innlogget godkjenning: på siden **Godkjenninger** i dashbordet, fra godkjennings-e-posten eller i MCPEmails-appen på telefonen. Innstillingen gjelder per postkasse, så fakturainnboksen kan holdes tilbake mens din egen sender fritt. Den er med på alle planer, også Gratis. Se [menneskelig godkjenning av e-post sendt av AI](/blog/approve-ai-agent-email-sends).
+Sett **Senderegel** for en postkasse til **Se gjennom før sending**, så venter hver sending, hvert svar, hver videresending, hver sending av utkast og hver planlagte sending fra den på en innlogget godkjenning: på siden **Godkjenninger** i dashbordet eller i MCPEmails-appen på telefonen. Innstillingen gjelder per postkasse, så fakturainnboksen kan holdes tilbake mens din egen sender fritt. Den er med på alle planer, også Gratis. Se [menneskelig godkjenning av e-post sendt av AI](/blog/approve-ai-agent-email-sends).
 
 ## Hvor mange postkasser hver plan kobler til
 

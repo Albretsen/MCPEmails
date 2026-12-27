@@ -3,13 +3,10 @@
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { deliveryReasonFromDetail, loadScheduledSendsByApproval, provablyNotSent, type DeliveryReason } from '@/lib/approvals/delivery';
-import { readSummary } from '@/lib/approvals/payload';
 import type { Database, Json } from '@/types/database.types';
 import {
   EXPIRES_SOON_MS,
   type ClaimedNotice,
-  type FailedForwards,
   type NoticeFinish,
   type NoticeRecipient,
   type NoticeStore,
@@ -40,16 +37,16 @@ export class SupabaseForwardNoticeStore implements NoticeStore {
     }));
   }
 
-  async ruleName(ruleId: string): Promise<string | null> {
-    const { data, error } = await this.db.from('triage_rules').select('name').eq('id', ruleId).maybeSingle();
+  async ruleExists(ruleId: string): Promise<boolean> {
+    const { data, error } = await this.db.from('triage_rules').select('id').eq('id', ruleId).maybeSingle();
     if (error) throw new Error(error.message);
-    return data?.name ?? null;
+    return !!data;
   }
 
   async waiting(ruleId: string): Promise<WaitingForwards | null> {
     const { data, error } = await this.db
       .from('send_approvals')
-      .select('summary, expires_at')
+      .select('expires_at')
       .eq('triage_rule_id', ruleId)
       .eq('status', 'pending')
       .gt('expires_at', new Date().toISOString())
@@ -58,86 +55,34 @@ export class SupabaseForwardNoticeStore implements NoticeStore {
     if (error) throw new Error(error.message);
     const rows = data ?? [];
     if (rows.length === 0) return null;
-    const addresses = new Set<string>();
-    const shapes = new Set<string>();
-    for (const row of rows) {
-      const to = readSummary(row.summary).to;
-      const own = Array.isArray(to) ? to.filter((address): address is string => typeof address === 'string' && Boolean(address)) : [];
-      own.forEach((address) => addresses.add(address));
-      shapes.add([...own].map((address) => address.trim().toLowerCase()).sort().join(','));
-    }
     const soonBefore = Date.now() + EXPIRES_SOON_MS;
     return {
       count: rows.length,
-      addresses: [...addresses],
-      deadline: rows[0].expires_at as string,
       expiringSoon: rows.filter((row) => Date.parse(row.expires_at as string) <= soonBefore).length,
-      addressesVary: shapes.size > 1,
     };
   }
 
-  async receipt(noticeId: string) {
-    const { data, error } = await this.db
+  private async noticeCount(column: 'receipt_notice_id' | 'failed_notice_id', noticeId: string): Promise<number> {
+    const { count, error } = await this.db
       .from('send_approvals')
-      .select('summary, no_approval_rule_name, decided_at')
-      .eq('receipt_notice_id', noticeId)
-      .order('decided_at', { ascending: true })
-      .limit(WAITING_READ_LIMIT);
+      .select('id', { count: 'exact', head: true })
+      .eq(column, noticeId);
     if (error) throw new Error(error.message);
-    const rows = data ?? [];
-    if (rows.length === 0) return null;
-    const addresses = new Set<string>();
-    for (const row of rows) {
-      const to = readSummary(row.summary).to;
-      if (Array.isArray(to)) {
-        for (const address of to) if (typeof address === 'string' && address) addresses.add(address);
-      }
-    }
-    return { count: rows.length, addresses: [...addresses], noApprovalRuleName: rows[0].no_approval_rule_name ?? null };
+    return count ?? 0;
   }
 
-  async failed(noticeId: string, workspaceId: string): Promise<FailedForwards | null> {
-    const { data, error } = await this.db
-      .from('send_approvals')
-      .select('id, summary, triage_rule_id, decided_at')
-      .eq('failed_notice_id', noticeId)
-      .limit(WAITING_READ_LIMIT);
-    if (error) throw new Error(error.message);
-    const rows = data ?? [];
-    if (rows.length === 0) return null;
-    const ruleIds = [...new Set(rows.map((row) => row.triage_rule_id).filter((id): id is string => Boolean(id)))];
-    const { data: liveRules, error: rulesError } = await this.db
-      .from('triage_rules').select('id').in('id', ruleIds).is('deleted_at', null);
-    if (rulesError) throw new Error(rulesError.message);
-    const live = new Set((liveRules ?? []).map((rule) => rule.id));
-    const markers = await loadScheduledSendsByApproval(this.db, workspaceId, rows.map((row) => row.id));
-    const addresses = new Set<string>();
-    const reasons = new Set<DeliveryReason>();
-    let canRetry = 0;
-    let mayHaveSent = 0;
-    for (const row of rows) {
-      const to = readSummary(row.summary).to;
-      if (Array.isArray(to)) {
-        for (const address of to) if (typeof address === 'string' && address) addresses.add(address);
-      }
-      const marker = markers.get(row.id);
-      reasons.add(deliveryReasonFromDetail(marker?.error_detail));
-      if (!provablyNotSent(marker)) mayHaveSent += 1;
-      else if (row.triage_rule_id && live.has(row.triage_rule_id)) canRetry += 1;
-    }
-    return {
-      count: rows.length,
-      addresses: [...addresses],
-      canRetry,
-      mayHaveSent,
-      reason: reasons.size === 1 ? [...reasons][0] : null,
-    };
+  receiptCount(noticeId: string) {
+    return this.noticeCount('receipt_notice_id', noticeId);
   }
 
-  async noApprovalRuleName(ruleId: string): Promise<string | null> {
-    const { data, error } = await this.db.from('no_approval_rules').select('name').eq('id', ruleId).maybeSingle();
+  failedCount(noticeId: string) {
+    return this.noticeCount('failed_notice_id', noticeId);
+  }
+
+  async noApprovalRuleExists(ruleId: string): Promise<boolean> {
+    const { data, error } = await this.db.from('no_approval_rules').select('id').eq('id', ruleId).maybeSingle();
     if (error) throw new Error(error.message);
-    return data?.name ?? null;
+    return !!data;
   }
 
   async recipients(workspaceId: string, category: string, ruleId?: string | null): Promise<NoticeRecipient[]> {

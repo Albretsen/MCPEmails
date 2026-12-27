@@ -56,18 +56,18 @@
     },
     {
       "id": "approve-from-email-or-slack",
-      "title": "Zurückgehaltene E-Mails per E-Mail oder Slack freigeben",
-      "summary": "Wer über eine zurückgehaltene E-Mail entscheiden darf, bekommt eine E-Mail mit Schaltflächen zum Freigeben und Ablehnen. Für die Entscheidung müssen Sie trotzdem angemeldet sein.",
+      "title": "Benachrichtigungen per E-Mail und Slack zu ausstehenden Freigaben",
+      "summary": "Die E-Mail verlinkt auf das Dashboard und enthält weder Postfachdaten noch Nachrichteninhalte.",
       "keywords": "freigeben e-mail slack link schaltfläche zurückgehaltene e-mail benachrichtigung webhook kanal handy ablehnen approve notification channel phone reject",
       "steps": [
-        "Etwa eine Minute nachdem eine E-Mail zurückgehalten wurde, bekommen Sie eine E-Mail mit Schaltflächen zum Freigeben und Ablehnen.",
-        "Drücken Sie eine davon. MCPEmails öffnet die zurückgehaltene E-Mail. Melden Sie sich an, wenn Sie gefragt werden.",
+        "Öffnen Sie den Link in der E-Mail und melden Sie sich bei Bedarf an.",
+        "Wählen Sie auf der Seite Freigaben die Nachricht aus, die Sie prüfen möchten.",
         "Prüfen Sie sie und bestätigen Sie dann mit Freigeben und senden oder Ablehnen.",
         "Für Slack: Wählen Sie unter Freigaben im Bereich Einstellungen neben Slack-Kanal die Schaltfläche Verbinden. Fügen Sie die URL des eingehenden Slack-Webhooks ein und wählen Sie Verbinden.",
         "Der Hinweis So bekommen Sie eine Webhook-URL unter dem Feld zeigt, wie Sie eine anlegen."
       ],
       "body": [
-        "Jeder Link funktioniert einmal und läuft zusammen mit der zurückgehaltenen E-Mail ab. Weiterleitungen, die eine Automatisierung zurückhält, kommen in einer E-Mail pro Automatisierung, mit einem Link zu Freigaben, wo Sie darüber entscheiden. Sie geht an Inhaber und Admins, bei einem privaten Postfach nur an dessen Inhaber. Slack verbinden kann nur ein Inhaber oder Admin. In Slack erscheinen nur E-Mails aus Firmenpostfächern, die mit allen geteilt sind, nie aus privaten Postfächern oder aus solchen, die nur mit ausgewählten Personen geteilt sind."
+        "Wenn eine Automatisierung Weiterleitungen zurückhält, erhalten Sie pro Automatisierung eine Benachrichtigung mit einem Link zu Freigaben. Sie geht an Inhaber und Admins, bei einem privaten Postfach nur an dessen Inhaber. Slack verbinden kann nur ein Inhaber oder Admin. In Slack erscheinen nur E-Mails aus Firmenpostfächern, die mit allen geteilt sind, nie aus privaten Postfächern oder aus solchen, die nur mit ausgewählten Personen geteilt sind."
       ],
       "links": [
         {

@@ -57,8 +57,7 @@ const resendSender: RequestSender = async (email) => {
         html: email.html,
         text: email.text,
         headers: {
-          // A forward rule in the approver's own mailbox must never relay this
-          // email, which carries a held message and live links.
+          // Keep approval notices out of forwarding rules to avoid mail loops.
           [NOTICE_LOOP_GUARD_HEADER]: 'notice',
           'List-Unsubscribe': `<${email.unsubscribe}>`,
           'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',

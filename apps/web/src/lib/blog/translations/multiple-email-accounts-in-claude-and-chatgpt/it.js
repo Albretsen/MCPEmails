@@ -100,7 +100,7 @@ Con Pro e Business una sola chiamata può cercare in tutte le caselle insieme. C
 
 ## L'ultima parola sull'invio resta a una persona
 
-Imposta la **Regola di invio** di una casella su **Controlla prima di inviare** e ogni invio, risposta, inoltro, invio di bozza e invio programmato da quella casella aspetta un'approvazione con accesso effettuato: nella pagina **Approvazioni** della dashboard, dall'email di approvazione o nell'app MCPEmails per telefono. Si imposta casella per casella, quindi gli invii dalla casella delle fatture possono restare in attesa di approvazione mentre dalla tua partono liberamente. È inclusa in tutti i piani, anche in Free. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
+Imposta la **Regola di invio** di una casella su **Controlla prima di inviare** e ogni invio, risposta, inoltro, invio di bozza e invio programmato da quella casella aspetta un'approvazione con accesso effettuato: nella pagina **Approvazioni** della dashboard o nell'app MCPEmails per telefono. Si imposta casella per casella, quindi gli invii dalla casella delle fatture possono restare in attesa di approvazione mentre dalla tua partono liberamente. È inclusa in tutti i piani, anche in Free. Vedi [approvazione umana per le email inviate dall'AI](/blog/approve-ai-agent-email-sends).
 
 ## Quante caselle collega ogni piano
 

@@ -413,7 +413,7 @@ const en = {
         {
           items: [
             '**Send automatically**: the send goes out and the result carries its `message_id`.',
-            '**Review before sending**: the send returns `status: "pending_approval"` with an `approval_id` and a `review_url`. Nothing has left. It goes out when a signed-in person approves it: on the **Approvals** page, from the approval email, or in the MCPEmails phone app. An API key can never approve.',
+            '**Review before sending**: the send returns `status: "pending_approval"` with an `approval_id` and a `review_url`. Nothing has left. It goes out when a signed-in person approves it: on the **Approvals** page or in the MCPEmails phone app. An API key can never approve.',
             '**Confirm in chat**: the first call is refused with `isError: true` and `chat_confirmation_required`, and nothing is sent. `_meta["com.mcpemails/chat_confirmation"]` carries a `confirmation` code. Repeat the identical call with that code as `confirmation`, at least 5 seconds and at most 30 minutes later. A changed message needs a new code. This rule is meant for chat assistants; an unattended script should use one of the other two.',
           ],
         },
@@ -708,7 +708,7 @@ const nb = {
         {
           items: [
             '**Send automatisk**: sendingen går ut, og resultatet inneholder `message_id`.',
-            '**Se gjennom før sending**: sendingen returnerer `status: "pending_approval"` med en `approval_id` og en `review_url`. Ingenting har gått ut. Den sendes når en innlogget person godkjenner den: på siden **Godkjenninger**, fra godkjennings-e-posten eller i MCPEmails-appen på mobilen. En API-nøkkel kan aldri godkjenne.',
+            '**Se gjennom før sending**: sendingen returnerer `status: "pending_approval"` med en `approval_id` og en `review_url`. Ingenting har gått ut. Den sendes når en innlogget person godkjenner den: på siden **Godkjenninger** eller i MCPEmails-appen på mobilen. En API-nøkkel kan aldri godkjenne.',
             '**Bekreft i chatten**: det første kallet avvises med `isError: true` og `chat_confirmation_required`, og ingenting sendes. `_meta["com.mcpemails/chat_confirmation"]` inneholder en `confirmation`-kode. Gjenta det identiske kallet med den koden som `confirmation`, minst 5 sekunder og høyst 30 minutter senere. En endret melding trenger en ny kode. Denne regelen er laget for chat-assistenter; et skript uten tilsyn bør bruke en av de to andre.',
           ],
         },
@@ -1007,7 +1007,7 @@ const es = {
         {
           items: [
             '**Enviar automáticamente**: el envío sale y el resultado trae su `message_id`.',
-            '**Revisar antes de enviar**: el envío devuelve `status: "pending_approval"` con un `approval_id` y una `review_url`. No ha salido nada. Sale cuando lo aprueba una persona con la sesión iniciada: en la página **Aprobaciones**, desde el correo de aprobación o en la app de MCPEmails para el teléfono. Una clave de API nunca puede aprobar.',
+            '**Revisar antes de enviar**: el envío devuelve `status: "pending_approval"` con un `approval_id` y una `review_url`. No ha salido nada. Sale cuando lo aprueba una persona con la sesión iniciada: en la página **Aprobaciones** o en la app de MCPEmails para el teléfono. Una clave de API nunca puede aprobar.',
             '**Confirmar en el chat**: la primera llamada se rechaza con `isError: true` y `chat_confirmation_required`, y no se envía nada. `_meta["com.mcpemails/chat_confirmation"]` trae un código `confirmation`. Repite la misma llamada con ese código como `confirmation`, como mínimo 5 segundos y como máximo 30 minutos después. Un mensaje modificado necesita un código nuevo. Esta regla está pensada para asistentes de chat; un script desatendido debería usar una de las otras dos.',
           ],
         },
@@ -1306,7 +1306,7 @@ const fr = {
         {
           items: [
             "**Envoyer automatiquement** : l'envoi part et le résultat contient son `message_id`.",
-            '**Vérifier avant l’envoi** : l\'envoi renvoie `status: "pending_approval"` avec un `approval_id` et une `review_url`. Rien n\'est parti. Il part quand une personne connectée l\'approuve : sur la page **Approbations**, depuis l\'e-mail d\'approbation ou dans l\'application mobile MCPEmails. Une clé API ne peut jamais approuver.',
+            '**Vérifier avant l’envoi** : l\'envoi renvoie `status: "pending_approval"` avec un `approval_id` et une `review_url`. Rien n\'est parti. Il part quand une personne connectée l\'approuve : sur la page **Approbations** ou dans l\'application mobile MCPEmails. Une clé API ne peut jamais approuver.',
             '**Confirmer dans le chat** : le premier appel est refusé avec `isError: true` et `chat_confirmation_required`, et rien n\'est envoyé. `_meta["com.mcpemails/chat_confirmation"]` contient un code `confirmation`. Répétez l\'appel à l\'identique avec ce code comme `confirmation`, au moins 5 secondes et au plus 30 minutes plus tard. Un message modifié demande un nouveau code. Cette règle est pensée pour les assistants de chat ; un script sans surveillance doit utiliser l\'une des deux autres.',
           ],
         },
@@ -1605,7 +1605,7 @@ const de = {
         {
           items: [
             '**Automatisch senden**: Die Sendung geht raus, und das Ergebnis enthält ihre `message_id`.',
-            '**Vor dem Senden prüfen**: Die Sendung liefert `status: "pending_approval"` mit einer `approval_id` und einer `review_url`. Nichts hat das Postfach verlassen. Sie geht raus, wenn eine angemeldete Person sie freigibt: auf der Seite **Freigaben**, über die Freigabe-E-Mail oder in der MCPEmails-App auf dem Handy. Ein API-Schlüssel kann nie freigeben.',
+            '**Vor dem Senden prüfen**: Die Sendung liefert `status: "pending_approval"` mit einer `approval_id` und einer `review_url`. Nichts hat das Postfach verlassen. Sie geht raus, wenn eine angemeldete Person sie freigibt: auf der Seite **Freigaben** oder in der MCPEmails-App auf dem Handy. Ein API-Schlüssel kann nie freigeben.',
             '**Im Chat bestätigen**: Der erste Aufruf wird mit `isError: true` und `chat_confirmation_required` abgelehnt, und nichts wird gesendet. `_meta["com.mcpemails/chat_confirmation"]` enthält einen `confirmation`-Code. Wiederholen Sie den identischen Aufruf mit diesem Code als `confirmation`, frühestens 5 Sekunden und spätestens 30 Minuten später. Eine geänderte Nachricht braucht einen neuen Code. Diese Regel ist für Chat-Assistenten gedacht; ein unbeaufsichtigtes Skript sollte eine der beiden anderen nutzen.',
           ],
         },
@@ -1904,7 +1904,7 @@ const pt = {
         {
           items: [
             '**Enviar automaticamente**: a mensagem é enviada e o resultado traz o `message_id` dela.',
-            '**Revisar antes de enviar**: o envio retorna `status: "pending_approval"` com um `approval_id` e uma `review_url`. Nada saiu. A mensagem é enviada quando alguém com login feito aprova: na página **Aprovações**, pelo e-mail de aprovação ou no app do MCPEmails para celular. Uma chave de API nunca pode aprovar.',
+            '**Revisar antes de enviar**: o envio retorna `status: "pending_approval"` com um `approval_id` e uma `review_url`. Nada saiu. A mensagem é enviada quando alguém com login feito aprova: na página **Aprovações** ou no app do MCPEmails para celular. Uma chave de API nunca pode aprovar.',
             '**Confirmar no chat**: a primeira chamada é recusada com `isError: true` e `chat_confirmation_required`, e nada é enviado. `_meta["com.mcpemails/chat_confirmation"]` traz um código `confirmation`. Repita a chamada idêntica com esse código em `confirmation`, no mínimo 5 segundos e no máximo 30 minutos depois. Uma mensagem alterada precisa de um novo código. Essa regra foi pensada para assistentes de chat; um script sem supervisão deve usar uma das outras duas.',
           ],
         },
@@ -2203,7 +2203,7 @@ const ja = {
         {
           items: [
             '**自動送信**：メールは送信され、結果に`message_id`が含まれます。',
-            '**送信前に確認**：`status: "pending_approval"`が、`approval_id`と`review_url`とともに返ります。この時点では何も送信されていません。サインインした人が承認すると送信されます。承認は**承認**ページ、承認依頼のメール、MCPEmailsのスマートフォンアプリで行えます。APIキーが承認することはできません。',
+            '**送信前に確認**：`status: "pending_approval"`が、`approval_id`と`review_url`とともに返ります。この時点では何も送信されていません。サインインした人が承認すると送信されます。承認は**承認**ページまたはMCPEmailsのスマートフォンアプリで行えます。APIキーが承認することはできません。',
             '**チャットで確認**：最初の呼び出しは`isError: true`と`chat_confirmation_required`で拒否され、何も送信されません。`_meta["com.mcpemails/chat_confirmation"]`に`confirmation`コードが入っています。そのコードを`confirmation`に指定して、5秒以上30分以内に同じ呼び出しを繰り返してください。メッセージを変更した場合は、新しいコードが必要です。このルールはチャットアシスタント向けです。無人で動くスクリプトには、ほかの2つのいずれかを使ってください。',
           ],
         },
@@ -2502,7 +2502,7 @@ const it = {
         {
           items: [
             "**Invia automaticamente**: l'invio parte e il risultato contiene il suo `message_id`.",
-            '**Controlla prima di inviare**: l\'invio restituisce `status: "pending_approval"` con un `approval_id` e un `review_url`. Non è partito nulla. Parte quando lo approva una persona che ha effettuato l\'accesso: nella pagina **Approvazioni**, dall\'email di approvazione o nell\'app MCPEmails per telefono. Una chiave API non può mai approvare.',
+            '**Controlla prima di inviare**: l\'invio restituisce `status: "pending_approval"` con un `approval_id` e un `review_url`. Non è partito nulla. Parte quando lo approva una persona che ha effettuato l\'accesso: nella pagina **Approvazioni** o nell\'app MCPEmails per telefono. Una chiave API non può mai approvare.',
             '**Conferma in chat**: la prima chiamata viene rifiutata con `isError: true` e `chat_confirmation_required`, e non viene inviato nulla. `_meta["com.mcpemails/chat_confirmation"]` contiene un codice `confirmation`. Ripeti la chiamata identica con quel codice come `confirmation`, almeno 5 secondi e al massimo 30 minuti dopo. Un messaggio modificato richiede un nuovo codice. Questa regola è pensata per gli assistenti in chat; uno script non presidiato dovrebbe usare una delle altre due.',
           ],
         },
@@ -2801,7 +2801,7 @@ const ko = {
         {
           items: [
             '**자동 전송**: 메일이 발송되고 결과에 `message_id`가 담깁니다.',
-            '**전송 전 검토**: 발송은 `approval_id`와 `review_url`이 담긴 `status: "pending_approval"`을 반환합니다. 아직 아무것도 나가지 않았습니다. 로그인한 사람이 **승인** 페이지, 승인 이메일, MCPEmails 휴대전화 앱 중 한 곳에서 승인하면 발송됩니다. API 키는 절대 승인할 수 없습니다.',
+            '**전송 전 검토**: 발송은 `approval_id`와 `review_url`이 담긴 `status: "pending_approval"`을 반환합니다. 아직 아무것도 나가지 않았습니다. 로그인한 사람이 **승인** 페이지 또는 MCPEmails 휴대전화 앱에서 승인하면 발송됩니다. API 키는 절대 승인할 수 없습니다.',
             '**채팅에서 확인**: 첫 호출은 `isError: true`와 `chat_confirmation_required`로 거부되며 아무것도 발송되지 않습니다. `_meta["com.mcpemails/chat_confirmation"]`에 `confirmation` 코드가 담깁니다. 최소 5초, 최대 30분 뒤에 그 코드를 `confirmation`으로 넣어 동일한 호출을 반복하세요. 메일이 바뀌면 새 코드가 필요합니다. 이 규칙은 채팅 어시스턴트용이므로, 무인 스크립트에는 나머지 둘 중 하나를 사용하세요.',
           ],
         },
@@ -3100,7 +3100,7 @@ const zh = {
         {
           items: [
             '**自动发送**：邮件发出，结果中带有它的 `message_id`。',
-            '**发送前审批**：发送返回 `status: "pending_approval"`，附带 `approval_id` 和 `review_url`。此时没有任何内容发出。由已登录的人批准后才会发出：在 **审批** 页面、通过审批邮件，或在 MCPEmails 手机应用中。API 密钥永远不能批准。',
+            '**发送前审批**：发送返回 `status: "pending_approval"`，附带 `approval_id` 和 `review_url`。此时没有任何内容发出。由已登录的人批准后才会发出：在 **审批** 页面或在 MCPEmails 手机应用中。API 密钥永远不能批准。',
             '**在对话中确认**：首次调用以 `isError: true` 和 `chat_confirmation_required` 被拒绝，不发送任何内容。`_meta["com.mcpemails/chat_confirmation"]` 带有一个 `confirmation` 代码。在至少 5 秒、最多 30 分钟之后，带上该代码作为 `confirmation` 重复完全相同的调用。邮件内容有变动则需要新代码。此规则面向聊天助手；无人值守的脚本应使用另外两种之一。',
           ],
         },

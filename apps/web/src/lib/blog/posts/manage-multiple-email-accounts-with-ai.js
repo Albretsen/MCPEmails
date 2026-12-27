@@ -65,7 +65,7 @@ Signatures are per inbox too: a formal one on the work address, nothing on the p
 
 Review is configured per mailbox. Open the inbox in the dashboard and pick its **Sending rule**: **Review before sending** (nothing leaves until a signed-in person approves; tick **Show review card in chat** to see the email in the conversation too), **Confirm in chat** (the assistant shows you the email and asks for a yes in chat, which is not a signed-in approval), or **Send automatically** (no routine confirmation; safety holds still apply).
 
-That is what makes a mixed setup comfortable: leave the side-business mailbox on **Send automatically**, hold every work send for review. With **Review before sending** the email is prepared but not delivered until someone approves it, signed in: the mailbox's owner for a private mailbox, a workspace owner or admin for a company mailbox. Approve on the **Approvals** page, from the approval email, or in the MCPEmails phone app. The card in the chat can reject a send but cannot approve one. [Human approval for AI agent email sends](/blog/approve-ai-agent-email-sends) goes deeper.
+That is what makes a mixed setup comfortable: leave the side-business mailbox on **Send automatically**, hold every work send for review. With **Review before sending** the email is prepared but not delivered until someone approves it, signed in: the mailbox's owner for a private mailbox, a workspace owner or admin for a company mailbox. Approve on the **Approvals** page or in the MCPEmails phone app. The card in the chat can reject a send but cannot approve one. [Human approval for AI agent email sends](/blog/approve-ai-agent-email-sends) goes deeper.
 
 ## Three cross-inbox routines worth stealing
 

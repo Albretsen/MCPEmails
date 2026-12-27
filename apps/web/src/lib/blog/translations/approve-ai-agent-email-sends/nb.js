@@ -36,7 +36,7 @@ Et [regnskapskontor](/for/accountants) kan prøve dette før det sender fakturap
 Hver vei ender med at en innlogget person tar avgjørelsen.
 
 - **Siden Godkjenninger** i dashbordet. Klikk **Se over og godkjenn** og så **Godkjenn og send**, eller klikk **Avvis**.
-- **Godkjennings-e-posten.** Omtrent ett minutt etter at en sending er holdt tilbake, får de som kan avgjøre den, en e-post med knapper for å godkjenne og avvise. Hver knapp åpner en side der du bekrefter mens du er innlogget. Lenkene slutter å virke når sendingen er avgjort eller utløper. Videresendinger fra en automatisering kommer i én e-post per automatisering, med en lenke til **Godkjenninger** i stedet for knapper.
+- **E-postvarsler.** E-posten har en lenke til **Godkjenninger** i dashbordet. Logg inn for å lese meldingen og avgjøre om den skal sendes. Varselet inneholder verken opplysninger om postkassen eller innhold fra meldingen.
 - **Slack**, for firmapostkasser som er delt med alle i arbeidsområdet. En eier eller administrator åpner **Godkjenninger**, deretter **Innstillinger**, **Slack-kanal** og **Koble til**, og limer inn en URL for innkommende Slack-webhook. Kanalen får én melding per tilbakeholdt sending, med knapper som åpner MCPEmails. Sendinger fra private postkasser og fra postkasser som er delt med utvalgte personer, legges aldri ut i Slack.
 - **MCPEmails-appen** for iPhone og Android. Se gjennom, rediger, godkjenn eller avvis en tilbakeholdt sending, én om gangen eller flere samtidig, med valgfrie pushvarsler. Appen er gratis, og lenkene står nederst på hver side på mcpemails.com.
 
