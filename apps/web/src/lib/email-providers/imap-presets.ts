@@ -276,7 +276,7 @@ export function zohoSettingsFromHost(
  */
 export function zohoHostsByName(name: string): { imapHost: string; smtpHost: string } | null {
   const region = ZOHO_REGIONS.find(({ value }) =>
-    ['zoho', 'zohomail', 'zohocloud'].some(label => {
+    ['zoho', 'zohomail', 'zohocloud', 'zohomailcloud'].some(label => {
       const domain = label + '.' + value;
       return name === domain || name.endsWith('.' + domain);
     })
