@@ -1,3 +1,4 @@
+import { classifyReadError } from "./search-audit.ts";
 import {
   assertEquals,
   assertRejects,
@@ -136,4 +137,24 @@ Deno.test("CardDAV keeps valid rows but flags missing books and failed REPORTs a
     client.send(new URL("https://other.example/"), { method: "PUT" })
   );
   assertEquals(calls, before);
+});
+
+Deno.test("CardDAV separates authorization, throttling, timeout and REPORT errors", async () => {
+  for (
+    const [status, code] of [[401, "dav_auth"], [429, "dav_limit"], [
+      500,
+      "dav_report",
+    ], [0, "timeout"]] as const
+  ) {
+    const responses = [xml(principal), xml(home("/home/")), xml(book("/b/"))];
+    const error = await assertRejects(() =>
+      cardDav(login, async () => {
+        const next = responses.shift();
+        if (next) return next;
+        if (!status) throw new DOMException("private", "TimeoutError");
+        return new Response("private", { status });
+      })
+    );
+    assertEquals(classifyReadError(error), code);
+  }
 });

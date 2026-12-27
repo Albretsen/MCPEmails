@@ -169,16 +169,24 @@ async function run(
     member && ["owner", "admin", "member"].includes(member.role),
     "Workspace membership does not allow this action.", "access",
   );
-  const connections: Connection[] = effective(data ?? [], policy);
+  requireValid(!error && data, "Calendar access could not be checked. Try again later.", "access");
+  requireValid(policy.calendarProviders.length, "Calendar access is paused for this workspace.", "access");
+  const connections: Connection[] = effective(data, policy);
+  const setup = app + "/dashboard/calendars";
   requireValid(
-    !error && connections.length,
-    "No calendar is connected to this key yet. Give the user this link to connect one in dashboard settings: " +
-      app + "/dashboard/calendars",
+    connections.length,
+    data.length
+      ? "The connected calendar provider is unavailable in this workspace. Check available providers: " + setup
+      : "Calendar access is separate from email. Wait for setup before retrying. If the user needs calendar access, share this link and these steps. Choose a provider under Connect account and select the MCP key for this chat. Select calendars and save. Choose “Availability only” to keep event details private. Open Calendars: " + setup,
     "access",
   );
+  const allowed = allowedTools(connections, key.scopes);
   requireValid(
-    allowedTools(connections, key.scopes).includes(tool),
-    "Select calendars and grant access in dashboard settings.", "access",
+    allowed.includes(tool),
+    !allowed.length
+      ? "An account is connected, but no calendar is shared with this key. Select at least one calendar and save access before retrying: " + setup
+      : "This connection does not grant the requested calendar action. Check the selected calendar permissions before retrying: " + setup,
+    "access",
   );
   if (action === "list") {
     const calendars = [];

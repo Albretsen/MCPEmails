@@ -1,3 +1,4 @@
+import { BookReadError } from "./search-audit.ts";
 // Shared by the dashboard (Node) and MCP (Deno). Keep runtime-specific XML
 // parsers and the pinned public HTTPS transports in their respective callers.
 export const servers: Record<string, string> = {
@@ -91,7 +92,7 @@ async function xml(response: Response, parse: Parse) {
     if (done) break;
     if ((size += value.byteLength) > 3_000_000) {
       await reader.cancel();
-      throw new Error("CardDAV response too large.");
+      throw new BookReadError("dav_size");
     }
     text += decoder.decode(value, { stream: true });
   }
@@ -148,6 +149,10 @@ export async function discoverBooks(
         return { url, rows: await xml(response, parse) };
       }
       await response.body?.cancel();
+      if (response.status === 401 || response.status === 403) {
+        throw new BookReadError("dav_auth");
+      }
+      if (response.status === 429) throw new BookReadError("dav_limit");
       check(prop && [301, 302, 307, 308].includes(response.status));
       url = resolve(response.headers.get("location") ?? "", url, host);
     }

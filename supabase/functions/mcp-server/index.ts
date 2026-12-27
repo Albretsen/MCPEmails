@@ -272,6 +272,7 @@ import {
  * so that adding the second phase did not mean editing every handler signature.
  */
 type ProviderErrorAuditDetails =
+  | (ReturnType<typeof contactSearchAudit> & { mail_failure?: ProviderCallAuditDetails })
   | ProviderCallAuditDetails
   | FolderResolveAuditDetails
   | HandlerValidationAuditDetails
@@ -968,6 +969,7 @@ import { type ContextRow, contextNote, contextSelector, rosterContext } from "./
 import { memoryParams, unpackMemory } from "./inbox-memory.ts";
 import { contactWriteListing, contactWriteTools } from "./contacts/writes.ts";
 import { contactHistory } from "./contacts/imap-history.ts";
+import { bookFailureMessage, contactSearchAudit } from "./contacts/search-audit.ts";
 import { addressBookList, contactCall, contactResolution, contactSources, contactTools, hasAddressBook, mergeContacts, searchConnectedBooks } from "./contacts/service.ts";
 import { calendarEnabled } from "./calendar-rollout.ts";
 import { getRollout } from "./calendar-edge.ts";
@@ -37819,11 +37821,12 @@ async function executeSearchContacts(
     )),
     sources.directory ? searchConnectedBooks(supabase, apiKey, query, sources.connection) : null,
   ]);
+  const audit = contactSearchAudit(args.source, sources, settled, inboxesTruncated, directory);
   if ((!directory && (!sources.mail || sources.connection)) ||
       (directory?.unavailable && !settled.some(r => r.status === "fulfilled"))) {
     return {
-      result: { content: [{ type: "text", text: "No authorized address book available. Check the connection and permissions." }], isError: true },
-      logStatus: "error", logErrorCode: "contacts_error",
+      result: { content: [{ type: "text", text: bookFailureMessage(directory?.failure, APP_URL) }], isError: true },
+      logStatus: "error", logErrorCode: "contacts_error", logErrorDetails: audit,
     };
   }
 
@@ -37863,7 +37866,7 @@ async function executeSearchContacts(
 
   // Preserve directory matches even when all inboxes failed.
   if (targets.length && !anySucceeded && !directory?.contacts.length) {
-    return providerFailure({
+    const failed = providerFailure({
       tool: "contact_search",
       provider: targets[firstFailureIndex]?.provider ?? "other",
       inboxId: targets[firstFailureIndex]?.id ?? "",
@@ -37872,6 +37875,9 @@ async function executeSearchContacts(
       text: "contact_search: unable to scan any inbox for matching contacts. Please try again in a moment.",
       logContext: { inboxes_scanned: targets.length },
     });
+    const mail_failure = failed.logErrorDetails?.phase === "provider_call"
+      ? failed.logErrorDetails : undefined;
+    return { ...failed, logErrorDetails: { ...audit, mail_failure } };
   }
 
   // Merge and sort newest-first. (Each inbox aggregates its own window
@@ -37904,7 +37910,7 @@ async function executeSearchContacts(
         ...contactResolution(query, sorted, directory, scanTruncated),
       },
     ),
-    logStatus: "success", logErrorCode: null,
+    logStatus: "success", logErrorCode: null, logErrorDetails: audit,
   };
 }
 
@@ -41251,8 +41257,8 @@ async function handleToolsCall(
     errorCode: logErrorCode,
     durationMs,
     lookup: logCtx.lookup,
-    // Only on a failure that produced one, plus two counted successes
-    // (subscription tools, email_extract outcomes: filter those by `phase`).
+    // Only on a failure that produced one, plus counted successes
+    // (subscription tools, contact_search, email_extract outcomes: filter those by `phase`).
     // Writing an empty object would make the column's presence useless as a
     // filter for operators asking "which errors can I read?".
     ...(logErrorDetails ? { errorDetails: logErrorDetails } : {}),

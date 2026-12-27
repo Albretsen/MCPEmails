@@ -1,3 +1,8 @@
+import {
+  type BookFailure,
+  BookReadError,
+  classifyReadError,
+} from "./search-audit.ts";
 import { operationCode } from "../calendar/request.ts";
 import { contactWriteTools, runContactWrite } from "./writes.ts";
 import { getRollout, type Rollout } from "../calendar-edge.ts";
@@ -91,8 +96,11 @@ async function books(
   policy ??= await getRollout(db, key.workspace_id);
   if (!policy.contactProviders.length) return [];
   const filter = { workspace_id: key.workspace_id, user_id: key.created_by };
-  const { data: member } = await db.from("workspace_members").select("role")
+  const { data: member, error: memberError } = await db.from(
+    "workspace_members",
+  ).select("role")
     .match(filter).maybeSingle();
+  if (memberError && !listing) throw new BookReadError("access_check");
   if (!member || !["owner", "admin", "member"].includes(member.role)) return [];
   let query = db.from("address_book_connections").select(
     page
@@ -110,6 +118,7 @@ async function books(
     await (page
       ? query.range(page.offset, page.offset + page.limit)
       : query.limit(listing ? 1 : 7));
+  if (error && !listing) throw new BookReadError("access_check");
   if (page) requireValid(!error && data, "Address books unavailable.");
   return ((data ?? []) as unknown as Book[]).filter((book) =>
     policy.contact(book.provider)
@@ -227,7 +236,11 @@ export function matches(
 async function readBooks(db: SupabaseClient, saved: Book[], query: string) {
   const selected = saved.slice(0, 6);
   const reads = selected.map(async (book): Promise<Source> => {
-    const credentials = JSON.parse(await decryptStoredToken(book.secret));
+    const credentials = await decryptStoredToken(book.secret).then((token) =>
+      JSON.parse(token)
+    ).catch(() => {
+      throw new BookReadError("credentials");
+    });
     const data = await readDirectory(
       book.provider,
       credentials,
@@ -280,13 +293,20 @@ export async function searchConnectedBooks(
   try {
     const saved = await books(db, key, connection);
     if (!saved.length) return null;
-    if (!validBookQuery(query)) return unavailable;
+    if (!validBookQuery(query)) {
+      return { ...unavailable, failure: "query" as const };
+    }
     const { sources, partial, selected, settled } = await readBooks(
       db,
       saved,
       query,
     );
+    const rejected = settled.find((r) => r.status === "rejected");
+    const failure: BookFailure | undefined = rejected?.status === "rejected"
+      ? classifyReadError(rejected.reason)
+      : undefined;
     return {
+      failure,
       ...matches(sources, query, Infinity, true, partial),
       unavailable: !sources.length,
       connections: selected.map((book, i) => {
@@ -304,7 +324,7 @@ export async function searchConnectedBooks(
       }),
     };
   } catch {
-    return unavailable;
+    return { ...unavailable, failure: "access_check" as const };
   }
 }
 

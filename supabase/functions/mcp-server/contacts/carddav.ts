@@ -1,3 +1,4 @@
+import { BookReadError, classifyReadError } from "./search-audit.ts";
 import ICAL from "npm:ical.js@2.2.1";
 import { DOMParser } from "npm:@xmldom/xmldom@0.9.12";
 import { pinnedDav } from "../calendar/dav-transport.ts";
@@ -29,7 +30,11 @@ export async function cardDav(
   credentials: CardDavCredentials,
   transport: Transport,
 ) {
-  const client = await openCardDav(credentials, transport);
+  const client = await openCardDav(credentials, transport).catch((error) => {
+    if (classifyReadError(error) !== "provider") throw error;
+    throw new BookReadError("dav_discovery");
+  });
+  let failure: unknown;
   const rows: { name: string; email: string }[] = [];
   let partial = client.partial;
   let success = false;
@@ -59,10 +64,14 @@ export async function cardDav(
           partial = true;
         }
       }
-    } catch {
+    } catch (error) {
+      failure ??= error;
       partial = true;
     }
   }
-  if (!success) throw new Error("Unable to read CardDAV address books.");
+  if (!success) {
+    if (classifyReadError(failure) !== "provider") throw failure;
+    throw new BookReadError("dav_report");
+  }
   return { rows, partial };
 }

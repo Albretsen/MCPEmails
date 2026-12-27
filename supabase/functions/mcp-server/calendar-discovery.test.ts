@@ -39,10 +39,15 @@ const enabled = {
 let policy: Record<string, unknown> = enabled;
 let role = "member";
 const requests: string[] = [];
-globalThis.fetch = ((input: string | Request | URL) => {
+const audits: unknown[] = [];
+globalThis.fetch = ((input: string | Request | URL, init?: RequestInit) => {
   const url = new URL(input instanceof Request ? input.url : input);
   const table = url.pathname.split("/").at(-1)!;
   requests.push(table);
+  if (table === "activity_log" && typeof init?.body === "string") {
+    const row = JSON.parse(init.body);
+    if (row.tool_name === "contact_search") audits.push(row.error_details);
+  }
   const rows = table === "calendar_rollout"
     ? [policy]
     : table === "workspace_members" && role
@@ -189,6 +194,7 @@ Deno.test("dashboard keys, non-OpenAI clients and directory links do not gain th
 
 Deno.test("advertising setup operations cannot expose any resource without a per-key grant", async () => {
   await list();
+  audits.length = 0;
   for (
     const [name, args] of [
       ["calendar_list", {}],
@@ -218,6 +224,10 @@ Deno.test("advertising setup operations cannot expose any resource without a per
       name + JSON.stringify(response),
     );
   }
+  assertEquals(audits, [{
+    phase: "contact_search", requested: "address_book", mail: "skipped",
+    address_book: "none", mail_match: false, book_match: false,
+  }]);
   assert(
     !requests.includes("calendar_reviews") &&
       !requests.includes("contact_reviews"),
