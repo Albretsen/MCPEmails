@@ -44,7 +44,7 @@ An [accounting team](/for/accountants) can use this check before allowing invoic
 Every route ends with a signed-in person making the decision.
 
 - **The Approvals page** in the dashboard. Click **Review & approve**, then **Approve & send**, or click **Reject**.
-- **The approval email.** About a minute after a send is held, the people who can decide it get an email with Approve and Reject buttons. Each button opens a page where you confirm while signed in. The links stop working once the send is decided or expires. Forwards from an automation come in one email per automation, with a link to **Approvals** instead of buttons.
+- **Email notifications.** The email links to **Approvals** in the dashboard. Sign in to read the message and decide. The notification contains no mailbox details or message content.
 - **Slack**, for company mailboxes shared with everyone in the workspace. An owner or admin opens **Approvals**, then **Settings**, **Slack channel** and **Connect**, and pastes a Slack incoming webhook URL. The channel gets one message per held send, with buttons that open MCPEmails. Sends from private mailboxes and from mailboxes shared with chosen people are never posted to Slack.
 - **The MCPEmails app** for iPhone and Android. Review, edit, approve or reject a held send, one at a time or several together, with optional push notifications. The app is free, and the links are at the foot of every page on mcpemails.com.
 

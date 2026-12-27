@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Dónde aprobar",
-        "body": "En la página <b>Aprobaciones</b> del panel, desde el correo de aprobación o en la app de MCPEmails para iPhone y Android. Un espacio de trabajo también puede recibir un mensaje de Slack por cada envío retenido de un buzón de empresa compartido con todos: conéctalo en la página Aprobaciones, en <b>Ajustes</b>, <b>Canal de Slack</b>."
+        "body": "En la página <b>Aprobaciones</b> del panel o en la app de MCPEmails para iPhone y Android. Un espacio de trabajo también puede recibir un mensaje de Slack por cada envío retenido de un buzón de empresa compartido con todos: conéctalo en la página Aprobaciones, en <b>Ajustes</b>, <b>Canal de Slack</b>."
       },
       "expiry": {
         "heading": "Cuánto espera un envío retenido",

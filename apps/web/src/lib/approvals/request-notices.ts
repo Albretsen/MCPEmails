@@ -17,21 +17,9 @@
  *     owners and admins.
  * Someone who opted out of approval_notices is skipped.
  *
- * CONTENT ONLY FOR "CAN SEND". On a company mailbox, an approver gets the
- * recipients, subject and body only when they can send from that mailbox
- * (inbox_send_allowed, 20261201220000). An owner or admin outside a
- * chosen-people mailbox, or with read access only, still decides, from the
- * metadata alone (mailbox, attachments count, deadline).
- *
- * WHAT IT SAYS. What the review page would show that person: recipients,
- * subject and the plain-text body (clipped), from loadApprovalForReview, so a
- * redacted view stays redacted in the email too. The subject line names the
- * mailbox only: a rule in the approver's own mailbox must not pick the email
- * up by the held message's subject.
- *
- * THE BUTTONS. Approve and Reject open /approvals/link/<token>?d=..., a page
- * where the decision is confirmed with one more tap. Nothing acts on GET, so a
- * mail scanner that opens links decides nothing. See request-links.ts.
+ * EMAIL. All approvers receive the same generic notice with a link to the
+ * signed-in dashboard. No mailbox details, message content or decision links
+ * go to the email provider. Keep the composer independent of the review model.
  *
  * SLACK. Only sends every workspace member could read anyway: no mailbox, or a
  * company mailbox shared with everyone. Personal and chosen-people mailboxes
@@ -48,6 +36,7 @@
  * Never throws.
  */
 
+import { createHash } from 'node:crypto';
 import { shell, p } from '@/lib/email/billing-lifecycle';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
 import { SKIPPED_ID_PREFIX } from '@/lib/email/resend';
@@ -57,8 +46,6 @@ import { slackRequestMessage, type SlackPoster } from './slack';
 import type { ApprovalReviewModel } from './review';
 
 export const REQUEST_BATCH = 25;
-/** Body characters carried in the email. The page shows the rest. */
-export const EMAIL_BODY_CHARS = 4000;
 
 export interface ClaimedRequest {
   approval_id: string;
@@ -95,7 +82,7 @@ export interface RequestStore {
   review(approvalId: string, userId: string): Promise<ApprovalReviewModel | 'not_found'>;
   /** Whether this person can send from this mailbox (inbox_send_allowed). Fails closed. */
   canSend(inboxId: string, userId: string): Promise<boolean>;
-  mintLink(args: { approvalId: string; workspaceId: string; userId: string | null; channel: 'email' | 'slack'; expiresAt: string }): Promise<string>;
+  mintLink(args: { approvalId: string; workspaceId: string; userId: null; channel: 'slack'; expiresAt: string }): Promise<string>;
   slackWebhook(workspaceId: string): Promise<string | null>;
   logEvent(payload: Record<string, unknown>, status: 'sent' | 'failed', error: string | null): Promise<void>;
 }
@@ -151,22 +138,6 @@ export function slackAllowed(held: HeldSend): boolean {
   return held.inbox.visibility === 'company' && typeof held.inbox.everyone_access === 'string' && held.inbox.everyone_access !== '';
 }
 
-/**
- * The review as metadata only: no recipients, subject, attachments or body.
- * What an approver who cannot send from the mailbox gets in the email.
- */
-export function withholdContent(review: ApprovalReviewModel): ApprovalReviewModel {
-  return {
-    ...review,
-    recipients: { to: [], cc: [], bcc: [], bcc_count: 0 },
-    subject: '',
-    attachment_count: 0,
-    attachments: [],
-    reply_to: [],
-    body: { text: null, html: null, truncated: false, unavailable: 'withheld_private' },
-  };
-}
-
 function escapeHtml(value: string): string {
   return value
     .replace(/&/g, '&amp;')
@@ -185,13 +156,12 @@ export function inboxLabel(review: ApprovalReviewModel): string {
   return oneLine(review.identity.email_address || review.identity.display_name || 'a mailbox', 80);
 }
 
-/** The plain text a reviewer would read first, clipped for an email or a Slack message. */
-export function bodyExcerpt(review: ApprovalReviewModel, max = EMAIL_BODY_CHARS): { text: string | null; clipped: boolean } {
-  const raw = review.body.text ?? null;
-  if (!raw) return { text: null, clipped: false };
-  const normalised = raw.replace(/\r\n/g, '\n').trim();
-  if (normalised.length <= max) return { text: normalised, clipped: review.body.truncated };
-  return { text: `${normalised.slice(0, max)}…`, clipped: true };
+/** Only the optional Slack integration gets an excerpt. */
+function slackBody(review: ApprovalReviewModel): string | null {
+  const raw = review.body.text;
+  if (!raw) return null;
+  const text = raw.replace(/\r\n/g, '\n').trim();
+  return text.length <= 2500 ? text : `${text.slice(0, 2500)}…`;
 }
 
 export interface ComposedRequest {
@@ -201,80 +171,31 @@ export interface ComposedRequest {
   unsubscribe: string;
 }
 
-const NOTE_NO_GET = 'Each button opens a page where you confirm. Nothing is sent or rejected from this email alone, and only you can use these links.';
-
-export function composeRequestEmail(
-  review: ApprovalReviewModel,
-  links: { approve: string; reject: string },
-  unsubscribeToken: string,
-): ComposedRequest {
-  const inbox = inboxLabel(review);
+export function composeRequestEmail(unsubscribeToken: string): ComposedRequest {
   const unsubscribe = unsubscribeUrl(unsubscribeToken, APPROVAL_NOTICES_CATEGORY);
-  const subject = `A send from ${inbox} needs your approval`;
-  const redacted = review.body.unavailable === 'withheld_private';
-  const deadline = review.expires_at ? formatDeadline(review.expires_at) : null;
-  const to = review.recipients.to.map((a) => oneLine(a, 200));
-  const cc = review.recipients.cc.map((a) => oneLine(a, 200));
-  const bcc = review.recipients.bcc.length
-    ? review.recipients.bcc.map((a) => oneLine(a, 200)).join(', ')
-    : review.recipients.bcc_count > 0
-      ? String(review.recipients.bcc_count)
-      : null;
-  const subjectLine = redacted ? null : oneLine(review.subject || '(no subject)', 200);
-  const attachments = review.attachment_count > 0 ? String(review.attachment_count) : null;
-  const excerpt = redacted ? { text: null, clipped: false } : bodyExcerpt(review);
-
-  const rows: Array<[string, string]> = [['From', inbox]];
-  if (to.length) rows.push(['To', to.join(', ')]);
-  else if (!redacted) rows.push(['To', review.recipientsResolvedAtSend ? 'Resolved when it is sent' : '(none)']);
-  if (cc.length) rows.push(['Cc', cc.join(', ')]);
-  if (bcc) rows.push(['Bcc', bcc]);
-  if (subjectLine) rows.push(['Subject', subjectLine]);
-  if (attachments) rows.push(['Attachments', attachments]);
-  if (deadline) rows.push(['Decide by', deadline]);
-
-  const lead = redacted
-    ? `A send from ${inbox} is waiting for an owner or admin. Its content is shown only to people who can send from this mailbox, so it is not shown here.`
-    : `An AI assistant prepared this send from ${inbox}. It is held until you decide.`;
-  const when = deadline ? `If nobody decides by ${deadline}, it expires and is not sent.` : null;
-  const clippedNote = excerpt.clipped ? 'The message is longer than this. The page shows all of it.' : null;
-  const footer = 'You get this because you can approve sends in this workspace. Replies reach support.';
-  const stop = 'If you stop these emails, held sends wait on the Approvals page until they expire.';
-
-  const factsHtml = `<table width="100%" cellpadding="0" cellspacing="0" style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;margin:0 0 20px;">${rows
-    .map(([label, value]) => `<tr><td style="padding:10px 14px 0;font-size:13px;color:#64748b;vertical-align:top;white-space:nowrap;">${escapeHtml(label)}</td><td style="padding:10px 14px 0;font-size:14px;color:#0f172a;word-break:break-word;">${escapeHtml(value)}</td></tr>`)
-    .join('')}<tr><td colspan="2" style="padding:0 0 10px;"></td></tr></table>`;
-  const bodyHtml = excerpt.text
-    ? `<div style="margin:0 0 20px;padding:14px;border:1px solid #e2e8f0;border-radius:8px;font-size:14px;color:#334155;line-height:1.55;white-space:pre-wrap;word-break:break-word;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;">${escapeHtml(excerpt.text)}</div>`
-    : '';
-  const rejectHtml = `<p style="margin:-12px 0 24px;font-size:15px;"><a href="${escapeHtml(links.reject)}" style="color:#b91c1c;font-weight:600;text-decoration:underline;">Reject</a></p>`;
+  const dashboard = absolute('/dashboard/approvals');
+  const subject = 'A message is waiting for approval';
+  const lead = 'Sign in to MCPEmails to review the message and approve or reject it. If the request expires, the message will not be sent.';
+  const footer = 'You get this email because you can approve messages in MCPEmails.';
 
   const text = [
+    subject,
+    '',
     lead,
-    '',
-    ...rows.map(([label, value]) => `${label}: ${value}`),
-    ...(excerpt.text ? ['', '----', excerpt.text, '----'] : []),
-    ...(clippedNote ? [clippedNote] : []),
-    '',
-    `Approve: ${links.approve}`,
-    `Reject: ${links.reject}`,
-    '',
-    NOTE_NO_GET,
-    ...(when ? [when] : []),
+    dashboard,
     '',
     footer,
-    `${stop} Stop these emails: ${unsubscribe}`,
+    `Stop these emails: ${unsubscribe}`,
     '',
     'MCPEmails',
   ].join('\n');
 
   const html = shell({
-    title: redacted ? 'A send waits for approval' : 'A send needs your approval',
-    html: p(lead) + factsHtml + bodyHtml + (clippedNote ? p(clippedNote) : ''),
-    ctaUrl: escapeHtml(links.approve),
-    ctaLabel: 'Approve',
-    afterCta: rejectHtml + p(NOTE_NO_GET) + (when ? p(when) : ''),
-    footerNote: `${escapeHtml(footer)} ${escapeHtml(stop)} <a href="${escapeHtml(unsubscribe)}" style="color:#64748b;text-decoration:underline;">Stop these emails</a>.`,
+    title: subject,
+    html: p(lead),
+    ctaUrl: escapeHtml(dashboard),
+    ctaLabel: 'Open Approvals',
+    footerNote: `${footer} <a href="${escapeHtml(unsubscribe)}" style="color:#64748b;text-decoration:underline;">Stop these emails</a>.`,
   });
 
   return { subject, text, html, unsubscribe };
@@ -298,7 +219,7 @@ async function dispatchOne(
   }
   const filter = approverFilter(held);
   const candidates = filter ? await store.approvers(held.workspace_id, filter) : [];
-  const expiresAt = linkExpiry(held);
+  const shareable = slackAllowed(held);
 
   let emailed = 0;
   let failed = 0;
@@ -310,32 +231,23 @@ async function dispatchOne(
   for (const person of candidates) {
     const loaded = await store.review(held.id, person.userId);
     if (loaded === 'not_found' || !loaded.canDecide || loaded.state !== 'pending') continue;
-    // Content only for people who can send from a company mailbox.
-    const review = companyInboxId && !(await store.canSend(companyInboxId, person.userId))
-      ? withholdContent(loaded)
-      : loaded;
-    const withheld = review.body.unavailable === 'withheld_private' || review.body.unavailable === 'withheld_role';
-    if (!slackReview && !withheld) slackReview = review;
+    // The review model is still the source of truth for who can decide.
+    // Only a Slack post can include content, and only from a sender's view.
+    if (shareable && !slackReview &&
+        loaded.body.unavailable !== 'withheld_private' && loaded.body.unavailable !== 'withheld_role' &&
+        (!companyInboxId || await store.canSend(companyInboxId, person.userId))) {
+      slackReview = loaded;
+    }
     if (person.userId === held.renewed_by) continue;
-    const token = await store.mintLink({
-      approvalId: held.id,
-      workspaceId: held.workspace_id,
-      userId: person.userId,
-      channel: 'email',
-      expiresAt,
-    });
-    const composed = composeRequestEmail(
-      review,
-      { approve: absolute(linkPath(token, 'approve')), reject: absolute(linkPath(token, 'reject')) },
-      person.unsubscribeToken,
-    );
+    const composed = composeRequestEmail(person.unsubscribeToken);
+    const digest = createHash('sha256').update(`${held.id}:${person.userId}`).digest('hex');
     const result = await send({
       to: person.email,
       subject: composed.subject,
       text: composed.text,
       html: composed.html,
       unsubscribe: composed.unsubscribe,
-      idempotencyKey: `approval-request-${held.id}-${person.userId}`,
+      idempotencyKey: `approval-request-${digest}`,
     });
     if (!result.ok) {
       failed += 1;
@@ -347,7 +259,7 @@ async function dispatchOne(
 
   let slacked = false;
   let slackReason: string | null = null;
-  if (slackAllowed(held)) {
+  if (shareable) {
     const webhook = await store.slackWebhook(held.workspace_id);
     if (webhook) {
       // The content an approver who can send from this everyone-shared
@@ -358,9 +270,8 @@ async function dispatchOne(
           workspaceId: held.workspace_id,
           userId: null,
           channel: 'slack',
-          expiresAt,
+          expiresAt: linkExpiry(held),
         });
-        const excerpt = bodyExcerpt(slackReview, 2500);
         const result = await slack(webhook, slackRequestMessage({
           inbox: inboxLabel(slackReview),
           operation: slackReview.operation,
@@ -368,7 +279,7 @@ async function dispatchOne(
           cc: slackReview.recipients.cc,
           bccCount: slackReview.recipients.bcc_count,
           subject: slackReview.subject,
-          body: excerpt.text,
+          body: slackBody(slackReview),
           deadline: slackReview.expires_at ? formatDeadline(slackReview.expires_at) : null,
           approveUrl: absolute(linkPath(token, 'approve')),
           rejectUrl: absolute(linkPath(token, 'reject')),

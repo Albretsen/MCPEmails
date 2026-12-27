@@ -136,7 +136,7 @@ On Pro and Business, one call can search every mailbox at once. On Free and Pers
 
 ## Keep a human on the send button
 
-Set a mailbox's **Sending rule** to **Review before sending** and every send, reply, forward, draft send and scheduled send from it waits for a signed-in approval: on the **Approvals** page in the dashboard, from the approval email, or in the MCPEmails phone app. It is set per mailbox, so the invoices inbox can be held while your own sends freely. It is included on every plan, Free too. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+Set a mailbox's **Sending rule** to **Review before sending** and every send, reply, forward, draft send and scheduled send from it waits for a signed-in approval: on the **Approvals** page in the dashboard or in the MCPEmails phone app. It is set per mailbox, so the invoices inbox can be held while your own sends freely. It is included on every plan, Free too. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 
 ## How many mailboxes each plan connects
 

@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "在哪里批准",
-        "body": "在控制台的<b>审批</b>页面、审批邮件中，或者 iPhone 和 Android 版 MCPEmails 应用里。全员共享的公司邮箱每有一封待审批的邮件，工作区还可以收到一条 Slack 消息：在“审批”页面的<b>设置</b>中找到 <b>Slack 频道</b>并连接。"
+        "body": "在控制台的<b>审批</b>页面或 iPhone 和 Android 版 MCPEmails 应用里。全员共享的公司邮箱每有一封待审批的邮件，工作区还可以收到一条 Slack 消息：在“审批”页面的<b>设置</b>中找到 <b>Slack 频道</b>并连接。"
       },
       "expiry": {
         "heading": "待审批的邮件会等多久",

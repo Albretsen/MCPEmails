@@ -193,8 +193,8 @@
       },
       {
         "provider": "Resend",
-        "purpose": "E-post om konto, fakturering og support, godkjenningsforespørsler for tilbakeholdte sendinger (de inneholder deler av den tilbakeholdte meldingen), og markedsførings-e-post hvis du har samtykket",
-        "location": "EU (Irland); Resend Inc. er et amerikansk selskap"
+        "purpose": "E-post om konto, fakturering og support, godkjenningsforespørsler for tilbakeholdte sendinger, og markedsførings-e-post hvis du har samtykket",
+        "location": "Sendes fra Irland. Resend lagrer e-post og leveringslogger i USA."
       },
       {
         "provider": "Migadu",

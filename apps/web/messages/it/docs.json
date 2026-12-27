@@ -117,7 +117,7 @@
       },
       "where": {
         "heading": "Dove approvare",
-        "body": "Nella pagina <b>Approvazioni</b> della dashboard, dall'email di approvazione o nell'app MCPEmails per iPhone e Android. Un workspace può anche ricevere un messaggio Slack per ogni invio trattenuto da una casella aziendale condivisa con tutti: collegalo nella pagina Approvazioni, in <b>Impostazioni</b>, <b>Canale Slack</b>."
+        "body": "Nella pagina <b>Approvazioni</b> della dashboard o nell'app MCPEmails per iPhone e Android. Un workspace può anche ricevere un messaggio Slack per ogni invio trattenuto da una casella aziendale condivisa con tutti: collegalo nella pagina Approvazioni, in <b>Impostazioni</b>, <b>Canale Slack</b>."
       },
       "expiry": {
         "heading": "Quanto resta in attesa un invio trattenuto",
