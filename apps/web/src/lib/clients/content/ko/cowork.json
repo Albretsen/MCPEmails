@@ -2,15 +2,16 @@
   "_sources": [
     "apps/web/src/lib/clients/content/en/claude.json (shared MCPEmails facts: scopes, limits, storage)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (client_id_metadata_document_supported, dynamic registration, PKCE S256)",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-    "https://support.claude.com/en/articles/13345190-get-started-with-cowork",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: URL first, one Continue, Add; OAuth client options \"Claude's OAuth client (CIMD)\", \"Automatic registration (DCR)\", \"Your own OAuth client\")",
+    "https://support.claude.com/en/articles/13345190-get-started-with-cowork (read 2026-12-26: Pro, Max, Ultra, Team and Enterprise; the new experience has no Chat and Cowork options; Auto is rolling out as the default on Pro, Max, Ultra and Team, Manual on Enterprise; tool levels Always allow, Needs approval, Always ask, Blocked)",
     "https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans",
     "https://academy.claude.com/tutorials/get-started-in-claude-cowork-in-three-steps",
-    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (Tool permissions labels; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)"
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: owner tool permissions are Always allow, Always ask (previously Needs approval) or Blocked; the same form with the name first and two Continues; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)",
+    "apps/web/src/lib/clients/install-links.mjs (the Add to Claude button, which this page shows too) + apps/web/messages/en/docs.json (email_compose, draft and schedule are the tools that can send)"
   ],
   "meta": {
     "title": "Claude Cowork에 이메일 연결: 커스텀 커넥터 설정",
-    "description": "Customize, Connectors에 URL 하나를 추가하고 OAuth로 로그인하면 Cowork가 메일을 읽고, 검색하고, 초안을 쓰고, 보냅니다. 메일함 1개 무료."
+    "description": "Claude Cowork에 실제 메일함을 연결하세요. Customize, Connectors에 URL 하나를 추가하고 OAuth로 로그인하면 Cowork가 메일을 읽고, 검색하고, 초안을 쓰고, 보냅니다. 메일함 1개 무료."
   },
   "hero": {
     "eyebrow": "Claude Cowork + 이메일",
@@ -20,7 +21,7 @@
     "meta0": "메일함 1개 계속 무료",
     "meta1": "OAuth 방식, API 키 불필요",
     "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
-    "answer": "Claude에서 Customize(사용자 지정), Connectors(커넥터)를 열고 + Add를 클릭한 다음 Add custom connector(커스텀 커넥터 추가)를 선택하세요. https://mcpemails.com/api/mcp 주소를 붙여넣고 Continue를 클릭해 로그인 설정을 넘긴 뒤 Add를 클릭하고 MCPEmails로 로그인하세요. 그런 다음 메시지 입력란에서 Cowork를 선택하고 이메일 작업을 설명하세요. Cowork를 쓰려면 Claude 유료 요금제가 필요합니다."
+    "answer": "Claude Cowork에 이메일을 연결하려면 이 페이지에서 Claude에 추가 버튼을 누르거나, Claude에서 Customize(사용자 지정), Connectors(커넥터)를 열고 + Add를 클릭한 다음 Add custom connector(커스텀 커넥터 추가)를 선택해 https://mcpemails.com/api/mcp 주소를 붙여넣으세요. Continue를 클릭하고 Claude가 감지한 로그인 옵션은 그대로 둔 채 Add를 클릭해 MCPEmails로 로그인하세요. 그런 다음 이메일 작업을 설명하되, 메시지 입력란에 Chat과 Cowork가 보이면 먼저 Cowork를 선택하세요. Cowork를 쓰려면 Claude 유료 요금제가 필요합니다."
   },
   "method": {
     "title": "Cowork의 연결 방식: OAuth, API 키 불필요",
@@ -33,29 +34,29 @@
     },
     {
       "h": "커넥터 페이지 열기",
-      "p": "웹의 Claude 또는 Claude Desktop에서 <b>Customize</b>를 열고 <b>Connectors</b>로 이동하세요. <b>+ Add</b>를 클릭한 다음 <b>Add custom connector</b>를 선택하세요."
+      "p": "이 페이지 위쪽의 <b>Claude에 추가</b>를 누르면 서버 URL이 채워진 양식이 열립니다. 직접 추가하려면 웹의 Claude 또는 Claude Desktop에서 <b>Customize</b>를 열고 <b>Connectors</b>로 이동하세요. <b>+ Add</b>를 클릭한 다음 <b>Add custom connector</b>를 선택하세요."
     },
     {
       "h": "서버 추가",
-      "p": "MCPEmails 같은 이름을 입력하고, 서버 URL에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣은 뒤 <b>Continue</b>를 클릭하세요. 감지된 인증 설정을 확인하고 OAuth 클라이언트는 <b>Use Claude's published identity (Recommended)</b>로 둔 채 <b>Continue</b>를 클릭한 다음 <b>Add</b>를 클릭하세요."
+      "p": "서버 URL에 <code>https://mcpemails.com/api/mcp</code>를 붙여넣으세요. 버튼이 이미 채워 두었다면 주소가 맞는지 확인하면 됩니다. 양식이 이름을 요청하면 MCPEmails를 입력하세요. <b>Continue</b>를 클릭하고 Claude가 감지한 로그인 옵션은 그대로 둔 채 <b>Add</b>를 클릭하세요. Claude는 이 양식을 여러 버전으로 보여줍니다. URL보다 이름을 먼저 묻는 버전도 있고, <b>Continue</b>가 한 번 더 나오는 버전도 있습니다."
     },
     {
       "h": "로그인하고 권한 승인",
-      "p": "Claude가 요청하면 MCPEmails 계정으로 로그인하고 Cowork에 부여할 권한을 승인하세요. API 키는 필요 없습니다."
+      "p": "Claude에 <b>Connect</b>가 보이면 클릭하고, Claude가 요청하면 MCPEmails 계정으로 로그인해 Cowork에 부여할 권한을 승인하세요. API 키는 필요 없습니다."
     },
     {
       "h": "Cowork 작업 시작",
-      "p": "메시지 입력란에 Chat과 Cowork가 보이면 <b>Cowork</b>를 선택하세요. <b>+</b> 버튼을 클릭하고 <b>Connectors</b>를 열어 MCPEmails가 켜져 있는지 확인한 다음 작업을 설명하세요. 예: \"내 메일함 목록을 보여주고 오늘 읽지 않은 메일을 요약해 줘\"."
+      "p": "메시지 입력란에 Chat과 Cowork가 보이면 <b>Cowork</b>를 선택하세요. 보이지 않는다면 통합 레이아웃이므로 바로 작업을 설명하면 됩니다. <b>+</b> 버튼을 클릭하고 <b>Connectors</b>를 열어 MCPEmails가 켜져 있는지 확인한 다음 작업을 설명하세요. 예: \"내 메일함 목록을 보여주고 오늘 읽지 않은 메일을 요약해 줘\"."
     }
   ],
   "gotchas": [
     {
       "h": "Auto 모드에서는 발송 전에 멈추지 않을 수 있습니다",
-      "p": "Cowork의 모드 선택기에는 Manual, Auto, Skip 모드가 있습니다. Manual에서는 Claude가 작업마다 허용할지 거부할지 묻습니다. Auto에서는 계속 작업을 진행하고, 안전 검토가 안전하지 않다고 판단한 작업을 차단합니다. Pro, Max, Team에서는 Auto가, Enterprise에서는 Manual이 기본값입니다. 이메일의 경우 작업 도중 확인 없이 메일이 발송될 수 있다는 뜻입니다. 이를 원하지 않는다면 이메일 작업을 Manual로 실행하거나, 이 연결에서 <code>send:email</code>을 빼고 <code>manage:drafts</code>를 부여하거나, MCPEmails 대시보드에서 사람의 승인을 켜서 모든 발송이 사람을 기다리게 하세요."
+      "p": "Cowork의 모드 선택기에는 Manual, Auto, Skip 모드가 있습니다. Manual에서는 Claude가 작업마다 허용할지 거부할지 묻습니다. Auto에서는 계속 작업을 진행하고, 안전 검토가 안전하지 않다고 판단한 작업을 차단합니다. Auto는 Pro, Max, Ultra, Team에서 기본값으로 순차 적용되고 있으며, Enterprise에서는 Manual이 기본값입니다. 이메일의 경우 작업 도중 확인 없이 메일이 발송될 수 있다는 뜻입니다. 이를 막으려면 <b>Customize</b>, <b>Connectors</b>에서 MCPEmails를 열고, 발송할 수 있는 도구인 <code>email_compose</code>, <code>draft</code>, <code>schedule</code>을 <b>Always ask</b>로 설정하세요. 그러면 Claude가 모든 모드에서 사용할 때마다 먼저 묻습니다. Anthropic은 이 단계를 아직 순차 적용하는 중이며, <b>Needs approval</b>은 같은 것이 아닙니다. Auto에서는 묻지 않고 실행될 수 있습니다. 이메일 작업을 Manual로 실행하거나, 이 연결에서 <code>send:email</code>을 빼고 <code>manage:drafts</code>를 부여하거나, MCPEmails 대시보드에서 사람의 승인을 켜서 모든 발송이 사람을 기다리게 할 수도 있습니다."
     },
     {
       "h": "Team과 Enterprise에서는 소유자가 커넥터를 추가합니다",
-      "p": "Owner 또는 Primary Owner가 조직용 커스텀 커넥터를 추가합니다. Organization settings, Connectors에서 Add를 클릭하고 Custom에 마우스를 올려 Web을 선택한 다음 URL을 입력합니다. 그러면 멤버가 Customize, Connectors에서 커넥터를 찾아 Connect를 클릭합니다. Owner는 Tool permissions에서 도구별로 Always allow, Needs approval, Blocked를 설정할 수 있으며, 개별 사용자는 이 설정을 바꿀 수 없습니다. Cowork에서는 Owner가 조직의 Cowork 설정에서 Always allow 옵션을 켜지 않는 한, 쓰기 도구도 작업마다 승인을 요청합니다."
+      "p": "Owner 또는 Primary Owner가 조직용 커스텀 커넥터를 추가합니다. Organization settings, Connectors에서 Add를 클릭하고 Custom에 마우스를 올려 Web을 선택한 다음 URL을 입력합니다. Owner가 Claude에 추가 버튼을 누르면 이 조직용 양식이 열립니다. 그러면 멤버가 Customize, Connectors에서 커넥터를 찾아 Connect를 클릭합니다. Owner는 Tool permissions에서 도구별로 Always allow, Always ask, Blocked를 설정할 수 있으며, 개별 사용자는 이 설정을 바꿀 수 없습니다. Cowork에서는 Owner가 조직의 Cowork 설정에서 Always allow 옵션을 켜지 않는 한, 쓰기 도구도 작업마다 승인을 요청합니다."
     },
     {
       "h": "커넥터 하나로 Claude의 모든 화면에서",
@@ -63,7 +64,7 @@
     }
   ],
   "limits": [
-    "Cowork 자체는 Claude 유료 요금제(Pro, Max, Team 또는 Enterprise)가 필요합니다.",
+    "Cowork 자체는 Claude 유료 요금제(Pro, Max, Ultra, Team 또는 Enterprise)가 필요합니다.",
     "요청 한도는 요금제에 따라 다릅니다. 분당 Free 60회, Personal 120회, Pro 300회, Business 1,000회입니다. 키마다 시간당 한도와 일일 한도도 있으며, 요금제가 높을수록 커집니다.",
     "MCP 연결은 요청과 응답 방식으로만 작동하므로, 새 메일이 와도 Cowork 작업이 저절로 깨어나지 않습니다. Cowork는 작업이 요청할 때 메일을 확인합니다. Pro와 Business의 웹훅은 새 메일을 사용자의 워크플로나 스크립트에 알려 줄 뿐, Cowork 작업을 시작하지는 않습니다.",
     "메일은 호출할 때마다 이메일 서비스에서 실시간으로 가져오며 저장하지 않습니다. 암호화된 OAuth 토큰이나 앱 비밀번호만 보관하므로, 토큰을 폐기하거나 메일함 비밀번호를 바꾸면 접근 권한이 즉시 사라집니다."
@@ -71,11 +72,11 @@
   "faq": [
     {
       "q": "Claude Cowork에 이메일을 어떻게 연결하나요?",
-      "a": "Customize, Connectors로 이동해 + Add를 클릭한 다음 Add custom connector를 선택하세요. 이름을 입력하고 https://mcpemails.com/api/mcp 주소를 붙여넣은 뒤 Continue를 두 번 클릭하고, Add를 클릭해 MCPEmails로 로그인하세요. 그런 다음 메시지 입력란에서 Cowork를 선택하고, + 버튼의 Connectors 메뉴에서 MCPEmails가 켜져 있는지 확인한 뒤 이메일 작업을 설명하세요."
+      "a": "이 페이지에서 Claude에 추가 버튼을 누르거나, Customize, Connectors로 이동해 + Add를 클릭한 다음 Add custom connector를 선택하고 https://mcpemails.com/api/mcp 주소를 붙여넣으세요. Continue를 클릭하고 Claude가 감지한 로그인 옵션은 그대로 둔 채 Add를 클릭해 MCPEmails로 로그인하세요. 메시지 입력란에 Chat과 Cowork가 보이면 Cowork를 선택하세요. 그런 다음 + 버튼의 Connectors 메뉴에서 MCPEmails가 켜져 있는지 확인하고 이메일 작업을 설명하세요."
     },
     {
       "q": "이메일과 함께 Cowork를 쓰려면 어떤 Claude 요금제가 필요한가요?",
-      "a": "Cowork는 유료 요금제인 Pro, Max, Team, Enterprise에서 제공됩니다. Team과 Enterprise에서는 소유자가 조직용 커스텀 커넥터를 추가하고, 각 멤버가 Connect를 클릭해 자신의 MCPEmails 계정으로 로그인합니다."
+      "a": "Cowork는 유료 요금제인 Pro, Max, Ultra, Team, Enterprise에서 제공됩니다. Team과 Enterprise에서는 소유자가 조직용 커스텀 커넥터를 추가하고, 각 멤버가 Connect를 클릭해 자신의 MCPEmails 계정으로 로그인합니다."
     },
     {
       "q": "Cowork 커넥터는 claude.ai에서 추가한 커넥터와 별개인가요?",
@@ -87,7 +88,7 @@
     },
     {
       "q": "Cowork가 나 모르게 이메일을 보낼 수 있나요?",
-      "a": "허용하면 가능합니다. 발송은 send:email 권한으로 제한되므로, 이 권한이 없는 토큰으로는 메일을 전혀 보낼 수 없습니다. 메일함 소유자가 대시보드에서 사람의 승인을 필수로 설정할 수도 있습니다. 그러면 Cowork가 어떤 모드로 실행 중이든 보내기, 답장, 전달, 초안 발송, 예약 발송이 모두 사람이 승인할 때까지 대기합니다."
+      "a": "허용하면 가능합니다. 발송은 send:email 권한으로 제한되므로, 이 권한이 없는 토큰으로는 메일을 전혀 보낼 수 없습니다. 워크스페이스 소유자나 관리자가 메일함의 전송 규칙을 전송 전 검토로 설정할 수도 있습니다. 그러면 Cowork가 어떤 모드로 실행 중이든 모든 발송이 사람이 승인할 때까지 대기합니다."
     },
     {
       "q": "내 이메일이 MCPEmails 서버에 저장되나요?",

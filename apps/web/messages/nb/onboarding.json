@@ -53,6 +53,9 @@
         "zoho": "Zoho",
         "yandex": "Yandex",
         "proton": "Proton Mail",
+        "qq": "QQ Mail",
+        "netease": "NetEase Mail (163/126)",
+        "company": "Kinesisk bedrifts-e-post (Tencent, Alibaba, NetEase)",
         "imap": "Annen (IMAP)"
       },
       "gmail": {
@@ -121,6 +124,10 @@
         "title": "Proton Mail krever Proton Bridge",
         "body": "Proton Mail virker med e-postapper bare gjennom Proton Bridge, som kjører på din egen datamaskin. MCPEmails kjører i skyen og når den ikke, så en Proton-innboks kan ikke kobles til."
       },
+      "microsoftChina": {
+        "title": "Denne utgaven av Microsoft 365 kan ikke kobles til ennå",
+        "body": "E-posten til bedriften din ligger på Microsoft 365 drevet av 21Vianet i Kina. Den har egen pålogging, atskilt fra Microsoft 365 ellers i verden, og MCPEmails støtter den ikke ennå."
+      },
       "imap": {
         "step1": "Bruk hele e-postadressen og passordet til selve innboksen, ikke innloggingen til webhotellet eller kontrollpanelet.",
         "step2": "Har innboksen tofaktorautentisering, lager du et app-passord i sikkerhetsinnstillingene hos leverandøren og bruker det.",
@@ -150,12 +157,21 @@
         "domeneshopUsername": "Bruk brukernavnet til Domeneshop-postkassen (for eksempel name1), ikke e-postadressen. Skriv det inn under Avansert.",
         "attKey": "Lag en secure mail key i AT&T-profilen din (Settings, deretter Add secure mail key) og lim den inn nedenfor. AT&T-passordet ditt virker ikke.",
         "yahooHosted": "E-posten til denne adressen ligger på Yahoos servere. Hvis passordet blir avvist, lager du et app-passord eller en mail key i sikkerhetsinnstillingene til e-postkontoen og bruker det.",
+        "adminAllows": "Be e-postadministratoren i bedriften din om å tillate tredjeparts e-postapper for {provider}-kontoen din, hvis det ikke er gjort ennå.",
+        "clientPasswordIfMade": "Bruk {provider}-passordet ditt. Hvis du har laget et eget passord for e-postapper i innstillingene, bruker du det i stedet.",
+        "exmailPassword": "Bruk passordet til {provider}-postkassen din. Hvis sikker pålogging (安全登录) er slått på, lager du et klientpassord (客户端专用密码) under 设置, 邮箱绑定, og bruker det i stedet.",
+        "alibabaPassword": "Bruk {provider}-passordet ditt. Hvis sikkerhetspassord for klienter (三方客户端安全密码) er slått på, genererer du et under 设置, 账户与安全, 账户安全, og bruker det i stedet.",
+        "neteaseCompanyPassword": "Bruk {provider}-passordet ditt. Hvis bedriften har slått på autorisasjonskoder (客户端授权码), genererer du en under 设置, 客户端授权码, trykker 复制授权码 for å kopiere den, og bruker den i stedet.",
+        "feishuPassword": "Generer et passord for e-postapper (专用密码) i innstillingene hos {provider} og lim det inn nedenfor. Innloggingspassordet ditt hos Feishu virker ikke.",
+        "companyAddress": "Skriv inn e-postadressen du har på jobb. Vi finner e-postserverne ut fra den.",
+        "companyPassword": "Bruk passordet til postkassen. Hvis bedriften har slått på klientpassord eller autorisasjonskoder (授权码), lager du et slikt i webmail-innstillingene og bruker det i stedet.",
         "open": "Åpne innstillingene hos {provider}"
       },
       "password": {
         "labelApp": "App-passord",
         "labelCode": "Autorisasjonskode",
         "labelMailbox": "Passord",
+        "labelEither": "Passord eller klientpassord",
         "spaces": "Mellomrom gjør ingenting.",
         "show": "Vis",
         "hide": "Skjul",

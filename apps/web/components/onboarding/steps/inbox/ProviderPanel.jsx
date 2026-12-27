@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
+import { useClosedGaps } from '../../../i18n/useClosedGaps';
 import { isCompleteAddress, panelLinks, panelNoteKey } from '@/lib/onboarding/inbox-detect';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
@@ -19,7 +20,7 @@ import { useYahooNotify } from '@/lib/onboarding/use-yahoo-notify.mjs';
  * whether the option is there, then 'yes' or 'no').
  */
 export function ProviderPanel({ onProviderVisit, kind, label, email, settings, server = '', guide = null, funnelProvider, onDifferentInbox, outlookError = null, returnTo = null, appPasswordAnswer = null, onAppPasswordAnswer }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const links = panelLinks(kind, email, settings);
   const provider = label || t(`kinds.${kind}`);
 
@@ -107,6 +108,16 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
     return <MicrosoftPanel email={email} kind={kind} funnelProvider={funnelProvider} outlookError={outlookError} returnTo={returnTo} />;
   }
 
+  if (kind === 'microsoft365_china') {
+    return (
+      <div className="onb-provider" data-kind={kind}>
+        <p className="onb-strong">{t('microsoftChina.title')}</p>
+        <p className="onb-muted">{t('microsoftChina.body')}</p>
+        <button type="button" className="btn btn-secondary" onClick={onDifferentInbox}>{t('fail.different')}</button>
+      </div>
+    );
+  }
+
   if (kind === 'proton') {
     return (
       <div className="onb-provider" data-kind={kind}>
@@ -125,7 +136,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
   const steps = guide
     ? guide.steps.map(({ key, link }) => ({
         text: t(`guide.${key}`, { provider: guide.provider }),
-        link: link && ext(link.id, link.url, t(link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
+        link: link && ext(link.id, link.url, t(link.help ? 'fail.link.providerHelp' : link.id === 'app_passwords' ? 'imap.appPasswordLink' : 'guide.open', { provider: guide.provider })),
       }))
     : single
       ? [{ text: t(`imap.${single}`), link: ext('app_passwords', links.app_passwords, t('imap.appPasswordLink', { provider })) }]
@@ -142,7 +153,7 @@ export function ProviderPanel({ onProviderVisit, kind, label, email, settings, s
 
 /** No app password option on this Yahoo or AOL account: what is left to do. */
 function YahooMissing({ kind, provider, onDifferentInbox, onFound }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const { status, request } = useYahooNotify(kind);
   return (
     <div className="onb-note" data-testid="onb-yahoo-missing">
@@ -164,7 +175,7 @@ function YahooMissing({ kind, provider, onDifferentInbox, onFound }) {
 }
 
 function MicrosoftPanel({ email, kind, funnelProvider, outlookError, returnTo = null }) {
-  const t = useTranslations('onboarding.steps.inbox');
+  const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const [shared, setShared] = useState(false);
   const [admin, setAdmin] = useState({ state: 'idle', url: '' });
   const [copied, setCopied] = useState(false);

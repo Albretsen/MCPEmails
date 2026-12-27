@@ -6,7 +6,11 @@
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
     "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
-    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+    "apps/web/app/api/oauth/register/route.ts (automatic registration returns public clients, token_endpoint_auth_method none)",
+    "apps/web/src/lib/oauth/client-secret.ts (clients with a secret are created by hand)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize (Cowork: Plugins, Add, Upload; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-access (Cowork access comes from an admin spending policy)",
+    "Microsoft's page mcp-add-existing-server-to-agent: a Power Platform data policy can block MCP tools"
   ],
   "meta": {
     "title": "Connecter l'e-mail à Copilot Studio : guide MCP",
@@ -29,7 +33,7 @@
   "setup": [
     {
       "h": "Créez l'espace de travail MCPEmails",
-      "p": "Inscrivez-vous sur mcpemails.com et connectez dans Dashboard, Inboxes les boîtes que l'agent doit atteindre. Pour une équipe, le forfait Business ajoute des membres avec des rôles : chacun connecte sa propre boîte et un administrateur décide qui peut utiliser les boîtes partagées."
+      "p": "Inscrivez-vous sur mcpemails.com et connectez dans Tableau de bord, Boîtes les boîtes que l'agent doit atteindre. Pour une équipe, le forfait Business ajoute des membres avec des rôles : chacun connecte sa propre boîte et un administrateur décide qui peut utiliser les boîtes partagées."
     },
     {
       "h": "Ajoutez l'outil MCP",
@@ -55,7 +59,7 @@
     },
     {
       "h": "Les connecteurs Microsoft 365 Copilot sont une autre voie",
-      "p": "Les connecteurs qu'un administrateur crée dans le centre d'administration Microsoft 365 enregistrent OAuth avec un client ID et un secret fixes. MCPEmails enregistre des clients publics sans secret : créez donc l'agent dans Copilot Studio et publiez-le dans Microsoft 365 Copilot."
+      "p": "Les connecteurs qu'un administrateur crée dans le centre d'administration Microsoft 365 enregistrent OAuth avec un client ID et un secret fixes. MCPEmails enregistre les applications automatiquement, et cet enregistrement automatique ne renvoie aucun secret. Copilot Cowork est une troisième voie, par import d'un plugin sous <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, mais MCPEmails n'a pas de paquet Cowork à importer aujourd'hui. Pour Microsoft 365 Copilot, créez donc l'agent dans Copilot Studio et publiez-le : il se connecte sans client ID ni secret, et n'a besoin d'aucun paquet."
     },
     {
       "h": "Les e-mails professionnels peuvent nécessiter une fois un administrateur informatique",
@@ -70,11 +74,11 @@
   "faq": [
     {
       "q": "MCPEmails fonctionne-t-il avec Microsoft Copilot Studio ?",
-      "a": "C'est un serveur MCP distant sur Streamable HTTP, le transport pris en charge par Copilot Studio, avec un OAuth qui utilise l'enregistrement dynamique de client. Ajoutez-le dans Tools, Add a tool, New tool, Model Context Protocol."
+      "a": "C'est un serveur MCP distant sur Streamable HTTP, le transport pris en charge par Copilot Studio, avec un OAuth qui utilise l'enregistrement dynamique de client. Ajoutez-le dans Tools, Add a tool, New tool, Model Context Protocol. Une stratégie de données Power Platform définie par votre entreprise peut bloquer les outils MCP ; si l'outil ne peut pas être ajouté, demandez à votre administrateur."
     },
     {
       "q": "Puis-je l'utiliser dans Microsoft 365 Copilot ?",
-      "a": "Oui, via un agent : créez-le dans Copilot Studio avec MCPEmails comme outil, puis publiez l'agent dans Microsoft 365 Copilot. Les connecteurs du centre d'administration pour Microsoft 365 Copilot exigent un client OAuth confidentiel, que MCPEmails n'émet pas."
+      "a": "Oui, via un agent : créez-le dans Copilot Studio avec MCPEmails comme outil, puis publiez l'agent dans Microsoft 365 Copilot. Il se connecte sans client ID ni secret. Les connecteurs du centre d'administration pour Microsoft 365 Copilot enregistrent OAuth avec un client ID et un secret fixes, et l'enregistrement automatique auprès de MCPEmails ne renvoie aucun secret : la voie à suivre est donc l'agent publié."
     },
     {
       "q": "Quel forfait convient à une entreprise ?",

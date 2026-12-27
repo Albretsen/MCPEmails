@@ -37,7 +37,7 @@ const post = {
     'Several work and personal email accounts connected to Claude and ChatGPT through one MCP connector',
   authorId: 'asgeir',
   publishedAt: '2026-09-29T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Multiple inboxes', 'Claude', 'ChatGPT', 'MCP'],
   featured: false,
   content: `**Yes, you can connect multiple Gmail accounts to Claude.** Since 16 December 2026 Claude's own Gmail connector takes more than one Google account: in **Customize**, open **Gmail** and choose **Add another account**. ChatGPT's Gmail plugin has done the same since August 2026. If every mailbox you have is a Gmail account, that is all you need.
@@ -84,7 +84,7 @@ https://mcpemails.com/api/mcp
 - **The agent knows which mailbox is which.** It calls \`inbox_list\` and gets every connected address with its display name. Every other tool names the mailbox it acts on, so you just say "in sales@" in plain language.
 - **Replies leave from the right address.** Each mailbox sends through its own provider or SMTP server, with its own sender name and signature. A reply to a thread in support@ goes out from support@.
 
-Mail is fetched live for each request and not stored. The one exception is a message you schedule for later, which is held until it is sent.
+The mail an assistant reads is fetched live for each request and not stored. What is kept is what has to wait or what a feature you turn on needs, such as a message you schedule for later or a send held for your approval.
 
 ## Connect the mailboxes
 
@@ -132,11 +132,11 @@ The [ChatGPT guide](/blog/connect-chatgpt-to-email) covers the menus and the com
 
 > Draft a reply from support@ to the latest delivery complaint. Show it to me before sending.
 
-One call reaches one mailbox, so "search every mailbox" is the agent running the search once per mailbox and merging the answers. Ask for one combined list, or you get one report per account. [Managing multiple email accounts with AI](/blog/manage-multiple-email-accounts-with-ai) goes deeper into scoping, sender identity and per-mailbox review.
+On Pro and Business, one call can search every mailbox at once. On Free and Personal one call reaches one mailbox, so "search every mailbox" is the agent running the search once per mailbox and merging the answers. Ask for one combined list, or you may get one report per account. [Managing multiple email accounts with AI](/blog/manage-multiple-email-accounts-with-ai) goes deeper into scoping, sender identity and per-mailbox review.
 
 ## Keep a human on the send button
 
-Turn on **Review before sending** for any mailbox and every send, reply, forward, draft send and scheduled send from it waits for your approval in the dashboard. It is set per mailbox, so the invoices inbox can be held while your own sends freely. It is included on every plan, Free too. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+Set a mailbox's **Sending rule** to **Review before sending** and every send, reply, forward, draft send and scheduled send from it waits for a signed-in approval: on the **Approvals** page in the dashboard, from the approval email, or in the MCPEmails phone app. It is set per mailbox, so the invoices inbox can be held while your own sends freely. It is included on every plan, Free too. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 
 ## How many mailboxes each plan connects
 
@@ -167,7 +167,7 @@ No. One connector URL covers every mailbox in your MCPEmails workspace, and the 
 Yes. Each mailbox sends through its own provider or mail server with its own display name and signature. To send from another address on an IMAP mailbox, add it in that mailbox's settings in the dashboard and verify it with the code emailed to that address. Outlook sends from the connected address, and a From address that is not verified is refused.
 
 **Is the mail from all those accounts stored?**
-No. Message content is fetched live from your provider on each request and discarded. The encrypted credential for each mailbox is what is kept. See [security](/security).
+The mail an assistant reads is not: it is fetched live from your provider on each request and discarded. The encrypted credential for each mailbox is kept, plus what a feature you turn on needs, such as a scheduled message. See [security](/security).
 
 ## Next step
 

@@ -85,7 +85,7 @@
       "3": {
         "tag": "Anbieter",
         "h": "Gmail, Outlook, iCloud, Fastmail und jedes IMAP-Postfach.",
-        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); app-spezifische Passwörter für Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
+        "p": "Ein Google-App-Passwort über IMAP für Gmail; die Microsoft-Anmeldung (OAuth 2.0) für Outlook / Microsoft 365 (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben); die eigene Anmeldung oder ein App-Passwort für Fastmail und Zoho; app-spezifische Passwörter für iCloud, Yahoo und Yandex; ein generischer IMAP- / SMTP-Konnektor für alles andere. Jedes Postfach meldet ein versioniertes Kompatibilitätsprofil, sodass ein Agent portable Aktionen nutzen kann und trotzdem sieht, wo sich ein Anbieter anders verhält oder eine Operation nicht unterstützt."
       },
       "4": {
         "tag": "Zugriff",
@@ -228,7 +228,8 @@
           "Zurückstellen: Die E-Mail verlässt den Posteingang und kommt zur gewählten Zeit zurück",
           "Ein tägliches Morgen-Briefing, direkt in Ihrem Posteingang",
           "Alle verbundenen Postfächer auf einmal durchsuchen",
-          "Anweisungen für Ihre KI, pro Postfach"
+          "Anweisungen für Ihre KI, pro Postfach",
+          "Webhooks für neue E-Mails"
         ],
         "cta": "Pro wählen"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Welche E-Mail-Anbieter kann ich verbinden?",
-        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail (oder per Fastmail-Anmeldung), iCloud, Yahoo, Zoho und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Business umfasst 10 Postfächer und lässt sich kostenpflichtig erweitern."
+        "a": "Gmail und Google Workspace mit einem Google-App-Passwort über IMAP, Outlook und Microsoft 365 per Microsoft-Anmeldung (bei Arbeits- oder Schulkonten muss die IT-Administration die App eventuell einmal freigeben), Fastmail und Zoho per eigener Anmeldung oder mit App-Passwort, iCloud, Yahoo und Yandex mit app-spezifischem Passwort und jedes andere Postfach über eine generische IMAP/SMTP-Verbindung. Business umfasst 10 Postfächer und lässt sich kostenpflichtig erweitern."
       },
       {
         "q": "Werden meine E-Mails irgendwo gespeichert?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Kann ich es selbst hosten?",
-        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0, und der gehostete Dienst läuft auf demselben Server, den Sie selbst betreiben können. Ein docker-compose-Stack bringt den vollständigen MCP-Server mit allen Tools in etwa fünf Minuten auf Ihrer eigenen Datenbank zum Laufen, für jedes IMAP- oder SMTP-Postfach. Gmail- und Outlook-Anmeldung (OAuth) und das Dashboard bleiben dem gehosteten Angebot vorbehalten."
+        "a": "Ja. MCPEmails ist Open Source unter AGPL-3.0, und der gehostete Dienst läuft auf demselben Server, den Sie selbst betreiben können. Ein docker-compose-Stack bringt denselben MCP-Server mit seinen zentralen E-Mail-Tools (Lesen, Sortieren, Senden, Entwürfe, Ordner, Planung, Signaturen, Kontaktsuche) in etwa fünf Minuten auf Ihrer eigenen Datenbank zum Laufen, für jedes IMAP- oder SMTP-Postfach. Gmail- und Outlook-Anmeldung (OAuth) und das Dashboard bleiben dem gehosteten Angebot vorbehalten."
       }
     ]
   },
@@ -361,6 +362,11 @@
     "ja": "日本語",
     "it": "Italiano",
     "ko": "한국어"
+  },
+  "languageBar": {
+    "text": "Diese Seite gibt es auf Deutsch.",
+    "action": "Auf Deutsch lesen",
+    "close": "Schließen"
   },
   "preview": {
     "eyebrow": "Produktvorschau",

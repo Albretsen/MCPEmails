@@ -2,11 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (new address of the MCP servers page; Session Target, Chat: Open Customizations, MCP Servers, Global, Copilot Global; read 2026-12-26)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client ID metadata document first, dynamic client registration as fallback)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (GitHub Copilot with MCP in Visual Studio, JetBrains, Xcode and Eclipse; Agent mode)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (Copilot CLI reads ~/.copilot/mcp-config.json)"
   ],
   "meta": {
     "title": "Conecta el correo a VS Code: MCP para Copilot agent",
-    "description": "Añade una bandeja real al modo agente de GitHub Copilot en VS Code. Ejecuta MCP: Add Server, elige HTTP y autoriza con OAuth. Una bandeja gratis."
+    "description": "Añade una bandeja real a GitHub Copilot en VS Code. Usa el enlace de instalación o ejecuta MCP: Add Server, elige HTTP y entra con OAuth. Sin clave de API."
   },
   "hero": {
     "eyebrow": "VS Code + correo",
@@ -16,20 +19,20 @@
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "Ejecuta MCP: Add Server desde la paleta de comandos, elige HTTP (HTTP or Server-Sent Events), pega https://mcpemails.com/api/mcp y elige Global y luego Copilot Global. Acepta el aviso de inicio de sesión para autorizar con MCPEmails. No interviene ninguna clave de API."
+    "answer": "Usa el enlace Instalar en VS Code de esta página y confirma en el editor, o ejecuta MCP: Add Server desde la paleta de comandos, elige HTTP (HTTP or Server-Sent Events), pega https://mcpemails.com/api/mcp y elige Global y luego Copilot Global. Acepta el aviso de inicio de sesión para autorizar con MCPEmails. No interviene ninguna clave de API."
   },
   "method": {
     "title": "Cómo se conecta VS Code: OAuth, sin clave de API",
-    "body": "VS Code ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "body": "VS Code ejecuta el flujo OAuth estándar de MCP contra este servidor. Se identifica con su <b>documento de metadatos de client ID</b> y, si hace falta, recurre al <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
   },
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
-      "h": "Ejecuta MCP: Add Server",
-      "p": "Abre la paleta de comandos con Shift Cmd P, o Shift Ctrl P en Windows y Linux, y ejecuta <b>MCP: Add Server</b>."
+      "h": "Usa el enlace de instalación o ejecuta MCP: Add Server",
+      "p": "Elige <b>Instalar en VS Code</b> en la parte superior de esta página y confirma en el editor. Para añadir el servidor a mano, abre la paleta de comandos con Shift Cmd P, o Shift Ctrl P en Windows y Linux, y ejecuta <b>MCP: Add Server</b>."
     },
     {
       "h": "Elige HTTP y Global",
@@ -46,12 +49,12 @@
       "p": "El flujo Add Server ofrece primero un servidor stdio basado en un comando, que es lo que son la mayoría de servidores MCP. Este es remoto y alojado, así que no tiene ningún comando que ejecutar. Elige HTTP, y ten en cuenta que la clave de configuración es <code>type</code> con el valor <code>http</code>. Una entrada stdio que apunta a una URL produce un servidor que nunca arranca, sin ninguna razón evidente."
     },
     {
-      "h": "Las herramientas solo aparecen en modo agente",
-      "p": "Las herramientas MCP están disponibles para Copilot en modo agente. Si las herramientas de correo no aparecen en el selector de herramientas tras una conexión correcta, la causa habitual es estar en modo ask o edit en lugar de agent. La vista MCP es donde confirmar que el servidor está realmente en marcha."
+      "h": "Si faltan las herramientas, revisa la sesión y el modo",
+      "p": "Las herramientas MCP pertenecen a las sesiones de Copilot. Si las herramientas de correo no aparecen tras una conexión correcta, comprueba que <b>Copilot</b> está seleccionado en el desplegable <b>Session Target</b> y que está seleccionado <b>Agent</b>, no el modo ask ni edit. Para confirmar que el servidor está en marcha, ejecuta <b>Chat: Open Customizations</b> y elige <b>MCP Servers</b>."
     },
     {
       "h": "Elige Global y mantén las claves fuera de los repositorios",
-      "p": "El destino Global escribe <code>~/.copilot/mcp-config.json</code> en tu carpeta personal, fuera de cualquier proyecto. El antiguo <code>.vscode/mcp.json</code>, con un objeto <code>servers</code> en el nivel superior, sigue funcionando, pero el flujo guiado lo marca como obsoleto, y está dentro del proyecto, donde puede confirmarse en el repositorio. La URL es pública y los tokens OAuth no se escriben en ninguno de los dos archivos. Deja de ser así en cuanto alguien pone en su lugar una clave de API bearer en línea. Cualquier clave que llegue a un repositorio debe revocarse desde Dashboard, API Keys."
+      "p": "El destino Global escribe <code>~/.copilot/mcp-config.json</code> en tu carpeta personal, fuera de cualquier proyecto. El antiguo <code>.vscode/mcp.json</code>, con un objeto <code>servers</code> en el nivel superior, sigue funcionando, pero el flujo guiado lo marca como obsoleto, y está dentro del proyecto, donde puede confirmarse en el repositorio. La URL es pública y los tokens OAuth no se escriben en ninguno de los dos archivos. Deja de ser así en cuanto alguien pone en su lugar una clave de API bearer en línea. Cualquier clave que llegue a un repositorio debe revocarse desde Panel, Claves de API."
     }
   ],
   "limits": [
@@ -62,7 +65,7 @@
   "faq": [
     {
       "q": "¿Cómo conecto el correo a VS Code?",
-      "a": "Ejecuta MCP: Add Server desde la paleta de comandos, elige HTTP, pega https://mcpemails.com/api/mcp, elige Global y luego Copilot Global, y acepta el aviso de inicio de sesión. A partir de ahí el modo agente de Copilot tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
+      "a": "Usa el enlace Instalar en VS Code de esta página, o ejecuta MCP: Add Server desde la paleta de comandos, elige HTTP, pega https://mcpemails.com/api/mcp, elige Global y luego Copilot Global, y acepta el aviso de inicio de sesión. A partir de ahí el modo agente de Copilot tiene herramientas para leer, buscar, enviar, responder, reenviar, organizar y programar correo."
     },
     {
       "q": "¿Necesito una clave de API para VS Code?",
@@ -70,15 +73,15 @@
     },
     {
       "q": "¿Funciona con Copilot en otros editores?",
-      "a": "Esta página trata específicamente de VS Code, porque el flujo Add Server es una función de VS Code. JetBrains AI Assistant es una configuración aparte y usa una clave de API bearer en lugar de OAuth; tiene su propia página."
+      "a": "Sí. GitHub Copilot también ejecuta servidores MCP en Visual Studio, los IDE de JetBrains, Xcode, Eclipse, Copilot CLI y la app de GitHub Copilot, y la página de GitHub Copilot trata cada uno. Un servidor guardado como Copilot Global en VS Code aparece también en Copilot CLI en el mismo ordenador. JetBrains AI Assistant es otro producto y tiene su propia página."
     },
     {
       "q": "¿Qué buzones puede alcanzar VS Code de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
     },
     {
       "q": "¿Puede VS Code enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",

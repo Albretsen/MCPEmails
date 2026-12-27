@@ -101,7 +101,7 @@
     },
     {
       "q": "La mia posta viene salvata sui vostri server?",
-      "a": "No. I messaggi vengono letti in tempo reale dal tuo server via IMAP a ogni richiesta e passati al tuo client AI. Le credenziali sono cifrate a riposo e il contenuto dei messaggi non viene conservato. Se cambi la password della casella presso il tuo provider, la casella resta scollegata finché non inserisci quella nuova: è il modo più rapido per togliere l'accesso."
+      "a": "No. I messaggi vengono letti in tempo reale dal tuo server via IMAP a ogni richiesta e passati al tuo client AI, che può ricevere il testo di messaggi e allegati. Le credenziali sono cifrate a riposo. Alcune funzionalità, come gli invii programmati o in attesa di approvazione, i follow-up e il registro delle automazioni, conservano parte di un messaggio per un tempo limitato. Prima di condividere email sensibili, controlla le impostazioni sui dati del tuo workspace AI. Se cambi la password della casella presso il tuo provider, la casella resta scollegata finché non inserisci quella nuova: è il modo più rapido per togliere l'accesso."
     }
   ],
   "ctaBand": {

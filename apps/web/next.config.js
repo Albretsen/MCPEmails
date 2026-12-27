@@ -377,7 +377,16 @@ const nextConfig = {
           destination: MCP_EDGE_URL,
         },
       ],
-      afterFiles: [],
+      afterFiles: [
+        // Markdown copies of the reference pages, at the page's own address
+        // plus .md. src/lib/llms/markdown-paths.mjs decides which exist.
+        ...['/:a(docs|developers|self-hosting|help)', '/:a(docs|connect)/:b([a-z0-9-]+)', '/:a(connect)/:b([a-z0-9-]+)/:c(calendar|contacts)']
+          .map((source) => ({
+            source: `${source}\\.md`,
+            missing: inboxHost,
+            destination: `/data/pages${source.replace(/\([^)]*\)/g, '')}`,
+          })),
+      ],
       fallback: [],
     };
   },

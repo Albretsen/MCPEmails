@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + E-Mail",
     "titleLine1": "Verbinden Sie Ihr Postfach mit Grok",
     "titleLine2": "als Custom-MCP-Connector",
-    "lead": "Fügen Sie auf grok.com unter Connectors eine einzige URL hinzu, und Grok kann E-Mails über alle verbundenen Postfächer hinweg lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
+    "lead": "Grok hat eingebaute Connectors für Gmail und Outlook. MCPEmails ergänzt die Postfächer, die diese nicht abdecken, etwa iCloud, Yahoo und jede IMAP-Adresse, und bündelt mehrere Postfächer hinter einer Verbindung. Fügen Sie auf grok.com unter Connectors eine einzige URL hinzu, und Grok kann E-Mails über alle verbundenen Postfächer hinweg lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Öffnen Sie grok.com/connectors, klicken Sie auf New Connector, wählen Sie Custom und fügen Sie https://mcpemails.com/api/mcp als MCP-Server-URL ein. Melden Sie sich dann bei MCPEmails an, wenn Grok danach fragt, und geben Sie die Scopes frei. Bei Grok Business und Enterprise fügt zuerst ein Team-Admin den Server in der Cloud-Konsole hinzu."
+    "answer": "Öffnen Sie grok.com/connectors, klicken Sie auf New Connector und wählen Sie Custom. Tragen Sie MCPEmails als Name und https://mcpemails.com/api/mcp als Server URL ein und klicken Sie auf Add MCP. Melden Sie sich dann in dem Pop-up, das Grok öffnet, bei MCPEmails an und geben Sie die Scopes frei. Bei Grok Business und Enterprise fügt zuerst ein Team-Admin den Server in der Cloud-Konsole hinzu."
   },
   "method": {
     "title": "So verbindet sich Grok: OAuth, kein API-Schlüssel",
@@ -32,21 +37,40 @@
     },
     {
       "h": "Connectors auf grok.com öffnen",
-      "p": "Rufen Sie <code>grok.com/connectors</code> auf, während Sie bei Grok angemeldet sind."
+      "p": "Rufen Sie <code>grok.com/connectors</code> auf, während Sie bei Grok angemeldet sind. Laut der Dokumentation von Grok stehen Connectors allen Grok-Nutzern zur Verfügung."
     },
     {
       "h": "Custom Connector hinzufügen",
-      "p": "Klicken Sie auf <b>New Connector</b> und wählen Sie dann <b>Custom</b>. Fügen Sie <code>https://mcpemails.com/api/mcp</code> als MCP-Server-URL ein."
+      "p": "Klicken Sie auf <b>New Connector</b> und wählen Sie dann <b>Custom</b>. Tragen Sie MCPEmails als <b>Name</b> ein und fügen Sie <code>https://mcpemails.com/api/mcp</code> als <b>Server URL</b> ein. Lassen Sie <b>Headers</b> leer und klicken Sie auf <b>Add MCP</b>."
     },
     {
       "h": "Anmelden und freigeben",
-      "p": "Schließen Sie die Authentifizierung ab, die Grok anfordert: Grok leitet Sie zu MCPEmails weiter, wo Sie sich anmelden und die Scopes freigeben, die Grok erhalten soll. Danach erkennt Grok die Tools, die der Server bereitstellt."
+      "p": "Schließen Sie die Authentifizierung ab, die Grok anfordert: Ein Pop-up öffnet MCPEmails, wo Sie sich anmelden und die Scopes freigeben, die Grok erhalten soll. Danach erkennt Grok die Tools, die der Server bereitstellt."
     },
     {
       "h": "Fragen Sie nach Ihren E-Mails",
       "p": "Starten Sie einen Chat und fragen Sie zum Beispiel „Welche Postfächer habe ich?“ oder „Fasse meine ungelesenen E-Mails zusammen“. Grok nutzt die Tools eines Connectors, wenn Ihre Frage dazu passt."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "E-Mail im Terminal zu Grok Build hinzufügen",
+    "sub": "Grok Build, der Befehl <code>grok</code>, liest MCP-Server aus seiner eigenen Konfiguration. Fügen Sie MCPEmails also auch dort hinzu.",
+    "steps": [
+      {
+        "h": "Server hinzufügen",
+        "p": "Führen Sie <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code> aus."
+      },
+      {
+        "h": "Anmelden",
+        "p": "Starten Sie <code>grok</code>, geben Sie <code>/mcps</code> ein, wählen Sie den Server und drücken Sie <code>i</code>. Erlauben Sie den Zugriff im Browser."
+      },
+      {
+        "h": "Verbindung prüfen",
+        "p": "Führen Sie <code>grok mcp list</code> aus, um den Server zu sehen, oder <code>grok mcp doctor</code>, falls er sich nicht verbindet."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "Bei Business und Enterprise fügt ein Admin ihn zuerst hinzu",
@@ -54,11 +78,11 @@
     },
     {
       "h": "Richten Sie ihn im Web ein",
-      "p": "xAI beschreibt das Hinzufügen eines Custom Connectors nur unter <code>grok.com/connectors</code> und nennt keine Schritte für die iOS- oder Android-App. Fügen Sie den Connector daher im Browser hinzu."
+      "p": "Die Dokumentation von Grok beschreibt das Hinzufügen eines Custom Connectors nur unter <code>grok.com/connectors</code> und nennt keine Schritte für die iOS- oder Android-App. Fügen Sie den Connector daher im Browser an einem Computer hinzu."
     },
     {
       "h": "Nur-Lese-Zugriff ist eine echte Option und oft der richtige Anfang",
-      "p": "Auf dem Zustimmungsbildschirm können Sie Grok ausschließlich <code>read:email</code> und <code>search:email</code> gewähren. Das reicht zum Sichten, Zusammenfassen und Wiederfinden und nimmt jede unumkehrbare Aktion vom Tisch, während Sie entscheiden, wie weit Sie gehen wollen. Wenn Sie <code>send:email</code> doch freigeben, kann der Inhaber eines Postfachs die menschliche Freigabe einschalten, damit jedes Senden auf eine Person wartet."
+      "p": "Auf dem Zustimmungsbildschirm können Sie Grok ausschließlich <code>read:email</code> und <code>search:email</code> gewähren. Das reicht zum Sichten, Zusammenfassen und Wiederfinden und nimmt jede unumkehrbare Aktion vom Tisch, während Sie entscheiden, wie weit Sie gehen wollen. Wenn Sie <code>send:email</code> doch freigeben, kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
     }
   ],
   "limits": [
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Wie verbinde ich meine E-Mails mit Grok?",
-      "a": "Öffnen Sie grok.com/connectors, klicken Sie auf New Connector, wählen Sie Custom, fügen Sie https://mcpemails.com/api/mcp ein, melden Sie sich dann bei MCPEmails an und geben Sie die Scopes frei. Danach hat Grok Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
+      "a": "Öffnen Sie grok.com/connectors, klicken Sie auf New Connector und wählen Sie Custom. Tragen Sie MCPEmails als Name und https://mcpemails.com/api/mcp als Server URL ein, klicken Sie auf Add MCP, melden Sie sich dann bei MCPEmails an und geben Sie die Scopes frei. Danach hat Grok Tools zum Lesen, Suchen, Senden, Beantworten, Weiterleiten, Organisieren und Planen von E-Mails."
     },
     {
       "q": "Brauche ich für Grok einen API-Schlüssel?",
@@ -77,15 +101,15 @@
     },
     {
       "q": "Ist der eingebaute Gmail-Connector von Grok dasselbe?",
-      "a": "Nein. Die eingebauten Gmail- und Outlook-Connectors von Grok erreichen genau diese beiden Anbieter. MCPEmails ist ein Custom Connector, der Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex und jedes IMAP-Postfach über eine einzige Verbindung erreicht, mit Scopes, die Sie selbst wählen, und optionaler menschlicher Freigabe beim Senden."
+      "a": "Nein. Die eingebauten Gmail- und Outlook-Connectors von Grok erreichen genau diese beiden Anbieter, und die Dokumentation von Grok beschreibt die Outlook-Anmeldung für ein Geschäfts-, Schul- oder Unikonto von Microsoft. MCPEmails ist ein Custom Connector, der Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex und jedes IMAP-Postfach über eine einzige Verbindung erreicht, mit Scopes, die Sie selbst wählen, und optionaler menschlicher Freigabe beim Senden."
     },
     {
       "q": "Welche Postfächer erreicht Grok auf diesem Weg?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Grok sieht alle über dieselbe Verbindung: Es ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Grok sieht alle über dieselbe Verbindung: Es ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
     },
     {
       "q": "Kann Grok E-Mails senden, ohne dass ich es mitbekomme?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

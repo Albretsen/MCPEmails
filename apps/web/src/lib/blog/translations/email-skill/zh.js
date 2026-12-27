@@ -29,23 +29,20 @@ const translation = {
 
 先在 mcpemails.com 注册并连接邮箱。QQ邮箱、163邮箱 用授权码，Outlook 用 Microsoft 登录。连接一个邮箱免费。
 
-OpenClaw（先停止 Gateway）：
+OpenClaw（2026.12.1 及以上版本）：
 
 \`\`\`bash
-openclaw gateway stop
 openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport streamable-http --auth oauth
 openclaw mcp login mcpemails
-openclaw gateway start
 \`\`\`
 
 Hermes：
 
 \`\`\`bash
 hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth
-hermes mcp login mcpemails
 \`\`\`
 
-然后在正在运行的 Hermes 会话里输入 \`/reload mcp\`，或者新开一个会话。
+在打开的授权页面上选好权限级别并允许，然后回到终端按 Enter 启用工具。在正在运行的 Hermes 会话里输入 \`/reload mcp\`，或者新开一个会话。
 
 浏览器会打开授权页。如果智能体只需要读信和起草，不要勾选 \`send:email\`。没有浏览器的服务器可以在控制台的“API 密钥”页创建密钥，存为环境变量 \`MCPEMAILS_API_KEY\`，在服务器配置里作为 \`Authorization: Bearer\` 请求头发送。完整步骤见 [OpenClaw 教程](/docs/openclaw)和 [Hermes 教程](/docs/hermes)。
 

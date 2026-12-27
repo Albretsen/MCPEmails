@@ -1,28 +1,36 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop",
-    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop",
+    "https://support.google.com/gemini/answer/17209137?hl=en&co=GENIE.Platform%3DDesktop (read 2026-12-26 with its Android and iPhone tabs: requirements, the browser route on a phone, History, manual confirmation of write actions)",
+    "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
+    "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
+    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
   "meta": {
-    "title": "Geminiにメール(Outlook等)を接続：カスタムMCP設定",
+    "title": "Geminiにメールを接続：カスタムMCPコネクタの設定",
     "description": "GeminiアプリにカスタムMCPコネクタを追加し、Outlook、Microsoft 365、iCloud、Yahoo、Gmail、IMAPの受信トレイを使えるようにします。URLは1つ、Google Cloudプロジェクトは不要です。"
   },
   "hero": {
     "eyebrow": "Geminiアプリ + メール",
     "titleLine1": "メールをGeminiアプリに接続",
     "titleLine2": "カスタムMCPコネクタで",
-    "lead": "はい、GeminiにカスタムMCPサーバーを接続できます。gemini.google.comのConnectorsにURLを1つ追加するだけで、GeminiがOutlook、Microsoft 365、iCloud、Yahoo、Gmail、任意のIMAPメールボックスのメールを閲覧、検索、送信、返信、転送、予約送信、整理できるようになります。",
+    "lead": "はい、カスタムMCPコネクタを使えば、Geminiアプリにメールを接続できます。GeminiはGoogle純正のアプリ経由でGmailを読めますが、Googleの接続アプリの一覧にはOutlook、Microsoft 365、Yahoo、iCloud用のものがありません。MCPEmailsなら、gemini.google.comのリンク1つとログイン1回で、これらとIMAP対応のあらゆるメールボックスを追加できます。Googleのヘルプページは、カスタムコネクタの対象を18歳以上で履歴がオンの個人のGoogleアカウントとし、米国と英語を挙げています。ただし、このオプションはそれ以外の国の多くのアカウントにも表示されます。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "メールをGeminiアプリに接続するには、gemini.google.comを開き、Customizeをクリックして、Connectorsタブを開き、+ Customをクリックします。MCP Server URLにhttps://mcpemails.com/api/mcpを入力してNextをクリックし、Googleの注意事項に同意したら、MCPEmailsにログインしてGeminiに許可する操作を選びます。Outlook、Microsoft 365、iCloud、Yahoo、Gmail、任意のIMAPメールボックスで使え、APIキーもGoogle Cloudプロジェクトも不要です。"
+    "answer": "メールをGeminiアプリに接続するには、このページの入力済みリンクを、パソコンかスマートフォンのブラウザーで開きます。Googleの「Connect to an MCP server」ダイアログが、https://mcpemails.com/api/mcp が入力された状態で開きます。Nextをクリックし、Googleの注意事項に同意したら、MCPEmailsにログインしてGeminiに許可する操作を選びます。ダイアログが開かない場合は、gemini.google.comでCustomizeをクリックし、Connectorsタブを開いて+ Customをクリックし、URLを自分で貼り付けます。Outlook、Microsoft 365、iCloud、Yahoo、Gmail、任意のIMAPメールボックスで使え、APIキーもGoogle Cloudプロジェクトも不要です。"
   },
   "method": {
     "title": "GeminiがカスタムMCPサーバーに接続する仕組み：OAuth、APIキー不要",
     "body": "GeminiアプリはOAuthでMCPEmailsにログインします。<b>動的クライアント登録</b>で自身を登録し、S256による<b>認可コードとPKCE</b>で認可するため、クライアントID、クライアントシークレット、APIキーを作る必要はなく、Additional settingsに入力するものもありません。アクセスレベルはMCPEmailsのログインページで選びます。Read-only、Standard、Full access、Customのいずれかを、すべての受信トレイまたは特定の受信トレイに対して設定できます。接続は、ダッシュボードの「APIキー」に<code>OAuth: Google</code>として表示されます。"
+  },
+  "prompt": {
+    "intro": "まずはリンクから始めてください。サーバーURLが自動で入力されます。URLを手動で追加する方法は、リンクが使えないときの手段です。",
+    "label": "ブラウザーで開く",
+    "text": "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp"
   },
   "setup": [
     {
@@ -30,12 +38,12 @@
       "p": "mcpemails.comで新規登録します（カード登録は不要）。ダッシュボードの「受信トレイ」で、Outlook.comやMicrosoft 365は「Microsoftでサインイン」で、Gmail、iCloud、Yahooなどのプロバイダーはアプリ パスワードで接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "gemini.google.comでConnectorsを開く",
-      "p": "パソコンでgemini.google.comを開き、サイドバーの<b>Customize</b>をクリックして<b>Connectors</b>タブを開きます。旧レイアウトでは<b>Settings</b>から<b>Connected Apps</b>へ進みます。カスタムコネクタを追加できるのはWebアプリだけです。"
+      "h": "入力済みリンクを開く",
+      "p": "Googleにログインした状態で、この手順の下にあるリンクをパソコンかスマートフォンのブラウザーで開きます。Googleの<b>Connect to an MCP server</b>ダイアログが、<b>MCP Server URL</b>が入力された状態で開きます。ダイアログが開かない場合は、次の手順に進みます。"
     },
     {
-      "h": "MCPサーバーのURLを追加",
-      "p": "<b>+ Custom</b>をクリックします（旧レイアウトではCustom appsの<b>Add a custom app</b>）。<b>MCP Server URL</b>欄に<code>https://mcpemails.com/api/mcp</code>を入力します。Additional settingsは閉じたままにします。"
+      "h": "またはMCPサーバーのURLを手動で追加",
+      "p": "gemini.google.comでサイドバーの<b>Customize</b>をクリックし、<b>Connectors</b>タブを開いて<b>+ Custom</b>をクリックします。旧レイアウトでは<b>Settings</b>、<b>Connected Apps</b>の順に進み、Custom appsの<b>Add a custom app</b>を選びます。<b>MCP Server URL</b>欄に<code>https://mcpemails.com/api/mcp</code>を入力します。Additional settingsは閉じたままにします。"
     },
     {
       "h": "Googleの注意事項に同意してログイン",
@@ -43,13 +51,13 @@
     },
     {
       "h": "チャットで@を使う",
-      "p": "チャットで<b>@</b>を入力してMCPEmailsアプリを選び、今週の未読メールなど、必要なことを頼みます。Geminiはツールを実行する前に確認を求めます。一度追加すれば、コネクタはGeminiのモバイルアプリでも使えます。"
+      "p": "チャットで<b>@</b>を入力してMCPEmailsアプリを選び、今週の未読メールなど、必要なことを頼みます。Geminiはツールを実行する前に確認を求めます。一度追加すれば、コネクタはGeminiのモバイルアプリやGeminiのタスク（Gemini tasks）でも使えます。ただしタスクは、EEA（欧州経済領域）、英国、スイス、ナイジェリアでは提供されていません。"
     }
   ],
   "gotchas": [
     {
-      "h": "Googleがカスタムコネクタを案内しているのは米国の個人アカウント",
-      "p": "Googleのヘルプページに挙げられている条件は、18歳以上、米国在住、個人のGoogleアカウント（職場や学校のアカウントは不可）、履歴がオン、英語のみ、です。ただし、米国外の個人アカウントでもこのオプションが表示された例があるので、除外する前にCustomize、Connectorsを確認してください。"
+      "h": "Googleのヘルプページは米国を挙げているが、ほかの国でも表示される",
+      "p": "Googleのヘルプページに挙げられている条件は、18歳以上、個人のGoogleアカウント（職場や学校のアカウントは不可）、履歴がオン、です。ページには米国と英語が挙げられていますが、このオプションはそれ以外の国の多くのアカウントにも表示されます。<b>+ Custom</b>が見当たらない場合は、まだあなたのアカウントに届いていません。履歴がオフだとカスタムアプリは使えず、ダイアログも開きません。"
     },
     {
       "h": "「Session token is expired」はログインに時間がかかりすぎたという意味",
@@ -61,7 +69,7 @@
     },
     {
       "h": "Geminiはツールを実行する前に確認する",
-      "p": "Geminiはツール呼び出しの承認を求め、私たちのテストでは読み取り専用の検索でも確認がありました。Geminiにできることをそもそも制限したい場合は、MCPEmailsのログインページでRead-onlyを選び、すべてではなく特定の受信トレイを選んでください。"
+      "p": "Geminiはツール呼び出しの承認を求めます。Googleによると、書き込みを伴う操作はすべて手動での確認が必要です。Geminiにできることをそもそも制限したい場合は、MCPEmailsのログインページでRead-onlyを選び、すべてではなく特定の受信トレイを選んでください。"
     }
   ],
   "limits": [
@@ -76,19 +84,19 @@
     },
     {
       "q": "GeminiにカスタムMCPサーバーを追加するには？",
-      "a": "gemini.google.comでCustomizeをクリックし、Connectorsタブを開いて+ Customをクリックします。MCP Server URLを入力してNextをクリックし、Googleの注意事項に同意するチェックボックスをオンにしてConnectをクリックしたら、サーバーが求めるログインを完了します。旧レイアウトでは、同じフォームがSettings、Connected Apps、Custom apps、Add a custom appにあります。"
+      "a": "gemini.google.comでCustomizeをクリックし、Connectorsタブを開いて+ Customをクリックします。MCP Server URLを入力してNextをクリックし、Googleの注意事項に同意するチェックボックスをオンにしてConnectをクリックしたら、サーバーが求めるログインを完了します。旧レイアウトでは、同じフォームがSettings、Connected Apps、Custom apps、Add a custom appにあります。スマートフォンのブラウザーでも、パソコンと同じように設定できます。"
     },
     {
       "q": "GeminiアプリはMCPに対応していますか？",
-      "a": "はい。GeminiのWebアプリでは、URLを指定してMCPサーバーをカスタムコネクタとして追加でき、そこで追加したコネクタはGeminiのモバイルアプリでも使えます。Googleはこの機能を、18歳以上、米国在住、履歴がオン、英語で使う個人のGoogleアカウント向けとしていますが、米国外でも表示された例があります。ターミナルやIDEで使う場合は、Gemini CLIとAntigravityのガイドをご覧ください。"
+      "a": "はい。GeminiのWebアプリでは、URLを指定してMCPサーバーをカスタムコネクタとして追加でき、そこで追加したコネクタはGeminiのモバイルアプリでも使えます。Googleのヘルプページは、この機能の対象を18歳以上で履歴がオンの個人のGoogleアカウントとし、米国と英語を挙げています。ただし、このオプションはそれ以外の国の多くのアカウントにも表示されます。ターミナルやIDEで使う場合は、Gemini CLIとAntigravityのガイドをご覧ください。"
     },
     {
       "q": "Geminiに+ Customが表示されないのはなぜですか？",
-      "a": "カスタムコネクタを追加できるのは、モバイルアプリではなく、gemini.google.comのWebアプリだけです。Googleはこの機能を、履歴がオンの個人のGoogleアカウント向けとしており、職場や学校のアカウントは対象外です。Customize、Connectors（旧レイアウトではSettings、Connected Apps）を確認してください。"
+      "a": "カスタムコネクタは、Geminiのモバイルアプリの中ではなく、パソコンかスマートフォンのブラウザーでgemini.google.comから追加します。Googleのヘルプページは、この機能の対象を18歳以上の個人のGoogleアカウントとし、米国と英語を挙げています。ただし、このオプションはそれ以外の国の多くのアカウントにも表示されるので、+ Customが見当たらない場合は、まだあなたのアカウントに届いていないということです。履歴がオフの間も使えません。職場や学校のアカウントでは、ここから追加できません。Gemini TeamとGemini Enterpriseには、カスタムMCPサーバー用の管理者設定が別にあり、このガイドでは扱いません。Customize、Connectors（旧レイアウトではSettings、Connected Apps）を確認してください。"
     },
     {
       "q": "この方法でGeminiが使えるメールアカウントは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で、Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで、そしてIMAPとSMTPに対応するその他のメールボックスも使えます。MCPEmailsに接続したすべての受信トレイを、同じコネクタ経由でGeminiが使えます。ただし、ログイン時に選んだ受信トレイに限られます。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で、Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで、そしてIMAPとSMTPに対応するその他のメールボックスも使えます。MCPEmailsに接続したすべての受信トレイを、同じコネクタ経由でGeminiが使えます。ただし、ログイン時に選んだ受信トレイに限られます。"
     },
     {
       "q": "APIキーやGoogle Cloudプロジェクトは必要ですか？",

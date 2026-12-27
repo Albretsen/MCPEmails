@@ -2,7 +2,8 @@ import { NextRequest } from 'next/server';
 import crypto from 'node:crypto';
 import { createServiceRoleClient } from '@/lib/supabase/service';
 import { isValidRedirectUri } from '@/lib/oauth/redirect-uri';
-import { describeClientIdentity } from '@/lib/oauth/client-identity';
+import { describeClientIdentity, vendorForWebRedirect } from '@/lib/oauth/client-identity';
+import { verifiedCallback } from '@/lib/oauth/verified-callbacks';
 import { checkRateLimit } from '@/lib/rate-limit';
 import type { Json } from '@/types/database.types';
 
@@ -16,7 +17,7 @@ import type { Json } from '@/types/database.types';
  * /authorize consent screen, and they can revoke at any time.
  *
  * Security controls:
- * - IP rate limiting: 10 registrations / IP / hour
+ * - IP rate limiting: see registrationLimit below
  * - SSRF: all redirect_uris validated via isValidRedirectUri, which also
  *   refuses javascript:, data:, vbscript:, file:, blob:, about: and similar
  * - Self-asserted identity: client_name and client_uri are stored as given but
@@ -61,22 +62,42 @@ const DYNAMIC_SCOPES = [
   'email',
 ];
 
+/**
+ * How many registrations one address may make in an hour.
+ *
+ * An assistant that runs on its own servers (Muse, Grok, Kimi, Composio, ...)
+ * registers a client for each of its users from the same few addresses, so the
+ * ordinary limit is shared by everyone who connects through it. At 10 an hour
+ * one such platform sat exactly on the limit for most of a day (2026-12-14) and
+ * two assistants had come to 8. Registrations whose every redirect goes to a
+ * callback we know belongs to a vendor get their own, higher count. What makes
+ * that safe is where the code goes, never the name the client gives itself:
+ * registering a vendor's callback only ever sends codes to that vendor.
+ *
+ * Apps on people's own computers register from the reader's address, which an
+ * office or a mobile network shares. Hence 30 there, not 10.
+ */
+const HOUR_MS = 3_600_000;
+const PER_ADDRESS = 30;
+const PER_VENDOR_ADDRESS = 300;
+
+function registrationLimit(ip: string, redirectUris: readonly string[]): { key: string; max: number } {
+  const known =
+    redirectUris.length > 0 &&
+    redirectUris.every(
+      (uri) => uri.startsWith('https://') && (vendorForWebRedirect(uri) !== null || verifiedCallback(uri) !== null),
+    );
+  return known
+    ? { key: `oauth:register:vendor:${ip}`, max: PER_VENDOR_ADDRESS }
+    : { key: `oauth:register:${ip}`, max: PER_ADDRESS };
+}
+
 export async function OPTIONS(): Promise<Response> {
   return new Response(null, { status: 204, headers: CORS_HEADERS });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
   const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() ?? 'unknown';
-
-  if (await checkRateLimit(`oauth:register:${ip}`, 10, 3_600_000)) {
-    return Response.json(
-      {
-        error: 'rate_limit_exceeded',
-        error_description: 'Too many registration requests from this IP. Try again in 1 hour.',
-      },
-      { status: 429, headers: { ...CORS_HEADERS, 'Retry-After': '3600' } }
-    );
-  }
 
   let body: unknown;
   try {
@@ -115,6 +136,19 @@ export async function POST(req: NextRequest): Promise<Response> {
         error_description: 'redirect_uris is required and must be a non-empty array of strings.',
       },
       { status: 400, headers: CORS_HEADERS }
+    );
+  }
+
+  // Before the DNS lookups and the write below, after the free checks above.
+  const limit = registrationLimit(ip, redirectUris);
+  if (await checkRateLimit(limit.key, limit.max, HOUR_MS)) {
+    console.warn('oauth_register_rate_limited', { limit: limit.max, client_name: clientName });
+    return Response.json(
+      {
+        error: 'rate_limit_exceeded',
+        error_description: 'Too many registration requests from this IP. Try again in 1 hour.',
+      },
+      { status: 429, headers: { ...CORS_HEADERS, 'Retry-After': '3600' } }
     );
   }
 
@@ -173,12 +207,16 @@ export async function POST(req: NextRequest): Promise<Response> {
     redirect_uris: redirectUris,
     ...(impersonates ? { name_imitates_vendor: impersonates } : {}),
   };
-  void service.from('auth_logs').insert({
+  // Awaited on purpose: a Supabase query is only sent once something awaits it.
+  // This was `void service.from(...)` until 2026-12-26, so no registration was
+  // ever recorded. A failed write must not fail the registration.
+  const { error: logErr } = await service.from('auth_logs').insert({
     event_type: 'oauth_client_registered',
     metadata:   logMeta,
-    ip_address: ip,
+    ip_address: ip === 'unknown' ? null : ip,
     user_agent: req.headers.get('user-agent') ?? null,
   });
+  if (logErr) console.error('oauth_register_log_error', logErr.message);
 
   return Response.json(
     {

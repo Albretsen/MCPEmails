@@ -13,11 +13,10 @@
 //     help.openai.com/en/articles/11487775 (Connected apps): tasks run a prompt
 //     later, and "actions that require approval may pause the task".
 //
-// Review before sending is deliberately NOT described here. Checked
-// 2026-10-20: an approved schedule_create is re-run by handleScheduledDispatch
-// as executeScheduleSend(original), and the stored approval payload carries no
-// send_at, so the re-run fails validation. Add the section back once that path
-// is fixed and tested.
+// Review before sending: the approved-schedule path was fixed on 2026-10-20
+// (changelog "Approved scheduled sends go out on time"). Since 2026-12-17 a
+// scheduled send caught by a safety hold, or a day or more overdue, goes to
+// Approvals (outbound-brakes.ts scheduleNeedsReview). Checked 2026-12-26.
 // Re-check all of them before editing the "What the built-in mail connectors
 // do" section. ChatGPT setup is deliberately not described here: plans and
 // menus moved again on 2026-10-20, and /docs/chatgpt owns those steps.
@@ -35,7 +34,7 @@ const post = {
     'Claude and ChatGPT scheduling an email to send later from a connected mailbox with MCPEmails',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-10-20T09:00:00.000Z',
+  updatedAt: '2026-12-26T09:00:00.000Z',
   tags: ['Scheduled send', 'Claude', 'ChatGPT', 'MCP'],
   featured: false,
   content: `To schedule an email with Claude or ChatGPT, the assistant needs a mail tool that can hold a message and send it later. MCPEmails has one. Connect your mailbox, add MCPEmails as a connector, and say when: "Send this to Dana on Monday at 9:00, Oslo time." The message waits in a queue on the MCPEmails server and goes out from your own address at that time, whether or not the chat, the app or your computer is still open.
@@ -68,6 +67,8 @@ At send time, a dispatcher on the MCPEmails server, which checks the queue every
 
 If the mail server turns the message away before accepting any of it, the dispatcher tries again each minute for up to 15 minutes after the send time. If the mailbox has been disconnected in the meantime, the message is not sent at all.
 
+If the mailbox's **Sending rule** is **Review before sending**, the scheduled email first waits on the **Approvals** page in the dashboard. Open the request, read it, and click **Approve & schedule**; the assistant cannot approve it for you. It then goes out at the time you set, or right away if that time has already passed. A request nobody approves expires, after one day unless a workspace owner or admin chose a longer wait, and nothing is sent. A scheduled email that a safety hold catches, or that is a day or more overdue, also goes to **Approvals** and waits for a person.
+
 ## Prompts that schedule cleanly
 
 > Write a short thank-you to dana@example.com for today's call and schedule it for Monday at 09:00, Europe/Oslo. Show me the text and the send time before you schedule it.
@@ -97,8 +98,8 @@ The confirmation states the time in UTC. Ask the assistant to read it back in yo
 
 ## What scheduling does not do
 
-- **Reply inside a thread.** A scheduled email is a new message with its own subject, so it does not thread as a reply. For a reply that belongs in the conversation, have the assistant save a reply draft (\`draft\` with action \`reply\`) and send it yourself when the time comes.
-- **Point at an attachment in another email.** The file has to be included in the request itself, 10 MB in total. Sending right now can attach a file straight from a message in your mailbox; scheduling cannot.
+- **Thread a reply on Outlook.** On Gmail and IMAP mailboxes a scheduled reply stays in its thread: ask the assistant to schedule a reply to that message. On an Outlook mailbox a scheduled email goes out as a new message, so for a reply there, have the assistant save a reply draft (\`draft\` with action \`reply\`) and send it yourself when the time comes.
+- **Point at an attachment in another email.** The file has to be included in the request itself, 15 MB in total. Sending right now can attach a file straight from a message in your mailbox; scheduling cannot.
 - **Repeat.** Each scheduled email goes out once. A weekly reminder means scheduling each one.
 - **Hit the exact second.** The queue is checked once a minute.
 

@@ -11,7 +11,9 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
     "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
     "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
-    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (still open on 2026-12-26: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)",
+    "https://learn.chatgpt.com/docs/plugins (plugins work in Codex in the ChatGPT desktop app and the CLI, not in the IDE extension; read 2026-12-26)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (Any Mailbox, the MCPEmails listing in ChatGPT)"
   ],
   "meta": {
     "title": "Connecter l'e-mail à OpenAI Codex : serveur MCP",
@@ -25,16 +27,16 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth dans le navigateur, sans clé API",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Lancez codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex détecte que le serveur prend en charge OAuth, ouvre le navigateur, et vous approuvez l'accès sur l'écran de consentement MCPEmails. La CLI, l'extension IDE et l'app de bureau ChatGPT partagent la même configuration : une seule installation couvre les trois."
+    "answer": "Lancez codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex détecte que le serveur prend en charge OAuth, ouvre le navigateur, et vous approuvez l'accès sur l'écran de consentement MCPEmails. La CLI, l'extension IDE et l'app de bureau ChatGPT partagent la même configuration. Dans l'app de bureau, vous pouvez aussi installer Any Mailbox, le plugin MCPEmails, sous Plugins."
   },
   "method": {
     "title": "Comment Codex se connecte : OAuth, sans clé API",
-    "body": "Codex exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même, soit avec un <b>document de métadonnées client (client ID metadata document)</b>, soit via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Dashboard, API Keys sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
+    "body": "Codex exécute le flux OAuth MCP standard auprès de ce serveur. Il s'enregistre lui-même, soit avec un <b>document de métadonnées client (client ID metadata document)</b>, soit via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b> en S256. Aucun secret client n'est jamais transmis, et le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement. Le jeton d'accès reçu dure une heure et se renouvelle tout seul ; il apparaît dans Tableau de bord, Clés API sous la forme <code>OAuth:</code> suivi du nom du client, et c'est là que vous révoquez la connexion."
   },
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
       "h": "Ajoutez le serveur depuis la CLI",
@@ -42,7 +44,7 @@
     },
     {
       "h": "Ou ajoutez-le dans l'app de bureau ou l'extension IDE",
-      "p": "Dans l'app de bureau ChatGPT, ouvrez <b>Settings</b>, puis <b>MCP servers</b> ; dans l'extension IDE, ouvrez le menu de l'engrenage, puis <b>MCP servers</b>. Sélectionnez <b>Add server</b>, saisissez un nom, choisissez <b>Streamable HTTP</b>, collez <code>https://mcpemails.com/api/mcp</code>, enregistrez, puis sélectionnez <b>Restart</b> (ou <b>Restart extension</b>) et <b>Authenticate</b>."
+      "p": "Dans l'app de bureau ChatGPT, ouvrez <b>Plugins</b>, cherchez <b>Any Mailbox</b>, le nom de MCPEmails dans l'annuaire de plugins, puis sélectionnez <b>Connect</b> (ou d'abord <b>Install plugin</b>, si vous le voyez). Aucun terminal n'est nécessaire. L'extension IDE ne prend pas en charge les plugins : là, ouvrez le menu de l'engrenage, puis <b>MCP servers</b>, sélectionnez <b>Add server</b>, saisissez un nom, choisissez <b>Streamable HTTP</b>, collez <code>https://mcpemails.com/api/mcp</code>, enregistrez, puis sélectionnez <b>Restart extension</b> et <b>Authenticate</b>."
     },
     {
       "h": "Approuvez l'accès",
@@ -56,7 +58,7 @@
   "gotchas": [
     {
       "h": "Application de bureau : si Authenticate n'apparaît jamais",
-      "p": "Au 27 octobre 2026, l'application de bureau ne se connecte pas toujours à un serveur ajouté à la main (dans les versions actuelles, sous <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). Le formulaire ne comporte aucune étape de connexion et, sur certaines versions, aucun bouton <b>Authenticate</b> n'apparaît après le redémarrage, ou les outils n'arrivent jamais dans une conversation. OpenAI a des signalements ouverts à ce sujet, ce sera peut-être corrigé quand vous lirez ceci. En attendant, connectez-vous depuis un terminal : installez la CLI avec <code>npm i -g @openai/codex</code> si vous ne l'avez pas, lancez <code>codex mcp login mcpemails</code> (avec le nom saisi dans le champ <b>Name</b>), autorisez l'accès dans le navigateur, puis redémarrez l'application et ouvrez une nouvelle conversation. L'application et la CLI partagent la même configuration, l'application utilise donc cette connexion."
+      "p": "L'application de bureau ne se connecte pas toujours à un serveur ajouté à la main (dans les versions actuelles, sous <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). Le formulaire ne comporte aucune étape de connexion et, sur certaines versions, aucun bouton <b>Authenticate</b> n'apparaît après le redémarrage, ou les outils n'arrivent jamais dans une conversation. OpenAI a des signalements ouverts à ce sujet. Pour contourner le problème sans terminal, passez par le plugin Any Mailbox, sous <b>Plugins</b>. Pour garder le serveur ajouté à la main, connectez-vous depuis un terminal : installez la CLI avec <code>npm i -g @openai/codex</code> si vous ne l'avez pas, lancez <code>codex mcp login mcpemails</code> (avec le nom saisi dans le champ <b>Name</b>), autorisez l'accès dans le navigateur, puis redémarrez l'application et ouvrez une nouvelle conversation. L'application et la CLI partagent la même configuration, l'application utilise donc cette connexion."
     },
     {
       "h": "Vérifiez sur quelle carte s'ouvre l'écran de consentement",
@@ -68,7 +70,7 @@
     },
     {
       "h": "Sur une machine sans interface graphique, passez-vous du navigateur local",
-      "p": "Sur un serveur auquel vous accédez en SSH, lancez <code>codex mcp login mcpemails --no-browser</code> : Codex affiche le lien de connexion, vous l'ouvrez sur n'importe quelle machine et vous recollez l'adresse sur laquelle le navigateur arrive. En CI, créez une clé à portée limitée dans Dashboard, API Keys, exportez-la, et réglez <code>bearer_token_env_var</code> sur le nom de cette variable dans l'entrée du serveur (ou passez <code>--bearer-token-env-var</code> à <code>codex mcp add</code>). Codex l'envoie alors dans l'en-tête <code>Authorization</code>, et la clé n'est jamais écrite dans le fichier de configuration."
+      "p": "Sur un serveur auquel vous accédez en SSH, lancez <code>codex mcp login mcpemails --no-browser</code> : Codex affiche le lien de connexion, vous l'ouvrez sur n'importe quelle machine et vous recollez l'adresse sur laquelle le navigateur arrive. En CI, créez une clé à portée limitée dans Tableau de bord, Clés API, exportez-la, et réglez <code>bearer_token_env_var</code> sur le nom de cette variable dans l'entrée du serveur (ou passez <code>--bearer-token-env-var</code> à <code>codex mcp add</code>). Codex l'envoie alors dans l'en-tête <code>Authorization</code>, et la clé n'est jamais écrite dans le fichier de configuration."
     },
     {
       "h": "Gardez le délai d'attente par défaut des outils",
@@ -83,7 +85,7 @@
   "faq": [
     {
       "q": "Comment connecter l'e-mail à OpenAI Codex ?",
-      "a": "Lancez codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex détecte la prise en charge d'OAuth, ouvre le navigateur, et vous approuvez l'accès sur l'écran de consentement MCPEmails. Codex dispose alors d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
+      "a": "Lancez codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex détecte la prise en charge d'OAuth, ouvre le navigateur, et vous approuvez l'accès sur l'écran de consentement MCPEmails. Codex dispose alors d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails. Dans l'app de bureau ChatGPT, vous pouvez à la place installer le plugin Any Mailbox, sous Plugins."
     },
     {
       "q": "À quoi ressemble l'entrée dans config.toml ?",
@@ -95,11 +97,11 @@
     },
     {
       "q": "Quelles boîtes Codex peut-il atteindre ainsi ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, vous n'avez donc aucun UUID à coller nulle part."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. Le client les voit toutes par la même connexion : votre agent appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant, vous n'avez donc aucun UUID à coller nulle part."
     },
     {
       "q": "Codex peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. De plus, le propriétaire d'une boîte peut exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans cette autorisation ne peut rien envoyer du tout. De plus, un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

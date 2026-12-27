@@ -6,15 +6,15 @@
       "id": "turn-on-send-review",
       "title": "Relire les e-mails avant leur envoi",
       "summary": "Activez la revue avant envoi sur une boîte pour que chaque envoi préparé attende votre approbation.",
-      "keywords": "revue envoi approbation retenir approuver avant d’envoyer carte de revue tableau de bord uniquement envoyer immédiatement sécurité send review approval",
+      "keywords": "approbation retenir approuver avant d’envoyer carte de vérification confirmer dans le chat envoyer automatiquement",
       "steps": [
         "Dans Boîtes, cliquez sur la boîte pour ouvrir ses détails.",
-        "Ouvrez Signature & sending.",
-        "Choisissez Approuver sur mcpemails.com, avec une carte dans le chat, ou Approuver uniquement sur mcpemails.com.",
-        "Choisissez Enregistrer la signature. Cela enregistre aussi le réglage de revue."
+        "Ouvrez l’onglet Règle d’envoi.",
+        "Choisissez Vérifier avant l’envoi, Confirmer dans le chat ou Envoyer automatiquement.",
+        "Choisissez Enregistrer le réglage de validation. Seuls les propriétaires et administrateurs peuvent le modifier."
       ],
       "body": [
-        "Dans les deux modes de revue, rien n’est envoyé avant d’être approuvé dans un navigateur connecté : par un propriétaire ou un administrateur pour une boîte d’entreprise, ou par vous pour votre propre boîte privée. Envoyer immédiatement désactive la revue."
+        "Avec Vérifier avant l’envoi, rien n’est envoyé tant qu’une personne connectée ne l’a pas approuvé : un propriétaire ou un administrateur pour une boîte d’entreprise, ou vous pour votre propre boîte privée. Afficher la carte de vérification dans le chat présente aussi l’envoi sous forme de carte dans les chats compatibles. Avec Confirmer dans le chat, votre assistant demande un oui dans le chat, ce qui n’est pas une approbation par une personne connectée. Avec Envoyer automatiquement, les règles de l’espace de travail et les retenues de sécurité s’appliquent toujours."
       ],
       "links": [
         {
@@ -27,20 +27,30 @@
       "id": "approve-held-send",
       "title": "Approuver ou rejeter un envoi en attente",
       "summary": "Les envois retenus attendent dans Approbations. Un propriétaire ou un administrateur décide pour les boîtes d’entreprise ; vous décidez pour vos boîtes privées.",
-      "keywords": "approbations en attente envoi approuver rejeter e-mail retenu revue expiré 24 heures propriétaire administrateur approvals",
+      "keywords": "approbations en attente approuver rejeter e-mail retenu expiré tout approuver transférer à nouveau propriétaire admin",
       "steps": [
         "Allez dans Approbations.",
         "Sélectionnez Vérifier et approuver, puis Approuver et envoyer.",
-        "Ou sélectionnez Refuser, puis Refuser la demande. Rien n’est envoyé."
+        "Ou sélectionnez Refuser, puis Refuser la demande. Rien n’est envoyé.",
+        "Pour plusieurs transferts d’une même automatisation vers une même adresse, sélectionnez Tout approuver pour cette règle. Les transferts dont l’expéditeur a échoué au contrôle DKIM ou DMARC, ou n’a pas pu être vérifié, sont examinés un par un.",
+        "Sous Décidés récemment, sélectionnez Transférer à nouveau sur un transfert d’automatisation qui a expiré ou échoué."
       ],
       "body": [
-        "Une demande sans décision dans les 24 heures expire et n’est jamais envoyée. Demandez à votre assistant de la préparer de nouveau si vous la voulez toujours.",
-        "Un envoi retenu sur une boîte privée n’est présenté qu’à la personne qui l’a connectée."
+        "Un envoi retenu attend 1 jour, sauf si un propriétaire ou un administrateur a choisi une durée plus longue. Passé ce délai, la demande expire et n’est jamais envoyée. Demandez à votre assistant de la préparer de nouveau si vous la voulez toujours.",
+        "Un envoi retenu sur une boîte privée n’est présenté qu’à la personne qui l’a connectée. Vous pouvez aussi décider des envois retenus dans l’application gratuite MCPEmails pour iPhone et Android."
       ],
       "links": [
         {
           "label": "Approbations",
           "href": "/dashboard/approvals"
+        },
+        {
+          "label": "Approuver les envois retenus sur votre téléphone",
+          "href": "/help#article-approve-on-your-phone"
+        },
+        {
+          "label": "Choisir la durée d’attente des envois retenus",
+          "href": "/help#article-held-sends-wait-time"
         }
       ]
     },
@@ -57,12 +67,78 @@
         "Obtenir une URL de webhook, sous le champ, explique comment en créer une."
       ],
       "body": [
-        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
+        "Chaque lien ne sert qu’une fois et expire avec l’envoi. Les transferts retenus d’une automatisation arrivent dans un seul e-mail par automatisation, avec un lien vers Approbations où vous en décidez. Il est envoyé aux propriétaires et administrateurs, ou seulement au propriétaire d’une boîte privée. Seul un propriétaire ou un administrateur peut connecter Slack. Seuls les envois des boîtes d’entreprise partagées avec tout le monde sont publiés dans Slack, jamais ceux des boîtes privées ou partagées avec des personnes choisies."
       ],
       "links": [
         {
           "label": "Approbations",
           "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "approve-on-your-phone",
+      "title": "Approuver les envois retenus sur votre téléphone",
+      "summary": "L’application gratuite MCPEmails pour iPhone et Android permet de vérifier, modifier, approuver ou rejeter les envois retenus.",
+      "keywords": "téléphone application iphone android ios approuver rejeter modifier envoi retenu notification push app store google play",
+      "steps": [
+        "Installez MCPEmails depuis l’App Store ou Google Play. Les liens se trouvent en bas de chaque page de mcpemails.com.",
+        "Connectez-vous avec votre compte MCPEmails.",
+        "Ouvrez un envoi retenu pour le lire. Modifiez-le au besoin, puis approuvez-le ou rejetez-le.",
+        "Sélectionnez plusieurs envois retenus pour en décider ensemble.",
+        "Activez les notifications si vous voulez savoir quand un nouvel envoi est retenu, et recevoir un rappel avant qu’un envoi n’expire."
+      ],
+      "body": [
+        "L’application affiche les envois retenus dont vous avez le droit de décider. Pour un transfert retenu d’une automatisation, elle affiche l’expéditeur d’origine, la date et les premières lignes."
+      ],
+      "links": [
+        {
+          "label": "Approbations",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "held-sends-wait-time",
+      "title": "Choisir la durée d’attente des envois retenus",
+      "summary": "Un envoi retenu attend 1 jour par défaut. Un propriétaire ou un administrateur peut passer à 3, 7 ou 14 jours.",
+      "keywords": "envois retenus expirent après expiration 1 3 7 14 jours 24 heures temps restant approbation attente transférer à nouveau",
+      "steps": [
+        "Ouvrez Approbations.",
+        "Sous Réglages, repérez Les envois retenus expirent après.",
+        "Choisissez 1, 3, 7 ou 14 jours. Le choix est enregistré aussitôt."
+      ],
+      "body": [
+        "La nouvelle durée s’applique aux envois retenus après le changement. Une fois le délai écoulé, la demande expire et rien n’est envoyé. Les transferts des automatisations attendent toujours au moins 7 jours, et un transfert expiré a Transférer à nouveau sous Décidés récemment."
+      ],
+      "links": [
+        {
+          "label": "Approbations",
+          "href": "/dashboard/approvals"
+        }
+      ]
+    },
+    {
+      "id": "outside-recipients-rule",
+      "title": "Retenir les e-mails aux destinataires externes",
+      "summary": "Avec Business, tout e-mail adressé hors des domaines que vous listez attend une approbation.",
+      "keywords": "domaines de destinataires autorisés destinataires externes extérieur règle de domaine business retenir approbation",
+      "steps": [
+        "Dans Paramètres, sous Espace de travail, ouvrez Avancé.",
+        "Sous Domaines de destinataires autorisés, saisissez vos domaines, séparés par des virgules. Chaque sous-domaine doit être saisi séparément.",
+        "Choisissez Enregistrer. Laissez le champ vide pour autoriser tous les destinataires."
+      ],
+      "body": [
+        "Seul un propriétaire ou un administrateur avec la formule Business peut régler cela. La règle s’applique même quand une boîte est réglée sur Envoyer automatiquement. Sur une boîte d’entreprise, un propriétaire ou un administrateur de l’espace de travail approuve l’e-mail retenu ; sur une boîte privée, c’est son propriétaire."
+      ],
+      "links": [
+        {
+          "label": "Paramètres",
+          "href": "/dashboard/settings"
+        },
+        {
+          "label": "Approuver ou rejeter un envoi en attente",
+          "href": "/help#article-approve-held-send"
         }
       ]
     },
@@ -77,7 +153,7 @@
         "Saisissez un nouveau nombre et choisissez Enregistrer. Seul un propriétaire ou un administrateur peut le modifier."
       ],
       "body": [
-        "Les copies au-delà de ce nombre qu’un assistant envoie tout de suite attendent dans Approbations. Les copies programmées n’y sont pas ajoutées : elles restent programmées et partent d’elles-mêmes au bout d’une heure. Un nouveau nombre s’applique une fois la retenue en cours terminée. Les autres e-mails partent normalement."
+        "Les copies au-delà de ce nombre qu’un assistant envoie tout de suite attendent dans Approbations. Les copies programmées concernées par la limite, ainsi que tout e-mail programmé en retard d’un jour ou plus, y attendent aussi. Un nouveau nombre s’applique une fois la retenue en cours terminée. Les autres e-mails partent normalement."
       ],
       "links": [
         {
@@ -116,7 +192,7 @@
         "Sélectionnez Stop sur la ligne en cours."
       ],
       "body": [
-        "Stop n’annule pas les messages déjà modifiés."
+        "Stop n’annule pas les messages déjà modifiés. Dans Claude, la carte de résultat d’un déplacement ou d’une suppression en masse propose Undo pendant 24 heures sur les boîtes IMAP."
       ],
       "links": [
         {
@@ -135,7 +211,7 @@
         "Choisissez la boîte, la clé API, la fréquence et le nombre de messages par exécution.",
         "Réglez le filtre sous Quels messages, puis sélectionnez Prévisualiser.",
         "Choisissez l’action sous Que faire et sélectionnez Créer l'automatisation.",
-        "Passez-la sur Active dans la colonne État. Les nouvelles automatisations démarrent inactives."
+        "Appuyez sur Inactive dans la colonne État pour qu’elle affiche Active. Les nouvelles automatisations démarrent inactives."
       ],
       "body": [
         "Seuls les propriétaires et administrateurs de l’espace de travail peuvent créer ou modifier des automatisations. Votre assistant peut aussi en créer une si sa clé a la portée manage:automations."
@@ -151,9 +227,9 @@
       "id": "automation-safety",
       "title": "Ce qu’une automatisation peut et ne peut pas faire",
       "summary": "Une automatisation déplace, étiquette, marque comme lu, transfère ou prépare une réponse. Elle ne supprime jamais.",
-      "keywords": "automatisation sécurité supprimer transférer approbation brouillon réponse modèle rayon d’impact limites agit comme clé api automation safety",
+      "keywords": "automatisation sécurité supprimer transférer approbation règle sans approbation brouillon réponse modèle limites clé api",
       "steps": [
-        "Les transferts attendent toujours dans Approbations jusqu’à ce qu’une personne les approuve.",
+        "Un transfert attend dans Approbations jusqu’à ce qu’une personne l’approuve, sauf si une règle sans approbation couvre toutes les adresses auxquelles il est envoyé.",
         "Préparer une réponse enregistre seulement un brouillon. Rien n’est envoyé.",
         "Chaque exécution touche au plus le nombre de messages par exécution que vous avez fixé (1 à 200).",
         "Elle agit avec sa clé API. Révoquer la clé l’arrête."
@@ -162,6 +238,33 @@
         {
           "label": "Modèle de sécurité des automatisations",
           "href": "/docs#automation-safety"
+        },
+        {
+          "label": "Transférer sans approbation aux adresses fiables",
+          "href": "/help#article-no-approval-rules"
+        }
+      ]
+    },
+    {
+      "id": "no-approval-rules",
+      "title": "Transférer sans approbation aux adresses fiables",
+      "summary": "Une règle sans approbation permet aux automatisations de transférer vers des adresses de confiance sans attendre d’approbation.",
+      "keywords": "règle sans approbation transférer adresse de confiance automatisation expéditeurs vérifiés dkim dmarc limite par jour",
+      "steps": [
+        "Dans Automatisations, sous Règles sans approbation, sélectionnez Ajouter une règle.",
+        "Saisissez un Nom et de 1 à 20 Adresses exactes, séparées par des virgules. Les caractères génériques et les domaines entiers ne sont pas acceptés.",
+        "Sous S’applique à, choisissez Toutes les automatisations ou Automatisations choisies.",
+        "Réglez Maximum par jour. Expéditeurs vérifiés uniquement est activé par défaut.",
+        "Laissez Activer cette règle coché, sélectionnez Enregistrer, puis confirmez avec Oui, envoyer sans approbation."
+      ],
+      "body": [
+        "Seul un propriétaire ou un administrateur de l’espace de travail peut ajouter une règle. Aucun assistant IA ni aucune clé API ne le peut. Sur une boîte privée, seule une règle créée par son propriétaire compte. Avec Automatisations choisies, une automatisation dont le filtre, les adresses, la boîte ou la clé changent attend une approbation jusqu’à ce que vous sélectionniez Confirmer de nouveau. Tout mettre en pause fait attendre tous les transferts jusqu’à ce que vous sélectionniez Tout reprendre.",
+        "Un transfert attend quand même une approbation si aucune règle ne couvre toutes les adresses auxquelles il est envoyé, si l’e-mail a échoué au contrôle DKIM ou DMARC, s’il est arrivé avant l’activation de la règle, si la limite quotidienne est atteinte ou si la règle a été mise en pause après des échecs d’envoi répétés. Les transferts envoyés ainsi partent sans la signature de la boîte. Les propriétaires et administrateurs, ou le propriétaire d’une boîte privée, reçoivent un reçu par e-mail pour chaque exécution."
+      ],
+      "links": [
+        {
+          "label": "Automatisations",
+          "href": "/dashboard/automations"
         }
       ]
     },
@@ -187,12 +290,15 @@
     {
       "id": "automation-switched-off",
       "title": "Une automatisation s’est désactivée toute seule",
-      "summary": "Après 5 exécutions échouées d’affilée, une automatisation se désactive. Corrigez la cause, puis réactivez-la.",
+      "summary": "Après 5 exécutions échouées d’affilée, une automatisation se désactive. Corrigez la cause, puis repassez-la sur Active.",
       "keywords": "automatisation échoue échec désactivée arrêtée échecs répétés erreur reconnecter clé révoquée automation disabled",
       "steps": [
         "Allez dans Automatisations et lisez la raison affichée sur la ligne.",
-        "Corrigez-la, par exemple en reconnectant la boîte ou en choisissant une clé API valide.",
+        "Corrigez-la, par exemple en reconnectant la boîte, en choisissant une clé API valide ou en reconnectant MCPEmails dans votre application d’IA.",
         "Repassez-la sur Active dans la colonne État."
+      ],
+      "body": [
+        "Le propriétaire de l’espace de travail reçoit aussi un e-mail indiquant la raison, au plus un par jour. Les refus temporaires du fournisseur de messagerie ne comptent pas dans les 5."
       ],
       "links": [
         {

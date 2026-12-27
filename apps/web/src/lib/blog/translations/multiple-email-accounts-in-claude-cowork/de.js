@@ -31,7 +31,7 @@ https://mcpemails.com/api/mcp
 - **Jede Mischung von Anbietern.** [Gmail und Google Workspace](/connect/gmail) mit einem App-Passwort von Google, [privates Outlook.com, Hotmail und Live](/connect/outlook) und [geschäftliches Microsoft 365](/connect/office365) mit der Anmeldung bei Microsoft, [iCloud](/connect/icloud), [Yahoo](/connect/yahoo), [Fastmail](/connect/fastmail), [Zoho](/connect/zoho) und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht.
 - **Jedes Postfach mit Namen.** Die Aufgabe ruft \`inbox_list\` auf und sieht jede verbundene Adresse mit ihrem Anzeigenamen, deshalb braucht „prüfe info@ und mein Outlook“ keine weitere Einrichtung.
 - **Antworten von der richtigen Adresse.** Jedes Postfach sendet über seinen eigenen Anbieter, mit eigenem Absendernamen und eigener Signatur.
-- **Nicht gespeichert.** E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht auf unseren Servern aufbewahrt.
+- **Nicht gespeichert.** Die E-Mails, die eine Aufgabe liest, werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht auf unseren Servern aufbewahrt.
 
 Eine private Adresse bei Outlook.com verbindet sich mit der Anmeldung bei Microsoft und braucht keinen Admin. Bei einem geschäftlichen Microsoft 365-Konto muss eventuell ein IT-Admin MCPEmails einmal für die Organisation freigeben; [Admin-Genehmigung für Microsoft 365](/docs/microsoft-365-admin-consent) erklärt, was er genehmigt, und gibt ihm den Link.
 
@@ -51,7 +51,7 @@ Cowork selbst gibt es in den Tarifen Pro, Max, Team und Enterprise von Claude. D
 Eine Cowork-Aufgabe arbeitet viele Schritte selbstständig ab, legen Sie also vorher fest, was sie ohne Rückfrage tun darf.
 
 - **In Claude.** Laut Cowork-Leitfaden von Anthropic können Sie jedes Konnektor-Tool auf **Immer zulassen**, **Genehmigung erforderlich** oder **Blockiert** stellen. Stellen Sie die Tools von MCPEmails zum Senden auf **Genehmigung erforderlich**, hält Claude vor jedem Versand an. In Team und Enterprise kann Ihre Organisation für Schreib-Tools ohnehin eine Genehmigung verlangen.
-- **In MCPEmails.** Schalten Sie für ein Postfach **Vor dem Senden prüfen** ein und wählen Sie die Art: **Zuerst im Chat fragen** lässt Claude Ihnen die E-Mail zeigen und auf Ihr Ja warten, und **Auf mcpemails.com freigeben** hält jeden Versand zurück, bis ein angemeldeter Inhaber oder Admin des Workspace ihn freigibt, was Claude nicht für Sie tun kann. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **In MCPEmails.** Jedes Postfach hat eine **Versandregel**. **Im Chat bestätigen** lässt Claude Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jeden Versand zurück, bis eine angemeldete Person ihn freigibt, was Claude nicht für Sie tun kann: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 - **Zuerst ein Entwurf.** Wenn Sie um eine E-Mail bitten, weist MCPEmails Claude an, sie als Entwurf in diesem Postfach zu speichern, wo Sie sie lesen und bearbeiten können, bevor etwas gesendet wird.
 
 E-Mails schreiben andere Leute, und manche davon sind darauf angelegt, eine KI zu steuern. Eine Aufgabe, die E-Mails liest und auch senden kann, sollte eine dieser Prüfungen eingeschaltet haben.

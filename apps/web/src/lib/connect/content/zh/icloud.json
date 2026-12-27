@@ -22,7 +22,7 @@
     "meta0": "1 个收件箱永久免费",
     "meta1": "App 专用密码，无需 OAuth",
     "meta2": "邮件实时获取，绝不存储",
-    "answer": "MCPEmails 使用 Apple App 专用密码通过 IMAP 连接你的 iCloud 收件箱，让 Claude、Cursor 或任意 MCP 客户端都能读取、搜索、发送并整理这些邮件。设置大约只需两分钟，1 个收件箱免费。"
+    "answer": "Claude 没有内置的 iCloud 邮件连接器：它自带的邮件连接器支持 Gmail 和 Microsoft 365。要连接 iCloud 邮件，先用 Apple App 专用密码把收件箱添加到 MCPEmails，然后在 Claude 中将 MCPEmails 添加为自定义连接器，或在 ChatGPT 中连接 Any Mailbox。设置大约两分钟。之后 Claude 或 ChatGPT 就能读取、搜索、起草、发送、定时发送并整理你的 iCloud 邮件，包括发到 iCloud+ 自定义域名的邮件。1 个收件箱免费。"
   },
   "method": {
     "title": "iCloud 如何连接：App 专用密码",
@@ -39,7 +39,7 @@
     },
     {
       "h": "粘贴到 MCPEmails",
-      "p": "填入你的 iCloud 地址和 App 专用密码，安全地连接收件箱。"
+      "p": "在 MCPEmails 控制台中选择<b>连接邮箱</b>，再选择 <b>iCloud Mail</b> 和<b>填写登录信息</b>。在这里输入完整地址和 App 专用密码。不要把密码发到对话里。"
     },
     {
       "h": "测试访问权限",

@@ -85,7 +85,7 @@
       "3": {
         "tag": "Providers",
         "h": "Gmail, Outlook, iCloud, Fastmail & any IMAP inbox.",
-        "p": "A Google app password over IMAP for Gmail; Microsoft sign-in (OAuth 2.0) for Outlook / Microsoft 365 (a work or school account may need its IT admin to approve the app once); app-specific passwords for Fastmail (or Sign in with Fastmail), iCloud, Yahoo, Zoho, and Yandex; a generic IMAP / SMTP connector for everything else. Every inbox reports a versioned compatibility profile, so an agent can use portable actions while seeing where a provider behaves differently or cannot support an operation."
+        "p": "A Google app password over IMAP for Gmail; Microsoft sign-in (OAuth 2.0) for Outlook / Microsoft 365 (a work or school account may need its IT admin to approve the app once); their own sign-in or an app password for Fastmail and Zoho; app-specific passwords for iCloud, Yahoo, and Yandex; a generic IMAP / SMTP connector for everything else. Every inbox reports a versioned compatibility profile, so an agent can use portable actions while seeing where a provider behaves differently or cannot support an operation."
       },
       "4": {
         "tag": "Access",
@@ -228,7 +228,8 @@
           "Snooze: mail leaves the inbox and comes back when you choose",
           "A daily morning brief, placed straight in your inbox",
           "Search every connected inbox at once",
-          "Instructions for your AI, per inbox"
+          "Instructions for your AI, per inbox",
+          "Webhooks for new mail"
         ],
         "cta": "Get Pro"
       },
@@ -279,7 +280,7 @@
       },
       {
         "q": "Which email providers can I connect?",
-        "a": "Gmail and Google Workspace with a Google app password over IMAP, Outlook and Microsoft 365 by signing in with Microsoft (a work or school account may need its IT admin to approve the app once), Fastmail (or Sign in with Fastmail), iCloud, Yahoo, Zoho and Yandex with an app-specific password, and any other mailbox over a generic IMAP/SMTP connection. Business includes 10 inboxes and lets you add more for a fee."
+        "a": "Gmail and Google Workspace with a Google app password over IMAP, Outlook and Microsoft 365 by signing in with Microsoft (a work or school account may need its IT admin to approve the app once), Fastmail and Zoho with their own sign-in or an app password, iCloud, Yahoo and Yandex with an app-specific password, and any other mailbox over a generic IMAP/SMTP connection. Business includes 10 inboxes and lets you add more for a fee."
       },
       {
         "q": "Is my email stored anywhere?",
@@ -299,7 +300,7 @@
       },
       {
         "q": "Can I self-host it?",
-        "a": "Yes. MCPEmails is open source under AGPL-3.0, and the hosted service runs the same server you can run yourself. A docker-compose stack gets the full MCP server and all its tools running against your own database in about five minutes, for any IMAP or SMTP mailbox. Gmail and Outlook sign-in (OAuth) and the dashboard stay on the hosted plan."
+        "a": "Yes. MCPEmails is open source under AGPL-3.0, and the hosted service runs the same server you can run yourself. A docker-compose stack gets the same MCP server and its core email tools (read, organize, send, drafts, folders, scheduling, signatures, contact search) running against your own database in about five minutes, for any IMAP or SMTP mailbox. Gmail and Outlook sign-in (OAuth) and the dashboard stay on the hosted plan."
       }
     ]
   },
@@ -361,6 +362,11 @@
     "ja": "日本語",
     "it": "Italiano",
     "ko": "한국어"
+  },
+  "languageBar": {
+    "text": "This page is available in English.",
+    "action": "Read it in English",
+    "close": "Close"
   },
   "preview": {
     "eyebrow": "Product preview",

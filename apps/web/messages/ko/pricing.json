@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "모든 요금제 공통: 이메일은 실시간으로 가져오며 저장하지 않습니다 · 인증 정보는 저장 시 암호화 · 데이터는 EU(스톡홀름)에 저장",
-    "business": "혼자서 회사 메일함 여러 개를 관리하시나요? 최대 10개까지 Pro로 충분합니다. <business>업무용 메일함 전체를 에이전트 하나로 운영하는 방법 보기</business>."
+    "business": "혼자서 회사 메일함 여러 개를 관리하시나요? 최대 10개까지 Pro로 충분합니다. <business>업무용 메일함 전체를 에이전트 하나로 운영하는 방법 보기</business>.",
+    "chinaWallets": "중국 본토에서는 알리페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
+    "chinaWalletsWechat": "중국 본토에서는 위챗페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다.",
+    "chinaWalletsCny": "중국 본토에서는 알리페이나 위챗페이로 결제할 수 있습니다. <pass>Personal 3개월, {price}</pass>. 한 번만 결제하며 자동 갱신되지 않고, 해외 결제 카드가 없어도 됩니다."
   },
   "enterprise": {
     "title": "Enterprise: 문의해 주세요",
@@ -133,8 +136,8 @@
         "rows": {
           "gmail": "Gmail(Google 앱 비밀번호)",
           "outlook": "Outlook / Microsoft 365(Microsoft 로그인)",
-          "fastmail": "Fastmail(로그인 또는 앱 비밀번호)",
-          "appPassword": "iCloud, Yahoo, Zoho, Yandex(앱 비밀번호)",
+          "fastmail": "Fastmail, Zoho(로그인 또는 앱 비밀번호)",
+          "appPassword": "iCloud, Yahoo, Yandex(앱 비밀번호)",
           "imap": "모든 IMAP / SMTP 메일함"
         }
       },
@@ -244,7 +247,7 @@
       },
       {
         "q": "어떤 이메일 서비스를 지원하나요?",
-        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로 연결합니다. Outlook과 Microsoft 365는 Microsoft 로그인(OAuth)으로 연결합니다. 개인 계정은 바로 연결되고, 회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Fastmail은 Fastmail 로그인 또는 앱 비밀번호로 연결합니다. iCloud, Yahoo, Zoho, Yandex는 앱 비밀번호로 연결하고, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다."
+        "a": "Gmail과 Google Workspace는 Google 앱 비밀번호와 IMAP으로 연결합니다. Outlook과 Microsoft 365는 Microsoft 로그인(OAuth)으로 연결합니다. 개인 계정은 바로 연결되고, 회사 또는 학교 계정은 IT 관리자가 앱을 한 번 승인해야 할 수 있습니다. Fastmail과 Zoho는 자체 로그인 또는 앱 비밀번호로 연결합니다. iCloud, Yahoo, Yandex는 앱 비밀번호로 연결하고, 그 밖의 메일함은 범용 IMAP / SMTP 커넥터로 연결합니다."
       },
       {
         "q": "환불 정책이 있나요?",

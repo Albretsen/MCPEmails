@@ -100,3 +100,17 @@ export function localizeHref(href, locale, { postLocales }) {
   const target = locales.includes(locale) ? locale : locales.includes('en') ? 'en' : locales[0];
   return target === 'en' ? href : `/${target}${path === '/' ? '' : path}${suffix}`;
 }
+
+/**
+ * Where a line of the mailbox block on /docs/chatgpt points (`mailboxes` in
+ * src/lib/clients/content/<locale>/chatgpt.json; the hrefs are the same in
+ * every language). /connect/<provider>/chatgpt exists in few languages. In the
+ * others the provider page has the same steps in its ChatGPT section, so the
+ * reader goes there and not to the English guide.
+ */
+export function mailboxHref(href, locale, options) {
+  const local = localizeHref(href, locale, options);
+  const page = local === href && locale !== 'en' && /^(\/connect\/[^/]+)\/chatgpt$/.exec(href)?.[1];
+  const provider = page && localizeHref(page, locale, options);
+  return provider && provider !== page ? `${provider}#chatgpt` : local;
+}

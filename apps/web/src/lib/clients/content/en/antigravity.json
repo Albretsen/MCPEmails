@@ -1,26 +1,28 @@
 {
   "_sources": [
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://antigravity.google/docs/mcp",
+    "https://antigravity.google/docs/mcp (read 2026-12-26: Plugins, Installed, MCP Servers, Add MCP Server, + Custom; Knowledge Work layout; agy mcp add; serverUrl; authorization code)",
+    "https://antigravity.google/docs/remote-agents (web and mobile take Marketplace plugins only)",
+    "https://antigravity.google/docs/marketplace/",
     "Production initialize records from Antigravity clients (client_name antigravity-client), 2026-11 to 2026-12"
   ],
   "meta": {
     "title": "Connect Email to Google Antigravity: Remote MCP Setup",
-    "description": "Add an email MCP server to Google Antigravity with one serverUrl entry in mcp_config.json or one agy command. Works with Gmail, Outlook, iCloud and IMAP."
+    "description": "Add an email MCP server to Google Antigravity: in the app under Plugins, with one agy command or a serverUrl entry. Works with Gmail, Outlook, iCloud and IMAP."
   },
   "hero": {
     "eyebrow": "Antigravity + email",
     "titleLine1": "Connect your email to Antigravity",
     "titleLine2": "as a remote MCP server",
-    "lead": "Antigravity supports remote MCP servers. Add MCPEmails with one serverUrl entry and its agents can read, search, send, reply to, forward, schedule and organize your mail from the app, the IDE or the CLI, whether the mailbox is Gmail, Outlook, Microsoft 365, iCloud, Yahoo or plain IMAP.",
+    "lead": "Antigravity supports remote MCP servers. Add MCPEmails in the app under Plugins, with one agy command or with a serverUrl entry, and its agents can read, search, send, reply to, forward, schedule and organize your mail, whether the mailbox is Gmail, Outlook, Microsoft 365, iCloud, Yahoo or plain IMAP. Antigravity on the web and on phones takes Marketplace plugins only, so add it in the desktop app, the IDE or the CLI.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "To connect email to Google Antigravity, add an mcpServers entry to ~/.gemini/config/mcp_config.json with serverUrl set to https://mcpemails.com/api/mcp, or run agy mcp add --type http mcpemails https://mcpemails.com/api/mcp in the Antigravity CLI. Then choose Authenticate and sign in to MCPEmails. Antigravity does not support the httpUrl field that Gemini CLI uses."
+    "answer": "To connect email to Google Antigravity, open Plugins, Installed, MCP Servers in the Antigravity app, click Add MCP Server, then + Custom, and enter https://mcpemails.com/api/mcp as the Server URL. In the Antigravity CLI, run agy mcp add --type http mcpemails https://mcpemails.com/api/mcp instead. Then choose Authenticate and sign in to MCPEmails. In mcp_config.json the field is serverUrl: Antigravity does not support the httpUrl field that Gemini CLI uses."
   },
   "method": {
     "title": "How Antigravity connects: OAuth, or an API key in headers",
-    "body": "Antigravity handles OAuth for a remote MCP server automatically. It registers itself with <b>Dynamic Client Registration</b> or a client metadata document and authorizes with <b>authorization code plus PKCE</b>, so there is no client ID or client secret to create. After you sign in, the app may ask you to paste an authorization code. An API key works too: add a <code>headers</code> entry with <code>Authorization</code> set to <code>Bearer</code> and your MCPEmails API key."
+    "body": "Antigravity handles OAuth for a remote MCP server automatically. It registers itself with <b>Dynamic Client Registration</b> or a client metadata document and authorizes with <b>authorization code plus PKCE</b>, so there is no client ID or client secret to create. After you sign in, you paste an authorization code from the browser back into Antigravity. An API key works too: add a <code>headers</code> entry with <code>Authorization</code> set to <code>Bearer</code> and your MCPEmails API key."
   },
   "setup": [
     {
@@ -28,20 +30,20 @@
       "p": "Create an account at mcpemails.com, no card needed, then open Dashboard, Inboxes and connect the mailbox your agents should work in. One inbox is free, forever."
     },
     {
-      "h": "Open the MCP config",
-      "p": "The global file is <code>~/.gemini/config/mcp_config.json</code>. For one workspace, use <code>.agents/mcp_config.json</code>. In the IDE, click <b>…</b> at the top of the agent panel, then <b>MCP Servers</b>, <b>Manage MCP Servers</b> and <b>View raw config</b>."
-    },
-    {
-      "h": "Add the server with serverUrl",
-      "p": "Add the entry below under <code>mcpServers</code>. The field for a remote server is <code>serverUrl</code>, and the value is <code>https://mcpemails.com/api/mcp</code>."
+      "h": "Add it in the Antigravity app",
+      "p": "Open <b>Plugins</b>, then <b>Installed</b>, and scroll to <b>MCP Servers</b>. Click <b>Add MCP Server</b> (+), then <b>+ Custom</b>. Enter <code>https://mcpemails.com/api/mcp</code> as the <b>Server URL</b> and click <b>Continue</b>. Check the name, leave <b>OAuth client</b> on <b>Automatic</b> and click <b>Add</b>."
     },
     {
       "h": "Or add it from the Antigravity CLI",
       "p": "Run <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>."
     },
     {
+      "h": "Or edit mcp_config.json",
+      "p": "Add the entry below under <code>mcpServers</code> in <code>~/.gemini/config/mcp_config.json</code>, or in <code>.agents/mcp_config.json</code> for one workspace. The field for a remote server is <code>serverUrl</code>. In the IDE, click <b>…</b> at the top of the agent panel, then <b>MCP Servers</b>, <b>Manage MCP Servers</b> and <b>View raw config</b>."
+    },
+    {
       "h": "Authenticate",
-      "p": "Choose <b>Authenticate</b> on the server. In the CLI, type <code>/mcp</code> first. Antigravity opens the MCPEmails sign-in in your browser. Choose the access level, then paste the authorization code back into Antigravity if it asks for one."
+      "p": "In the app, click <b>Authenticate</b> next to the server under MCP Servers. In the CLI, type <code>/mcp</code>, select the server and choose <b>Authenticate</b>. Antigravity opens the MCPEmails sign-in in your browser. Choose the access level, copy the authorization code the browser shows, paste it into Antigravity and click <b>Submit</b>."
     }
   ],
   "gotchas": [
@@ -50,12 +52,12 @@
       "p": "Antigravity reads <code>serverUrl</code>, and <code>url</code> also works. The <code>httpUrl</code> and <code>sseUrl</code> fields are not supported, so an entry copied from a Gemini CLI settings.json adds a server that never connects."
     },
     {
-      "h": "Older Google pages name a different config path",
-      "p": "Some older Google pages say <code>~/.gemini/antigravity/mcp_config.json</code>. The global file is <code>~/.gemini/config/mcp_config.json</code>, and <code>.agents/mcp_config.json</code> holds the servers for one workspace. If MCPEmails shows up in one project and not another, check which file has the entry."
+      "h": "MCP Servers is missing from the Installed tab",
+      "p": "The Knowledge Work layout shows plugins only and hides <b>MCP Servers</b>. Switch <b>Settings</b>, <b>General</b>, <b>Interface Layout</b> to <b>Software Engineering</b>, or use <code>/mcp</code> in the CLI. Antigravity on the web and on phones accepts Marketplace plugins only, so a custom server cannot be added there."
     },
     {
-      "h": "You may be asked to paste an authorization code",
-      "p": "Antigravity handles the OAuth sign-in by itself, but the app may ask you to paste an authorization code after you approve access in the browser. Copy it from the browser and paste it into Antigravity to finish."
+      "h": "Antigravity asks you to paste an authorization code",
+      "p": "Antigravity handles the OAuth sign-in by itself, but it finishes with a code. After you approve access in the browser, copy the authorization code, paste it into the <b>Enter authorization code</b> field and click <b>Submit</b>. In the CLI, paste it in the terminal."
     },
     {
       "h": "No browser? Put an API key in headers",
@@ -70,11 +72,11 @@
   "faq": [
     {
       "q": "Does Antigravity support remote MCP servers?",
-      "a": "Yes. Antigravity connects to a remote MCP server through a serverUrl entry in mcp_config.json (url also works) and handles the OAuth sign-in automatically. The httpUrl and sseUrl fields are not supported. This applies to the Antigravity app, the IDE and the CLI."
+      "a": "Yes. Antigravity connects to a remote MCP server through a serverUrl entry in mcp_config.json (url also works) and handles the OAuth sign-in automatically. The httpUrl and sseUrl fields are not supported. This applies to the Antigravity app, the IDE and the CLI. Antigravity on the web and on phones takes Marketplace plugins only."
     },
     {
       "q": "How do I connect email to Antigravity?",
-      "a": "Add an entry under mcpServers in ~/.gemini/config/mcp_config.json with serverUrl set to https://mcpemails.com/api/mcp, then choose Authenticate on the server and sign in to MCPEmails. Antigravity's agents can then read, search, send, reply to, forward, draft, schedule and organize mail in every inbox you have connected."
+      "a": "In the Antigravity app, open Plugins, Installed, MCP Servers, click Add MCP Server, then + Custom, and enter https://mcpemails.com/api/mcp as the Server URL. Or add an entry under mcpServers in ~/.gemini/config/mcp_config.json with serverUrl set to that URL. Then choose Authenticate on the server and sign in to MCPEmails. Antigravity's agents can then read, search, send, reply to, forward, draft, schedule and organize mail in every inbox you have connected."
     },
     {
       "q": "Where is the Antigravity MCP config file?",
@@ -86,7 +88,7 @@
     },
     {
       "q": "Can Antigravity read Outlook, Gmail or iCloud mail?",
-      "a": "Yes. MCPEmails connects Outlook.com and Microsoft 365 through Sign in with Microsoft, Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app password, and any other mailbox over IMAP and SMTP. A Microsoft work account may need IT approval once."
+      "a": "Yes. Antigravity's Marketplace has a Gmail plugin from Google. MCPEmails connects Outlook.com and Microsoft 365 through Sign in with Microsoft; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox over IMAP and SMTP. A Microsoft work account may need IT approval once."
     },
     {
       "q": "Can I use an API key instead of OAuth?",

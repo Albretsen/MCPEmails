@@ -14,6 +14,12 @@ export const docsMeta = {
 /** The name Claude Code knows the connector by in the commands below. */
 const CLI_NAME = 'mcpemails-mailboxes';
 
+/**
+ * The one place this site says how other MCPEmails products connect a mailbox.
+ * The pages test removes it, like NEVER_ASKS, before it looks for the word.
+ */
+export const APP_PASSWORD_MAILBOXES = 'Other MCPEmails products can also connect a mailbox with an app password. A mailbox connected that way is never available on this connector, and this site has no field for a mailbox password.';
+
 const EXAMPLES: ReadonlyArray<readonly [string, string]> = [
   ['What arrived in my work mailbox since yesterday that needs an answer from me?',
     'Claude lists and reads recent messages with email_list, email_search and email_read. Nothing is changed and messages stay unread.'],
@@ -37,7 +43,7 @@ export function docsBody(): Html {
 <h2 id="need">What you need</h2>
 <ul>
 <li>Claude on the web, the Claude desktop app, or Claude Code.</li>
-<li>An MCPEmails account. You sign in with Google or with a code sent to your email address. If the address has no account yet, signing in creates one.</li>
+<li>An MCPEmails account. You sign in with Google or with a code sent to your email address. If the address has no account yet, signing in creates a free one. What a free account includes is under <a href="#limits">Limits</a>.</li>
 <li>At least one mailbox at one of these providers:
 <ul>${PROVIDERS.map((p) => html`<li><strong>${p.name}</strong>: ${p.covers}</li>`)}</ul></li>
 </ul>
@@ -49,7 +55,7 @@ export function docsBody(): Html {
 <li>Choose <strong>Add</strong>, then <strong>Add custom connector</strong>. Enter the address <code>${url}</code>, choose <strong>Continue</strong>, check that the name is MCPEmails Mailboxes, then choose <strong>Add</strong>.</li>
 <li>Choose <strong>Connect</strong>. A browser page on this site opens.</li>
 <li>Sign in to MCPEmails. Choose <strong>Continue with Google</strong>, or enter your email address and then the code MCPEmails sends to it.</li>
-<li>Choose <strong>Continue with Microsoft</strong>, <strong>Fastmail</strong> or <strong>Zoho</strong> and sign in on that provider's page. For one more mailbox, open <strong>Connect or sign in to another mailbox</strong> on the page that follows.</li>
+<li>Choose <strong>Continue with Microsoft</strong>, <strong>Fastmail</strong> or <strong>Zoho</strong> and sign in on that provider's page. If your account includes more than one mailbox, open <strong>Connect or sign in to another mailbox</strong> on the page that follows to add the next one.</li>
 <li>Tick the mailboxes and the permissions Claude should get, then choose <strong>Allow</strong>. You return to Claude with the connector connected.</li>
 </ol>
 
@@ -61,8 +67,8 @@ export function docsBody(): Html {
 <h2 id="account">Your MCPEmails account</h2>
 <ul>
 <li><strong>Two ways to sign in.</strong> Google, or a code sent to your email address. A code works for one hour and only once. After too many tries the page asks you to wait an hour.</li>
-<li><strong>New here.</strong> If the address has no MCPEmails account, signing in creates one. The setup emails MCPEmails otherwise sends to new accounts are switched off for an account created here. The <a href="/privacy#stored">privacy policy</a> lists what is recorded about the signup.</li>
-<li><strong>Already a customer.</strong> Sign in with the address of your MCPEmails account. It is the same account. Mailboxes you connected to it by signing in on Microsoft's, Fastmail's or Zoho's own page are listed here as well. Mailboxes connected in any other way are not offered to this connector.</li>
+<li><strong>New here.</strong> If the address has no MCPEmails account, signing in creates a free one. A free account includes one mailbox and a monthly usage allowance, described under <a href="#limits">Limits</a>. The setup emails MCPEmails otherwise sends to new accounts are switched off for an account created here. The <a href="/privacy#stored">privacy policy</a> lists what is recorded about the signup.</li>
+<li><strong>Already a customer.</strong> Sign in with the address of your MCPEmails account. It is the same account. Mailboxes you connected to it by signing in on Microsoft's, Fastmail's or Zoho's own page are listed here as well. ${APP_PASSWORD_MAILBOXES}</li>
 <li><strong>An account whose address was never confirmed.</strong> An account created elsewhere in MCPEmails without a confirmed address cannot be opened with a code. The page asks you to continue with Google instead. That confirms the address. It also signs the account out everywhere and turns off the keys and app connections made before. If the address is not a Google account, write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</li>
 <li><strong>Organisation sign-in.</strong> An address that has to sign in to MCPEmails through its organisation's own sign-in cannot sign in on this site.</li>
 <li><strong>Shared accounts.</strong> If you are a member of someone else's MCPEmails account, your role there decides whether you can connect or remove a mailbox, and it can limit the permissions you can give to reading.</li>
@@ -84,7 +90,7 @@ export function docsBody(): Html {
 ${INBOX_SCOPES.map((scope) => html`<tr><td><strong>${SCOPE_LABEL[scope]}</strong><br><code>${scope}</code></td><td>${SCOPE_MEANING[scope]}</td><td>${toolsOfScope(scope).map((tool, i) => html`${i > 0 && ', '}<code>${tool.name}</code>`)}</td></tr>`)}
 </table>
 <p>No message is deleted unless you gave the delete permission and Claude calls a delete tool. Deleting drafts is part of the drafts permission, and deleting empty folders is part of the organize permission.</p>
-<p id="again">To change permissions or mailboxes later, connect Claude again: open <a href="/connect">Mailboxes</a>, choose <strong>Disconnect</strong> next to Claude under <strong>Apps with access</strong>, then choose <strong>Connect</strong> on the connector in Claude.</p>
+<p id="again">To change permissions or mailboxes later, connect Claude again: open <a href="/connect">Mailboxes</a>, choose <strong>Disconnect</strong> next to <strong>claude.ai</strong> under <strong>Apps with access</strong>, then choose <strong>Connect</strong> on the connector in Claude.</p>
 
 <h2 id="tools">Tools</h2>
 <p>These are all ${String(INBOX_CATALOG.length)} tools. The table is generated from the list the connector serves to Claude.</p>
@@ -96,6 +102,9 @@ ${INBOX_CATALOG.map((tool) => html`<tr id="tool-${tool.name}"><td><code>${tool.n
 
 <h2 id="limits">Limits</h2>
 <ul>
+<li><strong>Mailboxes.</strong> A free MCPEmails account includes one mailbox. Every mailbox on the account counts, also one connected in another MCPEmails product.</li>
+<li><strong>Usage allowance.</strong> A free account includes a monthly usage allowance. When it is used up, listing, searching, reading, organizing, drafting and sending are refused until it resets at the start of the next month, and Claude says when that is. A new account is not counted for its first days.</li>
+<li><strong>Paid plans.</strong> Paid plans include more mailboxes and use. They are described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>. That page also lists providers and features of other MCPEmails products that are not part of this connector.</li>
 <li>The limits of each tool, such as how many messages one call can list, read, move or delete, are in the table above.</li>
 <li>Files attached to one email or draft can total ${formatMb(SEND_MAX_BYTES)}, in at most 20 files. Your provider can set a lower limit.</li>
 <li><code>email_attachment</code> returns a file of up to about 10 MB in Claude. A larger file is refused, and you get it by opening the message in your mail app. <code>email_extract</code> reads the text of files up to 25 MB.</li>
@@ -113,8 +122,8 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 <li><strong>A sent email is not stored.</strong> An email sent through the connector is handed to your provider and is not stored by MCPEmails. The connector never keeps an email to send it later.</li>
 <li id="refused"><strong>Sends that are refused.</strong> A mailbox whose owner turned on review of outgoing mail in MCPEmails cannot send through this connector, because the connector cannot give the approval. The same goes for an email that a recipient rule of the MCPEmails account stops for review, and for a mailbox set to ask for a confirmation in the chat before each send. The same text sent to many recipients in a short time is refused as well. In each case nothing is sent, and Claude can save the email as a draft instead.</li>
 <li><strong>Drafts are not sends.</strong> <code>draft_create</code>, <code>draft_reply</code> and <code>draft_update</code> save to the Drafts folder and send nothing.</li>
-<li><strong>Deleting messages.</strong> <code>email_delete</code> and <code>email_delete_batch</code> move messages to Trash. They delete permanently only when Claude sets <code>permanent</code> to true, and that cannot be undone. Moving a message to Trash with <code>email_move</code> or <code>email_move_batch</code> also needs the delete permission. On Fastmail and Zoho, so does moving or copying a message into Drafts.</li>
-<li><strong>Bulk changes.</strong> A mailbox that is set in MCPEmails to review bulk changes first refuses <code>email_move_batch</code> and <code>email_delete_batch</code>, and nothing is changed. Claude can move or delete the messages one at a time.</li>
+<li><strong>Deleting messages.</strong> <code>email_delete</code> and <code>email_delete_batch</code> move messages to Trash. They delete permanently only when Claude sets <code>permanent</code> to true, and that cannot be undone. Moving or copying a message to Trash with <code>email_move</code>, <code>email_move_batch</code> or <code>email_copy</code> also needs the Delete mail permission. On Fastmail and Zoho, so does moving or copying a message into Drafts.</li>
+<li><strong>Bulk changes.</strong> A mailbox that is set in MCPEmails to review bulk changes first refuses <code>email_move_batch</code> and <code>email_delete_batch</code>, and nothing is changed. The connector cannot give that review. Make the change in your mail app, or have the mailbox owner change the setting in MCPEmails.</li>
 <li><strong>Deleting drafts and folders.</strong> <code>draft_delete</code> removes a draft for good. <code>folder_delete</code> removes a folder, and depending on the provider the messages in it are deleted with it without passing through Trash. Deleting a folder that holds mail needs the delete permission as well.</li>
 <li><strong>Confirmation.</strong> Every tool that sends, deletes or overwrites is marked as such, so Claude can ask you before it runs one. Whether it asks is a setting in Claude. The connector itself does not ask a second time.</li>
 <li><strong>Retries.</strong> Every changing call except the folder tools can carry an idempotency key. An identical call with the same key within 24 hours runs only once, so a retry after a lost connection does not send twice. <code>send_status</code> reports whether an earlier send went out.</li>
@@ -122,8 +131,8 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 
 <h2 id="manage">Add, remove or sign in to a mailbox again</h2>
 <ul>
-<li><strong>Add.</strong> Open <a href="/connect">Mailboxes</a>, choose the provider and sign in on its page. Then <a href="#again">connect Claude again</a> and tick the new mailbox, because a connection reaches only the mailboxes ticked when it was approved.</li>
-<li><strong>Already connected in another way.</strong> If the address is already connected to your MCPEmails account in another way, the sign-in changes nothing and the page says so. For a Fastmail or Zoho mailbox the page then offers to switch it to sign-in on the provider's own page. It stays the same mailbox in your account, and the other apps that use it keep working.</li>
+<li><strong>Add.</strong> Open <a href="/connect">Mailboxes</a>, choose the provider and sign in on its page. Then <a href="#again">connect Claude again</a> and tick the new mailbox, because a connection reaches only the mailboxes ticked when it was approved. How many mailboxes an account includes is under <a href="#limits">Limits</a>.</li>
+<li><strong>Already connected.</strong> If the address is already connected to your MCPEmails account with an app password, or through a different provider, the sign-in here changes nothing and the page says so. For a Fastmail or Zoho mailbox connected with an app password the page then offers to switch it to sign-in on the provider's own page. It stays the same mailbox in your account, and the other apps that use it keep working.</li>
 <li><strong>Remove.</strong> Open <a href="/connect">Mailboxes</a>, choose Remove next to the mailbox and confirm. This removes the mailbox from your whole MCPEmails account, for everyone and every app that uses it there, not only from this connector. Emails scheduled to be sent from it are cancelled, and MCPEmails erases the sign-in tokens it held for it. Nothing in the mailbox itself changes. To stop only one app, such as Claude, use Disconnect under <a href="#disconnect">Apps with access</a> instead.</li>
 <li><strong>Sign in again.</strong> A provider can end a sign-in, for example after a security change on your account. Tools for that mailbox then answer that it needs to be signed in again. Open <a href="/connect">Mailboxes</a> and sign in on the provider's page. You do not need to reconnect Claude.</li>
 </ul>
@@ -151,13 +160,14 @@ ${EXAMPLES.map(([prompt, result]) => html`<tr><td>${prompt}</td><td>${result}</t
 <tr><td>A tool answers that the mailbox needs to be signed in again.</td><td>Open <a href="/connect">Mailboxes</a> and sign in on the provider's page.</td></tr>
 <tr><td>Claude says the connection does not have the permission a call needs.</td><td>That permission was left out when the connection was approved. Delete mail is unticked unless you tick it. <a href="#again">Connect Claude again</a> and tick it.</td></tr>
 <tr><td>Claude says an email needs an approval that this connection cannot give.</td><td>The send was <a href="#refused">refused</a> and nothing was sent. Ask Claude to save a draft and send it from your mail app.</td></tr>
-<tr><td>Claude says the mailbox is set to review bulk changes first.</td><td>Nothing was changed. Ask Claude to move or delete the messages one at a time.</td></tr>
+<tr><td>Claude says the mailbox is set to review bulk changes first.</td><td>Nothing was changed, and the connector cannot give that review. Make the change in your mail app, or have the mailbox owner change the setting in MCPEmails.</td></tr>
 <tr><td>Claude says the mailbox asks for a confirmation before each send.</td><td>That is a setting of the MCPEmails account for this mailbox, and this connector cannot give the confirmation. Ask Claude to save a draft and send it from your mail app.</td></tr>
 <tr><td>Claude says a file is too large to return.</td><td><code>email_attachment</code> returns up to about 10 MB in Claude. Open the message in your mail app to get the file, or ask for its text with <code>email_extract</code>.</td></tr>
 <tr><td>The sign-in page says the account needs one more check.</td><td>The account was created elsewhere in MCPEmails and its address was never confirmed. Continue with Google if the address is a Google account. Otherwise write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</td></tr>
 <tr><td>The sign-in page says your organisation has its own sign-in.</td><td>That address cannot sign in on this site. Use another address, or write to <a href="mailto:${SUPPORT_EMAIL}">${SUPPORT_EMAIL}</a>.</td></tr>
-<tr><td>The page says the mailbox is already connected in another way.</td><td>Nothing was changed. For Fastmail and Zoho, use the switch button on that page to move the mailbox to sign-in on the provider's page.</td></tr>
-<tr><td>The page says your account already has the number of mailboxes it includes.</td><td>Mailboxes connected to your MCPEmails account in another way count too. Remove one before you connect another.</td></tr>
+<tr><td>The page says the mailbox or address is already connected.</td><td>Nothing was changed. If a Fastmail or Zoho mailbox was connected with an app password, use the switch button on that page to move it to sign-in on the provider's page.</td></tr>
+<tr><td>The page says your account already has the number of mailboxes it includes.</td><td>A free account includes one mailbox. Every mailbox on the account counts, also one connected in another MCPEmails product. Remove one before you connect another. Paid plans include more mailboxes, described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>.</td></tr>
+<tr><td>Claude says the usage allowance for this account is used up.</td><td>Nothing was done. The allowance resets at the start of the next month, and Claude says when that is. Paid plans include more use, described on the <a href="https://mcpemails.com/pricing">MCPEmails pricing page</a>.</td></tr>
 <tr><td>Microsoft says administrator approval is needed.</td><td>Ask your Microsoft 365 administrator to approve the app named MCPEmails, then sign in again.</td></tr>
 <tr><td>Zoho sign-in finishes but the mailbox is not connected.</td><td>Mail access from other apps is off for the mailbox or not part of its Zoho plan. Ask your Zoho administrator, or check the mail access settings in Zoho Mail.</td></tr>
 <tr><td>The sign-in code does not arrive.</td><td>Check the spam folder and that the address is spelled correctly, then choose Send a new code. Or continue with Google.</td></tr>

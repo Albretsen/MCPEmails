@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Todos os planos incluem: e-mail buscado ao vivo, nunca armazenado · credenciais criptografadas em repouso · dados armazenados na UE (Estocolmo)",
-    "business": "Uma pessoa cuidando de várias caixas de correio da empresa? Isso é o Pro, para até 10. <business>Veja como todas as caixas do trabalho rodam em um só agente</business>."
+    "business": "Uma pessoa cuidando de várias caixas de correio da empresa? Isso é o Pro, para até 10. <business>Veja como todas as caixas do trabalho rodam em um só agente</business>.",
+    "chinaWallets": "Na China continental, você pode pagar com Alipay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
+    "chinaWalletsWechat": "Na China continental, você pode pagar com WeChat Pay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional.",
+    "chinaWalletsCny": "Na China continental, você pode pagar com Alipay ou WeChat Pay: <pass>Personal por 3 meses, {price}</pass>. Pago uma vez, nada é renovado, e não é preciso cartão internacional."
   },
   "enterprise": {
     "title": "Enterprise: fale com a gente",
@@ -133,8 +136,8 @@
         "rows": {
           "gmail": "Gmail (senha de app do Google)",
           "outlook": "Outlook / Microsoft 365 (login com a conta Microsoft)",
-          "fastmail": "Fastmail (login ou senha de app)",
-          "appPassword": "iCloud, Yahoo, Zoho, Yandex (senha de app)",
+          "fastmail": "Fastmail, Zoho (login ou senha de app)",
+          "appPassword": "iCloud, Yahoo, Yandex (senha de app)",
           "imap": "Qualquer caixa de correio IMAP / SMTP"
         }
       },
@@ -244,7 +247,7 @@
       },
       {
         "q": "Quais provedores de e-mail são suportados?",
-        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. O Fastmail conecta entrando com a conta Fastmail ou com uma senha de app. iCloud, Yahoo, Zoho e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
+        "a": "Gmail e Google Workspace conectam com uma senha de app do Google via IMAP. Outlook e Microsoft 365 conectam entrando com a conta Microsoft (OAuth): contas pessoais conectam direto, e uma conta corporativa ou de estudante pode precisar que o administrador de TI aprove o app uma vez. Fastmail e Zoho conectam com o próprio login ou com uma senha de app. iCloud, Yahoo e Yandex conectam com uma senha específica de app, e qualquer outra caixa de correio funciona pelo conector IMAP / SMTP genérico."
       },
       {
         "q": "Existe política de reembolso?",

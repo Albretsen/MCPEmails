@@ -80,6 +80,7 @@
  * nothing.
  */
 
+import type { PlanCurrency } from '@/lib/stripe/plan-currency';
 import { createHash } from 'node:crypto';
 
 import {
@@ -513,8 +514,10 @@ export interface RunOptions {
    * Absent, or a rejected promise, composes English. Must not throw.
    */
   localeFor?: (workspaceId: string, ownerId: string) => Promise<EmailLocale>;
+  /** The currency to quote this owner's prices in (email-currency.ts). Absent quotes dollars. */
+  currencyFor?: (workspaceId: string, ownerId: string) => Promise<PlanCurrency>;
   /** Called once after a step 3 that carried the pass line was sent. */
-  onPassOfferShown?: (workspaceId: string) => Promise<void>;
+  onPassOfferShown?: (workspaceId: string, pass: PaywallPassLine) => Promise<void>;
 }
 
 export interface RunEntry {
@@ -735,6 +738,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
         locale = 'en';
       }
     }
+    const currency = (await options.currencyFor?.(ctx.workspaceId, owner.id).catch(() => null)) ?? 'usd';
     const composed =
       decision.arm === 'service_notice'
         ? composePaywallNotice({ paywallKind: ctx.paywallKind, unsubscribeToken: owner.unsubscribeToken, locale })
@@ -745,6 +749,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
             pass,
             arm: decision.arm,
             locale,
+            currency,
           });
     entry.subject = composed?.subject ?? null;
 
@@ -811,7 +816,7 @@ export async function runPaywallFollowup(options: RunOptions): Promise<RunReport
       entry.outcome = 'sent';
       if (pass && options.onPassOfferShown) {
         try {
-          await options.onPassOfferShown(ctx.workspaceId);
+          await options.onPassOfferShown(ctx.workspaceId, pass);
         } catch {
           // Analytics only.
         }

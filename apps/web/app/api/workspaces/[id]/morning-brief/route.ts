@@ -65,13 +65,13 @@ async function authorize(params: Params['params']): Promise<Authorized> {
   } = await supabase.auth.getUser();
   if (authError || !user) return fail('Unauthorized.', 401);
 
-  const { data: workspace, error } = await supabase.from('workspaces').select('id').eq('id', workspaceId).maybeSingle();
-  if (error || !workspace) return fail('Workspace not found.', 404);
-
-  const [access, role] = await Promise.all([
+  // Side by side: membership is still decided first, before the other two are used.
+  const [{ data: workspace, error }, access, role] = await Promise.all([
+    supabase.from('workspaces').select('id').eq('id', workspaceId).maybeSingle(),
     loadProFeatureAccess(supabase, createServiceRoleClient(), workspaceId),
     fetchWorkspaceRole(supabase, workspaceId, user.id),
   ]);
+  if (error || !workspace) return fail('Workspace not found.', 404);
   // Not visible: the same answer as any unmatched /api path.
   if (!access.visible) return fail('Not found.', 404);
   return { ok: true, scope: { workspaceId, userId: user.id, allowed: access.allowed, canManage: canManageWorkspace(role) } };

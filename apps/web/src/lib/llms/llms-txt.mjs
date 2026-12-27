@@ -36,13 +36,23 @@ const AUTH = {
 };
 
 /**
- * The "Works with" list: every public client page except the raw-API one.
+ * Pages that are not an app MCPEmails works with: the raw API, and Microsoft
+ * Copilot, whose personal app takes no custom server (its page says which
+ * Copilot does; Copilot Studio and GitHub Copilot are in the list themselves).
+ */
+const NOT_AN_APP = new Set(['curl', 'copilot']);
+
+/**
+ * The "Works with" list: every public client page except those above.
  * Generated so it cannot drift from the /docs pages again (it once named
  * Make, which has no page, and missed Gemini, Grok, Le Chat and others).
  */
 export function worksWith(clients = CLIENTS) {
-  return clients.filter((c) => c.slug !== 'curl').map((c) => c.name).join(', ');
+  return clients.filter((c) => !NOT_AN_APP.has(c.slug)).map((c) => c.name).join(', ');
 }
+
+/** The mailbox guides for Copilot set up GitHub Copilot: the personal Copilot app cannot add MCPEmails. */
+const guideClientName = (slug) => getClient(slug === 'copilot' ? 'github-copilot' : slug).name;
 
 /** The "Use it from your AI app" section, one line per public client page. */
 export function clientSection(clients = CLIENTS) {
@@ -52,7 +62,7 @@ export function clientSection(clients = CLIENTS) {
   });
   return [
     '## Use it from your AI app',
-    `- [All supported apps](${SITE}/docs/clients): Setup guides for every MCP client MCPEmails is tested with.`,
+    `- [All supported apps](${SITE}/docs/clients): One setup guide per app.`,
     ...lines,
   ].join('\n');
 }
@@ -102,6 +112,7 @@ export function buildLlmsTxt() {
 
 ## Find an answer
 - [Choose your AI app](${SITE}/docs/clients) and [find your mailbox provider](${SITE}/connect). Each app guide below also has a Markdown version.
+- Documentation, help and mailbox setup pages also have a Markdown version at the same address plus \`.md\`, for example ${SITE}/docs/api.md and ${SITE}/connect/gmail.md.
 - [Check plans and prices](${SITE}/pricing) or [compare self-hosting](${SITE}/self-hosting).
 - [Restrict access to reading](${SITE}/docs/read-only-access), [review security](${SITE}/security) or [check data handling](${SITE}/trust).
 - [Troubleshoot setup](${SITE}/help), [check service status](${SITE}/status) or [see recent changes](${SITE}/changelog).
@@ -109,16 +120,21 @@ export function buildLlmsTxt() {
 
 ## How MCPEmails works
 - Type: hosted remote MCP server (Streamable HTTP). Endpoint: https://mcpemails.com/api/mcp
-- Providers: Outlook / Microsoft 365 (Sign in with Microsoft, over Microsoft Graph), Gmail and Google Workspace (Google app password over IMAP), Fastmail (Sign in with Fastmail or app password), iCloud, Yahoo, Zoho, Yandex (app password), and any other mailbox via generic IMAP/SMTP. Personal Outlook.com, Hotmail, Live and MSN accounts connect directly; a work or school Microsoft 365 account may first need an IT admin to approve the app once for the organisation.
-- Tools (${MODEL_VISIBLE_TOOL_COUNT}, most take an \`action\` argument): inbox_list, email_read, email_save_to_cloud, email_organize, email_search_and_move, email_delete, email_compose, folder_list, folder, draft_list, draft, draft_read, draft_editor_hide, schedule_list, schedule, inbox_memory, inbox_review_start, inbox_review_finish, inbox_review_discard, inbox_shortcut_save, inbox_shortcut_remove, inbox_shortcut_use, reminder_list, reminder, signature_get, signature_set, automation_read, automation, contact_search. A full-scope key also lists ${APP_ONLY_TOOL_COUNT} app-only tools that drive in-chat cards (approval_*, bulk_*, draft_editor_save, card_automation); they are not called by hand.
-- Privacy: MCPEmails fetches messages from the mail provider on demand. Scheduled messages and outgoing mail awaiting approval are stored encrypted. See the [privacy policy](${SITE}/privacy) for retention and processing details.
+- Providers: Outlook / Microsoft 365 (Sign in with Microsoft, over Microsoft Graph), Gmail and Google Workspace (Google app password over IMAP), Fastmail (Sign in with Fastmail or app password), Zoho (Sign in with Zoho or app password), iCloud, Yahoo, Yandex (app password), and any other mailbox via generic IMAP/SMTP. Personal Outlook.com, Hotmail, Live and MSN accounts connect directly; a work or school Microsoft 365 account may first need an IT admin to approve the app once for the organisation. A shared or delegated Microsoft 365 mailbox connects with the person's own work sign-in.
+- Tools (${MODEL_VISIBLE_TOOL_COUNT}, most take an \`action\` argument): inbox_list, email_read, email_save_to_cloud, email_organize, email_search_and_move, email_delete, email_compose, folder_list, folder, draft_list, draft, draft_read, draft_editor_hide, schedule_list, schedule, inbox_memory, inbox_review_start, inbox_review_finish, inbox_review_discard, inbox_shortcut_save, inbox_shortcut_remove, inbox_shortcut_use, reminder_list, reminder, signature_get, signature_set, automation_read, automation, contact_search. A full-scope key also lists ${APP_ONLY_TOOL_COUNT} app-only tools that drive in-chat cards (approval_*, bulk_*, draft_editor_save, card_automation); they are not called by hand. A key with a calendar or address book connected also lists tools for reading them.
+- Privacy: MCPEmails fetches messages from the mail provider on demand and does not keep a copy of the mailbox. Scheduled messages and outgoing mail awaiting approval are stored encrypted, and a few features keep part of a message, such as follow-ups and the automation run log. See the [privacy policy](${SITE}/privacy) for retention and processing details.
 - Pricing: Free includes one inbox without a credit card. Personal and Pro support multiple inboxes for one person. Business supports teams with private and shared inboxes. See [current pricing](${SITE}/pricing) for prices and limits.
 - Works with: ${worksWith()}, and any MCP client. Standard Streamable HTTP with OAuth 2.1, Client ID Metadata Documents, Dynamic Client Registration, and PKCE, so the same inbox works everywhere with no per-app rebuild.
 - In the ChatGPT plugin directory, MCPEmails is listed as "${CHATGPT_APP_NAME}" (developer: MCPEmails): ${CHATGPT_DIRECTORY_LISTING_URL}. Installing it and signing in to MCPEmails connects the same mailboxes as the custom MCP server.
 
 ## Agent-safe email workflows
-- Approval: an inbox owner can require human approval in the dashboard before an agent's send, reply, forward, draft-send, or scheduled-send request is dispatched.
-- Attachments: agents can extract readable text from supported attachments transiently, without storing attachment bytes; extraction reads PDF (all scripts), Word (.docx, .doc), Excel (.xlsx), PowerPoint (.pptx), OpenDocument, RTF, EPUB, attached emails (.eml, .msg), calendar invites, contacts, .zip/.tar/.gz archives and any plain-text file; images and scanned PDFs are returned as image content for hosts that show it to the model, such as Claude (no OCR).
+- Approval: each inbox has a sending rule for an agent's send, reply, forward, draft-send and scheduled-send requests. Review before sending holds the message until a signed-in person approves it; Confirm in chat has the assistant ask for a yes in chat first, which is not a signed-in approval; Send automatically sends without routine confirmation. Only the owner can approve mail from a private mailbox, and a workspace owner or admin approves mail from a company mailbox. An agent or API key can never approve.
+- Where to approve: the Approvals page in the dashboard, the approval email, the MCPEmails app for iPhone and Android, with an optional Slack message for company mailboxes shared with the whole workspace. A held send expires after 1 day by default (1, 3, 7 or 14 days), and then nothing is sent.
+- Automations: stored rules move, label, mark as read, forward or draft a reply on a schedule, with no model in the loop, and never delete. A forward from an automation waits for approval unless an owner or admin has added a no-approval rule for the exact addresses.
+- Phone app: the free MCPEmails app for iPhone and Android reviews, edits, approves and rejects held sends.
+- Calendars and contacts: Outlook and compatible CalDAV/CardDAV calendars and address books can be connected in the dashboard for an agent to read. This is a separate grant from the mailbox.
+- Invoice collection: finds invoices and receipts in connected inboxes and sends them to an accountant or accounting software. See [invoice collection](${SITE}/invoice-collection).
+- Attachments: agents can extract readable text from supported attachments transiently, without storing attachment bytes; extraction reads PDF with real text (all scripts), Word (.docx, .doc), Excel (.xlsx), PowerPoint (.pptx), OpenDocument, RTF, EPUB, attached emails (.eml, .msg), calendar invites, contacts, .zip/.tar/.gz archives and any plain-text file; images and scanned PDFs are returned as image content for hosts that show it to the model, such as Claude (no OCR).
 - Reliable delivery: outbound send, reply, forward, draft-send, and scheduled-send requests accept an optional idempotency key for safe retries of the same request within 24 hours.
 - Portability: \`inbox_list\` returns a versioned provider compatibility profile so agents can account for meaningful Gmail, Outlook and IMAP differences.
 - Fidelity: agents can download the provider-stored original email as a portable \`.eml\` (\`message/rfc822\`) resource, and can create unsent reply drafts in the source conversation.
@@ -150,11 +166,11 @@ ${clientSection()}
 
 ## Step-by-step for one assistant
 ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, client }) =>
-  `- [${getProvider(provider).name} with ${getClient(client).name}](${SITE}${clientGuidePath(provider, client)})`
+  `- [${getProvider(provider).name} with ${guideClientName(client)}](${SITE}${clientGuidePath(provider, client)})`
 ).join('\n')}
 
 ## Who it is for
-- [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $29 per person a month: each person's own mailboxes stay private, and shared addresses are company-wide.
+- [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $39 a month with 10 mailboxes included and members at no extra cost: each person's own mailboxes stay private, and shared addresses are company-wide.
 - [Email for founders](https://mcpemails.com/for/founders): Triage and answer customer email from Claude or any MCP client.
 
 ## Compare

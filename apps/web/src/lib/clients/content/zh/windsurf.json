@@ -5,31 +5,31 @@
     "https://docs.devin.ai/desktop/cascade/mcp"
   ],
   "meta": {
-    "title": "将邮箱连接到 Windsurf：Cascade MCP 服务器设置",
-    "description": "为 Windsurf 中的 Cascade 接入真实收件箱。在 mcp_config.json 中用 serverUrl 添加一个条目，然后通过 OAuth 授权。无需 API 密钥。1 个收件箱免费。"
+    "title": "Windsurf 接入邮箱 MCP：Cascade 配置教程",
+    "description": "把邮箱接入 Windsurf（现名 Devin Desktop）的 Cascade：在 mcp_config.json 中用 serverUrl 添加一个条目，再用 OAuth 登录，不需要 API 密钥，就能在编辑器里读取、搜索和发送邮件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "Windsurf + 邮件",
-    "titleLine1": "把你的收件箱连接到 Windsurf",
-    "titleLine2": "以及 Cascade",
-    "lead": "为 Devin Desktop（原 Windsurf）中的 Cascade 接入一个真实邮箱。在编辑器中读取、搜索、发送、回复、转发、定时发送和整理邮件，覆盖你已连接的所有收件箱。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "OAuth，无需 API 密钥",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "Devin Desktop 是 Windsurf 的新名称。在 Cascade 面板中打开右上角的 ... 菜单，在 MCPs 部分点击 Open MCP config file。在 mcpServers 下添加一个条目，使用 serverUrl 字段（不是 url），值为 https://mcpemails.com/api/mcp ，保存文件，并在提示时用 MCPEmails 登录。"
+    "eyebrow": "Windsurf + 邮箱",
+    "titleLine1": "把邮箱接入 Windsurf",
+    "titleLine2": "交给 Cascade 使用",
+    "lead": "给 Devin Desktop（原 Windsurf）里的 Cascade 接上真实的邮箱。在编辑器里就能读取、搜索、发送、回复、转发、定时发送和整理所有已连接邮箱里的邮件。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "Devin Desktop 是 Windsurf 的新名称。在 Cascade 面板中打开右上角的 ... 菜单，在 MCPs 部分点击 Open MCP config file。在 mcpServers 下添加一个条目，字段名用 serverUrl，不是 url，值为 https://mcpemails.com/api/mcp，保存文件，出现提示时用 MCPEmails 登录。"
   },
   "method": {
-    "title": "Windsurf 如何连接：OAuth，无需 API 密钥",
-    "body": "Devin Desktop（原 Windsurf） 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "Windsurf 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "Devin Desktop（原 Windsurf）对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌有效期一小时，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
       "h": "打开 MCP 配置文件",
-      "p": "在 Cascade 面板中点击右上角的 <b>...</b> 菜单，然后在 <b>MCPs</b> 部分点击 <b>Open MCP config file</b>。在 macOS 和 Linux 上，该文件是 <code>~/.config/devin/mcp_config.json</code>；在 Windows 上是 <code>%APPDATA%\\devin\\mcp_config.json</code>。"
+      "p": "在 Cascade 面板中点击右上角的 <b>...</b> 菜单，在 <b>MCPs</b> 部分点击 <b>Open MCP config file</b>。这个文件在 macOS 和 Linux 上是 <code>~/.config/devin/mcp_config.json</code>，在 Windows 上是 <code>%APPDATA%\\devin\\mcp_config.json</code>。"
     },
     {
       "h": "添加服务器",
@@ -37,56 +37,56 @@
     },
     {
       "h": "保存并登录",
-      "p": "保存文件，并在提示时用 MCPEmails 登录。批准你希望 Cascade 拥有的权限范围。"
+      "p": "保存文件，出现提示时用 MCPEmails 登录，批准要交给 Cascade 的权限范围。"
     }
   ],
   "gotchas": [
     {
-      "h": "字段是 serverUrl，用 url 会悄无声息地失败",
-      "p": "这是 Windsurf 设置中最常见的错误，而且犯这个错完全情有可原：Cursor、Zed 和 VS Code 都读取 <code>url</code>，所以从它们任何一个复制来的片段看起来都没问题。Devin Desktop 读取的是 <code>serverUrl</code>。键名写错时，条目能正常解析，服务器也会出现在列表中，但永远不会有工具出现。"
+      "h": "字段名是 serverUrl，写成 url 不会报错，也不会生效",
+      "p": "这是配置 Windsurf 时最常见的错误，也很容易犯：Cursor、Zed 和 VS Code 读取的都是 <code>url</code>，从它们那里复制来的配置看起来没有问题。Devin Desktop 读取的是 <code>serverUrl</code>。字段名写错时，条目能解析，服务器也出现在列表里，工具却一直不会出现。"
     },
     {
-      "h": "旧教程仍写着 Windsurf 的路径",
-      "p": "Windsurf 把 MCP 配置放在 <code>~/.codeium/windsurf/mcp_config.json</code>，很多教程至今仍这样写。Devin Desktop 使用 <code>~/.config/devin/mcp_config.json</code>（Windows 上为 <code>%APPDATA%\\devin\\mcp_config.json</code>）。Cascade 的 <b>...</b> 菜单中的 <b>Open MCP config file</b> 会打开它实际读取的文件，所以请从那里开始，而不是手动输入路径。"
+      "h": "旧教程写的还是 Windsurf 的配置路径",
+      "p": "Windsurf 把 MCP 配置放在 <code>~/.codeium/windsurf/mcp_config.json</code>，很多教程现在还这样写。Devin Desktop 用的是 <code>~/.config/devin/mcp_config.json</code>（Windows 上是 <code>%APPDATA%\\devin\\mcp_config.json</code>）。Cascade <b>...</b> 菜单里的 <b>Open MCP config file</b> 打开的就是它实际读取的文件，从那里进入，不用手动输入路径。"
     },
     {
-      "h": "事先决定 Cascade 是否应该能发送邮件",
-      "p": "这件事在授权同意页面上决定。读取和草稿权限范围适合编辑器助手，而不授予 <code>send:email</code> 意味着任何提示词、任何越狱、任何失控的循环都无法通过这个连接发出邮件。如果你确实需要发送，在仪表盘中开启人工审批就是双重保险。"
+      "h": "先决定 Cascade 能不能发邮件",
+      "p": "这一点在授权页面上决定。读取和草稿权限适合编辑器里的助手；不给 <code>send:email</code>，任何提示词、越狱手段或失控的循环都没法通过这个连接发出邮件。确实需要发送时，在控制台开启发送前审批，多一层保险。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，上限随套餐而定。超出时返回 429，并带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
-      "q": "如何将邮箱连接到 Windsurf？",
-      "a": "在 Devin Desktop（原 Windsurf）中，打开 Cascade 面板的 ... 菜单并点击 Open MCP config file。在 mcpServers 下添加一个条目，将 serverUrl 设为 https://mcpemails.com/api/mcp ，保存后在提示时用 MCPEmails 登录。之后 Cascade 就拥有读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "q": "Windsurf 怎么连接邮箱？",
+      "a": "在 Devin Desktop（原 Windsurf）中，打开 Cascade 面板的 ... 菜单，点击 Open MCP config file。在 mcpServers 下添加一个条目，把 serverUrl 设为 https://mcpemails.com/api/mcp，保存，出现提示时用 MCPEmails 登录。之后 Cascade 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
-      "q": "同样的 JSON 在 Cursor 中能用，为什么我的 Windsurf 配置不行？",
-      "a": "几乎总是字段名的问题。Cursor 读取 url，Devin Desktop 读取 serverUrl。条目的其余部分完全相同，这也正是这个错误即使仔细检查也会被漏掉的原因。"
+      "q": "同样的 JSON 在 Cursor 里能用，为什么在 Windsurf 里不行？",
+      "a": "几乎都是字段名的问题。Cursor 读取 url，Devin Desktop 读取 serverUrl。条目的其他部分完全一样，所以仔细检查也容易看漏。"
     },
     {
       "q": "Windsurf 需要 API 密钥吗？",
-      "a": "不需要。Devin Desktop（原 Windsurf） 会对本服务器执行 OAuth 流程，所以配置文件里只有一个公开的 URL。bearer API 密钥仍可用于脚本化或无图形界面的场景。"
+      "a": "不需要。Devin Desktop（原 Windsurf）对这个服务器走 OAuth 流程，配置文件里只有一个公开的地址。脚本和没有浏览器的环境仍然可以用 Bearer API 密钥。"
     },
     {
-      "q": "Windsurf 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "Windsurf 这样能连接哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次这个应用；Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码；Fastmail 和 Zoho 用各自的登录方式或应用专用密码；QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码；其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都走同一个连接：智能体会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用在任何地方粘贴 UUID。"
     },
     {
-      "q": "Cascade 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，收件箱所有者还可以在仪表盘中要求人工审批，届时每一次发送、回复、转发、草稿发送和定时发送都会被暂扣，直到有人放行。"
+      "q": "Cascade 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，没有这项权限的密钥或令牌不能发送。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都要等有人批准才会发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的客户端。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     }
   ],
   "ctaBand": {
-    "title": "给 Cascade 一个真正的收件箱",
-    "sub": "一个配置条目，一次登录。1 个收件箱永久免费，无需绑卡。"
+    "title": "让 Cascade 用上你的邮箱",
+    "sub": "一个配置条目，一次登录。1 个邮箱永久免费，不需要银行卡。"
   }
 }

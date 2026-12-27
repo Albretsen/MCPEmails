@@ -14,7 +14,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { buildLlmsTxt, chineseSections, clientSection, worksWith } from './llms-txt.mjs';
 import { ZH_SECTION } from './zh-section.mjs';
-import { ALL_CLIENTS, CLIENTS, HELD_CLIENTS, getClient, MCP_URL } from '../clients/clients.mjs';
+import { ALL_CLIENTS, CLIENTS, HELD_CLIENTS, getClient, seeAlsoClients, MCP_URL } from '../clients/clients.mjs';
 import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT } from '../public-facts.mjs';
 
 import { clientParams } from '../clients/content.mjs';
@@ -35,9 +35,10 @@ test('lists every public client page under "Use it from your AI app"', () => {
 test('"Works with" names every public client and nothing else', () => {
   const line = text.split('\n').find((l) => l.startsWith('- Works with: '));
   assert.ok(line);
+  const names = line.replace('- Works with: ', '').split(', ');
   for (const c of CLIENTS) {
-    if (c.slug === 'curl') continue;
-    assert.ok(line.includes(c.name), `Works with misses ${c.name}`);
+    // The personal Microsoft Copilot takes no custom server; Copilot Studio does.
+    assert.equal(names.includes(c.name), !['curl', 'copilot'].includes(c.slug), `Works with: ${c.name}`);
   }
   assert.ok(!/\bMake\b/.test(line), 'Make has no client page');
   assert.equal(worksWith([{ slug: 'curl', name: 'curl' }, { slug: 'x', name: 'X' }]), 'X');
@@ -85,6 +86,7 @@ test('links public references and every English setup guide', () => {
   for (const { provider, client, locale } of clientGuideParams()) {
     if (locale === 'en') assert.ok(text.includes(clientGuidePath(provider, client)));
   }
+  assert.ok(text.includes('[Yahoo Mail with GitHub Copilot]') && !text.includes('with Microsoft Copilot]'));
   for (const client of CLIENTS) {
     assert.ok(text.includes(`(https://mcpemails.com${guidePath('en', client.slug)})`));
   }
@@ -103,6 +105,16 @@ test('localized Markdown preserves public steps, answers and pasteable config', 
     if (content.prompt) assert.ok(md.includes(content.prompt.text.replaceAll('{url}', MCP_URL)));
     if (client.fallbackCommand) assert.ok(md.includes(client.fallbackCommand(MCP_URL)));
     if (client.config) assert.ok(md.includes(client.config(MCP_URL)));
+    const { mailboxes, comparison, answerSection } = content;
+    for (const { name, link } of mailboxes?.items ?? []) {
+      assert.match(md.split('\n').find((l) => l.startsWith(`- **${name}**: `)), /\]\(https:\/\/mcpemails\.com\/[^)]+\)$/, link);
+    }
+    for (const { label } of comparison?.rows ?? []) assert.ok(md.includes(`\n| ${label} | `), label);
+    if (answerSection) assert.ok(md.includes(`## ${answerSection.title}`));
+    for (const { slug: other } of seeAlsoClients(slug, locale)) {
+      const link = `](https://mcpemails.com${locale === 'en' ? '' : '/' + locale}/docs/${other})`;
+      assert.ok(md.split(link).length > 1, `${locale}/${slug}: ${other}`);
+    }
     assert.doesNotMatch(md, /<\/?(?:b|code)>|\{client\}|_sources|undefined/);
   }
 });
@@ -142,4 +154,17 @@ test('the Chinese text keeps to the style guide', () => {
     assert.doesNotMatch(line, /\p{Script=Han}[a-zA-Z]|[a-zA-Z](?!邮箱)\p{Script=Han}/u, `no space between Chinese and Latin: ${line}`);
   }
   for (const fact of ZH_SECTION.facts) assert.match(fact, /。$|mcp$/, fact);
+});
+
+test('the OpenClaw guide gives both commands, add and sign in, in one code block', () => {
+  const both = [
+    `openclaw mcp add mcpemails --url ${MCP_URL} --transport streamable-http --auth oauth`,
+    'openclaw mcp login mcpemails',
+  ].join('\n');
+  const client = getClient('openclaw');
+  for (const locale of client.locales) {
+    const content = JSON.parse(readFileSync(new URL(`../clients/content/${locale}/openclaw.json`, import.meta.url), 'utf8'));
+    const md = guideMarkdown(locale, client, content, 'https://mcpemails.com/docs/openclaw');
+    assert.ok(md.includes(['```', both, '```'].join('\n')), locale);
+  }
 });

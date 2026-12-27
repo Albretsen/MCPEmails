@@ -6,13 +6,16 @@
       "id": "read-and-search-email",
       "title": "Leer y buscar tu correo",
       "summary": "Pídelo con tus palabras, por remitente, asunto o fecha. Leer nunca cambia tu buzón.",
-      "keywords": "leer buscar encontrar listar no leídos mensajes bandeja resumir de asunto fecha adjunto marcado destacado carpeta read search",
+      "keywords": "leer buscar encontrar listar no leídos resumir asunto fecha adjunto marcado carpeta conversación hilo todas las bandejas",
       "steps": [
         "Pregunta qué hay de nuevo, por ejemplo: \"Muéstrame mi correo no leído de hoy.\"",
         "Describe un mensaje por remitente, destinatario, palabras del asunto, fechas o adjuntos.",
-        "Pide a tu asistente que siga leyendo cuando un correo largo se corte antes de tiempo.",
+        "Pide la conversación completa para ver sus mensajes de todas las carpetas, del más antiguo al más reciente.",
         "Nombra una carpeta, como Enviados o Archivo, para leer el correo de ahí.",
         "Pídele que marque mensajes como leídos. Leerlos no lo hace por sí solo."
+      ],
+      "body": [
+        "Pide a tu asistente que siga leyendo cuando un correo largo se corte antes de tiempo. En Pro y Business, pídele que busque en todas tus bandejas a la vez. Cuando un servidor de correo lento corta una búsqueda, recibes lo que encontró hasta ese momento."
       ],
       "links": [
         {
@@ -27,8 +30,8 @@
       "summary": "Nombra la carpeta, usa palabras completas y en Outlook busca palabras y filtros por separado.",
       "keywords": "búsqueda falta no encontrado carpeta archivo enviados imap gmail outlook palabra completa papelera spam correo no deseado filtro carpeta de enviados copia enviada correo enviado sent folder",
       "steps": [
-        "En buzones IMAP, nombra tu carpeta de archivo o de enviados. Solo se busca en la bandeja de entrada.",
-        "En Gmail y Outlook, nombra la Papelera para buscar en ella. Gmail también omite el Spam.",
+        "En buzones IMAP, incluido Gmail conectado con contraseña de aplicación, solo se busca en la bandeja de entrada. Nombra tu carpeta de archivo o de enviados, o pide buscar en todas las carpetas.",
+        "En Outlook, y en Gmail conectado iniciando sesión con Google, nombra la Papelera para buscar en ella. Gmail también omite el Spam.",
         "En Gmail y Outlook, usa palabras completas para el asunto. Las palabras a medias no encuentran nada.",
         "En Outlook, pide palabras y filtros como no leídos o fechas en búsquedas separadas.",
         "En buzones IMAP, el filtro \"tiene un adjunto\" se ignora."
@@ -47,10 +50,10 @@
       "keywords": "enviar escribir redactar correo nuevo destinatario para cc cco bcc responder a contacto dirección encontrar a alguien aprobación send",
       "steps": [
         "Pide, por ejemplo: \"Escribe a ola@example.com y pregúntale si le va bien el jueves a las 10.\"",
-        "Pregunta \"¿Cuál es la dirección de correo de Anna?\" para encontrarla en tu correo reciente.",
+        "Pregunta \"¿Cuál es la dirección de correo de Anna?\" para encontrarla en tu correo reciente o en una libreta de direcciones conectada.",
         "Añade Cc, Cco o una dirección de respuesta. Hasta 50 destinatarios por campo.",
         "Pide un borrador en su lugar cuando quieras revisarlo antes.",
-        "Si la aprobación de envíos está activada, un propietario o administrador debe aprobarlo en Aprobaciones."
+        "Con Revisar antes de enviar, espera en Aprobaciones: tú apruebas tu propio buzón privado, un propietario o administrador uno de empresa. Con Confirmar en el chat, tu asistente te pide primero un sí."
       ],
       "links": [
         {
@@ -66,7 +69,7 @@
       "keywords": "responder responder a todos contestar reenviar rv fwd hilo conversación adjuntos nota eml reply forward",
       "steps": [
         "Pide, por ejemplo: \"Responde a Ola y dile que el jueves me va bien.\"",
-        "Di \"responder a todos\" para incluir a todos. Si no, solo lo recibe el remitente.",
+        "Di \"responder a todos\" para incluir a todos. Si no, va al remitente, o a la dirección Reply-To si el mensaje tiene una.",
         "Para reenviar, indica el mensaje y los nuevos destinatarios, y una nota si quieres.",
         "Pide que se quiten los adjuntos o que se reenvíe el original como adjunto.",
         "Reenvía hasta 50 mensajes a las mismas personas en una sola petición."
@@ -96,15 +99,15 @@
       "id": "draft-editor-card",
       "title": "Editar y enviar un borrador en el chat",
       "summary": "Si tu cliente de IA lo admite, un borrador preparado aparece como una tarjeta que puedes editar y enviar.",
-      "keywords": "editor de borradores tarjeta en el chat editar enviar deshacer descartar guardar ocultar desactivar mostrar draft editor card",
+      "keywords": "editor de borradores tarjeta en el chat editar enviar deshacer eliminar borrador adjuntar archivo guardar ocultar",
       "body": [
-        "Oculta la tarjeta para un buzón en sus detalles, en Bandejas de entrada, o para todo el espacio de trabajo en Ajustes, Tarjeta del editor de borradores."
+        "Oculta la tarjeta para un buzón en Bandejas de entrada: abre su pestaña Acceso e IA y desmarca Mostrar la tarjeta del editor de borradores. Un propietario o administrador puede ocultarla para todo el espacio de trabajo en Ajustes, Tarjeta del editor de borradores. En una bandeja con Revisar antes de enviar, Send deja el correo en Aprobaciones."
       ],
       "steps": [
         "Edita los destinatarios, el asunto o el texto en la tarjeta y guarda. Guardar no envía nada.",
         "Elige Send. Pulsa Undo en unos segundos para conservar el borrador.",
-        "Usa el icono de la papelera para descartar el borrador en tu proveedor.",
-        "En buzones de Gmail e IMAP, pide a tu asistente que edite los borradores con adjuntos.",
+        "Elige Delete draft y luego Yes, delete para quitar el borrador en tu proveedor. En una tarjeta estrecha, los dos están en More options.",
+        "Elige Attach file para añadir un archivo de hasta 5 MB, o pide a tu asistente un enlace de subida para uno más grande. Los archivos se pueden quitar en la tarjeta, salvo en Outlook.",
         "Para ocultar las tarjetas, abre More options y elige Turn off draft cards…"
       ],
       "links": [
@@ -121,16 +124,41 @@
     {
       "id": "email-attachments",
       "title": "Enviar, leer y guardar adjuntos",
-      "summary": "Adjunta hasta 20 archivos (10 MB en total), lee el texto de un archivo o descarga archivos de hasta 25 MB.",
-      "keywords": "adjunto adjuntar archivo pdf csv descargar extraer leer tamaño límite 10 MB 25 MB eml original attachment word docx excel xlsx powerpoint pptx zip imagen",
+      "summary": "Adjunta hasta 20 archivos (15 MB en total), lee el texto de un archivo o descarga archivos de hasta 25 MB.",
+      "keywords": "adjunto adjuntar archivo pdf csv descargar extraer leer tamaño límite 15 MB 25 MB eml word excel powerpoint zip subir",
       "steps": [
-        "Pide a tu asistente que adjunte un archivo a un correo o borrador.",
+        "Pide a tu asistente que adjunte un archivo a un correo o borrador. Para un archivo de tu equipo, usa Attach file en la tarjeta del borrador o pide un enlace de subida.",
         "Nombra un archivo que ya esté en tu buzón para reenviarlo sin volver a subirlo.",
         "Pídele que lea el texto de un archivo: PDF, Word, Excel, PowerPoint, OpenDocument, RTF, EPUB, correos adjuntos, invitaciones de calendario, contactos, archivos ZIP o cualquier archivo de texto.",
         "En Claude, las imágenes y los PDF escaneados se devuelven como imágenes que puede ver. Los archivos antiguos .xls y .ppt no se leen.",
         "Pide el original de un correo para obtener el mensaje completo como archivo .eml."
       ],
-      "links": []
+      "links": [
+        {
+          "label": "Guardar archivos en Google Drive o OneDrive",
+          "href": "/help#article-save-files-to-cloud"
+        }
+      ]
+    },
+    {
+      "id": "save-files-to-cloud",
+      "title": "Guardar archivos en Google Drive o OneDrive",
+      "summary": "Conecta una unidad una vez y luego pide a tu asistente que guarde ahí un adjunto o un correo entero.",
+      "keywords": "google drive onedrive almacenamiento en la nube guardar adjunto guardar correo archivo copiar carpeta conectar unidad",
+      "steps": [
+        "En Ajustes, en Almacenamiento en la nube, elige Conectar junto a Google Drive o OneDrive.",
+        "Permite el acceso a los archivos en la pantalla de consentimiento.",
+        "Pide a tu asistente, por ejemplo: \"Guarda el PDF del correo de Ola en mi Google Drive.\""
+      ],
+      "body": [
+        "MCPEmails copia el archivo, así que nunca pasa por el chat. La unidad pertenece a quien la conectó, y la conexión que usa tu asistente necesita el permiso de carpetas. El acceso a Google Drive cubre los archivos creados por MCPEmails. OneDrive concede acceso de lectura y escritura a tus archivos."
+      ],
+      "links": [
+        {
+          "label": "Ajustes",
+          "href": "/dashboard/settings"
+        }
+      ]
     },
     {
       "id": "organize-email",
@@ -138,7 +166,7 @@
       "summary": "Mueve, copia, archiva, marca o destaca mensajes y gestiona carpetas. Casi todo se puede deshacer.",
       "keywords": "mover archivar carpeta etiqueta marcar destacar estrella leído no leído copiar organizar ordenar crear renombrar eliminar carpeta etiquetas de gmail en bloque labels",
       "body": [
-        "Gmail usa etiquetas: mover un mensaje le añade la etiqueta y lo saca de la bandeja de entrada."
+        "Gmail usa etiquetas: mover un mensaje le añade la etiqueta y lo saca de la bandeja de entrada. Mover correo a la Papelera, o eliminar una carpeta que aún tiene correo, necesita el permiso de eliminación. Tras un movimiento o borrado masivo, Claude muestra una tarjeta con Undo durante 24 horas en buzones IMAP."
       ],
       "steps": [
         "Pide, por ejemplo: \"Mueve los recibos de esta semana a la carpeta Recibos.\"",
@@ -183,7 +211,10 @@
         "Pregunta \"¿Qué correos hay programados?\" para ver lo que está en cola.",
         "Pide cancelar uno antes de que empiece a enviarse.",
         "Dale los archivos directamente. Aquí no se pueden reutilizar archivos de otros correos.",
-        "Si la aprobación de envíos está activada, primero espera en Aprobaciones."
+        "Con Revisar antes de enviar, primero espera en Aprobaciones. Apruébalo antes de que la solicitud caduque."
+      ],
+      "body": [
+        "Si la hora ya pasó cuando lo apruebas, el correo sale de inmediato. Un correo programado con un día o más de retraso, o que alcanza la retención de un mensaje a muchos destinatarios, también espera en Aprobaciones."
       ],
       "links": [
         {
@@ -193,21 +224,94 @@
       ]
     },
     {
+      "id": "follow-ups-and-snooze",
+      "title": "Hacer seguimiento y posponer correos",
+      "summary": "En Pro y Business, pide a tu asistente que te avise cuando nadie responde, o que posponga un mensaje para más tarde.",
+      "keywords": "seguimiento recordatorio sin respuesta recuérdame posponer más tarde MCPEmails Snoozed carpeta esperando respuesta",
+      "steps": [
+        "Pide, por ejemplo: \"Avísame si Ola no ha respondido en 3 días.\"",
+        "Pide, por ejemplo: \"Pospón esto hasta el lunes a las 09:00.\"",
+        "Pregunta \"¿Qué seguimientos vencen?\" para verlos.",
+        "Pide marcar un seguimiento como hecho, o cancelar un recordatorio. Cancelar una posposición devuelve el mensaje ahora."
+      ],
+      "body": [
+        "Un mensaje pospuesto espera en la carpeta MCPEmails Snoozed (una etiqueta en Gmail) y vuelve a la bandeja de entrada a la hora que elijas. Un seguimiento no envía nada: aparece como vencido cuando nadie ha respondido. Los dos funcionan en nuestros servidores, también con el chat cerrado. Los seguimientos necesitan el permiso de automatizaciones y posponer necesita el permiso de carpetas."
+      ],
+      "links": [
+        {
+          "label": "Claves de API",
+          "href": "/dashboard/keys"
+        }
+      ]
+    },
+    {
+      "id": "morning-brief",
+      "title": "Recibir un resumen matinal en tu bandeja",
+      "summary": "En Pro y Business, MCPEmails deja en una de tus bandejas un resumen diario del correo nuevo, los seguimientos y los envíos programados.",
+      "keywords": "resumen matinal resumen diario digest remitentes VIP zona horaria entregar en bandeja cada día pro business",
+      "steps": [
+        "En Ajustes, en Espacio de trabajo, busca Resumen matinal.",
+        "Marca Dejar un resumen matinal en mi bandeja de entrada cada día.",
+        "Ajusta Hora y Zona horaria, y elige la bandeja en Entregar en.",
+        "En Remitentes VIP, añade una dirección o un dominio por línea. Su correo aparece primero.",
+        "Elige Guardar."
+      ],
+      "body": [
+        "Solo un propietario o administrador del espacio de trabajo puede cambiar el resumen matinal. Se añade directamente a la bandeja, no se envía como correo, y los días sin nada nuevo se omiten."
+      ],
+      "links": [
+        {
+          "label": "Ajustes",
+          "href": "/dashboard/settings"
+        }
+      ]
+    },
+    {
       "id": "signature-and-sender-name",
       "title": "Configurar tu firma y nombre de remitente",
       "summary": "Cada bandeja tiene su propia firma y nombre de remitente. Configúralos en Bandejas de entrada o pídeselo a tu asistente.",
-      "keywords": "firma despedida pie logo imagen nombre del remitente nombre para mostrar nombre de envío responder reenviar html signature sender name",
+      "keywords": "firma despedida pie logo imagen nombre del remitente nombre para mostrar responder reenviar html firma de la empresa",
       "steps": [
-        "En Bandejas de entrada, haz clic en el buzón y abre Signature & sending.",
-        "Rellena Nombre del remitente y elige Guardar nombre.",
-        "En Firma de correo, usa Texto enriquecido o Código HTML y elige Guardar firma.",
+        "En Bandejas de entrada, haz clic en el buzón y abre la pestaña Envío.",
+        "Rellena Nombre del remitente y guárdalo.",
+        "En Firma de correo, usa Texto enriquecido o Código HTML.",
         "En En respuestas y reenvíos, elige Añadir siempre, Solo en la primera respuesta o No añadir nunca.",
-        "Activa Incrustar las imágenes en el mensaje si tu logo no se ve."
+        "Activa Incrustar las imágenes en el mensaje si tu logo no se ve. Las bandejas de Outlook no tienen esta opción. Luego guarda."
       ],
       "links": [
         {
           "label": "Bandejas de entrada",
           "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Firma de la empresa",
+          "href": "/help#article-instructions-for-your-ai"
+        }
+      ]
+    },
+    {
+      "id": "instructions-for-your-ai",
+      "title": "Dar instrucciones permanentes a tu IA",
+      "summary": "Escribe instrucciones que ve cada cliente de IA que usa una bandeja, como con qué nombre firmar o qué correo no tocar.",
+      "keywords": "instrucciones para tu IA instrucciones de bandeja tono despedida aviso legal firma de la empresa cargo teléfono",
+      "steps": [
+        "En Bandejas de entrada, haz clic en el buzón y abre la pestaña Acceso e IA.",
+        "Escribe en Instrucciones para tu IA y elige Guardar. Requiere Pro o Business.",
+        "En Business, un propietario o administrador puede cubrir todos los buzones de empresa: en Ajustes, busca Buzones de la empresa.",
+        "Rellena Instrucciones para todas las IA y Firma de la empresa, y elige Guardar.",
+        "Cada persona añade Cargo y Teléfono a su perfil en Ajustes. Se rellenan en la firma de la empresa."
+      ],
+      "body": [
+        "Las instrucciones propias de cada buzón se suman a las de la empresa. La firma de la empresa se usa en los buzones de toda la empresa que no tienen firma propia. Los buzones privados conservan los ajustes de su propietario."
+      ],
+      "links": [
+        {
+          "label": "Bandejas de entrada",
+          "href": "/dashboard/inboxes"
+        },
+        {
+          "label": "Ajustes",
+          "href": "/dashboard/settings"
         }
       ]
     },
@@ -230,6 +334,56 @@
         {
           "label": "Precios",
           "href": "/pricing"
+        }
+      ]
+    },
+    {
+      "id": "calendars-and-contacts",
+      "title": "Dejar que tu asistente lea calendarios y contactos",
+      "summary": "Conecta una cuenta de Outlook o CalDAV/CardDAV para que tu asistente pueda leer tus calendarios y libretas de direcciones.",
+      "keywords": "calendario contactos libreta de direcciones outlook caldav carddav icloud nextcloud eventos ocupado disponibilidad",
+      "steps": [
+        "En la barra lateral, en Herramientas, abre Calendarios o Contactos.",
+        "Añade tu cuenta y elige el proveedor.",
+        "En Calendarios, elige para cada calendario: Privado, Ver cuándo estoy ocupado o Ver detalles de eventos. Cada elección se guarda al hacerla."
+      ],
+      "body": [
+        "El acceso se da por clave de API o conexión de app, y es independiente del correo: conectar una bandeja no comparte ningún calendario ni libreta de direcciones. Tu asistente solo puede usar los calendarios que compartes. Cuando busca a una persona, busca en el correo reciente y en cualquier libreta de direcciones conectada a esa clave."
+      ],
+      "links": [
+        {
+          "label": "Calendarios",
+          "href": "/dashboard/calendars"
+        },
+        {
+          "label": "Contactos",
+          "href": "/dashboard/contacts"
+        }
+      ]
+    },
+    {
+      "id": "collect-invoices",
+      "title": "Recopilar facturas y recibos",
+      "summary": "MCPEmails encuentra facturas y recibos en tus bandejas y puede enviarlos a tu gestoría o a tu programa de contabilidad.",
+      "keywords": "facturas recibos gestoría contabilidad recopilar reenviar zip csv vista previa proveedor entrega automática",
+      "steps": [
+        "En la barra lateral, abre Facturas.",
+        "En Vista previa de los últimos 30 días, elige tus bandejas y selecciona Buscar ahora. No se envía nada.",
+        "Selecciona Configurar recopilación y elige las bandejas y los Destinos.",
+        "En Entrega, elige Automática, Revisar primero o Solo recopilar.",
+        "Elige Activar recopilación."
+      ],
+      "body": [
+        "La vista previa es gratis. La recopilación automática, el envío de documentos y la descarga de un ZIP requieren un plan de pago. Solo se envía el documento, sin el hilo de correo. Con Automática, los documentos dudosos esperan tu revisión. Solo los propietarios y administradores del espacio de trabajo pueden gestionar las facturas."
+      ],
+      "links": [
+        {
+          "label": "Facturas",
+          "href": "/dashboard/invoices"
+        },
+        {
+          "label": "Recopilación de facturas",
+          "href": "/invoice-collection"
         }
       ]
     },

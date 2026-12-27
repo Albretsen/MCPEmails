@@ -7,7 +7,7 @@ import {
   Pricing, Faq, Footer
 } from './Sections';
 import { ReferralBanner } from './ReferralBanner';
-import { useDisplayCurrency } from './useDisplayCurrency';
+import { useDisplayMoney } from './useDisplayCurrency';
 
 const TWEAK_DEFAULTS = {
   heroVariant: 'pipe',
@@ -31,7 +31,7 @@ const TWEAK_DEFAULTS = {
 export default function HomeClient({ meeting, stripePrices, eurEnabled = false, businessSeat = null, appGuides }) {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   // 'eur' only for an EU visitor while STRIPE_EUR_PRICES is on; see the hook.
-  const currency = useDisplayCurrency(eurEnabled);
+  const { currency, money } = useDisplayMoney(eurEnabled, stripePrices);
 
   const [dark, chooseTheme] = usePageTheme();
 
@@ -53,8 +53,8 @@ export default function HomeClient({ meeting, stripePrices, eurEnabled = false, 
         <Examples />
         <Quote />
         <Reviews />
-        <Pricing onGetStarted={onGetStarted} stripePrices={stripePrices} currency={currency} businessSeat={businessSeat} />
-        <Faq currency={currency} />
+        <Pricing onGetStarted={onGetStarted} stripePrices={stripePrices} currency={currency} money={money} businessSeat={businessSeat} />
+        <Faq money={money} />
       </main>
       <Footer />
       <ReferralBanner />

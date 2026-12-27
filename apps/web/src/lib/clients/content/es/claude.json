@@ -4,25 +4,28 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "Conecta el correo a Claude: MCP para Gmail, Outlook e IMAP",
-    "description": "Añade una bandeja real a claude.ai y Claude Desktop como conector personalizado. Pega una URL, autoriza con OAuth y Claude lee, busca y envía correo."
+    "description": "Conecta Yahoo, iCloud, Outlook, Gmail o cualquier buzón IMAP a Claude. Pulsa Añadir a Claude o pega una URL, inicia sesión con OAuth y lee, busca y envía."
   },
   "hero": {
     "eyebrow": "Claude + correo",
     "titleLine1": "Conecta tu bandeja a Claude",
     "titleLine2": "como conector personalizado",
-    "lead": "Claude no tiene un cliente de correo propio. MCPEmails es el servidor MCP alojado que se lo da: leer, buscar, enviar, responder, reenviar, programar y organizar correo real desde claude.ai o Claude Desktop.",
+    "lead": "Claude tiene sus propios conectores de Gmail y Microsoft 365. MCPEmails es un servidor MCP alojado que añade todos los demás buzones, como Yahoo, iCloud y cualquier servidor IMAP, reúne varios buzones en un mismo chat y puede retener cada envío hasta que lo apruebes. Funciona en claude.ai, Claude Desktop y las apps de Claude para el móvil.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",
-    "answer": "En claude.ai o Claude Desktop, abre Customize, Connectors, haz clic en + Add y luego en Add custom connector. Llámalo MCPEmails, pega https://mcpemails.com/api/mcp, haz clic en Continue, deja los ajustes de inicio de sesión detectados, haz clic en Add e inicia sesión con MCPEmails. No hay clave de API que crear ni archivo de configuración que editar."
+    "answer": "Para conectar el correo a Claude, pulsa Añadir a Claude en esta página: se abre el formulario Add custom connector con la URL del servidor ya puesta, en un ordenador o en el móvil. Haz clic en Continue, deja la opción de inicio de sesión que Claude detectó, haz clic en Add e inicia sesión con MCPEmails; no hay clave de API que crear ni archivo de configuración que editar. A mano, abre Customize, Connectors en claude.ai o Claude Desktop, haz clic en + Add, luego en Add custom connector, y pega https://mcpemails.com/api/mcp."
   },
   "method": {
     "title": "Cómo se conecta Claude: OAuth, sin clave de API",
-    "body": "Claude ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Dashboard, API Keys como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
+    "body": "Claude ejecuta el flujo OAuth estándar de MCP contra este servidor. Se registra solo mediante <b>registro dinámico de clientes RFC 7591</b>, así que no hay ningún client ID que crear, y se autoriza con <b>código de autorización más PKCE</b> usando S256. Nunca se transmite un secreto de cliente, y el token solo lleva los permisos que apruebas en nuestra pantalla de consentimiento. El token de acceso que recibe dura una hora y se renueva solo; aparece en Panel, Claves de API como <code>OAuth:</code> seguido del nombre del cliente, y ahí es donde revocas la conexión."
   },
   "answerSection": {
     "title": "¿Qué servidores MCP funcionan con Claude Desktop para el correo?",
@@ -31,19 +34,19 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu bandeja en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
-      "h": "Abre la página de conectores",
-      "p": "En claude.ai o Claude Desktop, abre <b>Customize</b> y luego <b>Connectors</b>. Haz clic en <b>+ Add</b> y luego en <b>Add custom connector</b>."
+      "h": "Abre el formulario con Añadir a Claude",
+      "p": "Pulsa <b>Añadir a Claude</b> en la parte superior de esta página. Se abre el formulario <b>Add custom connector</b> con la URL del servidor ya puesta, y Claude avisa de que un enlace externo rellenó el formulario. El botón también funciona en el móvil; si la app de Claude se abre sin el formulario, abre el enlace en el navegador del móvil. A mano: en claude.ai o Claude Desktop, abre <b>Customize</b> y luego <b>Connectors</b>, haz clic en <b>+ Add</b> y luego en <b>Add custom connector</b>."
     },
     {
       "h": "Añade el servidor",
-      "p": "Escribe un nombre como MCPEmails, pega <code>https://mcpemails.com/api/mcp</code> como URL y haz clic en <b>Continue</b>. Revisa los ajustes de inicio de sesión detectados (los valores por defecto sirven) y haz clic en <b>Add</b>."
+      "p": "Pega <code>https://mcpemails.com/api/mcp</code> como URL del servidor, o compruébala si el botón ya la puso, y escribe el nombre MCPEmails si el formulario lo pide. Haz clic en <b>Continue</b>, deja la opción de inicio de sesión que Claude detectó y haz clic en <b>Add</b>. Claude muestra este formulario en más de una versión: algunas piden el nombre antes que la URL y otras tienen un segundo <b>Continue</b>."
     },
     {
       "h": "Inicia sesión y actívalo",
-      "p": "Inicia sesión con MCPEmails y aprueba los permisos que quieres que tenga Claude. No necesitas clave de API. En un chat, haz clic en <b>+</b> abajo a la izquierda, elige <b>Connectors</b> y activa MCPEmails."
+      "p": "Haz clic en <b>Connect</b> si Claude lo muestra; después inicia sesión con MCPEmails y aprueba los permisos que quieres que tenga Claude. No necesitas clave de API. En un chat, haz clic en <b>+</b> abajo a la izquierda, elige <b>Connectors</b> y activa MCPEmails."
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Free admite un conector personalizado, y en Team y Enterprise lo añade un Owner",
-      "p": "El plan Free admite como máximo un conector personalizado; con Pro y Max puedes añadir todos los que necesites. En Team y Enterprise, un Owner añade MCPEmails en <b>Organization settings</b>, <b>Connectors</b>. Después, los miembros abren <b>Customize</b>, <b>Connectors</b>, lo buscan y hacen clic en <b>Connect</b> para iniciar sesión."
+      "p": "El plan Free admite como máximo un conector personalizado; con Pro, Max y Ultra puedes añadir todos los que necesites. En Team y Enterprise, un Owner añade MCPEmails en <b>Organization settings</b>, <b>Connectors</b>. El botón Añadir a Claude también le sirve a un Owner: abre el formulario de la organización, y el conector se ofrece después a todos los miembros. Los miembros abren <b>Customize</b>, <b>Connectors</b>, lo buscan y hacen clic en <b>Connect</b> para iniciar sesión."
     }
   ],
   "limits": [
@@ -80,11 +83,11 @@
     },
     {
       "q": "¿Qué buzones puede alcanzar Claude de esta forma?",
-      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y Yandex con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
+      "a": "Outlook.com y Microsoft 365 con el inicio de sesión de Microsoft, donde una cuenta del trabajo puede necesitar que un administrador de TI apruebe la aplicación una vez; Gmail, iCloud, Yahoo y Yandex con una contraseña de aplicación; Fastmail y Zoho con su propio inicio de sesión o con una contraseña de aplicación; y cualquier otro buzón que hable IMAP y SMTP en los puertos estándar. El cliente los ve todos a través de la misma conexión: tu agente llama primero a inbox_list para descubrir cada buzón conectado y su id, así que no hay UUID que pegar en ningún sitio."
     },
     {
       "q": "¿Puede Claude enviar correo sin que yo lo vea?",
-      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, el propietario de una bandeja puede exigir aprobación humana en el panel, que retiene cada envío, respuesta, reenvío, envío de borrador y envío programado hasta que una persona lo libera."
+      "a": "Solo si tú lo permites. El envío depende del permiso send:email, así que una clave o un token sin ese permiso no puede enviar nada. Además, un propietario o administrador del espacio de trabajo puede poner la Regla de envío de la bandeja en Revisar antes de enviar, y entonces cada envío espera hasta que una persona lo aprueba."
     },
     {
       "q": "¿Se guarda mi correo en los servidores de MCPEmails?",
@@ -92,7 +95,7 @@
     },
     {
       "q": "¿Funciona en Claude Desktop además de en claude.ai?",
-      "a": "Sí. Ambos acceden a los conectores personalizados desde la misma página Customize, Connectors y ambos comparten la misma conexión, así que un buzón añadido en uno está disponible en el otro. Para la terminal, consulta la guía aparte de Claude Code."
+      "a": "Sí. Ambos acceden a los conectores personalizados desde la misma página Customize, Connectors y ambos comparten la misma conexión, así que un buzón añadido en uno está disponible en el otro. La conexión también aparece en las apps de Claude para iPhone y Android. Para la terminal, consulta la guía aparte de Claude Code."
     }
   ],
   "ctaBand": {

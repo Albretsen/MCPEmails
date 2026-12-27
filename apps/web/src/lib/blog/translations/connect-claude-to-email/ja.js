@@ -4,17 +4,25 @@ const translation = {
     'ClaudeをiCloud、Yahoo、Outlook、任意のIMAP受信トレイとMCPで連携する手順。Apple Mailで読んでいるアカウントにも対応します。2分で完了、コード不要、メールは保存されません。',
   coverAlt:
     'MCPEmailsでClaudeをGmail、Outlook、iCloud、Fastmail、Yahoo、Zoho、IMAPメールと連携する',
-  content: `Claudeはメールの読み取り、検索、整理、送信ができますが、実際の受信トレイにアクセスするにはMCPサーバーが必要です。MCPEmailsがその橋渡しをします。受信トレイを一度接続し、Claudeに安全なエンドポイントを1つ追加するだけで、Gmail、OutlookとMicrosoft 365、iCloud、Fastmail、Yahoo、Zoho、その他のIMAPプロバイダーに共通のメールツールをClaudeで使えるようになります。
+  content: `Claudeをメールと連携するには、メールボックスをMCPEmailsに一度接続し、ボタン1つでMCPEmailsをClaudeに追加してログインします。iCloud、Yahoo、Outlook、Gmail、Fastmail、Zoho、そのほかIMAP対応のあらゆるメールボックスで使え、Apple Mailで読んでいるアカウントにも対応します。Claude純正のコネクタが扱うのはGmailとMicrosoft 365です。MCPEmailsはそれ以外のプロバイダーを追加し、複数のメールボックスを1つのチャットにまとめ、送信前に承認を必須にすることもできます。
 
 コードを書く必要も、SDKをインストールする必要もなく、ClaudeのOAuthフローで接続する場合はAPIキーも不要です。メールはリクエストのたびにプロバイダーからリアルタイムで取得され、MCPEmailsには保存されません。
 
 **お使いのプロバイダーへ移動：** [Gmail](#gmailとgoogle-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlookとmicrosoft-365) · [Yahoo、Zoho、Yandex、カスタムIMAP](#yahoozohoyandexカスタムimap)
 
+## 会社のメールをClaudeに接続する方法
+
+まず、このメールボックスへのClaudeのアクセスを会社が許可していることを確認してください。メールをApple MailやOutlookで読んでいる場合でも、[仕事用メールのホスト先](/connect/custom-domain)を確認してください。ホスティングされたメールボックスではプロバイダーのIMAP設定が必要になることがあり、[Microsoft 365](/connect/office365)ではMicrosoftのサインインを使います。
+
+ステップ1でメールボックスを接続します。ステップ2でコネクタを認可するときは、ワークスペース名を確認し、必要な会社のアドレスだけにアクセスを限定してください。新しい会話で、メッセージは開かずに接続されているアドレスを一覧表示するようClaudeに頼みます。関係のないアドレスが表示された場合は、検索する前に接続の権限を見直してください。
+
+仕事用のサインインが2つある場合は、[Claudeで複数のMicrosoft 365アカウントを使う](/blog/multiple-microsoft-365-accounts-in-claude)の手順に従ってください。複数の人がsupport@に返信する場合は、[チームの共有メールボックス](/for/teams)をご覧ください。
+
 ## 必要なもの
 
-- **Claude**（Web版のclaude.aiまたはClaude Desktop）。カスタムコネクタはすべてのClaudeプランで追加できます。Freeは1つまで、ProとMaxは上限なしです。
+- **Claude**（Web版のclaude.ai、Claude Desktop、スマートフォン）。カスタムコネクタはすべてのClaudeプランで追加できます。Freeは1つまで、Pro、Max、Ultraはそれ以上追加できます。
 - 無料の**MCPEmails**アカウント。[こちらから作成できます](/signup)。
-- メールの受信トレイを1つ。OutlookはSign in with Microsoft（Microsoftでサインイン）で接続します。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、その他ほとんどのプロバイダーはアプリ パスワードを使います。
+- メールの受信トレイを1つ。OutlookはSign in with Microsoft（Microsoftでサインイン）で接続します。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho（Zohoでのログインも可）、その他ほとんどのプロバイダーはアプリ パスワードを使います。
 
 ## ステップ1：MCPEmailsに受信トレイを接続する
 
@@ -38,11 +46,11 @@ Apple Mailはメールアプリなので、Claudeはアプリではなく、そ�
 
 ### OutlookとMicrosoft 365
 
-Outlookはアプリ パスワードではなくSign in with Microsoftで接続します。**Outlook**を選び、**Connect with Microsoft**（Microsoftで接続）をクリックして承認します。個人のOutlook.com、Hotmail、Live、MSNアカウントはすぐに接続されます。職場または学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに、管理者へ送るためのリンクが表示されます。詳しくは[OutlookとMicrosoft 365のガイド](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。[Outlookのセットアップページ](/connect/outlook)または[Microsoft 365のセットアップページ](/connect/office365)もあります。
+Outlookはアプリ パスワードではなくSign in with Microsoftで接続します。**Outlook**を選び、**Microsoftで接続**をクリックして承認します。個人のOutlook.com、Hotmail、Live、MSNアカウントはすぐに接続されます。職場または学校のMicrosoft 365アカウントでは、先にIT管理者が組織全体に対してアプリを一度承認する必要がある場合があります。ダッシュボードに、管理者へ送るためのリンクが表示されます。詳しくは[OutlookとMicrosoft 365のガイド](/blog/connect-outlook-microsoft-365-ai-agent-mcp)をご覧ください。[Outlookのセットアップページ](/connect/outlook)または[Microsoft 365のセットアップページ](/connect/office365)もあります。
 
 ### Yahoo、Zoho、Yandex、カスタムIMAP
 
-アプリ パスワードを作成し、**IMAP**を選んで、アドレスとパスワードを入力します。一般的な設定は自動的に検出されます。独自ドメインの場合は、プロバイダーが案内するIMAP/SMTPホスト、ポート、セキュリティモードが必要になることがあります。各プロバイダーの設定は[Yahoo Mail](/connect/yahoo)、[Zoho Mail](/connect/zoho)、[Yandex Mail](/connect/yandex)、[カスタムIMAP](/connect/imap)のページにあります。[対応プロバイダーの一覧](/connect)も参照できます。
+Yahoo、Zoho、Yandexにはそれぞれ専用のカードがあります。プロバイダーでアプリ パスワードを作成し、そのカードを選んで、アドレスとパスワードを入力してください。Zohoには**Zoho でサインイン**もあります。それ以外のホストでは**IMAP**を選びます。一般的な設定は自動的に検出されます。独自ドメインの場合は、プロバイダーが案内するIMAP/SMTPホスト、ポート、セキュリティモードが必要になることがあります。各プロバイダーの設定は[Yahoo Mail](/connect/yahoo)、[Zoho Mail](/connect/zoho)、[Yandex Mail](/connect/yandex)、[カスタムIMAP](/connect/imap)のページにあります。[対応プロバイダーの一覧](/connect)も参照できます。
 
 受信トレイは複数接続できます。Claudeは\`inbox_list\`で受信トレイを自動的に見つけるので、プロンプトにメールボックスIDを貼り付ける必要はありません。
 
@@ -50,18 +58,23 @@ Outlookはアプリ パスワードではなくSign in with Microsoftで接続�
 
 ## ステップ2：ClaudeにMCPEmailsを追加する
 
-claude.aiまたはClaude Desktopで次の操作をします。
+[**MCPEmailsをClaudeに追加**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp)を開くと、サーバーURLが入力された状態でClaudeの**カスタムコネクタを追加**フォームが開きます。Claudeには、外部リンクがフォームに入力したことを知らせる表示が出ます。URLが下のものと同じであることを確認し、手順4から続けてください。
+
+- **スマートフォンの場合：** 同じリンクが使えます。Claudeアプリがフォームなしで開いた場合は、スマートフォンのブラウザーでリンクを開いてください。
+- **TeamまたはEnterpriseの場合：** Ownerが同じリンクを使います。組織用のフォームが開き、追加したコネクタは全メンバーに提供されます。
+
+claude.aiまたはClaude Desktopで手動で追加する場合は、次の操作をします。
 
 1. **カスタマイズ → コネクタ**を開きます。
 2. **+ 追加**をクリックし、**カスタムコネクタを追加**を選びます。
-3. 名前をMCPEmailsにして、次のURLを貼り付けます。
+3. 次のURLを貼り付けます。フォームで名前を求められたら、MCPEmailsと入力します。
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. **続行**をクリックし、Claudeが検出したログイン設定を確認して（既定値のままで問題ありません）、**追加**をクリックします。
-5. MCPEmailsにログインし、同意画面でアクセスレベルを選びます。**読み取り専用**、**標準**、**フルアクセス**のいずれかを選ぶか、**権限を個別に設定**で必要な権限だけにチェックを入れます。
+4. **続行**をクリックし、Claudeが検出したログイン方法をそのままにして、**追加**をクリックします。フォームのバージョンによっては、**続行**がもう一度出ます。
+5. **接続**が表示されたらクリックし、MCPEmailsにログインして、Claudeに与えるアクセスレベルを選びます。**読み取り専用**、**標準**（下書きと送信を追加）、**フルアクセス**（予約送信、フォルダー、削除を追加）です。**カスタム**では、権限を1つずつオンまたはオフにできます。
 6. チャットで左下の**+**をクリックし、**コネクタ**を選んでMCPEmailsをオンにします。
 
 TeamプランまたはEnterpriseプランでは、Ownerが**組織設定 → コネクタ**でコネクタを一度追加します。メンバーは**カスタマイズ → コネクタ**を開いてMCPEmailsを見つけ、**接続**をクリックします。
@@ -107,7 +120,7 @@ MCPEmailsは、パスワードや生のIMAP接続ではなく、目的を絞っ�
 
 はい。接続に必要なアクセス権だけを与え、送信などの外向きの操作には人が関与し続けるようにすれば安全です。
 
-- **メールは保存されません。** MCPEmailsは呼び出しのたびにメッセージの内容をリアルタイムで取得し、渡した後は破棄します。保持される受信トレイのデータは、プロバイダーに再接続するために必要な暗号化された認証情報だけです。
+- **メールは保存されません。** MCPEmailsは呼び出しのたびにメッセージの内容をリアルタイムで取得し、渡した後は破棄します。保持するのは、プロバイダーに再接続するために必要な暗号化された認証情報と、予約したメッセージや承認待ちの送信など、利用する機能に必要なものです。
 - **認証の主導権はプロバイダーにあります。** OutlookはOAuthを使うため、MCPEmailsがMicrosoftのパスワードを目にすることはありません。Gmailなどアプリ パスワードを使うプロバイダーでは、アプリ パスワードはアカウントのパスワードとは別の認証情報で、いつでも取り消せます。
 - **スコープは明示的です。** Claudeに送信させたくなければ、読み取り専用のアクセス権だけを与えてください。送信アクセス権は必要なときにだけ追加し、どちらのアクセス経路もいつでも取り消せます。
 
@@ -125,7 +138,7 @@ GmailはGoogleのアプリ パスワード、OutlookはSign in with Microsoft、
 はい。\`send:email\`を許可すれば送信できます。確認のステップを挟みたい場合は、読み取り専用から始めるか、まずClaudeに返信の下書きを作らせてください。
 
 **MCPEmailsは私の受信トレイを保存しますか？**
-いいえ。メッセージはプロバイダーからリアルタイムで読み取られ、破棄されます。MCPEmailsが保存するのは、そのリアルタイムのリクエストに必要な暗号化された接続用の認証情報だけです。
+いいえ。メッセージはプロバイダーからリアルタイムで読み取られ、破棄されます。MCPEmailsが保存するのは、そのリアルタイムのリクエストに必要な暗号化された接続用の認証情報と、予約したメッセージや承認待ちの送信など、利用する機能に必要なものです。
 
 ## 次のステップ
 

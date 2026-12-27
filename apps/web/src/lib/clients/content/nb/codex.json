@@ -11,7 +11,9 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
     "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
     "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
-    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (still open on 2026-12-26: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)",
+    "https://learn.chatgpt.com/docs/plugins (plugins work in Codex in the ChatGPT desktop app and the CLI, not in the IDE extension; read 2026-12-26)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (Any Mailbox, the MCPEmails listing in ChatGPT)"
   ],
   "meta": {
     "title": "Koble e-post til OpenAI Codex: oppsett av MCP-server",
@@ -25,16 +27,16 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth i nettleseren, ingen API-nøkkel",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Kjør codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex oppdager at serveren støtter OAuth, åpner nettleseren, og du godkjenner tilgangen på samtykkeskjermen til MCPEmails. CLI-en, IDE-utvidelsen og ChatGPT-skrivebordsappen deler den samme konfigurasjonen, så ett oppsett dekker alle tre."
+    "answer": "Kjør codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex oppdager at serveren støtter OAuth, åpner nettleseren, og du godkjenner tilgangen på samtykkeskjermen til MCPEmails. CLI-en, IDE-utvidelsen og ChatGPT-skrivebordsappen deler den samme konfigurasjonen. I skrivebordsappen kan du også installere Any Mailbox, pluginen fra MCPEmails, under Plugins."
   },
   "method": {
     "title": "Slik kobler Codex seg til: OAuth, ingen API-nøkkel",
-    "body": "Codex kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "body": "Codex kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv, enten med et <b>metadatadokument for klient-ID</b> eller med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Legg til serveren fra CLI-en",
@@ -42,7 +44,7 @@
     },
     {
       "h": "Eller legg den til i skrivebordsappen eller IDE-utvidelsen",
-      "p": "I ChatGPT-skrivebordsappen åpner du <b>Settings</b> og deretter <b>MCP servers</b>; i IDE-utvidelsen åpner du tannhjulmenyen og deretter <b>MCP servers</b>. Velg <b>Add server</b>, skriv inn et navn, velg <b>Streamable HTTP</b>, lim inn <code>https://mcpemails.com/api/mcp</code>, lagre, og velg så <b>Restart</b> (eller <b>Restart extension</b>) og <b>Authenticate</b>."
+      "p": "I ChatGPT-skrivebordsappen åpner du <b>Plugins</b>, søker etter <b>Any Mailbox</b>, som er MCPEmails i pluginkatalogen, og velger <b>Connect</b> (eller <b>Install plugin</b> først, hvis du ser den). Du trenger ingen terminal. IDE-utvidelsen støtter ikke plugins: der åpner du tannhjulmenyen og deretter <b>MCP servers</b>, velger <b>Add server</b>, skriver inn et navn, velger <b>Streamable HTTP</b>, limer inn <code>https://mcpemails.com/api/mcp</code>, lagrer, og velger så <b>Restart extension</b> og <b>Authenticate</b>."
     },
     {
       "h": "Godkjenn tilgangen",
@@ -56,7 +58,7 @@
   "gotchas": [
     {
       "h": "Skrivebordsappen: hvis Autentiser aldri dukker opp",
-      "p": "Per 27. oktober 2026 logger ikke skrivebordsappen alltid inn på en server du legger til for hånd (i nyere versjoner under <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). Skjemaet har ikke noe innloggingssteg, og i enkelte versjoner dukker det ikke opp noen <b>Authenticate</b>-knapp etter omstarten, eller verktøyene kommer aldri frem i en chat. OpenAI har åpne feilrapporter om dette, så det kan være rettet når du leser dette. Inntil videre logger du inn fra en terminal: installer CLI-en med <code>npm i -g @openai/codex</code> hvis du ikke har den, kjør <code>codex mcp login mcpemails</code> (bruk navnet du skrev i <b>Name</b>-feltet), godkjenn tilgangen i nettleseren, og start så appen på nytt og åpne en ny chat. Appen og CLI-en deler samme konfigurasjon, så appen bruker den innloggingen."
+      "p": "Skrivebordsappen logger ikke alltid inn på en server du legger til for hånd (i nyere versjoner under <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). Skjemaet har ikke noe innloggingssteg, og i enkelte versjoner dukker det ikke opp noen <b>Authenticate</b>-knapp etter omstarten, eller verktøyene kommer aldri frem i en chat. OpenAI har åpne feilrapporter om dette. Veien rundt uten terminal er pluginen Any Mailbox under <b>Plugins</b>. Vil du beholde serveren du la til for hånd, logger du inn fra en terminal: installer CLI-en med <code>npm i -g @openai/codex</code> hvis du ikke har den, kjør <code>codex mcp login mcpemails</code> (bruk navnet du skrev i <b>Name</b>-feltet), godkjenn tilgangen i nettleseren, og start så appen på nytt og åpne en ny chat. Appen og CLI-en deler samme konfigurasjon, så appen bruker den innloggingen."
     },
     {
       "h": "Sjekk hvilket kort samtykkeskjermen åpner på",
@@ -68,7 +70,7 @@
     },
     {
       "h": "På en maskin uten skjerm hopper du over den lokale nettleseren",
-      "p": "På en server du når over SSH, kjører du <code>codex mcp login mcpemails --no-browser</code>: Codex skriver ut innloggingslenken, du åpner den på en hvilken som helst maskin, og limer så inn adressen nettleseren ender opp på. I CI oppretter du en avgrenset nøkkel under Dashboard, API Keys, legger den i en miljøvariabel og setter <code>bearer_token_env_var</code> på serveroppføringen til navnet på den variabelen (eller sender <code>--bearer-token-env-var</code> til <code>codex mcp add</code>). Codex sender den da i <code>Authorization</code>-headeren, og nøkkelen blir aldri liggende i konfigurasjonsfilen."
+      "p": "På en server du når over SSH, kjører du <code>codex mcp login mcpemails --no-browser</code>: Codex skriver ut innloggingslenken, du åpner den på en hvilken som helst maskin, og limer så inn adressen nettleseren ender opp på. I CI oppretter du en avgrenset nøkkel under Dashbord, API-nøkler, legger den i en miljøvariabel og setter <code>bearer_token_env_var</code> på serveroppføringen til navnet på den variabelen (eller sender <code>--bearer-token-env-var</code> til <code>codex mcp add</code>). Codex sender den da i <code>Authorization</code>-headeren, og nøkkelen blir aldri liggende i konfigurasjonsfilen."
     },
     {
       "h": "Behold standard tidsavbrudd for verktøy",
@@ -83,7 +85,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til OpenAI Codex?",
-      "a": "Kjør codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex oppdager OAuth-støtten, åpner nettleseren, og du godkjenner tilgangen på samtykkeskjermen til MCPEmails. Da har Codex verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
+      "a": "Kjør codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex oppdager OAuth-støtten, åpner nettleseren, og du godkjenner tilgangen på samtykkeskjermen til MCPEmails. Da har Codex verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post. I ChatGPT-skrivebordsappen kan du i stedet installere pluginen Any Mailbox under Plugins."
     },
     {
       "q": "Hvordan ser oppføringen i config.toml ut?",
@@ -95,11 +97,11 @@
     },
     {
       "q": "Hvilke postkasser kan Codex nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Klienten ser alle gjennom den samme tilkoblingen: agenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
     },
     {
       "q": "Kan Codex sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

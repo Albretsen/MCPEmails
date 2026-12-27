@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + e-mail",
     "titleLine1": "Conecte sua caixa de entrada ao Grok",
     "titleLine2": "como um conector MCP personalizado",
-    "lead": "Adicione uma URL em Connectors no grok.com e o Grok passa a ler, pesquisar, enviar, responder, encaminhar, agendar e organizar e-mails em todas as caixas de entrada que você conectou.",
+    "lead": "O Grok tem conectores nativos para Gmail e Outlook. O MCPEmails acrescenta as caixas que eles não cobrem, como iCloud, Yahoo e qualquer endereço IMAP, e coloca várias caixas de entrada atrás de uma só conexão. Adicione uma URL em Connectors no grok.com e o Grok passa a ler, pesquisar, enviar, responder, encaminhar, agendar e organizar e-mails em todas as caixas de entrada que você conectou.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth, sem chave de API",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Acesse grok.com/connectors, clique em New Connector, selecione Custom, cole https://mcpemails.com/api/mcp como URL do servidor MCP, depois faça login no MCPEmails quando o Grok pedir e aprove os escopos. No Grok Business e Enterprise, um administrador da equipe adiciona o servidor no console da nuvem antes."
+    "answer": "Acesse grok.com/connectors, clique em New Connector e selecione Custom. Informe MCPEmails em Name e https://mcpemails.com/api/mcp em Server URL, e clique em Add MCP. Depois faça login no MCPEmails na janela pop-up que o Grok abre e aprove os escopos. No Grok Business e Enterprise, um administrador da equipe adiciona o servidor no console da nuvem antes."
   },
   "method": {
     "title": "Como o Grok se conecta: OAuth, sem chave de API",
@@ -32,21 +37,40 @@
     },
     {
       "h": "Abra Connectors no grok.com",
-      "p": "Acesse <code>grok.com/connectors</code> com o login feito no Grok."
+      "p": "Acesse <code>grok.com/connectors</code> com o login feito no Grok. A documentação do Grok diz que os conectores estão disponíveis para todos os usuários do Grok."
     },
     {
       "h": "Adicione um conector personalizado",
-      "p": "Clique em <b>New Connector</b> (novo conector) e selecione <b>Custom</b> (personalizado). Cole <code>https://mcpemails.com/api/mcp</code> como URL do servidor MCP."
+      "p": "Clique em <b>New Connector</b> (novo conector) e selecione <b>Custom</b> (personalizado). Informe MCPEmails em <b>Name</b> e cole <code>https://mcpemails.com/api/mcp</code> em <b>Server URL</b>. Deixe <b>Headers</b> vazio e clique em <b>Add MCP</b>."
     },
     {
       "h": "Faça login e aprove",
-      "p": "Conclua a autenticação que o Grok pedir: ele leva você ao MCPEmails, onde você faz login e aprova os escopos que quer que o Grok tenha. O Grok então descobre as ferramentas que o servidor oferece."
+      "p": "Conclua a autenticação que o Grok pedir: uma janela pop-up abre o MCPEmails, onde você faz login e aprova os escopos que quer que o Grok tenha. O Grok então descobre as ferramentas que o servidor oferece."
     },
     {
       "h": "Pergunte sobre seus e-mails",
       "p": "Abra um chat e pergunte algo como \"quais caixas de entrada eu tenho?\" ou \"resuma meus e-mails não lidos\". O Grok usa as ferramentas de um conector quando a sua pergunta tem relação com ele."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "Adicione o e-mail ao Grok Build pelo terminal",
+    "sub": "O Grok Build, o comando <code>grok</code>, lê os servidores MCP da própria configuração, então adicione o MCPEmails ali também.",
+    "steps": [
+      {
+        "h": "Adicione o servidor",
+        "p": "Rode <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      },
+      {
+        "h": "Faça login",
+        "p": "Inicie o <code>grok</code>, digite <code>/mcps</code>, selecione o servidor e pressione <code>i</code>. Aprove o acesso no navegador."
+      },
+      {
+        "h": "Confira a conexão",
+        "p": "Rode <code>grok mcp list</code> para ver o servidor, ou <code>grok mcp doctor</code> se ele não conectar."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "No Business e no Enterprise, um administrador adiciona antes",
@@ -54,11 +78,11 @@
     },
     {
       "h": "Configure na web",
-      "p": "A xAI só documenta a adição de um conector personalizado em <code>grok.com/connectors</code>, sem passos para os apps de iOS ou Android. Adicione o conector por um navegador."
+      "p": "A documentação do Grok só descreve a adição de um conector personalizado em <code>grok.com/connectors</code>, sem passos para os apps de iOS ou Android. Adicione o conector por um navegador, no computador."
     },
     {
       "h": "Somente leitura é uma opção real, e muitas vezes a primeira certa",
-      "p": "A tela de consentimento deixa você dar ao Grok só <code>read:email</code> e <code>search:email</code>. Isso basta para triagem, resumos e encontrar coisas, e tira da mesa toda ação irreversível enquanto você decide até onde quer ir. Se você conceder <code>send:email</code>, o dono de uma caixa de entrada pode ativar a aprovação humana para que cada envio espere por uma pessoa."
+      "p": "A tela de consentimento deixa você dar ao Grok só <code>read:email</code> e <code>search:email</code>. Isso basta para triagem, resumos e encontrar coisas, e tira da mesa toda ação irreversível enquanto você decide até onde quer ir. Se você conceder <code>send:email</code>, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     }
   ],
   "limits": [
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Como conecto o e-mail ao Grok?",
-      "a": "Acesse grok.com/connectors, clique em New Connector, selecione Custom, cole https://mcpemails.com/api/mcp, depois faça login no MCPEmails e aprove os escopos. O Grok passa a ter ferramentas para ler, pesquisar, enviar, responder, encaminhar, organizar e agendar e-mails."
+      "a": "Acesse grok.com/connectors, clique em New Connector e selecione Custom. Informe MCPEmails em Name e https://mcpemails.com/api/mcp em Server URL, clique em Add MCP, depois faça login no MCPEmails e aprove os escopos. O Grok passa a ter ferramentas para ler, pesquisar, enviar, responder, encaminhar, organizar e agendar e-mails."
     },
     {
       "q": "Preciso de uma chave de API para o Grok?",
@@ -77,15 +101,15 @@
     },
     {
       "q": "O conector de Gmail nativo do Grok é a mesma coisa?",
-      "a": "Não. Os conectores nativos do Grok para Gmail e Outlook alcançam esses dois provedores. O MCPEmails é um conector personalizado que alcança Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP por uma única conexão, com escopos que você escolhe e aprovação humana opcional nos envios."
+      "a": "Não. Os conectores nativos do Grok para Gmail e Outlook alcançam esses dois provedores, e a documentação do Grok descreve o login do Outlook para uma conta de trabalho ou de estudante da Microsoft. O MCPEmails é um conector personalizado que alcança Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex e qualquer caixa IMAP por uma única conexão, com escopos que você escolhe e aprovação humana opcional nos envios."
     },
     {
       "q": "Quais caixas de correio o Grok alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Grok vê todas pela mesma conexão: ele chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O Grok vê todas pela mesma conexão: ele chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O Grok pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então um token sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então um token sem esse escopo não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",

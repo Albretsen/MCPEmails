@@ -4,21 +4,24 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "メールをClaudeに接続する：Gmail、Outlook、IMAPのMCP設定",
-    "description": "claude.aiとClaude Desktopにカスタムコネクタとして本物の受信トレイを追加。URLを1つ貼り付けてOAuthで認可すれば、Claudeがメールの閲覧、検索、送信、予約送信をできます。受信トレイ1つは無料。"
+    "description": "Yahoo、iCloud、Outlook、GmailなどIMAP対応の受信トレイをClaudeに接続できます。「Claudeに追加」を押すかURLを1つ貼り付け、OAuthでログインすれば、Claudeがメールの閲覧、検索、送信をできます。"
   },
   "hero": {
     "eyebrow": "Claude + メール",
     "titleLine1": "受信トレイをClaudeに",
     "titleLine2": "カスタムコネクタとして接続する",
-    "lead": "Claude自身にメールクライアントはありません。MCPEmailsはそれを与えるホスト型のMCPサーバーです。claude.aiやClaude Desktopから本物のメールを閲覧、検索、送信、返信、転送、予約送信、整理できます。",
+    "lead": "ClaudeにはGmailとMicrosoft 365の純正コネクタがあります。MCPEmailsはホスト型のMCPサーバーで、YahooやiCloud、IMAP対応のあらゆるメールなど、それ以外のメールボックスを追加し、複数のメールボックスを1つのチャットにまとめ、送信のたびにあなたの承認を待たせることもできます。claude.ai、Claude Desktop、スマートフォン版のClaudeアプリで使えます。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "claude.aiまたはClaude Desktopで「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックします。名前をMCPEmailsにし、https://mcpemails.com/api/mcpを貼り付けて「続行」をクリックし、検出されたログイン設定をそのままにして「追加」をクリックし、MCPEmailsでログインします。作成するAPIキーも、編集する設定ファイルもありません。"
+    "answer": "Claudeにメールを接続するには、このページの「Claudeに追加」を押します。パソコンでもスマートフォンでも、サーバーURLが入力された状態で「カスタムコネクタを追加」のフォームが開きます。「続行」をクリックし、Claudeが検出したログイン方法をそのままにして「追加」をクリックし、MCPEmailsでログインします。作成するAPIキーも、編集する設定ファイルもありません。手動の場合は、claude.aiまたはClaude Desktopで「カスタマイズ」、「コネクタ」を開き、「+ 追加」、「カスタムコネクタを追加」の順にクリックして、https://mcpemails.com/api/mcp を貼り付けます。"
   },
   "method": {
     "title": "Claudeの接続方法：OAuth、APIキー不要",
@@ -34,16 +37,16 @@
       "p": "mcpemails.comで新規登録し（カード不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "コネクタのページを開く",
-      "p": "claude.aiまたはClaude Desktopで<b>カスタマイズ</b>、<b>コネクタ</b>の順に開きます。<b>+ 追加</b>、<b>カスタムコネクタを追加</b>の順にクリックします。"
+      "h": "「Claudeに追加」でフォームを開く",
+      "p": "このページ上部の<b>Claudeに追加</b>を押します。サーバーURLが入力された状態で<b>カスタムコネクタを追加</b>のフォームが開き、外部リンクがフォームに入力したことを知らせる表示が出ます。このボタンはスマートフォンでも使えます。Claudeアプリがフォームなしで開いた場合は、スマートフォンのブラウザーでリンクを開いてください。手動の場合は、claude.aiまたはClaude Desktopで<b>カスタマイズ</b>、<b>コネクタ</b>の順に開き、<b>+ 追加</b>、<b>カスタムコネクタを追加</b>の順にクリックします。"
     },
     {
       "h": "サーバーを追加する",
-      "p": "MCPEmailsなどの名前を入力し、URLとして<code>https://mcpemails.com/api/mcp</code>を貼り付けて<b>続行</b>をクリックします。検出されたログイン設定を確認し（既定値で問題ありません）、<b>追加</b>をクリックします。"
+      "p": "サーバーURLとして<code>https://mcpemails.com/api/mcp</code>を貼り付けます（ボタンから開いた場合は、入力済みのURLを確認します）。フォームで名前を求められたら、MCPEmailsと入力します。<b>続行</b>をクリックし、Claudeが検出したログイン方法をそのままにして<b>追加</b>をクリックします。このフォームには複数のバージョンがあり、URLより先に名前を尋ねるものや、<b>続行</b>がもう一度出るものもあります。"
     },
     {
       "h": "ログインして有効にする",
-      "p": "MCPEmailsでログインし、Claudeに持たせたいスコープを承認します。APIキーは不要です。チャットでは左下の<b>+</b>をクリックして<b>コネクタ</b>を選び、MCPEmailsをオンに切り替えます。"
+      "p": "<b>接続</b>が表示されたらクリックし、MCPEmailsでログインして、Claudeに持たせたいスコープを承認します。APIキーは不要です。チャットでは左下の<b>+</b>をクリックして<b>コネクタ</b>を選び、MCPEmailsをオンに切り替えます。"
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Freeではカスタムコネクタは1つ、TeamとEnterpriseではオーナーが追加します",
-      "p": "Freeプランで許可されるカスタムコネクタは最大1つです。ProとMaxでは必要なだけ追加できます。TeamとEnterpriseではオーナーが<b>組織設定</b>、<b>コネクタ</b>でMCPEmailsを追加します。メンバーは<b>カスタマイズ</b>、<b>コネクタ</b>を開いてそれを見つけ、<b>接続</b>をクリックしてログインします。"
+      "p": "Freeプランで許可されるカスタムコネクタは最大1つです。Pro、Max、Ultraでは必要なだけ追加できます。TeamとEnterpriseではオーナーが<b>組織設定</b>、<b>コネクタ</b>でMCPEmailsを追加します。「Claudeに追加」ボタンはオーナーも使えます。組織用のフォームが開き、追加したコネクタは全メンバーに提供されます。メンバーは<b>カスタマイズ</b>、<b>コネクタ</b>を開いてそれを見つけ、<b>接続</b>をクリックしてログインします。"
     }
   ],
   "limits": [
@@ -80,11 +83,11 @@
     },
     {
       "q": "この方法でClaudeはどのメールボックスに届きますか？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で（職場アカウントではIT管理者がアプリを一度承認する必要がある場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで。そして標準ポートでIMAPとSMTPを話す他のあらゆるメールボックス。クライアントはそれらすべてを同じ接続で見ます。エージェントはまずinbox_listを呼んで接続済みの全メールボックスとそのidを見つけるので、どこかにUUIDを貼り付ける必要はありません。"
     },
     {
       "q": "Claudeは私に見えないところでメールを送れますか？",
-      "a": "あなたが許可した場合だけです。送信はsend:emailスコープで制御されており、そのスコープのないキーやトークンはまったく送信できません。さらに受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合はすべての送信、返信、転送、下書きの送信、予約送信が、人が解放するまで保留されます。"
+      "a": "あなたが許可した場合だけです。送信はsend:emailスコープで制御されており、そのスコープのないキーやトークンはまったく送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
     },
     {
       "q": "私のメールはそちらのサーバーに保存されますか？",
@@ -92,7 +95,7 @@
     },
     {
       "q": "claude.aiだけでなくClaude Desktopでも使えますか？",
-      "a": "使えます。どちらも同じ「カスタマイズ」、「コネクタ」ページからカスタムコネクタに届き、同じ接続を保持するので、一方で追加したメールボックスはもう一方でも使えます。ターミナルについては、別のClaude Codeガイドを参照してください。"
+      "a": "使えます。どちらも同じ「カスタマイズ」、「コネクタ」ページからカスタムコネクタに届き、同じ接続を保持するので、一方で追加したメールボックスはもう一方でも使えます。この接続はiPhoneとAndroidのClaudeアプリにも表示されます。ターミナルについては、別のClaude Codeガイドを参照してください。"
     }
   ],
   "ctaBand": {

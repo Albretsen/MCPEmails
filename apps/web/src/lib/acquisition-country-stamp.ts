@@ -14,9 +14,10 @@ import { sanitizedCountry } from '@/lib/acquisition-country.mjs';
  *   - Google and GitHub: /auth/callback. The provider redirects the browser
  *     there; the code exchange inside it is server to server, but the request
  *     itself came from the person's browser.
- *   - Password: the first dashboard render (provider `email`, account minutes
- *     old). signUp() goes from the page straight to Supabase, so no earlier
- *     request of ours sees the signup.
+ *   - Password: the first dashboard render or, for someone who came from an AI
+ *     app, the consent screen they return to (/authorize), whichever is first
+ *     (provider `email`, account minutes old). signUp() goes from the page
+ *     straight to Supabase, so no earlier request of ours sees the signup.
  *
  * Only the two-letter code is kept (see acquisition-country.mjs). The IP
  * address is never read here, and neither is logged.

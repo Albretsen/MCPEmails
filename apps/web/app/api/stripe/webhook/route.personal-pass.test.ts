@@ -10,7 +10,7 @@
 //     nothing; an unpaid session grants nothing;
 //   - an old subscription deleted during a pass cannot take the pass away;
 //   - a full refund ends the pass at once, a partial one changes nothing, and a
-//     refund of a subscription charge is not a pass at all;
+//     refund of a subscription charge is not a pass at all, also in CNY;
 //   - expiry, with and without a subscription, and a stacked pass taking over;
 //   - the code shipped before its migration: purchases retry, everything else
 //     behaves as if nobody holds a pass.
@@ -414,6 +414,31 @@ test('a partial refund changes nothing', async () => {
   await deliver('charge.refunded', refundCharge('pi_for_cs_pass_1', 1000));
   assert.equal(passes()[0].status, 'active');
   assert.deepEqual(plans(), ['personal', 'personal']);
+});
+
+test('a CNY pass from the wallet checkout is stored as paid, and only a full refund ends it', async () => {
+  seed();
+  const { metadata } = passSession('cs_cny');
+  await deliver(
+    'checkout.session.completed',
+    passSession('cs_cny', {
+      amount_total: 19900,
+      currency: 'cny',
+      metadata: { ...metadata, experiment_arm: 'china', surface: 'inbox_cap' },
+    }),
+  );
+  assert.equal(passes()[0].amount_minor, 19900);
+  assert.equal(passes()[0].currency, 'cny');
+  assert.equal(passes()[0].status, 'active');
+  assert.deepEqual(plans(), ['personal', 'personal']);
+
+  const charge = { ...refundCharge('pi_for_cs_cny'), amount: 19900, currency: 'cny' };
+  // More fen than a whole $29 pass has cents, and still a partial refund.
+  await deliver('charge.refunded', { ...charge, amount_refunded: 5000, refunded: false });
+  assert.equal(passes()[0].status, 'active');
+  await deliver('charge.refunded', { ...charge, amount_refunded: 19900, refunded: true });
+  assert.equal(passes()[0].status, 'refunded');
+  assert.deepEqual(plans(), ['free', 'free']);
 });
 
 test('a refunded subscription charge is not a pass and moves nothing', async () => {

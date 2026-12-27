@@ -34,6 +34,8 @@ På sendetidspunktet sender en sendejobb på MCPEmails-serveren, som sjekker kø
 
 Hvis e-postserveren avviser meldingen før den har tatt imot noe av den, prøver sendejobben igjen hvert minutt i opptil 15 minutter etter sendetidspunktet. Hvis postkassen er koblet fra i mellomtiden, blir meldingen ikke sendt i det hele tatt.
 
+Hvis postkassens **Senderegel** er **Se gjennom før sending**, venter den planlagte e-posten først på siden **Godkjenninger** i dashbordet. Åpne forespørselen, les den og klikk **Godkjenn og planlegg**; assistenten kan ikke godkjenne den for deg. Deretter sendes den på tidspunktet du satte, eller med en gang hvis tidspunktet allerede har passert. En forespørsel som ingen godkjenner, utløper, etter én dag med mindre en eier eller administrator av arbeidsområdet har valgt en lengre ventetid, og ingenting sendes. En planlagt e-post som stoppes av en sikkerhetssperre, eller som er en dag eller mer forsinket, går også til **Godkjenninger** og venter på en person.
+
 ## Prompter som planlegger uten overraskelser
 
 > Skriv en kort takk til dana@example.com for samtalen i dag, og planlegg den til mandag kl. 09.00, Europe/Oslo. Vis meg teksten og sendetidspunktet før du planlegger den.
@@ -63,8 +65,8 @@ Bekreftelsen oppgir tidspunktet i UTC. Be assistenten lese det opp igjen i din l
 
 ## Hva planlagt sending ikke gjør
 
-- **Svarer inne i en tråd.** En planlagt e-post er en ny melding med eget emne, så den havner ikke i tråden som et svar. Skal svaret høre til i samtalen, ber du assistenten lagre et svarutkast (\`draft\` med handlingen \`reply\`) og sender det selv når tiden er inne.
-- **Peker på et vedlegg i en annen e-post.** Filen må være med i selve forespørselen, maks 10 MB totalt. Når du sender med en gang, kan du legge ved en fil direkte fra en melding i postkassen. Det kan du ikke når du planlegger.
+- **Legger et svar i tråden i Outlook.** I Gmail- og IMAP-postkasser blir et planlagt svar i tråden sin: be assistenten planlegge et svar på den meldingen. I en Outlook-postkasse sendes en planlagt e-post som en ny melding, så for et svar der ber du assistenten lagre et svarutkast (\`draft\` med handlingen \`reply\`) og sender det selv når tiden er inne.
+- **Peker på et vedlegg i en annen e-post.** Filen må være med i selve forespørselen, maks 15 MB totalt. Når du sender med en gang, kan du legge ved en fil direkte fra en melding i postkassen. Det kan du ikke når du planlegger.
 - **Gjentar seg.** Hver planlagte e-post sendes én gang. En ukentlig påminnelse betyr at hver enkelt må planlegges.
 - **Treffer på sekundet.** Køen sjekkes én gang i minuttet.
 

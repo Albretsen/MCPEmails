@@ -20,7 +20,7 @@
       {
         "tag": "Mailbox",
         "h": "Find the mailbox behind the address",
-        "p": "Send a test to support@. If it arrives in your personal inbox because support@ is an alias, sharing that inbox could reveal unrelated mail. Ask your mail host for a separate mailbox with its own login."
+        "p": "Send a test to support@. If it arrives in your personal inbox because support@ is an alias, sharing that inbox could reveal unrelated mail. Ask your mail host for a separate mailbox with its own login, or on Microsoft 365 a shared mailbox."
       },
       {
         "tag": "Access",
@@ -111,11 +111,11 @@
       },
       {
         "q": "Does this assign tickets or stop two people replying?",
-        "a": "No. Agree who owns the reply and check the latest thread before sending. Keep ticket assignment in your existing help desk."
+        "a": "It does not assign tickets. If someone else who shares the mailbox answered the conversation in the last 24 hours, the reply stops and says so, and you can still send it. Keep ticket assignment in your existing help desk."
       },
       {
         "q": "Can I use a delegated Microsoft 365 mailbox?",
-        "a": "This setup assumes a mailbox with its own supported login. Ask your administrator to check the connection first. Seeing a delegated folder in Outlook alone does not establish that you can connect it."
+        "a": "Yes. Choose Outlook, tick Shared or delegated mailbox, enter its address and sign in with your own Microsoft 365 work account. You need Full Access to read it, and Send As or Send on Behalf to send."
       }
     ]
   },

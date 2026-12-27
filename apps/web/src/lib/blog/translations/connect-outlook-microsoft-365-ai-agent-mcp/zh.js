@@ -25,12 +25,12 @@ Microsoft 的邮箱并不是一种东西，这个区别决定了你的连接过�
 ### 第 1 步：添加邮箱
 
 1. [免费开始](/signup)并打开控制台。
-2. 进入 **Inboxes → Connect Inbox**，选择 **Outlook**。
+2. 进入 **收件箱 → 连接收件箱**，选择 **Outlook**。
 3. 点击**使用 Microsoft 连接**。你会被带到 Microsoft 自己的登录页面。
 4. 用你的 Microsoft 账户登录，如果账户启用了 MFA，请完成验证。
 5. 查看同意页面并批准。Microsoft 会显示该应用来自已验证的发布者，并请求以下权限：读取和写入你的邮件、以你的身份发送邮件，以及在你断开连接之前保持访问。
 
-MCPEmails 只加密保存由此获得的 OAuth 令牌，不保存你邮箱的其他任何内容。你永远不需要在 MCPEmails 中输入 Microsoft 密码，也不需要生成应用专用密码。这是与 IMAP 服务商的主要区别：[iCloud、Fastmail 和通用 IMAP 邮箱](/blog/connect-icloud-fastmail-imap-to-claude)改用应用专用密码（Fastmail 也支持自己的登录方式）。
+MCPEmails 加密保存由此获得的 OAuth 令牌，而不是你邮箱的副本。你永远不需要在 MCPEmails 中输入 Microsoft 密码，也不需要生成应用专用密码。这是与 IMAP 服务商的主要区别：[iCloud、Fastmail 和通用 IMAP 邮箱](/blog/connect-icloud-fastmail-imap-to-claude)改用应用专用密码（Fastmail 也支持自己的登录方式）。
 
 ### 如果你的组织需要先批准该应用
 
@@ -48,11 +48,15 @@ MCPEmails 只加密保存由此获得的 OAuth 令牌，不保存你邮箱的其
 
 有些 Microsoft 账户没有 Exchange Online 邮箱，例如没有 Exchange 许可证的管理员账户，或邮件托管在其他地方的组织。MCPEmails 会拒绝这类账户，因为没有可连接的邮箱，并会告诉你原因。如果你的邮件实际上在另一台服务器上，请改用 IMAP 连接该地址。
 
+### 如果是共享或委派邮箱
+
+共享邮箱没有自己的登录，所以要通过你自己的账户来连接。进入 **收件箱 → 连接收件箱**，选择 **Outlook**，勾选**共享或委派邮箱**，输入该邮箱的地址，点击**使用 Microsoft 连接**，然后用你自己的工作账户登录。读取邮箱需要 Full Access 权限，从中发送需要 Send As 或 Send on Behalf 权限。此前为普通邮箱给出的管理员批准不涵盖共享邮箱：先勾选该框，再把新的批准链接发给管理员。
+
 ### 第 2 步：连接你的智能体
 
 客户端只需连接一次，同一套设置适用于你账户中的所有邮箱。对于支持 OAuth 的客户端（claude.ai、Claude Desktop、Cursor），在 claude.ai 中的操作是：
 
-**Customize → Connectors → Add connector → 粘贴 URL → Connect → 登录并批准。**
+**Customize → Connectors → + Add → Add custom connector → 粘贴 URL → Continue → Add → 登录并批准。**
 
 端点是：
 
@@ -60,9 +64,11 @@ MCPEmails 只加密保存由此获得的 OAuth 令牌，不保存你邮箱的其
 https://mcpemails.com/api/mcp
 \`\`\`
 
-点击 Connect 后，你登录自己的 MCPEmails 账户，并在我们的同意页上选择访问级别：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除），也可以用**自定义**逐项开启权限。整个过程不需要交出任何 API 密钥。
+点击 **Add** 后，你登录自己的 MCPEmails 账户，并在我们的同意页上选择访问级别：**只读**、**标准**（增加发送和草稿）或**完全访问**（增加定时发送、文件夹和删除），也可以用**自定义**逐项开启权限。整个过程不需要交出任何 API 密钥。
 
-对于不支持 OAuth 的客户端（Cline、JetBrains 插件、你自己的脚本、直接用 cURL），在 **Dashboard → API Keys** 中生成一个限定权限的密钥，并以 \`Authorization: Bearer <api-key>\` 的形式发送。这类客户端的完整步骤见[在 Cursor、Cline 和 VS Code 中为 AI 智能体接入邮件](/blog/email-for-ai-agents-cursor-cline-vscode)。如果你在权衡两种方式，[AI 访问邮件：OAuth 与 API 密钥对比](/blog/oauth-vs-api-keys-ai-email-access)列出了各自的利弊。
+对于不支持 OAuth 的客户端（Cline、JetBrains 插件、你自己的脚本、直接用 cURL），在 **控制台 → API 密钥** 中生成一个限定权限的密钥，并以 \`Authorization: Bearer YOUR_API_KEY\` 的形式发送。这类客户端的完整步骤见[在 Cursor、Cline 和 VS Code 中为 AI 智能体接入邮件](/blog/email-for-ai-agents-cursor-cline-vscode)。如果你在权衡两种方式，[AI 访问邮件：OAuth 与 API 密钥对比](/blog/oauth-vs-api-keys-ai-email-access)列出了各自的利弊。
+
+使用两个不同的工作账号？请按[在 Claude 中使用多个 Microsoft 365 账户](/blog/multiple-microsoft-365-accounts-in-claude)测试每个地址，并排查缺失的邮箱。
 
 ## 底层的 Microsoft Graph
 

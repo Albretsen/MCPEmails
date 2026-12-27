@@ -4,17 +4,25 @@ const translation = {
     'Claude를 iCloud, Yahoo, Outlook 등 IMAP 메일함에 MCP로 연결하는 방법입니다. Apple Mail에서 쓰는 계정도 됩니다. 2분이면 끝나고 코드는 필요 없습니다.',
   coverAlt:
     'MCPEmails로 Claude를 Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho, IMAP 이메일에 연결',
-  content: `Claude는 이메일을 읽고, 검색하고, 정리하고, 보낼 수 있습니다. 다만 실제 메일함에 닿으려면 MCP 서버가 필요합니다. MCPEmails가 그 다리 역할을 합니다. 메일함을 한 번 연결하고 Claude에 보안 엔드포인트 하나만 추가하면, Gmail, Outlook과 Microsoft 365, iCloud, Fastmail, Yahoo, Zoho, 그 밖의 IMAP 서비스에서 Claude가 같은 이메일 도구를 쓸 수 있습니다.
+  content: `Claude를 이메일에 연결하려면 메일함을 MCPEmails에 한 번 연결한 다음, 버튼 하나로 Claude에 MCPEmails를 추가하고 로그인하면 됩니다. iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho를 비롯한 모든 IMAP 메일함에서 작동하며, Apple Mail에서 읽는 계정도 됩니다. Claude의 자체 커넥터는 Gmail과 Microsoft 365를 다룹니다. MCPEmails는 그 밖의 메일 서비스를 더하고, 한 채팅에서 여러 메일함을 쓰게 해 주며, 발송 전에 승인을 요구할 수 있게 합니다.
 
 작성할 코드도, 설치할 SDK도 없습니다. Claude의 OAuth 흐름으로 연결하면 API 키도 필요 없습니다. 이메일은 요청할 때마다 이메일 서비스에서 실시간으로 가져오며 MCPEmails에 저장하지 않습니다.
 
 **사용 중인 서비스로 이동:** [Gmail](#gmail과-google-workspace) · [iCloud](#icloud-mail) · [Apple Mail](#apple-mail) · [Fastmail](#fastmail) · [Outlook](#outlook과-microsoft-365) · [Yahoo, Zoho, Yandex, 커스텀 IMAP](#yahoo-zoho-yandex-커스텀-imap)
 
+## Claude에 회사 이메일을 연결하는 방법
+
+먼저 회사에서 Claude가 이 메일함에 접근하는 것을 허용하는지 확인하세요. Apple Mail이나 Outlook으로 메일을 읽더라도 [업무용 이메일 호스트](/connect/custom-domain)를 확인해야 합니다. 호스팅 메일함은 서비스에서 안내하는 IMAP 설정이 필요할 수 있고, [Microsoft 365](/connect/office365)는 Microsoft 로그인을 사용합니다.
+
+1단계에서 메일함을 연결하세요. 2단계에서 커넥터를 승인할 때는 워크스페이스 이름을 확인하고, 필요한 회사 주소로 접근을 제한하세요. 새 대화에서 메일은 열지 말고 연결된 주소를 나열해 달라고 Claude에 요청하세요. 관련 없는 주소가 보이면 검색하기 전에 연결 권한을 검토하세요.
+
+회사 로그인이 두 개라면 [Claude에서 여러 Microsoft 365 계정 사용하기](/blog/multiple-microsoft-365-accounts-in-claude)를 따라 하세요. 여러 사람이 support@에 답장한다면 [팀 공유 메일함](/for/teams)을 참고하세요.
+
 ## 준비물
 
-- 웹(claude.ai) 또는 Claude Desktop의 **Claude**. 모든 Claude 요금제에서 커스텀 커넥터를 추가할 수 있습니다. Free는 1개까지, Pro와 Max는 제한이 없습니다.
+- 웹(claude.ai), Claude Desktop 또는 휴대폰의 **Claude**. 모든 Claude 요금제에서 커스텀 커넥터를 추가할 수 있습니다. Free는 1개까지, Pro, Max, Ultra는 더 많이 추가할 수 있습니다.
 - 무료 **MCPEmails** 계정: [여기에서 만드세요](/signup).
-- 이메일 메일함 하나. Outlook은 Microsoft로 로그인 방식으로 연결합니다. Gmail, iCloud, Fastmail(Fastmail 로그인도 가능), Yahoo, Zoho를 비롯한 대부분의 서비스는 앱 비밀번호를 사용합니다.
+- 이메일 메일함 하나. Outlook은 Microsoft로 로그인 방식으로 연결합니다. Gmail, iCloud, Fastmail(Fastmail 로그인도 가능), Yahoo, Zoho(Zoho로 로그인도 가능)를 비롯한 대부분의 서비스는 앱 비밀번호를 사용합니다.
 
 ## 1단계: MCPEmails에 메일함 연결
 
@@ -42,7 +50,7 @@ Outlook은 앱 비밀번호가 아니라 Microsoft로 로그인 방식으로 연
 
 ### Yahoo, Zoho, Yandex, 커스텀 IMAP
 
-앱 비밀번호를 만들고 **IMAP**을 선택한 다음 주소와 비밀번호를 입력합니다. 일반적인 설정은 자동으로 감지됩니다. 자체 도메인은 서비스에서 안내하는 IMAP/SMTP 호스트, 포트, 보안 방식을 입력해야 할 수 있습니다. 서비스별 설정은 [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), [커스텀 IMAP](/connect/imap) 페이지에 있습니다. [지원하는 모든 서비스](/connect)도 둘러볼 수 있습니다.
+Yahoo, Zoho, Yandex는 각각 전용 카드가 있습니다. 서비스에서 앱 비밀번호를 만들고 해당 카드를 선택한 다음 주소와 비밀번호를 입력합니다. Zoho에는 **Zoho로 로그인**도 있습니다. 그 밖의 호스트는 **IMAP**을 선택하세요. 일반적인 설정은 자동으로 감지됩니다. 자체 도메인은 서비스에서 안내하는 IMAP/SMTP 호스트, 포트, 보안 방식을 입력해야 할 수 있습니다. 서비스별 설정은 [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex), [커스텀 IMAP](/connect/imap) 페이지에 있습니다. [지원하는 모든 서비스](/connect)도 둘러볼 수 있습니다.
 
 메일함은 여러 개 연결할 수 있습니다. Claude가 \`inbox_list\`로 메일함을 찾아내므로 프롬프트에 메일함 ID를 붙여 넣을 필요가 없습니다.
 
@@ -50,18 +58,23 @@ Outlook은 앱 비밀번호가 아니라 Microsoft로 로그인 방식으로 연
 
 ## 2단계: Claude에 MCPEmails 추가
 
-claude.ai 또는 Claude Desktop에서 진행합니다.
+[**Claude에 MCPEmails 추가**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) 링크를 열면 서버 URL이 채워진 Claude의 **Add custom connector**(커스텀 커넥터 추가) 양식이 열립니다. Claude가 외부 링크로 양식이 채워졌다는 안내를 보여줍니다. URL이 아래 주소와 같은지 확인한 다음 4번부터 진행하세요.
+
+- **휴대폰:** 같은 링크를 쓰면 됩니다. Claude 앱이 양식 없이 열리면 휴대폰 브라우저에서 링크를 여세요.
+- **Team 또는 Enterprise:** Owner가 같은 링크를 사용합니다. 조직용 양식이 열리고, 추가한 커넥터는 모든 멤버에게 제공됩니다.
+
+claude.ai 또는 Claude Desktop에서 직접 추가하려면 다음과 같이 합니다.
 
 1. **Customize → Connectors**를 엽니다.
 2. **+ Add**를 클릭한 다음 **Add custom connector**(커스텀 커넥터 추가)를 클릭합니다.
-3. 이름을 MCPEmails로 정하고 다음 URL을 붙여 넣습니다.
+3. 다음 URL을 붙여 넣고, 양식이 이름을 요청하면 MCPEmails를 입력합니다.
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. **Continue**를 클릭하고 Claude가 감지한 로그인 설정을 확인한 뒤(기본값 그대로 두면 됩니다) **Add**를 클릭합니다.
-5. MCPEmails에 로그인하고 Claude에 줄 접근 권한 수준을 선택합니다. **읽기 전용**, **표준**(발송과 초안 추가), **전체 접근**(예약 발송, 폴더, 삭제 추가) 중에서 고릅니다. **사용자 지정**을 선택하면 권한을 하나씩 켜고 끌 수 있습니다.
+4. **Continue**를 클릭하고 Claude가 감지한 로그인 옵션은 그대로 둔 채 **Add**를 클릭합니다. 양식 버전에 따라 **Continue**가 한 번 더 나오기도 합니다.
+5. Claude에 **Connect**가 보이면 클릭한 다음, MCPEmails에 로그인하고 Claude에 줄 접근 권한 수준을 선택합니다. **읽기 전용**, **표준**(발송과 초안 추가), **전체 접근**(예약 발송, 폴더, 삭제 추가) 중에서 고릅니다. **사용자 지정**을 선택하면 권한을 하나씩 켜고 끌 수 있습니다.
 6. 채팅 왼쪽 아래의 **+**를 클릭하고 **Connectors**를 선택한 다음 MCPEmails를 켭니다.
 
 Team 또는 Enterprise 요금제에서는 Owner가 **Organization settings → Connectors**에서 커넥터를 한 번 추가합니다. 그런 다음 멤버가 **Customize → Connectors**를 열어 MCPEmails를 찾고 **Connect**를 클릭합니다.
@@ -107,7 +120,7 @@ Claude는 도구를 호출해서 메일을 읽습니다. 요청을 받았을 때
 
 네. 연결에 필요한 접근 권한만 주고, 밖으로 나가는 작업에는 사람이 관여한다면 안전합니다.
 
-- **이메일은 저장하지 않습니다.** MCPEmails는 호출할 때마다 메일 내용을 실시간으로 가져오고 전달한 뒤 폐기합니다. 이메일 서비스에 다시 연결하는 데 필요한 암호화된 자격 증명만이 보관되는 유일한 메일함 데이터입니다.
+- **이메일은 저장하지 않습니다.** MCPEmails는 호출할 때마다 메일 내용을 실시간으로 가져오고 전달한 뒤 폐기합니다. 보관하는 것은 이메일 서비스에 다시 연결하는 데 필요한 암호화된 자격 증명과, 예약한 메일이나 승인 대기 중인 발송처럼 사용하는 기능에 필요한 것입니다.
 - **인증은 이메일 서비스가 계속 관리합니다.** Outlook은 OAuth를 사용하므로 MCPEmails는 Microsoft 비밀번호를 볼 수 없습니다. Gmail을 비롯해 앱 비밀번호를 쓰는 서비스에서는 앱 비밀번호가 계정 비밀번호와 별개의 자격 증명이며 언제든지 폐기할 수 있습니다.
 - **권한은 명시적입니다.** Claude가 절대 메일을 보내면 안 된다면 읽기 전용 접근 권한만 주세요. 발송 권한은 필요할 때만 추가하고, 어느 쪽 접근 경로든 언제든지 폐기할 수 있습니다.
 
@@ -125,7 +138,7 @@ Gmail은 Google 앱 비밀번호로, Outlook은 Microsoft로 로그인 방식으
 네. \`send:email\` 권한을 주면 됩니다. 검토 단계를 두고 싶다면 읽기 전용 접근 권한으로 시작하거나 Claude에 답장 초안부터 쓰도록 요청하세요.
 
 **MCPEmails가 제 메일함을 저장하나요?**
-아니요. 메일은 이메일 서비스에서 실시간으로 읽고 폐기합니다. MCPEmails는 그 실시간 요청에 필요한 암호화된 연결 자격 증명만 저장합니다.
+아니요. 메일은 이메일 서비스에서 실시간으로 읽고 폐기합니다. MCPEmails는 그 실시간 요청에 필요한 암호화된 연결 자격 증명을 저장하며, 예약한 메일이나 승인 대기 중인 발송처럼 사용하는 기능에 필요한 것도 저장합니다.
 
 ## 다음 단계
 

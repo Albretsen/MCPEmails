@@ -99,7 +99,7 @@ Claude jobber med serverkopien av hver konto, som er kopien Apple Mail synkronis
 - **Postbokser under «På maskinen» er ikke synlige.** Apple lagrer dem bare på Macen der du opprettet dem, så ingen servertilkobling kan se dem. Flytt det Claude skal finne, inn i en postboks under kontoen.
 - **POP-kontoer kan være ufullstendige.** En konto Apple Mail bruker over POP, kan ha fjernet eldre e-post fra serveren etter at den ble lastet ned til Macen. MCPEmails kobler til over IMAP, så Claude når bare det som fortsatt ligger på serveren.
 
-E-post hentes live fra leverandøren din for hver forespørsel og lagres ikke av MCPEmails. Det ene unntaket er en melding du planlegger å sende senere, som holdes til den er sendt.
+E-post hentes live fra leverandøren din for hver forespørsel og lagres ikke av MCPEmails. Unntakene er det en funksjon må holde på, for eksempel en melding du planlegger å sende senere eller en sending som venter på godkjenning, og de få detaljene som påminnelser og kjøreloggen for automatiseringer tar vare på.
 
 ## Apple Kalender og iCloud-kalender
 
@@ -147,7 +147,7 @@ iCloud godtar bare et appspesifikt passord fra andre apper. Lag et på account.a
 Nei. De postboksene finnes bare på Macen din. Flytt meldingene inn i en postboks under iCloud-kontoen eller en annen konto, så kan Claude se dem.
 
 **Blir e-posten min lagret?**
-Nei. Hver forespørsel henter e-post live fra leverandøren din og forkaster den. Unntakene er meldinger du planlegger, som holdes til de er sendt, og den krypterte påloggingsinformasjonen for hver konto, som MCPEmails tar vare på. Den fullstendige steg-for-steg-veiledningen for hver leverandør står i [guiden til å koble Claude til e-post](/blog/connect-claude-to-email).
+Nei. Hver forespørsel henter e-post live fra leverandøren din og forkaster den. Det MCPEmails tar vare på, er den krypterte påloggingsinformasjonen for hver konto, pluss det en funksjon du bruker, trenger, for eksempel en planlagt melding, en sending som venter på godkjenning eller kjøreloggen for automatiseringer. Den fullstendige steg-for-steg-veiledningen for hver leverandør står i [guiden til å koble Claude til e-post](/blog/connect-claude-to-email).
 
 ## Neste steg
 

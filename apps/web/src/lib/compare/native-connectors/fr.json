@@ -95,7 +95,7 @@
       },
       {
         "q": "Mes e-mails sont-ils stockés si MCPEmails connecte ma boîte ?",
-        "a": "Non. Les messages sont récupérés en direct chez votre fournisseur à chaque requête, puis abandonnés dès la réponse envoyée. Ce qui est conservé, c'est un jeton OAuth ou un mot de passe d'application chiffré pour que les requêtes suivantes puissent se connecter, ainsi que les messages que vous programmez, gardés chiffrés jusqu'à leur envoi. Vous pouvez révoquer l'accès à tout moment."
+        "a": "Non. Les messages sont récupérés en direct chez votre fournisseur à chaque requête, puis abandonnés dès la réponse envoyée. Ce qui est conservé, c'est un jeton OAuth ou un mot de passe d'application chiffré pour que les requêtes suivantes puissent se connecter, ainsi que la partie d'un message dont quelques fonctions ont besoin : les envois programmés et retenus, les relances et les mises en attente, et le journal d'exécution des automatisations. Vous pouvez révoquer l'accès à tout moment."
       }
     ]
   },

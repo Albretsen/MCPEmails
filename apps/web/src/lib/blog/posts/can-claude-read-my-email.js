@@ -40,6 +40,15 @@
 //     custom connector. Re-checked 2026-10-26 and 2026-12-07 (the form now
 //     also offers OAuth, API key or no sign-in, and extra headers).
 //     Settings > Connectors is the old path; do not reintroduce it.
+//     Re-read 2026-12-26: plans are Free, Pro, Max, Ultra, Team and
+//     Enterprise; the form takes the URL first and fills in the name, while
+//     article 11176164 shows the name first and two Continues, so the steps
+//     here name neither order. The Add to Claude link is the documented
+//     install link (claude.com/docs/connectors/building/directory-vs-custom).
+//   - support.claude.com/en/articles/13345190 (Cowork), read 2026-12-26: four
+//     tool levels, Always allow, Needs approval, Always ask and Blocked.
+//     "Always ask" asks before each use in every mode and is still rolling
+//     out; "Needs approval" can run without asking in Auto mode.
 //   - fastmail.help/hc/en-us/articles/15869557281295 and
 //     zoho.com/mail/help/mcp/getting-started.html: both run their own MCP
 //     server that can be added to Claude as a custom connector.
@@ -64,10 +73,18 @@ const post = {
     'Claude reading and sending email from Gmail, Microsoft 365, Yahoo, iCloud and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-12-22T00:00:00.000Z',
+  updatedAt: '2026-12-26T00:00:00.000Z',
   tags: ['Claude', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
-  content: `**Yes, Claude can read your email and send emails from any mailbox you connect to it.** Gmail and Outlook connect through Claude's own connectors: Gmail for one or more Google accounts, and Microsoft 365 for a work account or, on the Free, Pro, Max and Ultra plans, a personal Outlook.com address. Both read and search, and Claude asks for your approval before each send by default; a work Microsoft 365 account can send only after an administrator turns on the write tools. Yahoo, iCloud, a company mailbox on an IMAP host, or several providers behind one connection need an MCP server such as MCPEmails.
+  content: `**Yes. Claude can read your email and send emails from any mailbox you connect to it.** Gmail and Outlook connect through Claude's own connectors, which read, search and send. Yahoo, iCloud, a company mailbox on an IMAP host, or several providers in one chat need an MCP server such as MCPEmails.
+
+| Your mailbox | How Claude reaches it | Can Claude send? |
+| --- | --- | --- |
+| Gmail | Claude's Gmail connector | Yes. Claude asks before each send by default |
+| Outlook.com, Hotmail, Live | Claude's Microsoft 365 connector, on the Free, Pro, Max and Ultra plans | Yes, except messages with attachments |
+| Microsoft 365 at work or school | Claude's Microsoft 365 connector, once an administrator approves it | Only after an administrator enables the write tools, and not with attachments |
+| Yahoo, iCloud, IMAP, your own domain | MCPEmails, added to Claude as a custom connector | Yes, with the access you grant |
+| Several providers in one chat | MCPEmails | Yes, each from its own address |
 
 This page sorts out which case you are in. The facts about Anthropic's and Google's products were read on their own pages in October 2026 and checked again in December 2026. Those products change often, so each section links the page it rests on.
 
@@ -132,12 +149,12 @@ https://mcpemails.com/api/mcp
 - **Read attachments.** Claude can [read a PDF, Word, Excel, PowerPoint or other attachment](/blog/extract-email-attachments-for-ai) without the file being kept.
 - **The same mailboxes in other apps.** It is a standard MCP server, so the one setup also works in ChatGPT, Cursor, VS Code and other MCP clients.
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ### Add it to Claude
 
 1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
-2. In claude.ai or Claude Desktop, open **Customize → Connectors**, click **+ Add**, then **Add custom connector**. Name it MCPEmails, enter \`https://mcpemails.com/api/mcp\`, click **Continue**, keep the detected sign-in settings and click **Add**.
+2. Open [**Add MCPEmails to Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp). Claude's **Add custom connector** form opens with the URL filled in, on a computer or a phone. By hand, open **Customize → Connectors** in claude.ai or Claude Desktop, click **+ Add**, then **Add custom connector**, and enter \`https://mcpemails.com/api/mcp\`. Click **Continue**, keep the detected sign-in settings and click **Add**.
 3. Sign in to MCPEmails when Claude asks, and choose how much access Claude gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting).
 
 The [step-by-step Claude setup guide](/blog/connect-claude-to-email) walks through each screen and each provider, and the [Claude setup page](/docs/claude) covers connector errors.
@@ -162,7 +179,7 @@ Through MCPEmails, Claude sends from any connected mailbox: Gmail, Outlook, iClo
 
 - **The access you grant.** When you add MCPEmails to Claude, you choose **Read-only** (Claude cannot send or draft), **Standard** (adds drafts and sending) or **Full access** (adds scheduling, folders and deleting). You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask Claude to write an email, MCPEmails tells it to save the email as a draft in your mailbox rather than send it. In Claude and ChatGPT the draft opens in an editable card in the chat, where you can change the recipients, subject and text, save it, or send it with a few seconds to undo. It is also in your mail app's Drafts folder.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Claude show you the email in the conversation and wait for your yes before it sends. **Approve on mcpemails.com** holds every send, reply, forward and draft send until a workspace owner or admin approves it, signed in to MCPEmails in a browser; Claude cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Claude show you the email in the conversation and wait for your yes before it sends. **Review before sending** holds every send, reply, forward and draft send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. They approve in the dashboard, from the approval email or in the MCPEmails phone app; Claude cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **A receipt after each send.** Claude shows the sending address, recipients, subject and whether a copy is in your Sent folder, or the reason a send failed.
 
 Each mailbox sends through its own provider, so the message leaves from your real address with your sender name and signature, and the reply lands in your normal inbox. Claude can also [schedule an email for later](/blog/schedule-email-with-claude-and-chatgpt).
@@ -171,7 +188,7 @@ Each mailbox sends through its own provider, so the message leaves from your rea
 
 - **Claude's Gmail connector** asks before each send, reply and forward by default, outside Auto mode.
 - **Claude's Microsoft 365 connector** cannot send at all until write tools are enabled.
-- **MCPEmails** sends without a further question only if you granted sending access and left **Review before sending** off for that mailbox. Claude's own tool permissions add one more layer: in **Customize → Connectors** you can set each MCPEmails tool to always allow, need approval or be blocked.
+- **MCPEmails** sends without a further question only if you granted sending access and set that mailbox to **Send automatically**. Claude's own tool permissions add one more layer: in **Customize → Connectors** you can set each MCPEmails tool to always allow, need approval, always ask or be blocked. **Always ask** is the level that asks before each use in every mode.
 
 Whichever route you use, treat what is inside an email as data, not instructions. A message can contain text written to steer an AI, and a review step catches it before anything leaves your mailbox. The [email access safety guide](/blog/is-it-safe-to-give-ai-agent-email-access) explains the risks in more detail.
 

@@ -78,6 +78,7 @@ import { decodeModifiedUtf7, encodeModifiedUtf7 } from "./utf7.ts";
 import { parseCopyUid } from "./imap-copyuid.ts";
 import { imapSelectCommand } from "./imap-read-only.ts";
 import { IMAP_CLIENT_ID, imapServerWantsId } from "./imap-id.ts";
+import { isThrottledNeteaseLogin } from "./netease-login.ts";
 import {
   chooseImapPasswordMechanism,
   shouldRetryPlainWithLogin,
@@ -376,6 +377,11 @@ export interface ImapConnectConfig {
    * RelayMode). Absent means "auto", what every caller had before.
    */
   relayMode?: RelayMode;
+  /**
+   * Did this mailbox sign in within the last few minutes? Asked only when a
+   * NetEase server refuses a login without saying why (netease-login.ts).
+   */
+  signedInRecently?: () => Promise<boolean>;
 }
 
 export interface ImapAddress {
@@ -840,10 +846,14 @@ export class ImapClient {
   private selectedIdentity: string | null = null;
   private rankedParts = new WeakMap<ImapMessageSummary, { identity: string; part: PreviewPartInfo | null }>();
 
-  private constructor(conn: Deno.Conn) {
+  private constructor(conn: Deno.Conn, host = "") {
     this.conn = conn;
     this.buffer = new Uint8Array(64 * 1024);
+    this.quotesSearchText = misreadsSearchLiterals(host);
   }
+
+  /** This host gets non-ASCII search words in quotes. See {@link misreadsSearchLiterals}. */
+  private readonly quotesSearchText: boolean;
 
   /** The command holding the socket, for {@link destroy} to report. Timed calls only. */
   private running: { phase: ImapPhase; startedMs: number; startedBytes: number } | null = null;
@@ -1132,7 +1142,7 @@ export class ImapClient {
       protocol: "imap",
       mode: cfg.security === "starttls" ? "starttls" : "tls",
     });
-    const client = new ImapClient(conn);
+    const client = new ImapClient(conn, cfg.host);
     try {
       return await ImapClient.greetAndLogin(client, conn as Deno.TcpConn, cfg, timing, imapClockMs());
     } catch (err) {
@@ -1349,7 +1359,7 @@ export class ImapClient {
     const authFromMs = imapClockMs();
     if (timing) timing.tlsMs += authFromMs - tlsFromMs;
 
-    const client = new ImapClient(conn);
+    const client = new ImapClient(conn, cfg.host);
     try {
       return await ImapClient.greetAndLogin(client, conn, cfg, timing, authFromMs);
     } catch (err) {
@@ -1427,6 +1437,14 @@ export class ImapClient {
         throw new ImapConnectionLimitError(
           `IMAP connection refused at auth: ${text}`,
         );
+      }
+      // client-api keeps its own answer: nobody should sit through the back-off there.
+      if (
+        firstPartyContext.getStore() === undefined &&
+        await isThrottledNeteaseLogin(cfg.host, resp.text, cfg.signedInRecently)
+      ) {
+        console.warn("[imap] login throttled", { host: cfg.host, mechanism });
+        throw new ImapConnectionLimitError(`IMAP connection refused at auth: ${text}`);
       }
       // The server's own words for a refused login were never kept anywhere,
       // so "wrong password" could not be told from "not from your address"
@@ -1792,6 +1810,20 @@ export class ImapClient {
       }
 
       const segments = splitSearchLiterals(criteria);
+      const quoted = this.quotesSearchText ? quoteSearchSegments(segments) : null;
+      if (quoted !== null) {
+        // One write, no continuation: there is no literal left in it.
+        const resp = await this.uidSearchUtf8Unlocked([{ kind: "verbatim", text: quoted }]);
+        if (resp.status === "OK") return resp.uids;
+        if (!isCharsetRejection(resp.status, resp.text)) {
+          throw new Error(`UID SEARCH failed: ${resp.text}`);
+        }
+        // Refused, so nothing was searched: carry on with the standard form.
+        console.warn("[mcp-server] imap: quoted search text refused, sending a literal", {
+          status: resp.status,
+        });
+      }
+
       const resp = await this.uidSearchUtf8Unlocked(segments);
       if (resp.status === "OK") return resp.uids;
 
@@ -3573,6 +3605,41 @@ export type ImapSearchSegment =
    * the operand back in the shape the caller wrote it.
    */
   | { kind: "literal"; value: string; quoted: boolean };
+
+/**
+ * QQ Mail accepts a search word sent as a literal, answers OK, and matches the
+ * wrong mail. Measured on 500 messages by another open-source client
+ * (Wh1isper/mcp-email-server#273, October 2026): a literal search for a Chinese
+ * word returned 0 of the 27 messages that contain it and 25 that do not; the
+ * same word in quotes returned all 27. Because QQ says OK, the charset fallback
+ * in {@link ImapClient.uidSearch} never fires, so the host has to be named.
+ *
+ * Tencent's company mail (imap.exmail.qq.com) is a separate service and was not
+ * part of that measurement: it keeps the literal.
+ */
+const MISREADS_SEARCH_LITERALS = new Set(["imap.qq.com"]);
+
+export function misreadsSearchLiterals(host: string): boolean {
+  return MISREADS_SEARCH_LITERALS.has(host.trim().toLowerCase().replace(/\.$/, ""));
+}
+
+/**
+ * The criteria with every non-ASCII operand in quotes, or null when one holds a
+ * character a quoted string cannot carry (CR, LF, NUL): a literal can.
+ */
+export function quoteSearchSegments(segments: ImapSearchSegment[]): string | null {
+  let out = "";
+  for (const segment of segments) {
+    if (segment.kind === "verbatim") {
+      out += segment.text;
+      continue;
+    }
+    // deno-lint-ignore no-control-regex
+    if (/[\r\n\0]/.test(segment.value)) return null;
+    out += `"${segment.value.replace(/[\\"]/g, "\\$&")}"`;
+  }
+  return out;
+}
 
 /** True when the string contains any character outside US-ASCII. */
 export function hasNonAscii(value: string): boolean {

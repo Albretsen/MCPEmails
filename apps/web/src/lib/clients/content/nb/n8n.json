@@ -31,11 +31,11 @@
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser."
     },
     {
       "h": "Opprett en API-nøkkel med avgrensede tilganger",
-      "p": "Under Dashboard, API Keys klikker du Create key. Gi den navn etter arbeidsflyten og huk av bare for tilgangene den trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
+      "p": "Under Dashbord, API-nøkler klikker du Create key. Gi den navn etter arbeidsflyten og huk av bare for tilgangene den trenger: <code>read:email</code>, <code>search:email</code>, <code>send:email</code>, <code>manage:folders</code>, <code>delete:email</code>, <code>manage:drafts</code>, <code>manage:contacts</code>, <code>schedule:email</code> og <code>manage:automations</code>. Nøkkelen ser ut som <code>mcpe_</code> etterfulgt av 64 heksadesimale tegn og vises bare én gang, så kopier den før du lukker dialogen."
     },
     {
       "h": "Legg MCP Client Tool til AI Agent-noden",
@@ -72,7 +72,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til en AI Agent i n8n?",
-      "a": "Legg til en MCP Client Tool-node på Tool-inngangen til AI Agent. Sett Endpoint til https://mcpemails.com/api/mcp og Server Transport til HTTP Streamable, velg Bearer Auth og lim inn en API-nøkkel fra Dashboard, API Keys som Bearer Token. Da har agenten verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
+      "a": "Legg til en MCP Client Tool-node på Tool-inngangen til AI Agent. Sett Endpoint til https://mcpemails.com/api/mcp og Server Transport til HTTP Streamable, velg Bearer Auth og lim inn en API-nøkkel fra Dashbord, API-nøkler som Bearer Token. Da har agenten verktøy for å lese, søke, skrive utkast, sende, svare, videresende, organisere og planlegge e-post."
     },
     {
       "q": "Kan jeg kalle et e-postverktøy uten en AI Agent?",
@@ -80,15 +80,15 @@
     },
     {
       "q": "Hvorfor Bearer Auth og ikke MCP OAuth2-legitimasjonen?",
-      "a": "n8n har også en MCP OAuth2-legitimasjon. Denne veiledningen bruker Bearer Auth fordi tilgangene på en nøkkel låses når du oppretter den og er synlige i dashbordet, noe som er lettere å ha oversikt over for en arbeidsflyt som kjører uten tilsyn. Tilbakekaller du nøkkelen under Dashboard, API Keys, stopper arbeidsflyten ved neste kall."
+      "a": "n8n har også en MCP OAuth2-legitimasjon. Denne veiledningen bruker Bearer Auth fordi tilgangene på en nøkkel låses når du oppretter den og er synlige i dashbordet, noe som er lettere å ha oversikt over for en arbeidsflyt som kjører uten tilsyn. Tilbakekaller du nøkkelen under Dashbord, API-nøkler, stopper arbeidsflyten ved neste kall."
     },
     {
       "q": "Kan arbeidsflyten sende e-post uten at noen sjekker?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel uten den kan ikke sende i det hele tatt. Du kan også slå på godkjenning for en innboks i dashbordet: sendinger, svar, videresendinger, utkast som sendes og planlagte sendinger holdes da tilbake, agenten får et ventende resultat, og et medlem av arbeidsområdet godkjenner eller avviser hver enkelt før noe går ut."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så en nøkkel uten den kan ikke sende i det hele tatt. En eier eller administrator av arbeidsområdet kan også sette innboksens Senderegel til Se gjennom før sending: sendinger, svar, videresendinger, utkast som sendes og planlagte sendinger holdes da tilbake, agenten får et ventende resultat, og en innlogget person godkjenner eller avviser hver enkelt før noe går ut. For en personlig postkasse er det eieren av postkassen, for en firmapostkasse en eier eller administrator av arbeidsområdet."
     },
     {
       "q": "Hvilke postkasser kan en n8n-arbeidsflyt nå?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Med flere innbokser tilkoblet kaller agenten inbox_list for å finne ID-en til hver av dem, så du slipper å hardkode UUID-er i arbeidsflyten."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Med flere innbokser tilkoblet kaller agenten inbox_list for å finne ID-en til hver av dem, så du slipper å hardkode UUID-er i arbeidsflyten."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

@@ -20,3 +20,7 @@ export async function founderDisplayFor() {
 export function attachFounder(prices) {
   return prices;
 }
+
+export async function effectiveStripeEnv() {
+  return {};
+}

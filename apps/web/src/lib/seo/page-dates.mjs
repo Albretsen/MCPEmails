@@ -24,7 +24,7 @@ export const DOCS_UPDATED = Object.freeze({
   '/docs/api': '2026-10-24',
   '/docs/microsoft-365-admin-consent': '2026-10-29',
   '/docs/connection-addresses': '2026-12-08',
-  '/docs/clients': '2026-12-26',
+  '/docs/clients': '2026-12-27',
 });
 
 /**
@@ -36,19 +36,23 @@ export function providerUpdatedOn(provider) {
   return [provider.evidence.verifiedOn, provider.contentUpdatedOn ?? '', setupUpdated].sort().pop();
 }
 
-/**
- * The setup guides that are new, or new in Chinese, or got connect buttons on
- * 2026-12-26. The rest were last corrected (webhooks and limits) on 2026-12-22.
- */
-const CLIENTS_UPDATED_DEC_26 = new Set([
-  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
-  'codex', 'openclaw', 'cowork', 'gemini', 'grok', 'perplexity', 'muse', 'hermes', 'chatgpt',
-]);
-
-/** /docs/<client>: the day the setup guide last changed in every language. */
-export function clientUpdatedOn(slug) {
-  return CLIENTS_UPDATED_DEC_26.has(slug) ? '2026-12-26' : '2026-12-22';
-}
+/** When a client page's text last changed, for the pages changed after 2026-12-22. */
+const CLIENTS_UPDATED = {
+  // Four new pages, and corrected steps, links and plan names on the others.
+  '2026-12-27': [
+    'github-copilot', 'copilot-cli', 'copilot', 'grok-bot', 'copilot-studio',
+    'claude', 'claude-code', 'cowork', 'chatgpt', 'codex', 'gemini', 'gemini-cli', 'antigravity',
+    'grok', 'perplexity', 'muse', 'cursor', 'vscode',
+    'cline', 'windsurf', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
+  ],
+  // Nine new pages, two more in Chinese, and connect buttons.
+  '2026-12-26': [
+    'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
+    'openclaw', 'hermes',
+  ],
+};
+export const clientUpdatedOn = (slug) =>
+  Object.keys(CLIENTS_UPDATED).find((date) => CLIENTS_UPDATED[date].includes(slug)) ?? '2026-12-22';
 
 /**
  * Pages whose text in one language changed after the page itself did, by the
@@ -95,6 +99,7 @@ const LOCALE_PUBLISHED = Object.freeze({
       'gemini-cli', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
     ]),
     '/docs/antigravity': '2026-12-07',
+    ...byPath('/docs/', '2026-12-27', ['github-copilot', 'copilot-cli']),
     ...byPath('/docs/', '2026-12-26', [
       'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae',
       'cherry-studio', 'codex', 'openclaw', 'hermes', 'cowork', 'gemini', 'grok', 'muse', 'perplexity',

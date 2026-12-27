@@ -33,7 +33,7 @@ Seit dem 27. Oktober 2026 gibt es außerdem ein Plugin für iCloud Mail, in jede
 ## Was die integrierten Apps nicht abdecken
 
 - **Yahoo Mail und AOL.** Die Seiten von OpenAI führen keine Yahoo-App auf.
-- **Firmenpostfächer bei einem IMAP-Host**: Fastmail, Zoho Mail, IONOS, STRATO, ein cPanel-Hoster oder Ihr eigener Server.
+- **Firmenpostfächer bei einem IMAP-Host**: Fastmail, Zoho Mail, IONOS, STRATO, ein cPanel-Hoster oder Ihr eigener Server. Folgen Sie der [IMAP-Anleitung für ChatGPT](/connect/imap/chatgpt), um ein Postfach zu prüfen, bevor Sie das Senden freischalten.
 - **Private Adressen bei Outlook.com, Hotmail und Live**, soweit OpenAI es dokumentiert.
 - **Mehrere Anbieter in einer Antwort**, sodass eine einzige Frage info@, Ihre eigene Adresse und ein Yahoo-Konto zusammen durchsucht.
 - **Senden in Free und Go.** Die Versionshinweise nennen Plus, Pro, Business und Enterprise für das Senden.
@@ -50,7 +50,7 @@ Dieser letzte Punkt erklärt, warum ein E-Mail-Dienst eines Drittanbieters neben
 
 ## Wie MCPEmails die Lücke schließt
 
-MCPEmails ist ein gehosteter MCP-Server für E-Mails. Sie verbinden jedes Postfach einmal damit, und ChatGPT erreicht alle über eine Verbindung: Gmail mit einem App-Passwort von Google, [Outlook.com und Microsoft 365](/connect/outlook) mit Anmeldung bei Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (oder per Fastmail-Anmeldung), Zoho und Yandex mit einem App-Passwort und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht.
+MCPEmails ist ein gehosteter MCP-Server für E-Mails. Sie verbinden jedes Postfach einmal damit, und ChatGPT erreicht alle über eine Verbindung: Gmail mit einem App-Passwort von Google, [Outlook.com und Microsoft 365](/connect/outlook) mit Anmeldung bei Microsoft, [iCloud Mail](/connect/icloud), [Yahoo Mail](/connect/yahoo), Fastmail (oder per Fastmail-Anmeldung), Zoho (oder per Zoho-Anmeldung) und Yandex mit einem App-Passwort und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht.
 
 Es gibt zwei Wege, es hinzuzufügen:
 
@@ -82,7 +82,7 @@ ChatGPT sendet aus jedem verbundenen Postfach über den eigenen Anbieter dieses 
 
 - **Der Zugriff, den Sie gewähren.** Nur-Lese-Zugriff kann weder senden noch Entwürfe anlegen. Standard fügt Entwürfe und Senden hinzu. Sie können die Verbindung auch auf einige Ihrer Postfächer beschränken.
 - **Zuerst ein Entwurf.** Wenn Sie ChatGPT bitten, eine E-Mail zu schreiben, weist MCPEmails es an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden. In ChatGPT öffnet sich der Entwurf in einer bearbeitbaren Karte im Chat, in der Sie ihn ändern, speichern oder senden können.
-- **Vor dem Senden prüfen.** Wird im Dashboard pro Postfach eingestellt. **Zuerst im Chat fragen** lässt ChatGPT Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Auf mcpemails.com freigeben** hält jedes Senden zurück, bis ein Inhaber oder Admin des Workspace es im Browser freigibt; ChatGPT kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Wird im Dashboard eingestellt. **Im Chat bestätigen** lässt ChatGPT Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jedes Senden zurück, bis eine angemeldete Person es freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. ChatGPT kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 - **Eine Bestätigung nach jedem Versand**, mit Absenderadresse, Empfängern und Betreff oder dem Grund, warum ein Versand fehlgeschlagen ist.
 
 Was Sie auch nutzen: Behandeln Sie den Text in einer E-Mail als Daten, nicht als Anweisungen. Eine Nachricht kann so geschrieben sein, dass sie eine KI steuert. Der [Leitfaden zur Sicherheit beim E-Mail-Zugriff](/blog/is-it-safe-to-give-ai-agent-email-access) erklärt die Risiken.

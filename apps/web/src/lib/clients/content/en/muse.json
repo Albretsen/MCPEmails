@@ -1,26 +1,30 @@
 {
   "_sources": [
-    "https://www.meta.com/help/superintelligence/1687253048996149/",
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
     "https://dev.meta.ai/docs/muse-code/extending",
     "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "Connect email to Meta Muse and Muse Code with MCP",
-    "description": "Set up a custom email connector for Meta Muse. Copy a chat prompt or a Muse Code command, sign in with OAuth and test read-only access to your inbox."
+    "title": "Meta Muse MCP Server for Email: Yahoo, iCloud, Outlook, IMAP",
+    "description": "Connect Yahoo, iCloud, Outlook, Gmail or IMAP mail to Meta Muse with one prompt and an OAuth sign-in. For the Muse app, the web and Muse Code, not Meta AI."
   },
   "hero": {
     "eyebrow": "Meta Muse",
     "titleLine1": "Connect your inbox",
     "titleLine2": "to Meta Muse",
-    "lead": "Find the last invoice in your work inbox or ask which messages need a reply. MCPEmails connects Muse to Outlook, Microsoft 365, Gmail, iCloud and other IMAP mailboxes.",
+    "lead": "Muse, Meta's agent app, can work in your mailbox through a custom connector: paste one prompt in the Muse app or at muse.ai and sign in to MCPEmails. Muse has its own Gmail and Outlook Mail connectors, and MCPEmails adds Yahoo, iCloud, own-domain and other IMAP mailboxes, several at once. Meta AI is a separate product and cannot add MCPEmails, and a custom connector cannot be connected inside WhatsApp.",
     "meta1": "OAuth sign-in",
-    "answer": "Ask Muse to create a custom connector for https://mcpemails.com/api/mcp. Sign in to MCPEmails and select the inboxes Muse can use."
+    "answer": "To connect email to Meta Muse, open the Muse app or muse.ai and ask Muse to create a custom connector for https://mcpemails.com/api/mcp. Click Connect on the card Muse posts, sign in to MCPEmails and select the inboxes Muse can use. This works in the Muse app and on the web. It does not work inside WhatsApp or in Meta AI, which is a separate product."
   },
   "method": {
     "title": "What can Muse do?",
-    "body": "Start with read-only access for reading and searching. Sending requires <code>send:email</code>. You can also require human approval before any message goes out."
+    "body": "Start with read-only access for reading and searching. Sending requires <code>send:email</code>. You can also require human approval before any message goes out. Muse has its own check as well: by default it asks for your approval before important actions such as sending an email."
   },
   "prompt": {
     "intro": "Use the prompt below in a Muse chat. For the terminal, skip to Muse Code.",
@@ -34,11 +38,11 @@
     },
     {
       "h": "Open Muse",
-      "p": "Copy the prompt below into a new chat at <code>muse.ai</code>."
+      "p": "Use the button on this page, which opens <code>muse.ai</code> with the prompt already in the message box: check that you are signed in and send it. Or copy the prompt below into a new chat in the Muse app. A custom connector cannot be connected inside WhatsApp, so do this step in Muse itself."
     },
     {
       "h": "Review access",
-      "p": "Check that the sign-in page is on <code>mcpemails.com</code>. Select one mailbox and read-only access."
+      "p": "Click <b>Connect</b> on the card Muse posts. Check that the sign-in page is on <code>mcpemails.com</code>. Select one mailbox and read-only access."
     },
     {
       "h": "Check the result",
@@ -71,11 +75,15 @@
   "gotchas": [
     {
       "h": "Muse asks for a password or key",
-      "p": "Keep credentials out of chat. Ask for an OAuth sign-in link for the remote MCP server. Stop if the sign-in domain is unfamiliar."
+      "p": "Keep credentials out of chat. Ask for an OAuth sign-in link for the remote MCP server. Stop if the sign-in domain is unfamiliar. If the sign-in stalls, ask Muse for a new sign-in link."
     },
     {
       "h": "Muse Code reports a 401 error",
       "p": "Run <code>muse mcp login mcpemails --scope read:email</code> again. If registration fails, check whether your settings disable <code>mcp_oauth_dynamic_client_registration</code>."
+    },
+    {
+      "h": "Muse is not offered to everyone",
+      "p": "Meta offers Muse to adults, 18 or older, in the US, Canada, the UK, the EU, Norway, Brazil, Japan, Korea and other countries on its list. Meta says connectors can vary by market and account."
     }
   ],
   "faq": [
@@ -85,7 +93,15 @@
     },
     {
       "q": "How do I disconnect Muse?",
-      "a": "Revoke the corresponding OAuth entry under API Keys in the MCPEmails dashboard. In Muse Code, run <code>muse mcp logout mcpemails</code> to sign out locally."
+      "a": "Revoke the corresponding OAuth entry under API Keys in the MCPEmails dashboard. In Muse, open Settings, then Connectors. In Muse Code, run <code>muse mcp logout mcpemails</code> to sign out locally."
+    },
+    {
+      "q": "Can I connect my email to Meta AI?",
+      "a": "Not with MCPEmails. Meta AI connects only the apps on Meta's own list and has no way to add a custom connector, whether in its app or in WhatsApp, Instagram and Messenger. Muse is a separate product that does accept one, and connecting a service in Muse does not connect it in Meta AI."
+    },
+    {
+      "q": "Can I set up the connector in WhatsApp?",
+      "a": "No. WhatsApp's help page says a custom connector cannot be connected there for now. Connect MCPEmails in the Muse app or at muse.ai."
     }
   ],
   "ctaBand": {

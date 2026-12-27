@@ -6,7 +6,7 @@ const post = {
   coverAlt: 'OAuth versus API keys for connecting AI agents to email (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: "2026-06-12T09:00:00.000Z",
-  updatedAt: "2026-06-21T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['OAuth', 'Security', 'MCP', 'Tutorial'],
   featured: false,
   content: `When you connect an AI agent to your email through MCPEmails, you authenticate one of two ways: OAuth or an API key. Use OAuth if your client supports it (claude.ai, Claude Desktop, Cursor), and a scoped API key if it doesn't (Cline, JetBrains, scripts, cURL). Both hit the same endpoint and expose the same tools. The difference is who manages the secret and how easily you can pull the plug.
@@ -15,7 +15,7 @@ This isn't a security-vs-convenience tradeoff where you sacrifice one for the ot
 
 ## The 30-second recommendation
 
-Use **OAuth** when your MCP client supports it. That covers claude.ai, Claude Desktop, and Cursor today. You paste one URL, sign in, approve the scopes, and you're done. No secret to copy, no secret to store, no secret to leak.
+Use **OAuth** when your MCP client supports it. That covers claude.ai, Claude Desktop, Cursor, and VS Code today. You paste one URL, sign in, approve the scopes, and you're done. No secret to copy, no secret to store, no secret to leak.
 
 Use an **API key** when your client has no OAuth flow. Cline, the JetBrains AI assistant, a Python cron job, a shell script piping JSON-RPC over cURL: these need a bearer token. You create one in the dashboard, scope it, copy it once, and pass it in the \`Authorization\` header.
 
@@ -25,7 +25,7 @@ If both are options for the same client, pick OAuth. Fewer secrets in your confi
 
 OAuth is the no-key path. Instead of you generating a credential and pasting it somewhere, the client and the server negotiate one directly, and the token lives inside the client rather than in a config file you manage.
 
-In claude.ai, the flow is: **Customize → Connectors → Add connector → paste the URL → Connect → sign in and approve.** The URL is the MCP endpoint, \`https://mcpemails.com/api/mcp\`. After you approve, the agent has access and you never touched a secret.
+In claude.ai, the flow is: **Customize → Connectors → + Add → Add custom connector → paste the URL → Continue → Add → sign in and approve.** The URL is the MCP endpoint, \`https://mcpemails.com/api/mcp\`. After you approve, the agent has access and you never touched a secret.
 
 Under the hood it's standard, current OAuth:
 
@@ -83,7 +83,7 @@ Your client is claude.ai, Claude Desktop, or Cursor. You want zero secrets in yo
 
 Your client has no OAuth support: Cline, JetBrains, the OpenAI-style tool runners, or your own code. You're scripting against the endpoint with cURL or a small program. You need a stable credential a headless process can use without a human clicking through a consent screen. A scoped key is exactly right here, and there's a full walkthrough for the [Cursor, Cline, and VS Code clients](/blog/email-for-ai-agents-cursor-cline-vscode).
 
-One more thing that's true regardless of which you pick: rate limits. Each workspace has a per-minute ceiling set by its plan (see [pricing](/pricing)), and each API key gets per-minute, hourly and daily windows sized to that plan, so one key can use the whole ceiling and several keys share it. When you hit a limit the server hands back a \`retry_after\` value in seconds. Honor it, and never blind-retry an \`email_compose\` send, or you'll double-send.
+One more thing that's true regardless of which you pick: rate limits. Each workspace has a per-minute ceiling set by its plan (see [pricing](/pricing)), and each API key gets per-minute, hourly and daily windows sized to that plan, so one key can use the whole ceiling and several keys share it. When you hit a limit the server hands back a \`retry_after\` value in seconds. Honor it, and never blind-retry an \`email_compose\` send, or you'll double-send: ask \`email_read\` with action \`send_status\` whether it went out.
 
 ## The bottom line
 

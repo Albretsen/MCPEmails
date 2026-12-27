@@ -3,7 +3,7 @@ import type { NextRequest } from 'next/server';
 import { credentialHash, origin, resource } from '@/lib/inbox-host/config';
 import { clientIp, findClient, logEvent } from '@/lib/inbox-host/grants';
 import { type Html, html, page } from '@/lib/inbox-host/html';
-import { listMailboxes, type Mailbox, providerButtons } from '@/lib/inbox-host/mailboxes';
+import { listMailboxes, type Mailbox, otherMailboxes, providerButtons } from '@/lib/inbox-host/mailboxes';
 import { failure } from '@/lib/inbox-host/pages';
 import { currentUser, type SignedInUser, signInUrl } from '@/lib/inbox-host/signin';
 import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
@@ -30,10 +30,10 @@ import { INBOX_SCOPES, type InboxScope } from '../../../../../supabase/functions
 const READ = 'read:email';
 
 const PERMISSIONS: Record<InboxScope, { title: string; detail: string; risky?: boolean }> = {
-  'read:email': { title: 'Read and search mail', detail: 'Always on.' },
-  'manage:drafts': { title: 'Write drafts', detail: 'Read, write, change and delete drafts. Nothing is sent.' },
-  'manage:folders': { title: 'Organize mail and folders', detail: 'Move, copy, mark and archive messages. Create, rename and delete folders. A folder that holds mail also needs Delete mail.' },
-  'send:email': { title: 'Send mail as you', detail: 'Messages leave from your address and cannot be taken back.', risky: true },
+  'read:email': { title: 'Read mail', detail: 'List, search and read messages. Always on.' },
+  'manage:drafts': { title: 'Manage drafts', detail: 'Read, write, change and delete drafts. Nothing is sent.' },
+  'manage:folders': { title: 'Organize mail', detail: 'Move, copy, mark and archive messages. Create, rename and delete folders. A folder that holds mail also needs Delete mail.' },
+  'send:email': { title: 'Send mail', detail: 'Messages leave from your address and cannot be taken back.', risky: true },
   'delete:email': { title: 'Delete mail', detail: 'Moves messages to Trash or erases them. Off until you tick it. Without it, the app cannot delete messages.', risky: true },
 };
 
@@ -165,7 +165,7 @@ ${identity.destinationLabel}, which is not an address we know ${impersonates} us
 
 /** `form` is what was submitted, when the page is shown again after a problem. */
 async function consent(
-  ask: AuthorizationRequest, user: SignedInUser, wanted: string | null, form?: URLSearchParams, problem?: string, status = 200,
+  request: NextRequest, ask: AuthorizationRequest, user: SignedInUser, wanted: string | null, form?: URLSearchParams, problem?: string, status = 200,
 ): Promise<Response> {
   const { workspaces } = await listMailboxes(user.id);
   const workspaceId = await loadActiveWorkspaceId(createServiceRoleClient(), user.id, wanted);
@@ -188,7 +188,7 @@ async function consent(
 
   const connect = workspace && !workspace.canConnect
     ? html`<p class="soft">Your role in ${workspace.name} does not let you connect a mailbox. Ask an owner or admin of it.</p>`
-    : providerButtons(here);
+    : html`${providerButtons(here)}${otherMailboxes(request)}`;
 
   if (usable && ask.state) await storeStateNonce(user.id, ask.state);
   const fields = hidden({ ...ask.params, ...(workspace ? { workspace: workspace.id } : {}), ...(usable ? { csrf: await issueCsrfToken(user.id) } : {}) });
@@ -222,7 +222,7 @@ export async function consentPage(request: NextRequest): Promise<Response> {
   if (ask instanceof Response) return ask;
   const user = await currentUser();
   if (!user) return redirect(signInUrl(returnPath(ask, sent.get('workspace'))));
-  return consent(ask, user, sent.get('workspace'));
+  return consent(request, ask, user, sent.get('workspace'));
 }
 
 export async function decide(request: NextRequest): Promise<Response> {
@@ -237,7 +237,7 @@ export async function decide(request: NextRequest): Promise<Response> {
   const wanted = form.get('workspace');
   const user = await currentUser();
   if (!user) return redirect(signInUrl(returnPath(ask, wanted)));
-  const again = (problem: string, status: number) => consent(ask, user, wanted, form, problem, status);
+  const again = (problem: string, status: number) => consent(request, ask, user, wanted, form, problem, status);
 
   if (!await validateCsrfToken(form.get('csrf') ?? '', user.id) || (state && !await consumeStateNonce(user.id, state))) {
     return again('This page was open too long or was already used. Check your choices and allow again.', 403);

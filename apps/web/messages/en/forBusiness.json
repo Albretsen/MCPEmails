@@ -24,7 +24,7 @@
       "sender": {
         "tag": "Shared inbox",
         "h": "Several people answer support@",
-        "p": "Give teammates separate logins on Business and share the support inbox with them. One person can <b>prepare a reply</b> and a colleague with permission to send can review it in the same mailbox."
+        "p": "Give teammates separate logins on Business and share the support inbox with them. One person can <b>prepare a reply</b>, and a workspace owner or admin can review and approve it before it goes out."
       },
       "routine": {
         "tag": "Approval",
@@ -80,7 +80,7 @@
       },
       "stored": {
         "h": "The mail it reads is never stored",
-        "p": "Messages are fetched live from your provider for each request and handed to your AI client, with nothing kept between calls. What we store per mailbox is the encrypted token or password. A message you schedule for later is the exception: we store it until it is sent, and keep a record in your history afterwards."
+        "p": "Messages are fetched live from your provider for each request and handed to your AI client, with nothing kept between calls. What we store per mailbox is the encrypted token or password. A few features keep part of a message for a limited time: scheduled sends, sends held for approval, follow-ups and snoozes, and the automation log. The security page lists each one."
       },
       "keys": {
         "h": "Keys limited to the mailboxes you pick",
@@ -96,7 +96,7 @@
   "providers": {
     "eyebrow": "Any host",
     "title": "Connect every mailbox the company runs, whoever hosts it",
-    "sub": "Most company mail lives with the web host or the domain registrar, and that is fine. Any mailbox that speaks IMAP and SMTP on the standard ports connects with its address, host and password. IONOS, Hostinger, OVH, Namecheap and other common hosts are recognised from the address and filled in for you. Gmail and Google Workspace connect with a Google app password. Microsoft 365 and Outlook connect by signing in with Microsoft; on a company Microsoft 365 account, your IT admin may need to approve MCPEmails once for the whole organisation. iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex connect with an app password.",
+    "sub": "Most company mail lives with the web host or the domain registrar, and that is fine. Any mailbox that speaks IMAP and SMTP on the standard ports connects with its address, host and password. IONOS, Hostinger, OVH, Namecheap and other common hosts are recognised from the address and filled in for you. Gmail and Google Workspace connect with a Google app password. Microsoft 365 and Outlook connect by signing in with Microsoft; on a company Microsoft 365 account, your IT admin may need to approve MCPEmails once for the whole organisation. iCloud, Yahoo and Yandex connect with an app password. Fastmail and Zoho connect with their own sign-in or an app password.",
     "ctaImap": "Connect any IMAP mailbox",
     "ctaGmail": "Connect Gmail or Google Workspace",
     "ctaMicrosoft": "Connect Microsoft 365",
@@ -147,7 +147,7 @@
       },
       {
         "q": "Is company email stored on your servers?",
-        "a": "No. The mail your agent reads is fetched live from your provider for each request and is not kept. What we store is the encrypted token or password for each mailbox. A message you schedule for later is the exception: we store it until it is sent, and keep a record in your history afterwards."
+        "a": "No. The mail your agent reads is fetched live from your provider for each request and is not kept. What we store is the encrypted token or password for each mailbox. A few features keep part of a message for a limited time: scheduled sends, sends held for approval, follow-ups and snoozes, and the automation log. The security page lists each one."
       },
       {
         "q": "What if a colleague needs access too?",

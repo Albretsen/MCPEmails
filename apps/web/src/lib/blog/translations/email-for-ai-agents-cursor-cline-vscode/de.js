@@ -1,22 +1,22 @@
 const translation = {
   title: 'E-Mail für KI-Agenten in Cursor, Cline und VS Code',
-  description: 'Geben Sie Ihrem Coding-Agenten in Cursor, Cline und VS Code E-Mail-Zugriff: Cursor per OAuth, Cline per API-Schlüssel mit Scopes über MCP. Die Einrichtung.',
+  description: 'Geben Sie Ihrem Coding-Agenten in Cursor, Cline und VS Code E-Mail-Zugriff: Cursor und VS Code per OAuth, Cline und Skripte per API-Schlüssel mit Scopes.',
   coverAlt: 'E-Mail-Zugriff für KI-Coding-Agenten in Cursor, Cline und VS Code über MCP einrichten',
-  content: `Die Kurzfassung: Damit ein Coding-Agent in Ihrem Editor auf ein echtes Postfach zugreifen kann, richten Sie ihn auf einen einzigen MCP-Endpunkt aus: \`https://www.mcpemails.com/api/mcp\`. Cursor beherrscht OAuth, also fügen Sie die URL ein und melden sich an. Cline, die reine MCP-Konfiguration von VS Code und eigene Skripte machen den OAuth-Ablauf nicht mit. Sie authentifizieren sich deshalb mit einem API-Schlüssel mit begrenzten Scopes, der als \`Authorization: Bearer\`-Header mitgeschickt wird. Gleicher Endpunkt, gleiche Tools, zwei Wege hinein.
+  content: `Die Kurzfassung: Damit ein Coding-Agent in Ihrem Editor auf ein echtes Postfach zugreifen kann, richten Sie ihn auf einen einzigen MCP-Endpunkt aus: \`https://mcpemails.com/api/mcp\`. Cursor und VS Code beherrschen OAuth, also fügen Sie die URL ein und melden sich an. Cline, JetBrains und eigene Skripte machen den OAuth-Ablauf nicht mit. Sie authentifizieren sich deshalb mit einem API-Schlüssel mit begrenzten Scopes, der als \`Authorization: Bearer\`-Header mitgeschickt wird. Gleicher Endpunkt, gleiche Tools, zwei Wege hinein.
 
 Diese Anleitung behandelt beide Wege, zeigt, wie Sie einen API-Schlüssel erstellen, der genau auf \`read:email\` und \`send:email\` begrenzt ist, und endet mit einem Entwickler-Workflow, den ich selbst nutze: Der Agent sortiert mein Postfach und verschickt Antworten, ohne dass ich den Editor verlasse. Wenn Sie zuerst den Überblick möchten, beginnen Sie mit der Grundlagenanleitung, [wie Sie Ihrem KI-Agenten Zugriff auf E-Mail geben](/blog/how-to-give-your-ai-agent-email-access).
 
 ## Bevor Sie einen Client anbinden: Postfach verbinden
 
-Der MCP-Server besitzt Ihre E-Mails nicht. Er vermittelt eine Live-Verbindung zu dem Anbieter, den Sie ohnehin nutzen, ruft Nachrichten beim Aufruf ab und verwirft sie danach. Von Ihren E-Mails wird nichts gespeichert. Schritt eins findet deshalb im Dashboard statt, nicht im Editor.
+Der MCP-Server besitzt Ihre E-Mails nicht. Er vermittelt eine Live-Verbindung zu dem Anbieter, den Sie ohnehin nutzen, ruft Nachrichten beim Aufruf ab und verwirft sie danach. Die E-Mails, die Ihr Agent liest, werden nicht gespeichert. Schritt eins findet deshalb im Dashboard statt, nicht im Editor.
 
 Öffnen Sie **Dashboard → Postfächer → Postfach verbinden** und wählen Sie einen Anbieter:
 
 - **Gmail** → ein Google-App-Passwort über IMAP. Aktivieren Sie die Bestätigung in zwei Schritten, erstellen Sie unter myaccount.google.com/apppasswords ein App-Passwort und fügen Sie die 16 Buchstaben zusammen mit Ihrer vollständigen Gmail-Adresse ein. Ein Google-Workspace-Administrator kann App-Passwörter für die Domain abschalten.
 - **Outlook / Microsoft 365** → OAuth über „Mit Microsoft anmelden“, kein App-Passwort. Private Konten bei Outlook.com, Hotmail, Live und MSN verbinden sich sofort. Bei einem Microsoft-365-Konto von Arbeit oder Schule muss eventuell zuerst ein IT-Administrator die App einmal für die ganze Organisation freigeben. Das Dashboard gibt Ihnen einen Link, den Sie weiterleiten können.
-- **iCloud, Fastmail, Yahoo, Zoho oder ein beliebiger IMAP-Host** → ein app-spezifisches Passwort. Erstellen Sie es in den Einstellungen des Anbieters (bei iCloud unter appleid.apple.com) und fügen Sie es ein.
+- **iCloud, Fastmail, Yahoo, Zoho oder ein beliebiger IMAP-Host** → ein app-spezifisches Passwort. Erstellen Sie es in den Einstellungen des Anbieters (bei iCloud unter account.apple.com) und fügen Sie es ein.
 
-Fastmail bietet außerdem die Fastmail-Anmeldung, dort können Sie das App-Passwort also überspringen. Für iCloud oder Fastmail finden Sie die Details pro Anbieter in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude). Für Outlook lesen Sie [Outlook und Microsoft 365 verbinden](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
+Fastmail und Zoho bieten außerdem eine eigene Anmeldung (**Mit Fastmail anmelden**, **Mit Zoho anmelden**), dort können Sie das App-Passwort also überspringen. Für iCloud oder Fastmail finden Sie die Details pro Anbieter in der [Anleitung für iCloud, Fastmail und IMAP](/blog/connect-icloud-fastmail-imap-to-claude). Für Outlook lesen Sie [Outlook und Microsoft 365 verbinden](/blog/connect-outlook-microsoft-365-ai-agent-mcp).
 
 Sobald ein Postfach verbunden ist, erreicht Ihr Agent es über Tools. Sie fügen nie eine UUID oder ein Passwort in Ihre Editor-Konfiguration ein.
 
@@ -25,17 +25,17 @@ Sobald ein Postfach verbunden ist, erreicht Ihr Agent es über Tools. Sie fügen
 Cursor unterstützt OAuth 2.0 für MCP-Server, und das ist der bequeme Weg. Es gibt keinen API-Schlüssel und kein Geheimnis, das Sie in einer Konfigurationsdatei verwalten müssen.
 
 1. Öffnen Sie die Einstellungen von Cursor und suchen Sie den Bereich für MCP-Server.
-2. Fügen Sie einen neuen Server mit der URL \`https://www.mcpemails.com/api/mcp\` hinzu.
+2. Fügen Sie einen neuen Server mit der URL \`https://mcpemails.com/api/mcp\` hinzu.
 3. Cursor öffnet ein Browserfenster. Melden Sie sich bei Ihrem MCPEmails-Konto an und wählen Sie auf dem Zustimmungsbildschirm, wie viel Zugriff der Agent bekommt: **Nur-Lese-Zugriff**, **Standard** oder **Vollzugriff**, oder unter **Benutzerdefiniert** jede Berechtigung einzeln.
 4. Die Verbindung wird grün, und die E-Mail-Tools erscheinen in der Tool-Liste von Cursor.
 
 Technisch ist das der OAuth-2.0-Authorization-Code-Flow mit PKCE, und das Token in Cursor ist genau auf das begrenzt, was Sie genehmigt haben. Haben Sie nur \`read:email\` erteilt, kann der Agent schlicht nicht senden. Wenn Sie fertig sind, widerrufen Sie die Verbindung mit einem Klick unter **Dashboard → API-Schlüssel** (dort liegen auch die OAuth-Freigaben), und Cursor verliert den Zugriff sofort.
 
-Claude Desktop und claude.ai folgen demselben Ablauf aus Einfügen und Genehmigen, falls Sie diese ebenfalls nutzen.
+VS Code folgt demselben Ablauf: Führen Sie in der Befehlspalette **MCP: Add Server** aus, wählen Sie **HTTP**, fügen Sie die URL ein und genehmigen Sie die Anmeldung. Dasselbe gilt für Claude Desktop und claude.ai, falls Sie diese ebenfalls nutzen.
 
-## Cline, reines VS Code und eigene Skripte: API-Schlüssel verwenden
+## Cline, JetBrains und eigene Skripte: API-Schlüssel verwenden
 
-Cline, die einfache \`mcp\`-Konfiguration in VS Code, JetBrains und alles, was Sie selbst skripten, implementieren den OAuth-Handshake nicht. Für diese Clients erstellen Sie einen API-Schlüssel und senden ihn als Bearer-Token. Das ist auch die richtige Wahl für CI-Jobs und Automatisierung per Cron, bei denen niemand einen Freigabebildschirm anklicken kann.
+Cline, JetBrains und alles, was Sie selbst skripten, implementieren den OAuth-Handshake nicht. Für diese Clients erstellen Sie einen API-Schlüssel und senden ihn als Bearer-Token. Das ist auch die richtige Wahl für CI-Jobs und Automatisierung per Cron, bei denen niemand einen Freigabebildschirm anklicken kann.
 
 ### Schritt 1: API-Schlüssel mit begrenzten Scopes erstellen
 
@@ -48,15 +48,16 @@ Erteilen Sie nur, was der Client braucht. Ein Triage-Assistent mit Lesezugriff h
 
 ### Schritt 2: Schlüssel in die Client-Konfiguration eintragen
 
-Für Cline (und die meisten MCP-Setups in VS Code) fügen Sie den Server mit dem Bearer-Header in die MCP-Konfigurations-JSON ein:
+Für Cline fügen Sie den Server entweder im Tab **Remote Servers** hinzu (URL einfügen, Transport Type auf **Streamable HTTP** stellen, dann einen \`Authorization\`-Header mit dem Wert \`Bearer\`, einem Leerzeichen und Ihrem Schlüssel hinzufügen), oder Sie öffnen **Configure MCP Servers** und fügen Folgendes in \`cline_mcp_settings.json\` ein. Das startet das npm-Paket \`mcpemails\`, das jeden Aufruf mit Ihrem Schlüssel an den Endpunkt weitergibt:
 
 \`\`\`json
 {
   "mcpServers": {
     "mcpemails": {
-      "url": "https://www.mcpemails.com/api/mcp",
-      "headers": {
-        "Authorization": "Bearer YOUR_API_KEY"
+      "command": "npx",
+      "args": ["-y", "mcpemails"],
+      "env": {
+        "MCPEMAILS_API_KEY": "YOUR_API_KEY"
       }
     }
   }
@@ -66,7 +67,7 @@ Für Cline (und die meisten MCP-Setups in VS Code) fügen Sie den Server mit dem
 Ein einfacher cURL-Aufruf, um den Schlüssel zu prüfen, bevor Sie einen Editor anfassen:
 
 \`\`\`bash
-curl -s https://www.mcpemails.com/api/mcp \\
+curl -s https://mcpemails.com/api/mcp \\
   -H "Authorization: Bearer YOUR_API_KEY" \\
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
@@ -82,7 +83,7 @@ Beide Wege bieten dieselben Funktionen. Eine Handvoll zusammengefasster, aktions
 - \`email_read\` (Aktion \`list\`): seitenweise, neueste zuerst.
 - \`email_read\` (Aktion \`read\`): geparster Klartext, optional bereinigtes HTML, Anhänge.
 - \`email_read\` (Aktion \`search\`): Suche nach Absender, Betreff, Datum, Ungelesen-Status und weiteren strukturierten Feldern, übersetzt in die eigene Suche des jeweiligen Anbieters.
-- \`email_compose\` (Aktion \`send\`): Verfassen mit CC/BCC, HTML und Anhängen bis 10 MB.
+- \`email_compose\` (Aktion \`send\`): Verfassen mit CC/BCC, HTML und Anhängen bis 15 MB.
 - \`email_compose\` (Aktion \`reply\`): setzt die Header In-Reply-To und References für Sie, damit der Verlauf erhalten bleibt.
 
 Es gibt weitere Tools für Markierungen und Verschieben (\`email_organize\`), Ordner, geplantes Senden und Kontakte, aber diese wenigen erledigen den Großteil der echten Arbeit.
@@ -107,11 +108,11 @@ Eine Einschränkung gibt es: Die MCP-Tools melden sich nie von selbst bei Ihnen.
 
 Wenn Sie den Server aus einem Cron-Job oder einer engen Agenten-Schleife ansteuern, beachten Sie die Limits. Jeder Tarif hat eine Obergrenze pro Minute für den gesamten Workspace, und jeder API-Schlüssel erhält Minuten-, Stunden- und Tagesfenster, die nach diesem Tarif bemessen sind: Ein Schlüssel kann die volle Minuten-Obergrenze des Tarifs nutzen, mehrere Schlüssel teilen sie sich. Erfolgreiche \`tools/call\`-Antworten tragen \`RateLimit-Limit\`, \`RateLimit-Remaining\` und \`RateLimit-Reset\`, ein 429 trägt \`Retry-After\`. Die Obergrenze jedes Tarifs finden Sie auf der [Preisseite](/pricing).
 
-Erreichen Sie ein Ratenlimit, gibt der Server einen wiederholbaren Fehler (Code \`-32003\`) mit \`data.retry_after\` in Sekunden zurück. Halten Sie sich daran: Warten Sie so lange und versuchen Sie es dann erneut. Nicht alles lässt sich wiederholen: Erreicht ein Workspace ein Nutzungslimit seines Tarifs, liefert der Aufruf ein normales Tool-Ergebnis mit \`isError: true\` und einem \`_meta["com.mcpemails/usage_limit"]\`-Block. Es gibt kein \`retry_after\`, und kein Wiederholen hilft vor \`reset_at\`. Wiederholen Sie außerdem nie blind einen Versand mit \`email_compose\` nach einem allgemeinen Fehler, sonst verschicken Sie Duplikate. Prüfen Sie zuerst, ob die E-Mail tatsächlich gesendet wurde.
+Erreichen Sie ein Ratenlimit, gibt der Server einen wiederholbaren Fehler (Code \`-32003\`) mit \`data.retry_after\` in Sekunden zurück. Halten Sie sich daran: Warten Sie so lange und versuchen Sie es dann erneut. Nicht alles lässt sich wiederholen: Erreicht ein Workspace ein Nutzungslimit seines Tarifs, liefert der Aufruf ein normales Tool-Ergebnis mit \`isError: true\` und einem \`_meta["com.mcpemails/usage_limit"]\`-Block. Es gibt kein \`retry_after\`, und kein Wiederholen hilft vor \`reset_at\`. Wiederholen Sie außerdem nie blind einen Versand mit \`email_compose\` nach einem allgemeinen Fehler, sonst verschicken Sie Duplikate. Prüfen Sie zuerst mit \`email_read\` und der Aktion \`send_status\`, ob die E-Mail hinausgegangen ist.
 
 ## Fazit
 
-Mit Cursor sind Sie über eine URL und eine Anmeldung verbunden. Alles andere braucht einen Schlüssel mit begrenzten Scopes und einen Bearer-Header. Beide Wege nutzen denselben Endpunkt und dieselben Tools, und beide halten Ihre Zugangsdaten aus Ihrem Repository und aus dem Kontext des Modells heraus. Sie nutzen ChatGPT oder Codex außerhalb des Editors? Die [Anleitung für E-Mail in ChatGPT](/blog/connect-chatgpt-to-email) deckt beides ab.
+Mit Cursor und VS Code sind Sie über eine URL und eine Anmeldung verbunden. Cline, JetBrains und Skripte brauchen einen Schlüssel mit begrenzten Scopes. Beide Wege nutzen denselben Endpunkt und dieselben Tools, und beide halten Ihre Zugangsdaten aus Ihrem Repository und aus dem Kontext des Modells heraus. Sie nutzen ChatGPT oder Codex außerhalb des Editors? Die [Anleitung für E-Mail in ChatGPT](/blog/connect-chatgpt-to-email) deckt beides ab.
 
 [Kostenlos starten](/signup) und Ihr erstes Postfach verbinden, oder lesen Sie die [Dokumentation](/docs) mit der vollständigen Tool-Referenz.`,
 };

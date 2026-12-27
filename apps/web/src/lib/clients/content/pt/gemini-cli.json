@@ -3,7 +3,8 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md"
+    "https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md",
+    "https://github.com/google-gemini/gemini-cli (README, read 2026-12-26: for Gemini Code Assist Standard and Enterprise, Code Assist for GitHub and legacy paid API or Vertex keys; free access and Google AI Pro and Ultra moved to Antigravity CLI on 2026-06-18)"
   ],
   "meta": {
     "title": "Servidor MCP de e-mail no Gemini CLI: Outlook, Gmail, IMAP",
@@ -13,11 +14,11 @@
     "eyebrow": "Gemini CLI + e-mail",
     "titleLine1": "Adicione um servidor MCP de e-mail ao Gemini CLI",
     "titleLine2": "com um único comando",
-    "lead": "Rode gemini mcp add, faça login uma vez e o Gemini CLI poderá ler, pesquisar, enviar, responder, encaminhar, agendar e organizar e-mails pelo terminal. Funciona do mesmo jeito com Outlook, Microsoft 365, Gmail, iCloud, Yahoo e qualquer caixa de correio IMAP.",
+    "lead": "O Gemini CLI agora é para organizações com licença do Gemini Code Assist Standard ou Enterprise, do Code Assist for GitHub, ou com uma chave paga mais antiga da API ou do Vertex. Se é o seu caso, rode gemini mcp add, faça login uma vez e o Gemini CLI poderá ler, pesquisar, enviar, responder, encaminhar, agendar e organizar e-mails no Outlook, no Microsoft 365, no Gmail, no iCloud, no Yahoo ou em qualquer caixa de correio IMAP. As contas gratuitas e as dos planos Google AI passaram para a Antigravity CLI em 18 de junho de 2026; nesse caso, use o guia do Antigravity ou o guia do app Gemini.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth descoberto automaticamente",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Para dar ao Gemini CLI acesso ao seu e-mail, rode gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, ou adicione uma entrada em mcpServers no ~/.gemini/settings.json com httpUrl apontando para essa URL. Depois rode /mcp auth mcpemails dentro da CLI e faça login no MCPEmails pelo navegador. Cobre Outlook, Microsoft 365, Gmail, iCloud, Yahoo e qualquer caixa de correio IMAP, sem chave de API e sem projeto no Google Cloud."
+    "answer": "Para dar ao Gemini CLI acesso ao seu e-mail, rode gemini mcp add --transport http mcpemails https://mcpemails.com/api/mcp, ou adicione uma entrada em mcpServers no ~/.gemini/settings.json com httpUrl apontando para essa URL. Depois rode /mcp auth mcpemails dentro da CLI e faça login no MCPEmails pelo navegador. Cobre Outlook, Microsoft 365, Gmail, iCloud, Yahoo e qualquer caixa de correio IMAP, sem chave de API e sem projeto no Google Cloud. O próprio Gemini CLI está limitado a licenças do Gemini Code Assist e a chaves pagas mais antigas da API ou do Vertex; contas gratuitas e dos planos Google AI usam a Antigravity CLI ou o app Gemini."
   },
   "method": {
     "title": "Como o Gemini CLI se conecta ao servidor MCP: OAuth, sem chave de API",
@@ -47,8 +48,8 @@
       "p": "Nas configurações do Gemini CLI, <code>httpUrl</code> seleciona Streamable HTTP, que é o que o MCPEmails fala. Um trecho copiado de um guia do Cursor usa <code>url</code>, e o Antigravity usa <code>serverUrl</code> no seu próprio arquivo de configuração. Nenhum dos dois dá uma conexão funcionando aqui."
     },
     {
-      "h": "Contas gratuitas e Google One agora usam a Antigravity CLI",
-      "p": "Desde 18 de junho de 2026, o Google passou as contas gratuitas e Google One do Gemini CLI para a Antigravity CLI. Lá o comando é <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>, seguido de <code>/mcp</code> e <b>Authenticate</b>. O guia do Antigravity traz os passos completos."
+      "h": "Contas gratuitas e dos planos Google AI agora usam a Antigravity CLI",
+      "p": "Desde 18 de junho de 2026, o Gemini CLI é para licenças do Gemini Code Assist Standard e Enterprise, do Code Assist for GitHub e para chaves pagas mais antigas da API ou do Vertex. O Google passou as contas gratuitas e os planos Google AI Pro e Ultra para a Antigravity CLI. Lá o comando é <code>agy mcp add --type http mcpemails https://mcpemails.com/api/mcp</code>, seguido de <code>/mcp</code> e <b>Authenticate</b>. O guia do Antigravity traz os passos completos, e o guia do Gemini cobre o app Gemini."
     },
     {
       "h": "Se o navegador não abrir, rode /mcp auth",
@@ -87,7 +88,7 @@
     },
     {
       "q": "Quais caixas de correio o Gemini CLI alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha de app. Qualquer outra caixa de correio por IMAP e SMTP."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez. Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app. Qualquer outra caixa de correio por IMAP e SMTP."
     },
     {
       "q": "Meu e-mail fica armazenado nos seus servidores?",

@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Toutes les formules incluent : e-mails récupérés en direct, jamais stockés · identifiants chiffrés au repos · données stockées dans l'UE (Stockholm)",
-    "business": "Une seule personne gère plusieurs boîtes d'entreprise ? C'est Pro, jusqu'à 10. <business>Voyez comment toutes les boîtes professionnelles tournent sur un seul agent</business>."
+    "business": "Une seule personne gère plusieurs boîtes d'entreprise ? C'est Pro, jusqu'à 10. <business>Voyez comment toutes les boîtes professionnelles tournent sur un seul agent</business>.",
+    "chinaWallets": "En Chine continentale, vous pouvez payer avec Alipay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
+    "chinaWalletsWechat": "En Chine continentale, vous pouvez payer avec WeChat Pay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire.",
+    "chinaWalletsCny": "En Chine continentale, vous pouvez payer avec Alipay ou WeChat Pay : <pass>Personal pendant 3 mois, {price}</pass>. Un seul paiement, rien ne se renouvelle, et aucune carte internationale n'est nécessaire."
   },
   "enterprise": {
     "title": "Enterprise : parlons-en",
@@ -133,8 +136,8 @@
         "rows": {
           "gmail": "Gmail (mot de passe d'application Google)",
           "outlook": "Outlook / Microsoft 365 (connexion avec Microsoft)",
-          "fastmail": "Fastmail (connexion ou mot de passe d'application)",
-          "appPassword": "iCloud, Yahoo, Zoho, Yandex (mot de passe d'application)",
+          "fastmail": "Fastmail, Zoho (connexion ou mot de passe d'application)",
+          "appPassword": "iCloud, Yahoo, Yandex (mot de passe d'application)",
           "imap": "Toute boîte IMAP / SMTP"
         }
       },
@@ -244,7 +247,7 @@
       },
       {
         "q": "Quels fournisseurs d'e-mail sont pris en charge ?",
-        "a": "Gmail et Google Workspace se connectent avec un mot de passe d'application Google via IMAP. Outlook et Microsoft 365 se connectent via la connexion avec Microsoft (OAuth) : les comptes personnels se connectent directement, et un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois. Fastmail se connecte via la connexion avec Fastmail ou avec un mot de passe d'application. iCloud, Yahoo, Zoho et Yandex se connectent avec un mot de passe d'application, et toute autre boîte fonctionne via le connecteur IMAP / SMTP générique."
+        "a": "Gmail et Google Workspace se connectent avec un mot de passe d'application Google via IMAP. Outlook et Microsoft 365 se connectent via la connexion avec Microsoft (OAuth) : les comptes personnels se connectent directement, et un compte professionnel ou scolaire peut nécessiter que son administrateur informatique approuve l'application une fois. Fastmail et Zoho se connectent avec leur propre connexion ou un mot de passe d'application. iCloud, Yahoo et Yandex se connectent avec un mot de passe d'application, et toute autre boîte fonctionne via le connecteur IMAP / SMTP générique."
       },
       {
         "q": "Existe-t-il une politique de remboursement ?",

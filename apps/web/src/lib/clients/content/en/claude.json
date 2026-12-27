@@ -4,21 +4,24 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
     "title": "Connect Email to Claude: Gmail, Outlook, IMAP MCP Setup",
-    "description": "Add a real inbox to claude.ai and Claude Desktop as a custom connector. Paste one URL, authorize with OAuth, then read, search, send and schedule mail."
+    "description": "Connect Yahoo, iCloud, Outlook, Gmail or any IMAP inbox to Claude. Press Add to Claude or paste one URL, sign in with OAuth, then read, search and send mail."
   },
   "hero": {
     "eyebrow": "Claude + email",
     "titleLine1": "Connect your inbox to Claude",
     "titleLine2": "as a custom connector",
-    "lead": "Claude has no mail client of its own. MCPEmails is the hosted MCP server that gives it one: read, search, send, reply, forward, schedule and organize real mail from claude.ai or Claude Desktop.",
+    "lead": "Claude has its own Gmail and Microsoft 365 connectors. MCPEmails is a hosted MCP server that adds every other mailbox, such as Yahoo, iCloud and any IMAP host, puts several mailboxes in one chat and can hold every send for your approval. It works in claude.ai, Claude Desktop and the Claude phone apps.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "In claude.ai or Claude Desktop, open Customize, Connectors, click + Add, then Add custom connector. Name it MCPEmails, paste https://mcpemails.com/api/mcp, click Continue, keep the detected sign-in settings, click Add and sign in with MCPEmails. There is no API key to create and no config file to edit."
+    "answer": "To connect email to Claude, press Add to Claude on this page: the Add custom connector form opens with the server URL filled in, on a computer or a phone. Click Continue, keep the sign-in option Claude detected, click Add and sign in with MCPEmails; there is no API key to create and no config file to edit. By hand, open Customize, Connectors in claude.ai or Claude Desktop, click + Add, then Add custom connector, and paste https://mcpemails.com/api/mcp."
   },
   "method": {
     "title": "How Claude connects: OAuth, no API key",
@@ -34,16 +37,16 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Open the connector page",
-      "p": "In claude.ai or Claude Desktop, open <b>Customize</b>, then <b>Connectors</b>. Click <b>+ Add</b>, then <b>Add custom connector</b>."
+      "h": "Open the form with Add to Claude",
+      "p": "Press <b>Add to Claude</b> at the top of this page. The <b>Add custom connector</b> form opens with the server URL filled in, and Claude shows a notice that an external link filled in the form. The button works on a phone too; if the Claude app opens without the form, open the link in your phone's browser. By hand: in claude.ai or Claude Desktop, open <b>Customize</b>, then <b>Connectors</b>, click <b>+ Add</b>, then <b>Add custom connector</b>."
     },
     {
       "h": "Add the server",
-      "p": "Enter a name such as MCPEmails, paste <code>https://mcpemails.com/api/mcp</code> as the URL and click <b>Continue</b>. Review the detected sign-in settings (the defaults are fine), then click <b>Add</b>."
+      "p": "Paste <code>https://mcpemails.com/api/mcp</code> as the server URL, or check it if the button filled it in, and enter the name MCPEmails if the form asks for one. Click <b>Continue</b>, keep the sign-in option Claude detected and click <b>Add</b>. Claude shows this form in more than one version: some ask for the name before the URL, and some have a second <b>Continue</b>."
     },
     {
       "h": "Sign in and turn it on",
-      "p": "Sign in with MCPEmails and approve the scopes you want Claude to hold. No API key needed. In a chat, click <b>+</b> at the lower left, choose <b>Connectors</b> and toggle MCPEmails on."
+      "p": "Click <b>Connect</b> if Claude shows it, then sign in with MCPEmails and approve the scopes you want Claude to hold. No API key needed. In a chat, click <b>+</b> at the lower left, choose <b>Connectors</b> and toggle MCPEmails on."
     }
   ],
   "gotchas": [
@@ -61,7 +64,7 @@
     },
     {
       "h": "Free holds one custom connector, and on Team and Enterprise an Owner adds it",
-      "p": "The Free plan allows one custom connector at most; on Pro and Max you can add as many as you need. On Team and Enterprise, an Owner adds MCPEmails under <b>Organization settings</b>, <b>Connectors</b>. Members then open <b>Customize</b>, <b>Connectors</b>, find it and click <b>Connect</b> to sign in."
+      "p": "The Free plan allows one custom connector at most; on Pro, Max and Ultra you can add as many as you need. On Team and Enterprise, an Owner adds MCPEmails under <b>Organization settings</b>, <b>Connectors</b>. The Add to Claude button works for an Owner too: it opens the organization form, and the connector is then offered to every member. Members open <b>Customize</b>, <b>Connectors</b>, find it and click <b>Connect</b> to sign in."
     }
   ],
   "limits": [
@@ -80,11 +83,11 @@
     },
     {
       "q": "Which mailboxes can Claude reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
     },
     {
       "q": "Can Claude send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",
@@ -92,7 +95,7 @@
     },
     {
       "q": "Does this work in Claude Desktop as well as claude.ai?",
-      "a": "Yes. Both reach custom connectors from the same Customize, Connectors page and both hold the same connection, so a mailbox added in one is available in the other. For the terminal, see the separate Claude Code guide."
+      "a": "Yes. Both reach custom connectors from the same Customize, Connectors page and both hold the same connection, so a mailbox added in one is available in the other. The connection also shows up in the Claude apps for iPhone and Android. For the terminal, see the separate Claude Code guide."
     }
   ],
   "ctaBand": {

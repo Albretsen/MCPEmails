@@ -4,99 +4,102 @@
     "apps/web/messages/en/docs.json",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/.well-known/oauth-protected-resource/route.ts",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp"
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: Free, Pro, Max, Ultra, Team and Enterprise; Free is limited to one custom connector; URL first, one Continue, \"Check the name Claude filled in\", Add; owners add for Team and Enterprise)",
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: the same form with the name first and two Continues; connectors on Claude, Cowork, Claude Desktop and Claude Mobile; installing on mobile is in beta)",
+    "https://claude.com/docs/connectors/building/directory-vs-custom (the add-custom-connector link with connectorName and connectorUrl; an owner is taken to the organization form)",
+    "apps/web/src/lib/clients/install-links.mjs (claudeInstallHref: the Add to Claude button in the page hero)"
   ],
   "meta": {
-    "title": "将邮箱连接到 Claude：Gmail、Outlook 与 IMAP 的 MCP 设置",
-    "description": "以自定义连接器的方式为 claude.ai 和 Claude Desktop 接入真实收件箱。粘贴一个 URL，通过 OAuth 授权，Claude 即可读取、搜索、发送和定时发送邮件。1 个收件箱免费。"
+    "title": "Claude 连接邮箱：QQ邮箱、Outlook、Gmail、IMAP 的 MCP 接入教程",
+    "description": "Claude 接入邮箱：点击“添加到 Claude”或粘贴一个服务器地址，OAuth 登录后，Claude 就能读取、搜索和收发 Yahoo、iCloud、Outlook、Gmail、QQ邮箱或其他 IMAP 邮箱里的邮件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "Claude + 邮件",
-    "titleLine1": "把你的收件箱连接到 Claude",
-    "titleLine2": "作为自定义连接器",
-    "lead": "Claude 没有自己的邮件客户端。MCPEmails 就是为它提供邮件能力的托管 MCP 服务器：在 claude.ai 或 Claude Desktop 中读取、搜索、发送、回复、转发、定时发送和整理真实邮件。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "OAuth，无需 API 密钥",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "在 claude.ai 或 Claude Desktop 中依次打开 Customize、Connectors，点击 + Add，然后点击 Add custom connector。将其命名为 MCPEmails，粘贴 https://mcpemails.com/api/mcp ，点击 Continue，保留检测到的登录设置，点击 Add，然后用 MCPEmails 登录。不需要创建 API 密钥，也不需要编辑配置文件。"
+    "eyebrow": "Claude + 邮箱",
+    "titleLine1": "把邮箱接入 Claude",
+    "titleLine2": "用自定义连接器",
+    "lead": "Claude 自带 Gmail 和 Microsoft 365 连接器。MCPEmails 是托管的邮箱 MCP 服务器，补上其他所有邮箱，比如 QQ邮箱、163 邮箱、Yahoo、iCloud 和任何提供 IMAP 的邮箱；一个对话里可以同时用多个邮箱，每封邮件还可以先等你批准再发出。claude.ai、Claude Desktop 和 Claude 手机 App 里都能用。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "把邮箱接入 Claude：点击本页的“添加到 Claude”，“Add custom connector”表单会打开，服务器地址已经填好，电脑和手机都可以。点击“Continue”，保留 Claude 检测到的登录方式，点击“Add”，再用 MCPEmails 账户登录；不用创建 API 密钥，也不用改配置文件。手动添加：在 claude.ai 或 Claude Desktop 里打开 Customize → Connectors，点击“+ Add”，再点击“Add custom connector”，粘贴 https://mcpemails.com/api/mcp。"
   },
   "method": {
-    "title": "Claude 如何连接：OAuth，无需 API 密钥",
-    "body": "Claude 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "Claude 怎样连接：OAuth 登录，不需要 API 密钥",
+    "body": "Claude 对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌一小时后过期，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
   },
   "answerSection": {
-    "title": "哪些 MCP 服务器可以在 Claude Desktop 中处理邮件？",
-    "body": "Claude Desktop 支持以自定义连接器方式添加的任何远程 MCP 服务器，因此 MCPEmails 这类托管邮件服务器在其中的用法与 claude.ai 完全相同：打开 <b>Customize</b>、<b>Connectors</b>，添加 <code>https://mcpemails.com/api/mcp</code> 并登录。这一个 URL 即可覆盖 Gmail、Outlook.com、Microsoft 365、iCloud、Yahoo 和任意 IMAP 邮箱。Claude 自带的 Gmail 和 Microsoft 365 连接器也会出现在 Claude Desktop 中，但每个只支持一个服务商，而且 Microsoft 365 连接器只在 Free、Pro、Max 和 Ultra 计划上接受个人 Outlook.com 账户，且不支持附件。通过 <code>claude_desktop_config.json</code> 启动的本地服务器也可以使用，它们运行在你的电脑上，并把邮箱登录信息保存在本地文件中。"
+    "title": "Claude Desktop 可以用哪些邮箱 MCP 服务器？",
+    "body": "Claude Desktop 可以把任何远程 MCP 服务器添加为自定义连接器，所以 MCPEmails 这样的托管邮箱服务器在那里的用法和 claude.ai 完全一样：打开 <b>Customize</b> → <b>Connectors</b>，添加 <code>https://mcpemails.com/api/mcp</code>，然后登录。这一个地址涵盖 Gmail、Outlook.com、Microsoft 365、iCloud、Yahoo、QQ邮箱、163 邮箱和任何 IMAP 邮箱。Claude 自带的 Gmail 和 Microsoft 365 连接器在 Claude Desktop 里也有，但每个只对应一家服务商；Microsoft 365 连接器只在免费版、Pro、Max 和 Ultra 套餐上接受个人 Outlook.com 账户，而且不支持附件。通过 <code>claude_desktop_config.json</code> 启动的本地服务器也能用；它们运行在你的电脑上，邮箱的登录信息保存在电脑上的文件里。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
-      "h": "打开连接器页面",
-      "p": "在 claude.ai 或 Claude Desktop 中，打开 <b>Customize</b>，然后打开 <b>Connectors</b>。点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
+      "h": "用“添加到 Claude”打开表单",
+      "p": "点击本页顶部的 <b>添加到 Claude</b>。<b>Add custom connector</b> 表单会打开，服务器地址已经填好，Claude 还会提示这个表单是由外部链接填写的。手机上也可以点这个按钮；如果打开的 Claude App 里没有出现表单，请在手机浏览器里打开这个链接。手动添加：在 claude.ai 或 Claude Desktop 里打开 <b>Customize</b> → <b>Connectors</b>，点击 <b>+ Add</b>，再点击 <b>Add custom connector</b>。"
     },
     {
       "h": "添加服务器",
-      "p": "输入名称（例如 MCPEmails），将 <code>https://mcpemails.com/api/mcp</code> 粘贴为 URL，然后点击 <b>Continue</b>。检查检测到的登录设置（保持默认即可），然后点击 <b>Add</b>。"
+      "p": "把 <code>https://mcpemails.com/api/mcp</code> 粘贴为服务器地址；如果是按钮填好的，核对一下。表单要求填名称时，填 MCPEmails。点击 <b>Continue</b>，保留 Claude 检测到的登录方式，再点击 <b>Add</b>。这个表单不止一个版本：有的先填名称再填地址，有的要再点一次 <b>Continue</b>。"
     },
     {
-      "h": "登录并启用",
-      "p": "用 MCPEmails 登录，并批准你希望 Claude 拥有的权限范围。无需 API 密钥。在对话中点击左下角的 <b>+</b>，选择 <b>Connectors</b>，然后打开 MCPEmails 的开关。"
+      "h": "登录并开启",
+      "p": "如果 Claude 显示 <b>Connect</b>，先点击它，然后用 MCPEmails 账户登录，选好交给 Claude 的权限范围并允许。不需要 API 密钥。在对话里点击左下角的 <b>+</b>，选择 <b>Connectors</b>，把 MCPEmails 开启。"
     }
   ],
   "gotchas": [
     {
-      "h": "自定义连接器和 Claude 内置的 Gmail 连接器不是一回事",
-      "p": "Anthropic 提供了自己的 Google 连接器，那是另一条路径：一家服务商，限于一个应用。自定义连接器则是让 Claude 指向一个 MCP 服务器，所以同样的设置能通过一个 URL 同时覆盖 Outlook、iCloud、Fastmail、Zoho、Yandex 以及任何公司 IMAP 邮箱，而同一个 URL 也能在 Cursor、ChatGPT 等客户端中使用。"
+      "h": "自定义连接器和 Claude 自带的 Gmail 连接器不是一回事",
+      "p": "Anthropic 自己提供 Google 连接器，那是另一条路：只对应一家服务商，只在一个应用里。自定义连接器是让 Claude 连接一个 MCP 服务器，所以同样的设置，一个地址就能涵盖 Outlook、iCloud、Fastmail、Zoho、Yandex、QQ邮箱和公司的 IMAP 邮箱，同一个地址在 Cursor、ChatGPT 和其他客户端里也能用。"
     },
     {
-      "h": "权限范围只需批准一次，而令牌能做的也仅限于此",
-      "p": "授权同意页面由我们提供，而不是走个过场。没有 <code>send:email</code> 的令牌无法发送，没有 <code>delete:email</code> 的令牌无法删除，无论模型被要求做什么都一样。如果你希望 Claude 阅读和起草邮件但从不发送，就不要勾选 <code>send:email</code>，改为授予 <code>manage:drafts</code>。"
+      "h": "权限范围只批准一次，令牌能做的事仅限于此",
+      "p": "授权页面是我们的，不是走过场。没有 <code>send:email</code> 的令牌不能发信，没有 <code>delete:email</code> 的令牌不能删除邮件，无论模型收到什么要求都一样。想让 Claude 读邮件、写草稿但不发信，就不要勾选 <code>send:email</code>，改选 <code>manage:drafts</code>。"
     },
     {
-      "h": "连接不会主动推送，所以 Claude 不会自己注意到新邮件",
-      "p": "连接不会把邮件主动推送到对话里。Claude 只有在发起调用时才会看到新邮件，也就是在你提出要求时。像“开始之前先看看有没有财务发来的邮件”这样的固定指令，才能把它变成例行操作；不请求就什么都不会到来。Pro 和 Business 套餐的 webhook 通知的是你自己的工作流或脚本，而不是 Claude 对话。"
+      "h": "连接不会推送，Claude 不会自己发现新邮件",
+      "p": "这个连接不会把邮件推送到对话里。Claude 只有在调用工具时才看到新邮件，也就是你问它的时候。给它一条固定的指令，比如“开始之前，先看看财务有没有发来邮件”，就能把这变成习惯；没有人问，就不会有邮件进来。Pro 和 Business 套餐的 Webhook 通知的是你自己的工作流或脚本，不是 Claude 对话。"
     },
     {
-      "h": "Free 最多一个自定义连接器，Team 和 Enterprise 由 Owner 添加",
-      "p": "Free 套餐最多只能添加一个自定义连接器；Pro 和 Max 可以按需添加。在 Team 和 Enterprise 中，由 Owner 在 <b>Organization settings</b>、<b>Connectors</b> 下添加 MCPEmails。成员随后打开 <b>Customize</b>、<b>Connectors</b>，找到它并点击 <b>Connect</b> 登录。"
+      "h": "免费版只能有一个自定义连接器，Team 和 Enterprise 由 Owner 添加",
+      "p": "Claude 免费版最多添加一个自定义连接器；Pro、Max 和 Ultra 需要多少就能添加多少。在 Team 和 Enterprise 里，由 Owner 在 <b>Organization settings</b> → <b>Connectors</b> 里添加 MCPEmails。Owner 也可以用“添加到 Claude”按钮：它打开的是组织表单，添加后连接器会提供给每位成员。成员打开 <b>Customize</b> → <b>Connectors</b>，找到它，点击 <b>Connect</b> 登录。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，大小取决于套餐。返回 429 时带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件到达时不会唤醒智能体。要处理新到的邮件，可以定时查询；Pro 和 Business 套餐还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。"
   ],
   "faq": [
     {
       "q": "Claude 能读取我的邮件吗？",
-      "a": "它自己不能。Claude 只能通过连接器访问邮箱，而指向 MCPEmails 的自定义连接器就是为它提供连接器的一种方式。连接之后，Claude 可以在你接入的所有收件箱中列出、读取、搜索、发送、回复、转发、整理和定时发送邮件，并仅限于你批准的权限范围。"
+      "a": "它自己不能。Claude 只能通过连接器访问邮箱，把自定义连接器指向 MCPEmails 是其中一种办法。连接之后，Claude 可以列出、读取、搜索、发送、回复、转发、整理和定时发送你所有已连接邮箱里的邮件，能做的事以你批准的权限范围为限。Anthropic 公布的支持地区不包括中国大陆、香港和澳门。"
     },
     {
       "q": "Claude 需要 API 密钥吗？",
-      "a": "不需要。Claude 会与本服务器完成浏览器 OAuth 流程，动态注册自己并通过 PKCE 授权。API 密钥是为无法做到这一点的客户端（例如 Cline 和 JetBrains AI Assistant）以及脚本准备的。"
+      "a": "不需要。Claude 在浏览器里对这个服务器走 OAuth 流程，通过动态注册登记自己，用 PKCE 完成授权。API 密钥是给做不到这一点的客户端（比如 Cline 和 JetBrains AI Assistant）和脚本准备的。"
     },
     {
-      "q": "Claude 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "Claude 这样能用哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次。Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码，Fastmail 和 Zoho 用各自的登录方式或应用专用密码。QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码。其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都通过同一个连接交给 Claude：它会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用粘贴任何 id。"
     },
     {
-      "q": "Claude 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，收件箱所有者还可以在仪表盘中要求人工审批，届时每一次发送、回复、转发、草稿发送和定时发送都会被暂扣，直到有人放行。"
+      "q": "Claude 会不会不经我同意就发邮件？",
+      "a": "只有你允许才会。发信需要 send:email 权限，没有这项权限的密钥或令牌不能发信。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都会等有人批准才发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给 Claude。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，存放在斯德哥尔摩的数据区域，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     },
     {
-      "q": "除了 claude.ai，在 Claude Desktop 中也能用吗？",
-      "a": "能。两者都从同一个 Customize、Connectors 页面访问自定义连接器，并共享同一个连接，所以在其中一个里添加的邮箱在另一个里也能用。终端用法请参阅单独的 Claude Code 指南。"
+      "q": "Claude Desktop 和 claude.ai 都能用吗？",
+      "a": "都能。两者都在同一个 Customize → Connectors 页面管理自定义连接器，用的也是同一个连接，在一处添加的邮箱，另一处也能用。这个连接在 iPhone 和 Android 的 Claude App 里也会出现。终端里的用法见单独的 Claude Code 指南。"
     }
   ],
   "ctaBand": {
-    "title": "给 Claude 一个真正的收件箱",
-    "sub": "几分钟内连接一个邮箱。1 个收件箱永久免费，无需绑卡。"
+    "title": "让 Claude 用上你现有的邮箱",
+    "sub": "几分钟就能连接邮箱。1 个邮箱永久免费，不需要银行卡。"
   }
 }

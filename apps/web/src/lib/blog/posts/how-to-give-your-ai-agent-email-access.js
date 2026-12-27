@@ -7,7 +7,7 @@ const post = {
   coverAlt: 'How to give your AI agent access to email over MCP (MCPEmails)',
   authorId: 'asgeir',
   publishedAt: "2026-06-02T09:00:00.000Z",
-  updatedAt: "2026-09-25T09:00:00.000Z",
+  updatedAt: "2026-12-26T09:00:00.000Z",
   tags: ['MCP', 'AI agents', 'Email', 'Tutorial'],
   featured: true,
   content: `To give an AI agent access to email, you connect your inbox to an MCP server and point your agent at one endpoint URL. The agent then gets a small set of tools for reading, searching, and sending mail. The hard part isn't the agent; it's doing this without leaking your password into a prompt, a log, or a vector store. That last mile is what this guide is about.
@@ -36,7 +36,7 @@ Four design decisions do the heavy lifting. They're the reason I trust this with
 
 ### Email is fetched live and never stored
 
-Every tool call hits your provider in real time: IMAP/SMTP for Gmail, iCloud, Fastmail and the rest, or Microsoft Graph for Outlook. Message bodies, subjects, and attachments are handed to the agent and discarded immediately. Nothing is cached, indexed, or warehoused. The only thing persisted per inbox is the credential needed to make the next call. If you want the long version of why this matters, read [why "email never stored" matters](/blog/why-email-never-stored-matters).
+Every tool call hits your provider in real time: IMAP/SMTP for Gmail, iCloud, Fastmail and the rest, or Microsoft Graph for Outlook. Message bodies, subjects, and attachments are handed to the agent and discarded immediately. The mail your agent reads is not cached, indexed, or warehoused. What is kept is the encrypted credential for each inbox, plus what a feature you turn on needs, such as a scheduled email or a send waiting for your approval. If you want the long version of why this matters, read [why "email never stored" matters](/blog/why-email-never-stored-matters).
 
 ### Credentials are AES-256-GCM encrypted at rest
 
@@ -57,10 +57,10 @@ A handful of consolidated, action-based tools cover the whole surface area: read
 - \`inbox_list\`: discover connected accounts and their capabilities
 - \`email_read\` (action \`list\`): paginated, newest-first, per inbox
 - \`email_read\` (action \`read\`): parsed plain text, optional sanitized HTML, optional attachments
-- \`email_read\` (action \`search\`): provider-native syntax (Gmail operators, Outlook KQL, IMAP text search)
-- \`email_compose\` (action \`send\`): compose with CC/BCC, HTML, and attachments up to 10 MB total
+- \`email_read\` (action \`search\`): structured fields (sender, subject, dates, unread) translated to each provider's own search
+- \`email_compose\` (action \`send\`): compose with CC/BCC, HTML, and attachments up to 15 MB total
 - \`email_compose\` (action \`reply\`): same, and it sets the threading headers (In-Reply-To, References) for you
-- \`email_organize\`: move, delete, flag, or archive (one action per call)
+- \`email_organize\`: move, copy, flag, or archive (one action per call)
 
 One thing to know up front: the tools themselves are **request and response**. The server answers when your agent asks, and the simplest way to react to new mail is to poll on a schedule, for example \`email_read\` (action \`list\`) with \`unread: true\`. If you want a push instead, Pro and Business workspaces can add a webhook under **API Keys** in the dashboard: MCPEmails then sends a signed POST to your URL when new mail arrives, with message IDs your agent opens with \`email_read\`. The [auto-responder build guide](/blog/build-email-auto-responder-mcp-agent) shows both patterns.
 
@@ -87,7 +87,7 @@ You connect an inbox once in **Dashboard → Inboxes → Connect Inbox**. How yo
 
 ### App-password providers
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex, and any generic IMAP mailbox connect with an app-specific password rather than OAuth. You generate the password in your provider's security settings and paste it into MCPEmails. Gmail app passwords come from your Google Account, and Google requires 2-Step Verification before it will create one. iCloud passwords come from appleid.apple.com; Fastmail takes an app password too (create one in Fastmail settings), or **Sign in with Fastmail** with no password at all. They all ride the same IMAP/SMTP transport and share an identical feature set. The full walkthrough lives in [connect iCloud, Fastmail, or any IMAP inbox to Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex, and any generic IMAP mailbox connect with an app-specific password. You generate the password in your provider's security settings and paste it into MCPEmails. Gmail app passwords come from your Google Account, and Google requires 2-Step Verification before it will create one. iCloud passwords come from account.apple.com; Fastmail takes an app password too (create one in Fastmail settings), or **Sign in with Fastmail** with no password at all, and Zoho has **Sign in with Zoho**. They all ride the same IMAP/SMTP transport and share an identical feature set. The full walkthrough lives in [connect iCloud, Fastmail, or any IMAP inbox to Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Connecting your AI client
 
@@ -95,19 +95,19 @@ Same endpoint, same tools, two ways in depending on whether your client speaks O
 
 ### OAuth-capable clients (no API key)
 
-claude.ai, Claude Desktop, Cursor, and similar clients connect with OAuth 2.0 Authorization Code + PKCE and RFC 7591 Dynamic Client Registration. In claude.ai it's **Customize → Connectors → Add connector**, paste the MCP endpoint URL, click Connect, sign in to your MCPEmails account, and approve. The token carries exactly the access you pick on the consent screen: **Read-only**, **Standard** (adds sending and drafts), **Full access** (adds scheduling, folders and deleting), or a **Custom** set with each permission switched on or off. For step-by-step walkthroughs, see [set up Claude with your inbox](/blog/connect-claude-to-email) and [add your email to ChatGPT](/blog/connect-chatgpt-to-email).
+claude.ai, Claude Desktop, Cursor, and similar clients connect with OAuth 2.0 Authorization Code + PKCE and RFC 7591 Dynamic Client Registration. In claude.ai it's **Customize → Connectors → + Add → Add custom connector**, paste the MCP endpoint URL, click **Continue**, then **Add**, sign in to your MCPEmails account, and approve. The token carries exactly the access you pick on the consent screen: **Read-only**, **Standard** (adds sending and drafts), **Full access** (adds scheduling, folders and deleting), or a **Custom** set with each permission switched on or off. For step-by-step walkthroughs, see [set up Claude with your inbox](/blog/connect-claude-to-email) and [add your email to ChatGPT](/blog/connect-chatgpt-to-email).
 
 ### Clients without OAuth (API key)
 
-Cline, JetBrains, custom scripts, and raw cURL use a scoped API key. Create one in **Dashboard → API Keys**, pick its scopes, and copy it (it's shown once). Pass it as \`Authorization: Bearer <api-key>\`. Full setup for these is in [email for AI agents in Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), and the trade-off between the two approaches is covered in [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access).
+Cline, JetBrains, custom scripts, and raw cURL use a scoped API key. Create one in **Dashboard → API Keys**, pick its scopes, and copy it (it's shown once). Pass it as \`Authorization: Bearer YOUR_API_KEY\`. Full setup for these is in [email for AI agents in Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), and the trade-off between the two approaches is covered in [OAuth vs API keys for AI email access](/blog/oauth-vs-api-keys-ai-email-access).
 
 Either way, you revoke any connection from the dashboard in one click. Grab the exact endpoint URL from [the docs](/docs); copy it from there rather than typing it by hand.
 
 ## Is this safe? And the rate limits
 
-Yes, and the [is it safe to give an AI agent email access](/blog/is-it-safe-to-give-ai-agent-email-access) post makes the full case. The model holds scoped capabilities, not your password; credentials are encrypted; nothing is stored; sending stays on your provider; access revokes in one click.
+Yes, and the [is it safe to give an AI agent email access](/blog/is-it-safe-to-give-ai-agent-email-access) post makes the full case. The model holds scoped capabilities, not your password; credentials are encrypted; the mail it reads is not stored; sending stays on your provider; access revokes in one click.
 
-On rate limits, each workspace has a per-minute ceiling that scales with your plan (see [pricing](/pricing)), and each API key gets per-minute, hourly and daily windows sized to that plan, so one key can use the whole ceiling and several keys share it. When you hit a limit the server returns a retryable error with a \`retry_after\` value in seconds. Honor it. And never blindly auto-retry an \`email_compose\` send: you'll send duplicates.
+On rate limits, each workspace has a per-minute ceiling that scales with your plan (see [pricing](/pricing)), and each API key gets per-minute, hourly and daily windows sized to that plan, so one key can use the whole ceiling and several keys share it. When you hit a limit the server returns a retryable error with a \`retry_after\` value in seconds. Honor it. And never blindly auto-retry an \`email_compose\` send, or you'll send duplicates: \`email_read\` with action \`send_status\` says whether it went out.
 
 ## Pricing
 
@@ -116,7 +116,7 @@ Plans are priced by connected inboxes. API keys are unlimited on every tier, and
 - **Free.** No card, forever. One connected inbox, usage analytics, the help center and email support.
 - **Personal.** More inboxes for one person, a higher burst rate, longer analytics history, priority email support.
 - **Pro.** For one person running a business: more inboxes again, a higher burst rate still, years of analytics history, and webhooks for new mail.
-- **Business.** Everything in Pro, for a team billed per person: each person's own mailboxes stay private, shared mailboxes are company-wide (a block included, with a per-mailbox price above it), roles, admins who approve held sends, an audit log with CSV export, and a separate workspace per client or business.
+- **Business.** Everything in Pro, for a team, with members at no extra cost: each person's own mailboxes stay private, shared mailboxes are company-wide, a block of mailboxes is included with a per-mailbox price above it, roles, admins who approve held sends, an audit log with CSV export, and a separate workspace per client or business.
 
 Current prices and inbox counts are on the [pricing page](/pricing).
 

@@ -36,8 +36,12 @@
  * more words written verbatim in an entry's keywords ("not working") still
  * finds that entry.
  *
- * Chinese has no spaces, so a CJK query is one word and matches as a
- * substring, which is what a reader typing a phrase expects.
+ * CHINESE has no spaces, so the rules above see a whole question as one word
+ * that must occur literally. That still runs first and keeps its order. On a
+ * Chinese index a second pass then splits both the question and the index into
+ * words (Intl.Segmenter, or two-character pieces where the browser has none)
+ * and adds what the first pass missed. See searchChinese. Every other language
+ * gets the first pass only.
  */
 
 export const MAX_RESULTS = 8;
@@ -65,9 +69,79 @@ const isStopword = (w) => STOPWORDS.has(w.replace(/['’]/g, ''));
 
 const words = (text) => text.split(/[^\p{L}\p{N}@.]+/u).filter(Boolean);
 
+// ── Chinese ─────────────────────────────────────────────────────────────────
+
+const HAN = /\p{Script=Han}/u;
+const KANA = /[\p{Script=Hiragana}\p{Script=Katakana}]/u;
+/** Runs of Chinese characters, and runs of everything a word is made of beside them ("qq邮箱" is two). */
+const RUNS = /\p{Script=Han}+|[^\p{Script=Han}\s]+/gu;
+
+/** Question words, particles and the two words nearly every entry holds. */
+const CHINESE_FILLER = new Set([
+  '怎么', '怎样', '怎么样', '怎么办', '如何', '什么', '为什么', '哪里', '哪个', '多少', '是否', '能否', '可以', '能不能', '可不可以',
+  '我的', '你们', '我们', '这个', '那个', '一个', '请问', '没有', '不能', '无法', '现在', '还是', '已经', '问题', '邮箱', '邮件',
+]);
+
+/**
+ * What people type, and the words our articles and provider pages use for it.
+ * Company names need this because provider pages are listed under their Latin
+ * names. 139, Feishu and Sohu have no page of their own, so they lead to the
+ * guide for any IMAP mailbox. A longer phrase wins over a shorter one in it.
+ */
+const CHINESE_SYNONYMS = Object.entries({
+  腾讯企业邮箱: ['exmail'],
+  腾讯企业邮: ['exmail'],
+  企业微信: ['exmail'],
+  企业邮箱: ['exmail', 'aliyun'],
+  腾讯: ['tencent', 'exmail'],
+  阿里云: ['aliyun'],
+  阿里: ['aliyun'],
+  网易: ['netease'],
+  新浪: ['sina'],
+  飞书: ['feishu', 'lark', 'imap'],
+  搜狐: ['sohu', 'imap'],
+  移动邮箱: ['139', 'imap'],
+  139: ['imap'],
+  谷歌: ['google', 'gmail'],
+  微软: ['microsoft', 'outlook'],
+  雅虎: ['yahoo'],
+  苹果: ['icloud'],
+  收费: ['价格', '套餐', '费用'],
+  多少钱: ['价格', '套餐', '费用'],
+  价钱: ['价格', '套餐', '费用'],
+  退订: ['取消', '订阅'],
+  收不到: ['看不到', '找不到', '漏掉'],
+  没收到: ['看不到', '找不到', '漏掉'],
+  连接失败: ['登录失败', '密码被拒', '被拒', '重新连接'],
+  连接不上: ['登录失败', '密码被拒', '被拒', '重新连接'],
+  无法连接: ['登录失败', '密码被拒', '被拒', '重新连接'],
+  连不上: ['登录失败', '密码被拒', '被拒', '重新连接'],
+}).sort(([a], [b]) => b.length - a.length);
+
+let segmenter;
+/** The words of one run of Chinese characters, or its two-character pieces without Intl.Segmenter. */
+export function chineseWords(run, Segmenter = globalThis.Intl?.Segmenter) {
+  if (run.length < 2) return [run];
+  if (Segmenter) {
+    if (!(segmenter instanceof Segmenter)) segmenter = new Segmenter('zh', { granularity: 'word' });
+    // A single character ("收" and "到" of a split "收不到") matches far too much.
+    const found = [...segmenter.segment(run)].map((s) => s.segment).filter((s) => s.length > 1);
+    if (found.length > 0) return found;
+  }
+  return Array.from({ length: run.length - 1 }, (_, i) => run.slice(i, i + 2));
+}
+
+const splitRuns = (text, Segmenter) =>
+  (text.match(RUNS) ?? []).flatMap((run) => (HAN.test(run) ? chineseWords(run, Segmenter) : words(run)));
+
+/** An index whose titles are Chinese. Japanese titles hold kana. */
+const isChineseIndex = (entries) =>
+  entries.some((e) => HAN.test(e.title)) && !entries.some((e) => KANA.test(e.title));
+
 /** Adds the folded strings once, so typing does not re-normalise 140 entries per keystroke. */
-export function prepareIndex(entries) {
-  return (entries ?? []).map((entry, order) => {
+export function prepareIndex(entries, { Segmenter = globalThis.Intl?.Segmenter } = {}) {
+  const chinese = isChineseIndex(entries ?? []);
+  const prepared = (entries ?? []).map((entry, order) => {
     const title = normalize(entry.title);
     const hint = normalize(entry.hint);
     const terms = normalize(entry.terms);
@@ -84,6 +158,16 @@ export function prepareIndex(entries) {
       ],
     };
   });
+  if (chinese) {
+    // Built on the first search, not with the page: it takes about 0.1 s.
+    let fields = null;
+    prepared.chinese = {
+      Segmenter,
+      fields: () => (fields ??= prepared.map((item) => item.fields.map((f) => (
+        { ...f, words: [...new Set([...f.words, ...splitRuns(f.text, Segmenter)])] })))),
+    };
+  }
+  return prepared;
 }
 
 /**
@@ -109,9 +193,10 @@ export function oneEdit(a, b) {
 const typoOk = (q, w) =>
   q.length >= 4 && w.length >= 4 && (Math.min(q.length, w.length) >= 5 || q[0] === w[0]) && oneEdit(q, w);
 
-/** The best score one query word earns in one field. */
-function fieldScore(q, field) {
-  const [exact, prefix, inside, typo] = field.w;
+/** The best score one query word earns in one field. `minInside`: the shortest word that may match inside another. */
+function fieldScore(q, field, { minInside = 3, typos = true } = {}) {
+  const [exact, prefix, inside, oneTypo] = field.w;
+  const typo = typos ? oneTypo : 0;
   let best = 0;
   for (const w of field.words) {
     if (w === q) return exact;
@@ -120,7 +205,7 @@ function fieldScore(q, field) {
     else if (w.length >= 4 && q.startsWith(w)) best = Math.max(best, prefix);
     else if (typo && typoOk(q, w)) best = Math.max(best, typo);
   }
-  if (best === 0 && q.length >= 3 && field.text.includes(q)) best = inside;
+  if (best === 0 && q.length >= minInside && field.text.includes(q)) best = inside;
   return best;
 }
 
@@ -146,7 +231,69 @@ function fillerPhrase(prepared, all, limit) {
     .map((item) => item.entry);
 }
 
+/**
+ * A Chinese question as a list of terms, each a list of words of which any one
+ * will do. The first is what the reader typed; the rest are synonyms.
+ */
+function chineseTerms(query, Segmenter) {
+  let rest = query;
+  const terms = [];
+  for (const [phrase, synonyms] of CHINESE_SYNONYMS) {
+    if (!rest.includes(phrase)) continue;
+    rest = rest.replaceAll(phrase, ' ');
+    terms.push([phrase, ...synonyms]);
+  }
+  const typed = [...new Set(splitRuns(rest, Segmenter))].filter((w) => !isStopword(w));
+  const plain = typed.filter((w) => !CHINESE_FILLER.has(w) && !(w.length === 1 && HAN.test(w)));
+  terms.push(...plain.map((w) => [w]));
+  return terms;
+}
+
+/**
+ * The second pass, on a Chinese index only. Every term is weighed by how rare
+ * it is in the index, and an entry must hold at least half of that weight: in
+ * "怎么连接QQ邮箱" (how do I connect QQ mail) "QQ" decides and "连接" (connect),
+ * which half the entries hold, does not. One or two terms must all be known;
+ * in a longer question an unknown word is left out.
+ */
+function searchChinese(prepared, query) {
+  const { Segmenter, fields } = prepared.chinese;
+  const scored = chineseTerms(query, Segmenter).map((alternatives) => {
+    const scores = fields().map((itemFields) => {
+      const best = alternatives.map((w, i) =>
+        Math.max(...itemFields.map((f) => fieldScore(w, f, { minInside: HAN.test(w) ? 2 : 3, typos: i === 0 }))));
+      return Math.max(best[0], ...best.slice(1).map((s) => s / 2));
+    });
+    const found = scores.filter((s) => s > 0).length;
+    return { scores, weight: found === 0 ? 0 : Math.log((prepared.length + 1) / found) };
+  });
+  if (scored.length <= 2 && scored.some((t) => t.weight === 0)) return [];
+  const total = scored.reduce((sum, t) => sum + t.weight, 0);
+  if (total === 0) return [];
+  return prepared
+    .map((item, i) => ({
+      item,
+      held: scored.reduce((sum, t) => sum + (t.scores[i] > 0 ? t.weight : 0), 0),
+      score: scored.reduce((sum, t) => sum + t.scores[i] * t.weight, 0),
+    }))
+    .filter((h) => h.held >= total / 2)
+    .sort((a, b) => b.score - a.score || a.item.order - b.item.order)
+    .map((h) => h.item.entry);
+}
+
 export function searchIndex(prepared, query, limit = MAX_RESULTS) {
+  const found = searchWords(prepared, query, limit);
+  if (!prepared.chinese) return found;
+  const q = normalize(query);
+  // A phrase with synonyms goes by them: "企业邮箱" (company mail) stands in the
+  // hint of every business host, and Tencent's was not among the first eight.
+  const known = CHINESE_SYNONYMS.some(([phrase]) => phrase === q);
+  if (!known && found.length >= limit) return found;
+  const split = searchChinese(prepared, q);
+  return [...new Set(known ? [...split, ...found] : [...found, ...split])].slice(0, limit);
+}
+
+function searchWords(prepared, query, limit) {
   const all = normalize(query).split(' ').filter(Boolean);
   if (all.length === 0) return [];
   const q = all.filter((w) => !isStopword(w));

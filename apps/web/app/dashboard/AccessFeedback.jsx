@@ -3,6 +3,7 @@ import {useEffect,useRef,useState} from 'react';
 import {useFormStatus} from 'react-dom';
 import {useAppLocale} from '../../components/i18n/AppLocaleProvider';
 import {Icon} from '../../components/Primitives';
+import { isKey } from '@/lib/keyboard.mjs';
 
 const copy = {
   en:['Hold to disconnect','Saving','Saved','Refreshing'],
@@ -94,7 +95,7 @@ export function HoldDisconnect({name,value,onConfirm,help}) {
         if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)cancel();
       }}
       onContextMenu={e=>e.preventDefault()}
-      onKeyDown={e=>{if(e.key==='Escape')cancel();}}
+      onKeyDown={e=>{if(isKey(e,'Escape'))cancel();}}
       onClick={e=>{if(e.detail===0 && !pending){cancel();onConfirm();}}}>
       <BusyLabel busy={pending}>{label}</BusyLabel>
     </button>

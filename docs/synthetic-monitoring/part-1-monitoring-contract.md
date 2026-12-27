@@ -14,7 +14,7 @@ monitoring.
 | MCPEmails account | A dedicated production account, used only by the monitor |
 | Connected inbox | A dedicated mailbox, used only by the monitor |
 | API key scopes | `read:email`, `send:email` only |
-| Alert recipient | `hello@mcpemails.com` |
+| Alert recipient | A separate inbox (`ALERT_RECIPIENT`), not the monitored one |
 | MCP endpoint under test | `https://mcpemails.com/api/mcp` |
 | Initial provider coverage | One representative provider; record which provider in the run result |
 
@@ -33,7 +33,8 @@ production-only credentials.
 | --- | --- | --- |
 | `SYNTHETIC_MCP_API_KEY` | Authenticates direct JSON-RPC calls to the public MCP API | Dedicated monitor key; scopes limited to read/send |
 | `SYNTHETIC_MONITOR_TOKEN` | Authenticates the Cron-to-function request | Generate a unique high-entropy value; do not reuse any existing secret |
-| `SYNTHETIC_ALERT_RECIPIENT` | Destination for incident and recovery emails | Set to `hello@mcpemails.com` |
+| `ALERT_RECIPIENT` | Inbox that alert and recovery emails are sent from and to | Optional; the default is in `synthetic-monitor/index.ts` |
+| `NOTIFY_MCP_API_KEY` | Sends the alert and recovery emails | A separate limited key for the alert inbox; without it no alert is sent |
 | `SYNTHETIC_MCP_ENDPOINT` | Public endpoint being checked | Set to `https://mcpemails.com/api/mcp` |
 
 The later Cron migration will also place its scheduler credentials and project

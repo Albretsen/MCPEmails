@@ -249,8 +249,10 @@ test('parsing helpers', () => {
     ['./a', './b.css', './d', './e', './f', '@/c'],
   );
   assert.deepEqual(translationUses("const t = useTranslations('home.meta');").map((u) => u.namespace), ['home']);
+  assert.deepEqual(translationUses("const t = useClosedGaps(useTranslations('home.meta'));").map((u) => u.namespace), ['home']);
   assert.deepEqual(
     literalKeys("function A(){ const t = useTranslations('home'); return t('a.b'); }\nfunction B(){ const t = useTranslations('compare'); return t.rich('c', {}) + t(`skip.${x}`); }\n").sort(),
     ['compare.c', 'home.a.b'],
   );
+  assert.deepEqual(literalKeys("const t = useClosedGaps(useTranslations('home'));\nt('a.b');\n"), ['home.a.b']);
 });

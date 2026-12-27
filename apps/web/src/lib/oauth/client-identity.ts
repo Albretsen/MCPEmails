@@ -52,6 +52,8 @@
 //   Claude (claude.ai DCR)          "Claude", Verified · claude.ai
 //   ChatGPT (chatgpt.com DCR/CIMD)  "ChatGPT", Verified · chatgpt.com
 //   Cursor (cursor:// DCR)          "Cursor", On this device · cursor://
+//   WorkBuddy, TRAE, Grok Bot       the app's own name from NATIVE_APP_SCHEMES,
+//                                   On this device · workbuddy:// and so on
 //   Google (Gemini, DCR)            "Google", Verified · oauth-redirect.googleusercontent.com
 //                                   (also oauth-redirect-test. and -sandbox.),
 //                                   ONLY on the pinned /{r|a}/user_bound_custom-
@@ -198,7 +200,7 @@ const VENDORS: readonly Vendor[] = [
     words: [],
     names: ['grok', 'xai'],
     // Only grok.com is observed. No www./x.com/twitter.com: no evidence they
-    // receive codes. The grokbot: scheme is not in NATIVE_APP_SCHEMES either.
+    // receive codes. Grok Bot's grokbot: scheme is in NATIVE_APP_SCHEMES.
     hosts: new Set(['grok.com']),
     schemes: new Set(),
   },
@@ -231,7 +233,11 @@ const VENDORS: readonly Vendor[] = [
     label: 'Kimi (Moonshot AI)',
     substrings: [],
     words: [],
-    hosts: new Set(['www.kimi.ai']),
+    // kimi.ai outside China, kimi.com in China. Kimi builds the callback from
+    // the site's own origin plus /mcp-oauth-callback (its web code), so on both
+    // hosts only that path is Kimi's.
+    hosts: new Set(['www.kimi.ai', 'www.kimi.com']),
+    paths: /^\/mcp-oauth-callback$/,
     schemes: new Set(),
   },
   {
@@ -337,7 +343,7 @@ export function vendorForWebRedirect(redirectUri: string): VendorId | null {
   if (!id) return null;
   const paths = VENDOR_BY_ID.get(id)?.paths;
   if (!paths) return id;
-  if (id === 'meta' && (url.protocol !== 'https:' || url.port || url.username || url.password)) return null;
+  if ((id === 'meta' || id === 'moonshot') && (url.protocol !== 'https:' || url.port || url.username || url.password)) return null;
   // url.search/url.hash are '' for both "no ?" and a bare "?"; check the raw
   // string too so "...mcpemails_com?" or "#" is not accepted either.
   if (url.search !== '' || url.hash !== '' || /[?#]/.test(redirectUri)) return null;
@@ -351,6 +357,22 @@ export function vendorLabel(id: VendorId | null): string | null {
   return id ? VENDOR_BY_ID.get(id)?.label ?? null : null;
 }
 
+/** A native app whose links open on this device. */
+interface NativeApp {
+  /** The impersonation-checked vendor that owns the scheme, or null. */
+  vendor: VendorId | null;
+  /** Names of other vendors this app registers under without imitating them. */
+  alsoCalls?: readonly VendorId[];
+  /**
+   * The app the scheme belongs to, printed as the heading instead of whatever
+   * the registrant calls itself. It names the DESTINATION, like
+   * verified-callbacks.ts does for a web address, and proves nothing more: any
+   * program on the computer can claim a custom scheme, so these stay 'local'
+   * ("on this device"), never 'verified'.
+   */
+  label?: string;
+}
+
 /**
  * Native-app schemes of clients people actually connect, and the vendor each
  * belongs to (null: a known app that is not one of the impersonation-checked
@@ -360,17 +382,31 @@ export function vendorLabel(id: VendorId | null): string | null {
  * in a browser, which delivers the code to a remote host. Those are refused
  * outright by redirect-scheme.ts; this list is the positive half of the rule.
  */
-const NATIVE_APP_SCHEMES: ReadonlyMap<string, VendorId | null> = new Map<string, VendorId | null>([
-  ['claude', 'anthropic'],
-  ['cursor', 'cursor'],
-  ['vscode', 'vscode'],
-  ['vscode-insiders', 'vscode'],
-  ['vscodium', null],
-  ['windsurf', null],
-  ['zed', null],
-  ['kiro', null],
-  ['raycast', null],
-  ['warp', null],
+const NATIVE_APP_SCHEMES: ReadonlyMap<string, NativeApp> = new Map<string, NativeApp>([
+  ['claude', { vendor: 'anthropic' }],
+  ['cursor', { vendor: 'cursor' }],
+  ['vscode', { vendor: 'vscode' }],
+  ['vscode-insiders', { vendor: 'vscode' }],
+  ['vscodium', { vendor: null }],
+  ['windsurf', { vendor: null }],
+  ['zed', { vendor: null }],
+  ['kiro', { vendor: null }],
+  ['raycast', { vendor: null }],
+  ['warp', { vendor: null }],
+  // Tencent's desktop agent registers as "WorkBuddy Connector" on
+  // workbuddy://workbuddy/mcp/custom-mcp%3A<server>/oauth/callback (every
+  // production registration, 2026-08..12). workbuddy-ai is its edition outside
+  // China and codebuddy its older product line (now WorkBuddy Code).
+  ['workbuddy', { vendor: null, label: 'WorkBuddy' }],
+  ['workbuddy-ai', { vendor: null, label: 'WorkBuddy' }],
+  ['codebuddy', { vendor: null, label: 'WorkBuddy Code' }],
+  // ByteDance's editor: trae outside China, trae-cn in China.
+  ['trae', { vendor: null, label: 'TRAE' }],
+  ['trae-cn', { vendor: null, label: 'TRAE CN' }],
+  // Grok Bot shares Cursor's connector service and registers as "Cursor" on
+  // grokbot://mcp/oauth/callback; docs.grok.com/grok-bot/deep-links documents
+  // the scheme. "Cursor" is therefore not an imitation here, "Claude" still is.
+  ['grokbot', { vendor: 'xai', alsoCalls: ['cursor'], label: 'Grok Bot' }],
 ]);
 
 export type RedirectDestination =
@@ -492,12 +528,12 @@ export function describeClientIdentity({
             ? `${destination.webHost} (${destination.scheme}:)`
             : `${destination.scheme}:`
         : '';
+  const nativeApp =
+    destination.kind === 'app' && destination.native ? NATIVE_APP_SCHEMES.get(destination.scheme) : undefined;
   const destinationVendor =
     destination.kind === 'web'
       ? vendorForWebRedirect(redirectUri)
-      : destination.kind === 'app' && destination.native
-        ? NATIVE_APP_SCHEMES.get(destination.scheme) ?? null
-        : null;
+      : nativeApp?.vendor ?? null;
   const destinationKind: DestinationKind =
     destination.kind === 'app' ? (destination.native ? 'app' : 'other') : destination.kind === 'invalid' ? 'other' : destination.kind;
 
@@ -545,9 +581,13 @@ export function describeClientIdentity({
   }
 
   // A known native app, with a name that does not claim ANOTHER vendor.
-  const impersonates = nameVendor && nameVendor !== destinationVendor ? vendorLabel(nameVendor) : null;
-  if (destination.kind === 'app' && destination.native && !impersonates) {
-    return { ...base, verification: 'local', displayName: name, selfReportedName: reported, impersonates: null };
+  const impersonates =
+    nameVendor && nameVendor !== destinationVendor && !nativeApp?.alsoCalls?.includes(nameVendor)
+      ? vendorLabel(nameVendor)
+      : null;
+  const appLabel = isCimd ? undefined : nativeApp?.label;
+  if (nativeApp && !impersonates) {
+    return { ...base, verification: 'local', displayName: appLabel ?? name, selfReportedName: reported, impersonates: null };
   }
 
   // Everything else: an unknown web host, an unknown or hand-off scheme, or a
@@ -556,7 +596,7 @@ export function describeClientIdentity({
   return {
     ...base,
     verification: 'unverified',
-    displayName: isCimd ? name : destinationLabel || name,
+    displayName: isCimd ? name : (appLabel ?? destinationLabel) || name,
     selfReportedName: reported && reported !== destinationLabel ? reported : null,
     impersonates,
   };

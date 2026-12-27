@@ -19,7 +19,7 @@ MCPEmails er broen i midten: den snakker Model Context Protocol til Claude på d
 
 ## Steg 1: Koble til Gmail-innboksen din
 
-I MCPEmails-dashbordet åpner du **Inboxes → Connect Inbox** og velger **Gmail**. Gmail kobles til med et Google-apppassord som standard:
+I MCPEmails-dashbordet åpner du **Innbokser → Koble til innboks** og velger **Gmail**. Gmail kobles til med et Google-apppassord som standard:
 
 1. Slå på totrinnsbekreftelse i Google-kontoen din hvis den ikke allerede er på. Google tilbyr bare apppassord på kontoer som har det.
 2. Gå til **myaccount.google.com/apppasswords** og lag et. Det er 16 små bokstaver i fire grupper, og mellomrommene spiller ingen rolle.

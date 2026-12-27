@@ -50,7 +50,7 @@ const es = {
       items: [
         'El enlace abre la propia página de consentimiento de administrador de Microsoft (`login.microsoftonline.com/organizations/v2.0/adminconsent`) para MCPEmails. Inicias sesión con tu cuenta de trabajo de Microsoft en la página de Microsoft. MCPEmails nunca ve tu contraseña.',
         `Para aprobar hace falta un rol que pueda conceder consentimiento para permisos delegados en todo el inquilino. [Microsoft enumera](${MS_GRANT}) Administrador de roles con privilegios, Administrador de aplicaciones en la nube, Administrador de aplicaciones y Administrador de IA, y un administrador global también puede hacerlo.`,
-        'Revisa los permisos y acepta. La aprobación cubre a toda la organización de una vez. Cada persona sigue iniciando sesión con su propia cuenta al conectarse y solo obtiene acceso a su propio buzón.',
+        'Revisa los permisos y acepta. La aprobación cubre a toda la organización de una vez. Cada persona sigue iniciando sesión con su propia cuenta al conectarse y solo llega a lo que esa cuenta ya puede abrir.',
         'Después llegas a una página de MCPEmails que indica si Microsoft confirmó la aprobación. No necesitas hacer nada más.',
         'El enlace no concede nada por sí solo. Solo inicia el flujo de Microsoft, y nada cambia en tu inquilino hasta que aceptas allí.',
         `¿Prefieres el centro de administración? Si MCPEmails ya aparece en **Entra ID**, **Enterprise apps**, **All applications**, ábrelo, elige **Permissions** y haz clic en **Grant admin consent**. La [guía de Microsoft](${MS_GRANT}) describe ese camino.`,
@@ -64,7 +64,8 @@ const es = {
         '`Mail.Send` (delegado): enviar correo en nombre de la persona que ha iniciado sesión. `Mail.ReadWrite` no cubre el envío, así que es un permiso aparte.',
         '`offline_access`: mantener la conexión sin volver a iniciar sesión, hasta que la persona la desconecte o se retire el acceso.',
         'Cuando cada persona inicia sesión, MCPEmails también pide `openid`, `profile` y `email` para leer su nombre y su dirección. Las directivas de consentimiento no restringen estos datos básicos de inicio de sesión, así que la aprobación del administrador no los incluye.',
-        'Todos los permisos son delegados. MCPEmails no pide permisos de aplicación, así que solo actúa en nombre de la persona que ha iniciado sesión y no puede abrir otros buzones de tu inquilino.',
+        'Todos los permisos son delegados. MCPEmails no pide permisos de aplicación, así que actúa solo en nombre de la persona que inició sesión y solo llega a lo que esa persona ya puede abrir: su propio buzón y un buzón compartido sobre el que Exchange le ha dado derechos.',
+        'Un buzón compartido o delegado necesita dos permisos delegados más, `Mail.ReadWrite.Shared` y `Mail.Send.Shared`. Una aprobación dada para buzones normales no los cubre: la persona marca **Buzón compartido o delegado** en la ventana de conexión y obtiene un nuevo enlace de aprobación. Leer requiere Full Access en Exchange, y enviar requiere Send As o Send on Behalf.',
         'Los mensajes se obtienen en directo de Microsoft en cada solicitud y no se almacenan. El token de cada inicio de sesión se guarda cifrado, y los datos se almacenan en Estocolmo. Consulta [seguridad](/security).',
       ],
     },

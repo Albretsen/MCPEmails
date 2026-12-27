@@ -4,7 +4,8 @@
     "https://hermesagent.com/docs/user-guide/features/mcp",
     "https://hermesagent.com/docs/user-guide/features/skills?format=md",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)",
+    "Hermes Agent v1.1.1 on a clean machine, 2026-12-27 (add starts the sign-in by itself; the device flow is refused)"
   ],
   "meta": {
     "title": "Koble e-post til Hermes Agent: oppsett av ekstern MCP-server",
@@ -18,11 +19,11 @@
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ikke noe passord på disk",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Kjør hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, deretter hermes mcp login mcpemails, og godkjenn i nettleseren. Start en ny økt, eller skriv /reload mcp i en som kjører, og be Hermes liste innboksene dine."
+    "answer": "Kjør hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth. Den åpner samtykkeskjermen til MCPEmails: velg tilgangsnivå (den åpner på «Skrivebeskyttet») og godkjenn, og trykk deretter Enter i terminalen for å slå på verktøyene. Start en ny økt, eller skriv /reload mcp i en som kjører, og be Hermes liste innboksene dine."
   },
   "method": {
     "title": "Slik kobler Hermes seg til: OAuth, ingen API-nøkkel",
-    "body": "Hermes Agent har en innebygd MCP-klient. En server lagret med <code>auth: oauth</code> kjører standard MCP OAuth-flyt: Hermes registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene du godkjenner på samtykkeskjermen vår, varer i én time og fornyes automatisk. Hermes lagrer det i <code>~/.hermes/mcp-tokens/</code>, og det vises under Dashboard, API Keys, der du kan tilbakekalle det."
+    "body": "Hermes Agent har en innebygd MCP-klient. En server lagret med <code>auth: oauth</code> kjører standard MCP OAuth-flyt: Hermes registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b>. Tokenet har bare de tilgangene du godkjenner på samtykkeskjermen vår, varer i én time og fornyes automatisk. Hermes lagrer det i <code>~/.hermes/mcp-tokens/</code>, og det vises under Dashbord, API-nøkler, der du kan tilbakekalle det."
   },
   "comparison": {
     "colLabel": "Sammenlignet",
@@ -49,7 +50,7 @@
       {
         "label": "Slik kutter du tilgangen",
         "a": "Bytt eller tilbakekall postkassepassordet",
-        "b": "Tilbakekall tokenet under Dashboard, API Keys; postkassepassordet forblir det samme"
+        "b": "Tilbakekall tokenet under Dashbord, API-nøkler; postkassepassordet forblir det samme"
       },
       {
         "label": "Postkasser",
@@ -67,15 +68,15 @@
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til postkassen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
-      "h": "Legg til serveren",
-      "p": "Kjør <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Det skriver en oppføring under <code>mcp_servers</code> i <code>~/.hermes/config.yaml</code> med de samme nøklene <code>url</code> og <code>auth: oauth</code>, som du også kan legge inn for hånd."
+      "h": "Kjør én kommando",
+      "p": "Kjør <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Den åpner samtykkeskjermen til MCPEmails i nettleseren, skriver også ut lenken, og venter på deg. Du trenger ikke kjøre <code>hermes mcp login</code> i tillegg."
     },
     {
-      "h": "Logg inn fra en terminal",
-      "p": "Kjør <code>hermes mcp login mcpemails</code> fra en ny terminal, følg nettleservinduet til samtykkeskjermen til MCPEmails og godkjenn tilgangene du vil at Hermes skal ha. På en server uten nettleser bruker du <code>hermes mcp login mcpemails --flow device</code>."
+      "h": "Velg tilgangsnivå og godkjenn",
+      "p": "Siden åpner på <b>Skrivebeskyttet</b>, fordi Hermes bare ber om lesetilgang. Skal Hermes skrive utkast eller sende, velger du <b>Standard</b>, <b>Full tilgang</b> eller <b>Tilpasset</b> før du godkjenner. Tilbake i terminalen lister Hermes verktøyene og spør om de skal slås på: trykk Enter. Det lagrer oppføringen under <code>mcp_servers</code> i <code>~/.hermes/config.yaml</code> med <code>url</code> og <code>auth: oauth</code>. Lukker du terminalen eller svarer <code>n</code>, lagres ingenting."
     },
     {
       "h": "Last den inn og sjekk",
@@ -84,12 +85,12 @@
   ],
   "gotchas": [
     {
-      "h": "Logg inn fra en terminal, ikke midt i en økt",
-      "p": "Hermes laster konfigurasjonen på nytt fra innsiden av en økt med en kort tidsgrense, som en innlogging i nettleseren kan overskride. Kjør <code>hermes mcp login mcpemails</code> i en egen terminal, og last deretter på nytt."
+      "h": "Ingen nettleser på maskinen? Lim inn adressen",
+      "p": "Åpne lenken som skrives ut, i en nettleser på en hvilken som helst datamaskin, og godkjenn. Nettleseren ender på en side som ikke kan lastes. Kopier hele adressen, lim den inn i terminalen der Hermes venter, og trykk Enter. Dette krever en interaktiv terminal; alternativet er en SSH-tunnel."
     },
     {
       "h": "Alle som kan sende melding til agenten, kan bruke postkassen",
-      "p": "Innloggingen tilhører agenten, så alle som kan sende den melding på Telegram, Discord eller en annen kanal, kan be den lese e-posten din. Begrens agenten til kanaler bare du bruker, la <code>send:email</code> stå av på samtykkeskjermen hvis den bare skal lese, eller slå på menneskelig godkjenning for innboksen, så hver sending venter på en person."
+      "p": "Innloggingen tilhører agenten, så alle som kan sende den melding på Telegram, Discord eller en annen kanal, kan be den lese e-posten din. Begrens agenten til kanaler bare du bruker, la samtykkeskjermen stå på <b>Skrivebeskyttet</b> hvis den bare skal lese, eller slå på menneskelig godkjenning for innboksen, så hver sending venter på en person. Vil du godkjenne mer senere, kjører du <code>hermes mcp login mcpemails</code> og velger et videre nivå."
     },
     {
       "h": "Begrens verktøyene hvis du vil",
@@ -97,7 +98,7 @@
     },
     {
       "h": "Foretrekker du en nøkkel? Bruk en header",
-      "p": "For et oppsett uten tilsyn kan du hoppe over OAuth: opprett en nøkkel med avgrensede tilganger under Dashboard, API Keys, legg den i <code>~/.hermes/.env</code>, og sett <code>headers:</code> med <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> under serveren, uten <code>auth: oauth</code>."
+      "p": "For et oppsett uten tilsyn kan du hoppe over OAuth: opprett en nøkkel med avgrensede tilganger under Dashbord, API-nøkler, legg den i <code>~/.hermes/.env</code>, og sett <code>headers:</code> med <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> under serveren, uten <code>auth: oauth</code>."
     }
   ],
   "limits": [
@@ -108,7 +109,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til Hermes Agent?",
-      "a": "Kjør hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, deretter hermes mcp login mcpemails, og godkjenn i nettleseren. Last MCP på nytt i økten din, så har Hermes verktøy for å lese, søke i, skrive utkast til, sende, svare på, videresende, organisere og planlegge e-post."
+      "a": "Kjør hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, velg tilgangsnivå på samtykkeskjermen som åpnes, og godkjenn. Trykk deretter Enter i terminalen for å slå på verktøyene. Start en ny økt, eller last MCP på nytt i en som kjører. Da kan Hermes lese og søke i e-posten din, og skrive utkast eller sende hvis du valgte et videre nivå."
     },
     {
       "q": "Hvorfor ikke en IMAP-skill med app-passordet mitt?",
@@ -116,11 +117,11 @@
     },
     {
       "q": "Kan Hermes sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den kan ikke sende. Eieren av en innboks kan også kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Hermes ber bare om lesetilgang, så samtykkeskjermen åpner på «Skrivebeskyttet», og sending krever tilgangen send:email, som følger med et videre nivå. En eier eller administrator av arbeidsområdet kan sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Hvilke postkasser kan den nå?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Assistenten kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

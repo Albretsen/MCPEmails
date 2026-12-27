@@ -99,7 +99,7 @@ Claude travaille sur la copie serveur de chaque compte, celle qu'Apple Mail sync
 - **Les boîtes « Sur mon Mac » ne sont pas visibles.** Apple ne les stocke que sur le Mac où vous les avez créées, aucune connexion serveur ne peut donc les voir. Déplacez ce que Claude doit trouver dans une boîte aux lettres du compte.
 - **Les comptes POP peuvent être incomplets.** Un compte qu'Apple Mail utilise en POP a pu supprimer les anciens messages du serveur après les avoir téléchargés sur votre Mac. MCPEmails se connecte en IMAP, Claude ne peut donc atteindre que ce qui se trouve encore sur le serveur.
 
-Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés par MCPEmails. Seule exception : un message que vous planifiez pour plus tard, conservé jusqu'à son envoi.
+Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés par MCPEmails. Les exceptions : ce qu'une fonction doit conserver, par exemple un message que vous planifiez pour plus tard ou un envoi en attente d'approbation, et les quelques détails que gardent les rappels et le journal d'exécution des automatisations.
 
 ## Calendrier Apple et calendrier iCloud
 
@@ -147,7 +147,7 @@ iCloud n'accepte qu'un mot de passe pour application depuis d'autres apps. Gén�
 Non. Ces boîtes n'existent que sur votre Mac. Déplacez les messages dans une boîte aux lettres de votre compte iCloud ou d'un autre compte, et Claude pourra les voir.
 
 **Mes e-mails sont-ils stockés ?**
-Non. Chaque requête récupère les e-mails en direct chez votre fournisseur, puis les supprime. Les exceptions : les messages que vous planifiez, conservés jusqu'à leur envoi, et l'identifiant chiffré de chaque compte, que MCPEmails conserve. La marche à suivre complète pour chaque fournisseur se trouve dans le [guide pour connecter Claude à vos e-mails](/blog/connect-claude-to-email).
+Non. Chaque requête récupère les e-mails en direct chez votre fournisseur, puis les supprime. Ce que MCPEmails conserve : l'identifiant chiffré de chaque compte, ainsi que ce dont a besoin une fonction que vous utilisez, par exemple un message programmé, un envoi en attente d'approbation ou le journal d'exécution des automatisations. La marche à suivre complète pour chaque fournisseur se trouve dans le [guide pour connecter Claude à vos e-mails](/blog/connect-claude-to-email).
 
 ## Prochaine étape
 

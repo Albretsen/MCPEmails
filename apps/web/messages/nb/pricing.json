@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Alle planer inkluderer: e-post hentes i sanntid, lagres aldri · legitimasjon kryptert i hvile · data lagret i EU (Stockholm)",
-    "business": "Én person som har flere firmapostkasser? Det er Pro, for opptil 10. <business>Se hvordan alle jobbpostkassene kjører på én agent</business>."
+    "business": "Én person som har flere firmapostkasser? Det er Pro, for opptil 10. <business>Se hvordan alle jobbpostkassene kjører på én agent</business>.",
+    "chinaWallets": "I Fastlands-Kina kan du betale med Alipay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
+    "chinaWalletsWechat": "I Fastlands-Kina kan du betale med WeChat Pay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
+    "chinaWalletsCny": "I Fastlands-Kina kan du betale med Alipay eller WeChat Pay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort."
   },
   "enterprise": {
     "title": "Enterprise: snakk med oss",
@@ -133,8 +136,8 @@
         "rows": {
           "gmail": "Gmail (Google-app-passord)",
           "outlook": "Outlook / Microsoft 365 (logg inn med Microsoft)",
-          "fastmail": "Fastmail (innlogging eller app-passord)",
-          "appPassword": "iCloud, Yahoo, Zoho, Yandex (app-passord)",
+          "fastmail": "Fastmail, Zoho (innlogging eller app-passord)",
+          "appPassword": "iCloud, Yahoo, Yandex (app-passord)",
           "imap": "Enhver IMAP- / SMTP-postkasse"
         }
       },
@@ -244,7 +247,7 @@
       },
       {
         "q": "Hvilke e-postleverandører støttes?",
-        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail kobles til ved å logge inn med Fastmail eller med et app-passord. iCloud, Yahoo, Zoho og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
+        "a": "Gmail og Google Workspace kobles til med et Google-app-passord over IMAP. Outlook og Microsoft 365 kobles til ved å logge inn med Microsoft (OAuth): personlige kontoer kobles til direkte, og en jobb- eller skolekonto kan trenge at IT-administratoren godkjenner appen én gang. Fastmail og Zoho kobles til med egen innlogging eller et app-passord. iCloud, Yahoo og Yandex kobles til med et app-spesifikt passord, og enhver annen postkasse fungerer gjennom den generiske IMAP- / SMTP-tilkoblingen."
       },
       {
         "q": "Finnes det en refusjonsordning?",

@@ -2,11 +2,12 @@
   "_sources": [
     "apps/web/src/lib/clients/content/en/claude.json (shared MCPEmails facts: scopes, limits, storage)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (client_id_metadata_document_supported, dynamic registration, PKCE S256)",
-    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp",
-    "https://support.claude.com/en/articles/13345190-get-started-with-cowork",
+    "https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp (read 2026-12-26: URL first, one Continue, Add; OAuth client options \"Claude's OAuth client (CIMD)\", \"Automatic registration (DCR)\", \"Your own OAuth client\")",
+    "https://support.claude.com/en/articles/13345190-get-started-with-cowork (read 2026-12-26: Pro, Max, Ultra, Team and Enterprise; the new experience has no Chat and Cowork options; Auto is rolling out as the default on Pro, Max, Ultra and Team, Manual on Enterprise; tool levels Always allow, Needs approval, Always ask, Blocked)",
     "https://support.claude.com/en/articles/13455879-use-claude-cowork-on-team-and-enterprise-plans",
     "https://academy.claude.com/tutorials/get-started-in-claude-cowork-in-three-steps",
-    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (Tool permissions labels; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)"
+    "https://support.claude.com/en/articles/11176164-use-connectors-to-extend-claude-s-capabilities (read 2026-12-26: owner tool permissions are Always allow, Always ask (previously Needs approval) or Blocked; the same form with the name first and two Continues; web connectors on Claude, Cowork, Claude Desktop and Claude Mobile)",
+    "apps/web/src/lib/clients/install-links.mjs (the Add to Claude button, which this page shows too) + apps/web/messages/en/docs.json (email_compose, draft and schedule are the tools that can send)"
   ],
   "meta": {
     "title": "Collega l'email a Claude Cowork: connettore personalizzato",
@@ -20,7 +21,7 @@
     "meta0": "1 casella gratis, per sempre",
     "meta1": "OAuth, nessuna chiave API",
     "meta2": "Email lette in tempo reale, mai salvate",
-    "answer": "In Claude apri Personalizza, Connettori, fai clic su + Aggiungi e poi su Aggiungi connettore personalizzato. Incolla https://mcpemails.com/api/mcp, fai clic su Continua nelle impostazioni di accesso, poi su Aggiungi e accedi con MCPEmails. Poi seleziona Cowork nel riquadro del messaggio e descrivi il compito email. Cowork richiede un piano Claude a pagamento."
+    "answer": "Per collegare l'email a Claude Cowork, premi Aggiungi a Claude in questa pagina, oppure in Claude apri Personalizza, Connettori, fai clic su + Aggiungi, poi su Aggiungi connettore personalizzato, e incolla https://mcpemails.com/api/mcp. Fai clic su Continua, lascia l'opzione di accesso rilevata da Claude, fai clic su Aggiungi e accedi con MCPEmails. Poi descrivi il compito email, selezionando prima Cowork se il riquadro del messaggio mostra Chat e Cowork; Cowork richiede un piano Claude a pagamento."
   },
   "method": {
     "title": "Come si collega Cowork: OAuth, nessuna chiave API",
@@ -33,29 +34,29 @@
     },
     {
       "h": "Apri la pagina dei connettori",
-      "p": "In Claude sul web o in Claude Desktop vai su <b>Personalizza</b>, poi su <b>Connettori</b>. Fai clic su <b>+ Aggiungi</b>, poi su <b>Aggiungi connettore personalizzato</b>."
+      "p": "Premi <b>Aggiungi a Claude</b> in cima a questa pagina e il modulo si apre con l'URL del server già compilato. A mano: in Claude sul web o in Claude Desktop vai su <b>Personalizza</b>, poi su <b>Connettori</b>. Fai clic su <b>+ Aggiungi</b>, poi su <b>Aggiungi connettore personalizzato</b>."
     },
     {
       "h": "Aggiungi il server",
-      "p": "Inserisci un nome, per esempio MCPEmails, incolla <code>https://mcpemails.com/api/mcp</code> come URL del server e fai clic su <b>Continua</b>. Controlla le impostazioni di autenticazione rilevate, lascia il client OAuth su <b>Use Claude's published identity (Recommended)</b>, cioè l'identità pubblicata di Claude (consigliata), fai clic su <b>Continua</b> e poi su <b>Aggiungi</b>."
+      "p": "Incolla <code>https://mcpemails.com/api/mcp</code> come URL del server, oppure controllalo se lo ha compilato il pulsante, e inserisci il nome MCPEmails se il modulo lo chiede. Fai clic su <b>Continua</b>, lascia l'opzione di accesso rilevata da Claude e fai clic su <b>Aggiungi</b>. Claude mostra questo modulo in più versioni: alcune chiedono il nome prima dell'URL, altre hanno un secondo <b>Continua</b>."
     },
     {
       "h": "Accedi e approva gli scope",
-      "p": "Quando Claude te lo chiede, accedi con il tuo account MCPEmails e approva gli scope che vuoi dare a Cowork. Non serve nessuna chiave API."
+      "p": "Fai clic su <b>Connetti</b> se Claude lo mostra, accedi con il tuo account MCPEmails quando Claude te lo chiede e approva gli scope che vuoi dare a Cowork. Non serve nessuna chiave API."
     },
     {
       "h": "Avvia un compito in Cowork",
-      "p": "Se il riquadro del messaggio mostra Chat e Cowork, seleziona <b>Cowork</b>. Fai clic sul pulsante <b>+</b>, apri <b>Connettori</b> e controlla che MCPEmails sia attivo, poi descrivi il compito, per esempio \"elenca le mie caselle e riassumi le email non lette di oggi\"."
+      "p": "Se il riquadro del messaggio mostra Chat e Cowork, seleziona <b>Cowork</b>. Se non li mostra, hai il layout unificato e puoi descrivere direttamente il compito. Fai clic sul pulsante <b>+</b>, apri <b>Connettori</b> e controlla che MCPEmails sia attivo, poi descrivi il compito, per esempio \"elenca le mie caselle e riassumi le email non lette di oggi\"."
     }
   ],
   "gotchas": [
     {
       "h": "In modalità Auto un invio può partire senza fermarsi a chiedertelo",
-      "p": "Nel selettore di modalità Cowork offre Manual, Auto e Skip. In Manual Claude ti chiede di consentire o negare ogni azione; in Auto continua a lavorare e un controllo di sicurezza blocca le azioni che giudica non sicure. Auto è la modalità predefinita su Pro, Max e Team, Manual su Enterprise. Per l'email significa che un invio può partire a metà compito senza che ti venga chiesto nulla. Se non è quello che vuoi, esegui i compiti email in Manual, lascia <code>send:email</code> fuori da questo collegamento e concedi invece <code>manage:drafts</code>, oppure attiva l'approvazione umana nella dashboard di MCPEmails, così ogni invio aspetta una persona."
+      "p": "Nel selettore di modalità Cowork offre Manual, Auto e Skip. In Manual Claude ti chiede di consentire o negare ogni azione; in Auto continua a lavorare e un controllo di sicurezza blocca le azioni che giudica non sicure. Auto sta diventando la modalità predefinita su Pro, Max, Ultra e Team; su Enterprise la predefinita è Manual. Per l'email significa che un invio può partire a metà compito senza che ti venga chiesto nulla. Per evitarlo, apri MCPEmails in <b>Personalizza</b>, <b>Connettori</b> e imposta gli strumenti che possono inviare, <code>email_compose</code>, <code>draft</code> e <code>schedule</code>, su <b>Always ask</b> (chiedi sempre): Claude chiede allora prima di ogni uso, in tutte le modalità. Anthropic sta ancora distribuendo questo livello, e <b>Needs approval</b> (richiede approvazione) non è la stessa cosa: in Auto lo strumento può essere eseguito senza chiedere. Puoi anche eseguire i compiti email in Manual, lasciare <code>send:email</code> fuori da questo collegamento e concedere invece <code>manage:drafts</code>, oppure attivare l'approvazione umana nella dashboard di MCPEmails, così ogni invio aspetta una persona."
     },
     {
       "h": "Su Team ed Enterprise il connettore lo aggiunge un Owner",
-      "p": "Un Owner o Primary Owner (proprietario o proprietario principale) aggiunge il connettore personalizzato per l'organizzazione: Impostazioni organizzazione, Connettori, fai clic su Aggiungi, passa il mouse su Custom (personalizzato) e seleziona Web, poi inserisci l'URL. I membri lo trovano poi in Personalizza, Connettori e fanno clic su Connetti. Gli Owner possono impostare ogni strumento su Always allow (consenti sempre), Needs approval (richiede approvazione) o Blocked (bloccato) in Tool permissions (permessi degli strumenti), e i singoli utenti non possono modificare questa scelta. In Cowork, inoltre, gli strumenti di scrittura chiedono l'approvazione a ogni compito, a meno che un Owner non attivi l'opzione Always allow nelle impostazioni Cowork dell'organizzazione."
+      "p": "Un Owner o Primary Owner (proprietario o proprietario principale) aggiunge il connettore personalizzato per l'organizzazione: Impostazioni organizzazione, Connettori, fai clic su Aggiungi, passa il mouse su Custom (personalizzato) e seleziona Web, poi inserisci l'URL. Per un Owner, il pulsante Aggiungi a Claude apre proprio quel modulo dell'organizzazione. I membri trovano poi il connettore in Personalizza, Connettori e fanno clic su Connetti. Gli Owner possono impostare ogni strumento su Always allow (consenti sempre), Always ask (chiedi sempre) o Blocked (bloccato) in Tool permissions (permessi degli strumenti), e i singoli utenti non possono modificare questa scelta. In Cowork, inoltre, gli strumenti di scrittura chiedono l'approvazione a ogni compito, a meno che un Owner non attivi l'opzione Always allow nelle impostazioni Cowork dell'organizzazione."
     },
     {
       "h": "Un solo connettore per tutti gli ambienti di Claude",
@@ -63,7 +64,7 @@
     }
   ],
   "limits": [
-    "Cowork richiede di per sé un piano Claude a pagamento (Pro, Max, Team o Enterprise).",
+    "Cowork richiede di per sé un piano Claude a pagamento (Pro, Max, Ultra, Team o Enterprise).",
     "Le richieste sono limitate in base al piano: 60 al minuto con Free, 120 con Personal, 300 con Pro e 1.000 con Business. Ogni chiave ha anche limiti orari e giornalieri che crescono con il piano.",
     "Il collegamento MCP funziona solo a richiesta e risposta, quindi la posta nuova non sveglia mai da sola un compito di Cowork. Cowork vede la posta quando un compito la chiede. I webhook di Pro e Business avvisano della posta nuova il tuo workflow o il tuo script. Non avviano un compito di Cowork.",
     "La posta viene letta in tempo reale dal tuo provider a ogni chiamata e non viene mai salvata. Conserviamo solo il token OAuth o la password per le app, cifrati: un token revocato o una password della casella cambiata interrompono subito l'accesso."
@@ -71,11 +72,11 @@
   "faq": [
     {
       "q": "Come collego l'email a Claude Cowork?",
-      "a": "Vai su Personalizza, Connettori, fai clic su + Aggiungi e poi su Aggiungi connettore personalizzato. Inserisci un nome, incolla https://mcpemails.com/api/mcp, fai clic su Continua due volte, fai clic su Aggiungi e accedi con MCPEmails. Poi seleziona Cowork nel riquadro del messaggio, controlla che MCPEmails sia attivo nel menu Connettori del pulsante + e descrivi il tuo compito email."
+      "a": "Premi Aggiungi a Claude in questa pagina, oppure vai su Personalizza, Connettori, fai clic su + Aggiungi, poi su Aggiungi connettore personalizzato, e incolla https://mcpemails.com/api/mcp. Fai clic su Continua, lascia l'opzione di accesso rilevata da Claude, fai clic su Aggiungi e accedi con MCPEmails. Se il riquadro del messaggio mostra Chat e Cowork, seleziona Cowork. Poi controlla che MCPEmails sia attivo nel menu Connettori del pulsante + e descrivi il tuo compito email."
     },
     {
       "q": "Quale piano Claude mi serve per usare Cowork con l'email?",
-      "a": "Cowork è incluso nei piani a pagamento: Pro, Max, Team ed Enterprise. Su Team ed Enterprise un Owner aggiunge il connettore personalizzato per l'organizzazione, poi ogni membro fa clic su Connetti per accedere con il proprio account MCPEmails."
+      "a": "Cowork è incluso nei piani a pagamento: Pro, Max, Ultra, Team ed Enterprise. Su Team ed Enterprise un Owner aggiunge il connettore personalizzato per l'organizzazione, poi ogni membro fa clic su Connetti per accedere con il proprio account MCPEmails."
     },
     {
       "q": "Il connettore di Cowork è diverso da quello che ho aggiunto in claude.ai?",
@@ -87,7 +88,7 @@
     },
     {
       "q": "Cowork può inviare email senza che io le veda?",
-      "a": "Sì, se glielo permetti. L'invio dipende dallo scope send:email, quindi un token senza quello scope non può inviare nulla. Il proprietario di una casella può anche richiedere l'approvazione umana nella dashboard: ogni invio, risposta, inoltro, invio di bozza e invio programmato resta in attesa finché una persona non lo sblocca, in qualunque modalità stia lavorando Cowork."
+      "a": "Sì, se glielo permetti. L'invio dipende dallo scope send:email, quindi un token senza quello scope non può inviare nulla. Un proprietario o un amministratore del workspace può impostare la Regola di invio della casella su Controlla prima di inviare: da quel momento ogni invio resta in attesa finché una persona non lo approva, in qualunque modalità stia lavorando Cowork."
     },
     {
       "q": "Le mie email vengono salvate sui vostri server?",

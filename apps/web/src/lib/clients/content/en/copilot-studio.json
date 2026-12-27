@@ -6,7 +6,11 @@
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/set-up-custom-Federated-connectors",
     "https://learn.microsoft.com/microsoft-365/copilot/connectors/submit-Federated-connector",
     "https://learn.microsoft.com/en-us/microsoft-365/copilot/extensibility/build-mcp-plugins",
-    "apps/web/app/api/oauth/register/route.ts (public clients, token_endpoint_auth_method none)"
+    "apps/web/app/api/oauth/register/route.ts (automatic registration returns public clients, token_endpoint_auth_method none)",
+    "apps/web/src/lib/oauth/client-secret.ts (clients with a secret are created by hand)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-customize (Cowork: Plugins, Add, Upload; read 2026-12-26)",
+    "https://learn.microsoft.com/en-us/copilot/cowork/cowork-access (Cowork access comes from an admin spending policy)",
+    "Microsoft's page mcp-add-existing-server-to-agent: a Power Platform data policy can block MCP tools"
   ],
   "meta": {
     "title": "Connect Email to Copilot Studio: MCP Setup for Admins",
@@ -55,7 +59,7 @@
     },
     {
       "h": "Microsoft 365 Copilot connectors are a different path",
-      "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. MCPEmails registers public clients without a secret, so build the agent in Copilot Studio and publish it to Microsoft 365 Copilot instead."
+      "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. MCPEmails registers apps automatically, and that automatic registration returns no secret. Copilot Cowork is a third route, by plugin upload under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, but MCPEmails has no Cowork package to upload today. So for Microsoft 365 Copilot, build the agent in Copilot Studio and publish it: it signs in without a client ID and secret, and needs no package."
     },
     {
       "h": "Work mail may need an IT admin once",
@@ -70,11 +74,11 @@
   "faq": [
     {
       "q": "Does MCPEmails work with Microsoft Copilot Studio?",
-      "a": "It is a remote MCP server over Streamable HTTP, which is the transport Copilot Studio supports, with OAuth that uses dynamic client registration. Add it under Tools, Add a tool, New tool, Model Context Protocol."
+      "a": "It is a remote MCP server over Streamable HTTP, which is the transport Copilot Studio supports, with OAuth that uses dynamic client registration. Add it under Tools, Add a tool, New tool, Model Context Protocol. A Power Platform data policy set by your company can block MCP tools; if the tool cannot be added, ask your admin."
     },
     {
       "q": "Can I use it in Microsoft 365 Copilot?",
-      "a": "Yes, through an agent: build it in Copilot Studio with MCPEmails as a tool, then publish the agent to Microsoft 365 Copilot. The admin-center connectors for Microsoft 365 Copilot need a confidential OAuth client, which MCPEmails does not issue."
+      "a": "Yes, through an agent: build it in Copilot Studio with MCPEmails as a tool, then publish the agent to Microsoft 365 Copilot. It signs in without a client ID and secret. The admin-center connectors for Microsoft 365 Copilot register OAuth with a fixed client ID and secret, and automatic registration with MCPEmails returns no secret, so the published agent is the route."
     },
     {
       "q": "Which plan fits a company?",

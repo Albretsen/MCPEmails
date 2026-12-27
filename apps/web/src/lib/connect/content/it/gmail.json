@@ -38,7 +38,7 @@
     },
     {
       "h": "Crea una password per le app di Google",
-      "p": "Attiva la verifica in due passaggi nel tuo Account Google, se non è già attiva, poi vai su myaccount.google.com/apppasswords e creane una. Incolla i 16 caratteri in MCPEmails insieme al tuo indirizzo Gmail completo. Gli spazi nel codice non contano."
+      "p": "Attiva la verifica in due passaggi nel tuo Account Google, se non è già attiva, poi vai su myaccount.google.com/apppasswords e creane una. Nella dashboard di MCPEmails scegli <b>Collega casella</b>, poi <b>Gmail</b> e <b>Inserisci le credenziali</b>. Incolla i 16 caratteri in MCPEmails insieme al tuo indirizzo Gmail completo. Usa la password per le app di 16 caratteri al posto della password del tuo Account Google. Gli spazi nel codice non contano."
     },
     {
       "h": "Verifica l’accesso",

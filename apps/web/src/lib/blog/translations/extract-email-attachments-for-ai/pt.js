@@ -11,12 +11,12 @@ O recurso é propositalmente restrito. Primeiro, o agente lê a lista de anexos 
 
 O MCPEmails extrai texto legível dos formatos de trabalho mais comuns:
 
-- Arquivos de texto simples e texto estruturado, como JSON
-- Planilhas em CSV e TSV
-- Documentos HTML
+- Arquivos do Word, Excel e PowerPoint, OpenDocument, RTF e EPUB
+- Texto simples, CSV, HTML e JSON
 - PDFs com camada de texto extraível
+- E-mails salvos (.eml, .msg), arquivos de calendário e de contatos (.ics, .vcf) e arquivos compactados zip, tar e gz
 
-No caso do PDF, a "camada de texto extraível" faz diferença. Um PDF exportado normalmente pode ser lido direto. Um documento escaneado que é só imagem pode precisar de OCR antes de virar texto pesquisável. O MCPEmails informa o que consegue ler, em vez de fingir que todo documento tem conteúdo perfeitamente legível por máquina.
+No caso do PDF, a "camada de texto extraível" faz diferença. Um PDF exportado normalmente pode ser lido direto. Um PDF digitalizado ou uma imagem volta como imagem quando o app de IA mostra imagens, para que o modelo possa olhar; o MCPEmails não faz OCR. Os formatos antigos .xls e .ppt não são lidos.
 
 ## Um fluxo de trabalho prático com anexos
 
@@ -31,9 +31,9 @@ Isso mantém o pedido proporcional. O agente não puxa todos os anexos de todas 
 
 ## Por que extrair é melhor do que baixar tudo
 
-Um agente não precisa dos bytes brutos para resumir uma tabela, encontrar um prazo ou comparar dois itens. Extrair o texto de um anexo escolhido mantém o fluxo de e-mail focado na tarefa do usuário. O MCPEmails não guarda corpos de mensagem nem anexos; a extração acontece de forma transitória, para aquela solicitação.
+Um agente não precisa dos bytes brutos para resumir uma tabela, encontrar um prazo ou comparar dois itens. Extrair o texto de um anexo escolhido mantém o fluxo de e-mail focado na tarefa do usuário. O MCPEmails não guarda os corpos de mensagem nem os anexos que um agente lê; a extração acontece de forma transitória, para aquela solicitação.
 
-Quando o arquivo original em si importa, você pode baixar um único anexo. Isso é útil quando uma pessoa quer salvar um documento ou quando um cliente consegue pré-visualizar o arquivo. Mas, para a maioria das perguntas feitas com ajuda de IA, a extração de texto entrega ao agente exatamente o que ele precisa, e nada mais.
+Quando o arquivo original em si importa, você pode baixar um único anexo, de até 25 MB, ou pedir ao agente que o salve no Google Drive ou no OneDrive depois de conectar um deles em **Configurações**, **Cloud storage**. Isso é útil quando uma pessoa quer salvar um documento ou quando um cliente consegue pré-visualizar o arquivo. Mas, para a maioria das perguntas feitas com ajuda de IA, a extração de texto entrega ao agente exatamente o que ele precisa, e nada mais.
 
 ## Trate o texto do anexo como conteúdo não confiável
 

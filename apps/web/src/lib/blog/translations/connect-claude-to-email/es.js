@@ -1,10 +1,10 @@
 const translation = {
   title: 'Conecta Claude a tu correo: iCloud, Apple Mail, Yahoo, IMAP',
   description:
-    'Cómo conectar Claude a iCloud, Yahoo, Outlook o cualquier bandeja IMAP por MCP, incluidas las cuentas que lees en Apple Mail. Unos dos minutos, sin código, nada almacenado.',
+    'Conecta Claude a iCloud, Yahoo, Outlook o cualquier buzón IMAP por MCP, también las cuentas que lees en Apple Mail. Dos minutos, sin código, nada almacenado.',
   coverAlt:
     'Conecta Claude a Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho y correo IMAP con MCPEmails',
-  content: `Claude puede leer, buscar, organizar y enviar tu correo, pero necesita un servidor MCP para llegar a una bandeja de entrada real. MCPEmails es ese puente: conecta una bandeja una vez, añade un endpoint seguro a Claude y Claude obtiene el mismo conjunto de herramientas de correo con Gmail, Outlook y Microsoft 365, iCloud, Fastmail, Yahoo, Zoho y otros proveedores IMAP.
+  content: `Para conectar Claude a tu correo, conecta el buzón a MCPEmails una vez, luego añade MCPEmails a Claude con un botón e inicia sesión. Funciona con iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho y cualquier otro buzón IMAP, incluidas las cuentas que lees en Apple Mail. Los conectores propios de Claude cubren Gmail y Microsoft 365; MCPEmails añade los demás proveedores, reúne varios buzones en un mismo chat y te deja exigir aprobación antes de un envío.
 
 No hay código que escribir, ningún SDK que instalar ni clave de API que usar cuando te conectas mediante el flujo OAuth de Claude. El correo se obtiene en tiempo real de tu proveedor para cada solicitud y MCPEmails no lo almacena.
 
@@ -20,9 +20,9 @@ Consulta [cómo usar varias cuentas de Microsoft 365 en Claude](/blog/multiple-m
 
 ## Lo que necesitas
 
-- **Claude** en la web (claude.ai) o en Claude Desktop. Todos los planes de Claude pueden añadir conectores personalizados: Free permite uno, y Pro y Max no tienen límite.
+- **Claude** en la web (claude.ai), en Claude Desktop o en el móvil. Todos los planes de Claude pueden añadir conectores personalizados: Free permite uno, y Pro, Max y Ultra permiten más.
 - Una cuenta gratuita de **MCPEmails**: [créala aquí](/signup).
-- Una bandeja de correo. Outlook se conecta con Iniciar sesión con Microsoft. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho y la mayoría de los demás proveedores usan una contraseña específica de aplicación.
+- Una bandeja de correo. Outlook se conecta con Iniciar sesión con Microsoft. Gmail, iCloud, Fastmail (o iniciando sesión con Fastmail), Yahoo, Zoho (o iniciando sesión con Zoho) y la mayoría de los demás proveedores usan una contraseña específica de aplicación.
 
 ## Paso 1: Conecta tu bandeja a MCPEmails
 
@@ -50,7 +50,7 @@ Outlook se conecta con Iniciar sesión con Microsoft, no con una contraseña de 
 
 ### Yahoo, Zoho, Yandex e IMAP personalizado
 
-Crea una contraseña de aplicación, elige **IMAP** e introduce la dirección y la contraseña. Los ajustes comunes se detectan automáticamente; los dominios personalizados pueden requerir el host, puerto y modo de seguridad IMAP/SMTP indicados por el proveedor. Los ajustes de cada uno están en las páginas de [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizado](/connect/imap). También puedes ver [todos los proveedores compatibles](/connect).
+Yahoo, Zoho y Yandex tienen cada uno su propia tarjeta: crea una contraseña de aplicación en el proveedor, elige su tarjeta e introduce la dirección y la contraseña. Zoho también tiene **Iniciar sesión con Zoho**. Para cualquier otro servidor, elige **IMAP**. Los ajustes comunes se detectan automáticamente; los dominios personalizados pueden requerir el host, puerto y modo de seguridad IMAP/SMTP indicados por el proveedor. Los ajustes de cada uno están en las páginas de [Yahoo Mail](/connect/yahoo), [Zoho Mail](/connect/zoho), [Yandex Mail](/connect/yandex) e [IMAP personalizado](/connect/imap). También puedes ver [todos los proveedores compatibles](/connect).
 
 Puedes conectar más de una bandeja. Claude los descubre con \`inbox_list\`, así que no tienes que pegar identificadores de buzón en un prompt.
 
@@ -58,18 +58,23 @@ Puedes conectar más de una bandeja. Claude los descubre con \`inbox_list\`, as�
 
 ## Paso 2: Añade MCPEmails a Claude
 
-En claude.ai o Claude Desktop:
+[**Añadir MCPEmails a Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) abre el formulario **Add custom connector** de Claude con la URL del servidor ya puesta. Claude avisa de que un enlace externo rellenó el formulario. Comprueba que la URL es la de abajo y sigue desde el paso 4.
+
+- **En el móvil:** el mismo enlace funciona. Si la app de Claude se abre sin el formulario, abre el enlace en el navegador del móvil.
+- **Team o Enterprise:** un Owner usa el mismo enlace. Abre el formulario de la organización, y el conector se ofrece después a todos los miembros.
+
+Para añadirlo a mano en claude.ai o Claude Desktop:
 
 1. Abre **Customize → Connectors**.
 2. Haz clic en **+ Add** y después en **Add custom connector**.
-3. Llámalo MCPEmails y pega esta URL:
+3. Pega esta URL y escribe el nombre MCPEmails si el formulario lo pide:
 
 \`\`\`
 https://mcpemails.com/api/mcp
 \`\`\`
 
-4. Haz clic en **Continue**, revisa los ajustes de inicio de sesión que detectó Claude (los valores predeterminados sirven) y haz clic en **Add**.
-5. Inicia sesión en MCPEmails y elige cuánto acceso le das a Claude: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación). Con **Personalizado** activas o desactivas cada permiso por separado.
+4. Haz clic en **Continue**, deja la opción de inicio de sesión que detectó Claude y haz clic en **Add**. Algunas versiones del formulario tienen un segundo **Continue**.
+5. Haz clic en **Connect** si Claude lo muestra; después inicia sesión en MCPEmails y elige cuánto acceso le das a Claude: **Solo lectura**, **Estándar** (añade el envío y los borradores) o **Acceso completo** (añade la programación, las carpetas y la eliminación). Con **Personalizado** activas o desactivas cada permiso por separado.
 6. En un chat, haz clic en **+** abajo a la izquierda, elige **Connectors** y activa MCPEmails.
 
 En un plan Team o Enterprise, un Owner añade el conector una vez en **Organization settings → Connectors**. Después, los miembros abren **Customize → Connectors**, buscan MCPEmails y hacen clic en **Connect**.
@@ -115,7 +120,7 @@ Si sigues bloqueado, consulta la [matriz de proveedores](/docs/providers), abre 
 
 Sí, siempre que concedas solo el acceso necesario y mantengas a una persona implicada en las acciones salientes.
 
-- **El correo no se almacena.** MCPEmails obtiene el contenido de cada mensaje en tiempo real y lo descarta tras entregarlo. La credencial cifrada necesaria para reconectar con tu proveedor es el único dato del buzón que se conserva.
+- **El correo no se almacena.** MCPEmails obtiene el contenido de cada mensaje en tiempo real y lo descarta tras entregarlo. Lo que conserva es la credencial cifrada necesaria para reconectar con tu proveedor, además de lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación.
 - **Tu proveedor mantiene el control de la autenticación.** Outlook usa OAuth, así que MCPEmails nunca ve tu contraseña de Microsoft. Con Gmail y los demás proveedores que usan contraseña de aplicación, esa contraseña es una credencial aparte, no la contraseña de tu cuenta, y puedes revocarla cuando quieras.
 - **Los permisos son explícitos.** Da acceso de solo lectura si Claude no debe enviar nunca. Añade el permiso de envío solo cuando lo necesites, y revoca cualquiera de los dos accesos cuando quieras.
 
@@ -133,7 +138,7 @@ No para el flujo de conector OAuth de Claude. Pega la URL del endpoint e inicia 
 Sí, si concedes \`send:email\`. Empieza con acceso de solo lectura o pide primero borradores si quieres una revisión humana.
 
 **¿MCPEmails almacena mi bandeja de entrada?**  
-No. Los mensajes se leen en tiempo real de tu proveedor y se descartan. MCPEmails solo almacena la credencial cifrada necesaria para esas solicitudes en tiempo real.
+No. Los mensajes se leen en tiempo real de tu proveedor y se descartan. MCPEmails almacena la credencial cifrada necesaria para esas solicitudes en tiempo real, además de lo que necesita una función que uses, como un mensaje programado o un envío a la espera de aprobación.
 
 ## Siguiente paso
 

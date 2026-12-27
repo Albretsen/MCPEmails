@@ -3,30 +3,30 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/api/oauth/register/route.ts",
-    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors",
-    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity",
+    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors (read 2026-12-26: Plugins, Add custom, Add MCP connector, Remote, Name, MCP server URL, Advanced, Add as plugin, Connect)",
+    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity (read 2026-12-26: Mac app path; perplexity computer connectors create and connect)",
+    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors (read 2026-12-26: plans, + then Use a plugin, @ mention, Academic view, pop-ups and cookies)",
+    "https://www.perplexity.ai/help-center/en/articles/10354759-why-can-t-i-see-focus-mode-on-my-search-bar (Focus mode and the source picker were removed)",
     "https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go",
-    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors",
-    "https://www.perplexity.ai/changelog/what-we-shipped---march-13-2026",
-    "https://www.perplexity.ai/help-center/en/articles/14818152-connecting-perplexity-with-morningstar"
+    "https://www.perplexity.ai/plugins (2026-12-26: no Add custom button signed out; no catalogue entry for Yahoo, iCloud, Fastmail or IMAP)"
   ],
   "meta": {
     "title": "E-Mail mit Perplexity verbinden: Custom-MCP-Connector",
-    "description": "Fügen Sie Perplexity per Custom Remote Connector ein echtes Postfach hinzu. URL einfügen, OAuth wählen und anmelden. Kein API-Schlüssel. Pro, Max, Enterprise."
+    "description": "Fügen Sie Perplexity per Custom-MCP-Connector ein echtes Postfach hinzu: bei einem bezahlten Konto anmelden, URL einfügen, verbinden. Für Pro, Max, Enterprise."
   },
   "hero": {
     "eyebrow": "Perplexity + E-Mail",
     "titleLine1": "Verbinden Sie Ihr Postfach mit Perplexity",
     "titleLine2": "als Custom Connector",
-    "lead": "Fragen Sie Perplexity nach Ihren eigenen E-Mails, gleich neben der Websuche. E-Mails lesen, suchen, senden, beantworten, weiterleiten, planen und organisieren, über alle verbundenen Postfächer hinweg.",
+    "lead": "Perplexity hat eigene Connectors für Gmail und Outlook, aber im Katalog gibt es keinen für Yahoo, iCloud, Fastmail oder ein einfaches IMAP-Postfach. MCPEmails ergänzt diese als Custom Connector in den Tarifen Pro, Max und Enterprise: eine URL einfügen, anmelden und Perplexity nach Ihren eigenen E-Mails fragen, gleich neben der Websuche. Kostenlose Konten können keinen Custom Connector hinzufügen.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Öffnen Sie in einem Perplexity-Tarif Pro, Max oder Enterprise die Seite Plugins, wählen Sie Add custom, dann Connector und Add MCP connector. Wählen Sie Remote, fügen Sie https://mcpemails.com/api/mcp als MCP Server URL ein, wählen Sie unter Authentication OAuth, klicken Sie auf Add und dann auf die Connector-Karte, um sich bei MCPEmails anzumelden."
+    "answer": "Melden Sie sich bei einem Perplexity-Konto mit Pro, Max oder Enterprise an, öffnen Sie Plugins und wählen Sie Add custom, dann Add MCP connector. Tragen Sie MCPEmails als Name und https://mcpemails.com/api/mcp als MCP server URL ein und wählen Sie Remote, falls danach gefragt wird. Setzen Sie das Häkchen beim Risikohinweis, klicken Sie auf Add as plugin, dann auf der Plugin-Seite auf Connect, und melden Sie sich bei MCPEmails an."
   },
   "method": {
     "title": "So verbindet sich Perplexity: OAuth, kein API-Schlüssel",
-    "body": "Die Custom Remote Connectors von Perplexity unterstützen OAuth 2.0 mit Discovery, und MCPEmails veröffentlicht seine Endpunkte unter <code>/.well-known/oauth-authorization-server</code>. Perplexity registriert sich selbst per <b>dynamischer Client-Registrierung nach RFC 7591</b>, Sie müssen also weder Client ID noch Client Secret anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
+    "body": "Die Custom Remote Connectors von Perplexity unterstützen OAuth 2.0 mit Discovery, und MCPEmails veröffentlicht seine Endpunkte unter <code>/.well-known/oauth-authorization-server</code>. Perplexity weist sich gegenüber unserem Server automatisch aus, Sie müssen also weder Client ID noch Client Secret anlegen, und autorisiert sich per <b>Autorisierungscode mit PKCE</b> (S256). Das Token enthält nur die Scopes, die Sie auf unserem Zustimmungsbildschirm freigeben. Das Zugriffstoken gilt eine Stunde und erneuert sich selbst. Sie finden es unter Dashboard, API-Schlüssel als <code>OAuth:</code> mit dem Namen des Clients dahinter, und dort widerrufen Sie die Verbindung auch."
   },
   "setup": [
     {
@@ -34,34 +34,53 @@
       "p": "Registrieren Sie sich auf mcpemails.com, ohne Kreditkarte, und verbinden Sie Ihr Postfach unter Dashboard, Postfächer. Ein Postfach ist dauerhaft kostenlos."
     },
     {
-      "h": "Add custom in Perplexity öffnen",
-      "p": "Öffnen Sie auf perplexity.ai in der Seitenleiste <b>Plugins</b> und wählen Sie <b>Add custom</b>, dann <b>Connector</b> und dann <b>Add MCP connector</b>. Sehen Sie noch das ältere Menü, gehen Sie stattdessen zu <b>Customize</b>, <b>Connectors</b>."
+      "h": "Bei Perplexity anmelden und Add custom öffnen",
+      "p": "Melden Sie sich zuerst bei einem bezahlten Perplexity-Konto an: Abgemeldet hat die Seite Plugins keine Schaltfläche <b>Add custom</b>. Öffnen Sie dann in der Seitenleiste <b>Plugins</b>, oder rufen Sie <code>https://www.perplexity.ai/plugins</code> auf, und wählen Sie <b>Add custom</b> und dann <b>Add MCP connector</b>. In der Mac-App lautet der Weg <b>Add custom</b>, <b>Connector</b>, <b>Add MCP connector</b>."
     },
     {
       "h": "Server eintragen",
-      "p": "Wählen Sie <b>Remote</b>, geben Sie unter <b>Name</b> etwa MCPEmails ein und fügen Sie <code>https://mcpemails.com/api/mcp</code> als <b>MCP Server URL</b> ein. Setzen Sie <b>Authentication</b> auf <b>OAuth</b> und <b>Transport</b> auf <b>Streamable HTTP</b>. Perplexity erkennt unsere OAuth-Endpunkte und registriert sich selbst, Sie müssen also weder Client ID noch Client Secret ausfüllen."
+      "p": "Bietet der Dialog Remote und Local an, wählen Sie <b>Remote</b>. Geben Sie unter <b>Name</b> etwa MCPEmails ein und fügen Sie <code>https://mcpemails.com/api/mcp</code> als <b>MCP server URL</b> ein. Lassen Sie <b>Advanced</b>, wie es ist: OAuth, Streamable HTTP und Public sind die Standardwerte, und Sie müssen weder Client ID noch Client Secret ausfüllen."
     },
     {
       "h": "Hinzufügen und anmelden",
-      "p": "Setzen Sie das Häkchen bei der Bestätigung und klicken Sie auf <b>Add</b>. Klicken Sie dann auf die Connector-Karte, um die Authentifizierung zu starten, melden Sie sich bei MCPEmails an und geben Sie die Scopes frei, die Perplexity erhalten soll."
+      "p": "Setzen Sie das Häkchen bei der Bestätigung, dass Custom Connectors Risiken mit sich bringen können, und klicken Sie auf <b>Add as plugin</b>. Klicken Sie auf der Plugin-Seite, die sich öffnet, auf <b>Connect</b>, melden Sie sich bei MCPEmails an und geben Sie die Scopes frei, die Perplexity erhalten soll. Steht auf der Schaltfläche stattdessen <b>Add</b>, klicken Sie auf die Connector-Karte, um sich anzumelden."
     },
     {
       "h": "Für Ihre Frage auswählen",
-      "p": "Starten Sie eine neue Anfrage und tippen Sie <code>@MCPEmails</code>, oder klicken Sie im Suchfeld auf das Symbol <b>+</b>, öffnen Sie <b>Connectors and sources</b> und wählen Sie MCPEmails. Fragen Sie dann nach Ihren E-Mails, zum Beispiel welche Nachrichten heute eingegangen sind."
+      "p": "Starten Sie eine neue Anfrage und tippen Sie <code>@MCPEmails</code>, oder klicken Sie im Suchfeld auf <b>+</b> und wählen Sie <b>Use a plugin</b>. Fragen Sie dann nach Ihren E-Mails, zum Beispiel welche Nachrichten heute eingegangen sind."
     }
   ],
+  "fallback": {
+    "eyebrow": "Perplexity CLI",
+    "title": "E-Mail über die Perplexity CLI hinzufügen",
+    "sub": "Die Perplexity CLI fügt denselben Custom Connector im Terminal hinzu.",
+    "steps": [
+      {
+        "h": "Connector erstellen",
+        "p": "Führen Sie <code>perplexity computer connectors create \"MCPEmails\" --url https://mcpemails.com/api/mcp</code> aus. OAuth ist die voreingestellte Anmeldung."
+      },
+      {
+        "h": "Verbinden und anmelden",
+        "p": "Führen Sie <code>perplexity computer connectors connect \"MCPEmails\"</code> aus und erlauben Sie den Zugriff auf der MCPEmails-Seite im Browser."
+      },
+      {
+        "h": "Verbindung prüfen",
+        "p": "Tippen Sie in einer Sitzung <code>/connectors</code>, um Ihre Connectors zu sehen und zu verwalten."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "Kostenlose Konten erhalten keine Custom Connectors",
-      "p": "Eigene MCP-Server sind bei Perplexity in den Tarifen Pro, Max und Enterprise verfügbar. Bei Enterprise können Mitglieder eigene Custom Connectors erst hinzufügen, wenn ein Admin <b>Allow members to add custom connectors</b> aktiviert, was standardmäßig deaktiviert ist. Ein Admin kann MCPEmails auch einmal für die ganze Organisation hinzufügen."
+      "p": "Eigene MCP-Server sind bei Perplexity in den Tarifen Pro, Max und Enterprise verfügbar. Bei Enterprise können Mitglieder eigene Custom Connectors erst hinzufügen, wenn ein Admin <b>Allow members to add custom connectors</b> aktiviert, was standardmäßig deaktiviert ist."
     },
     {
       "h": "Hinzufügen ist nicht dasselbe wie Verwenden",
-      "p": "Manche Oberflächen rufen einen Connector nur auf, wenn Sie ihn für diesen Chat auswählen, über die Connector-Auswahl oder eine @-Erwähnung. Steht Sources oder Focus nur auf Web, Academic oder Social, ruft Perplexity keine verbundenen Apps auf, antwortet aus dem Web und wirkt so, als könne es Ihr Postfach nicht sehen. Prüfen Sie beides, bevor Sie einen Fehler in der Verbindung vermuten."
+      "p": "Manche Oberflächen rufen einen Connector nur auf, wenn Sie ihn für diesen Chat auswählen. Wählen Sie MCPEmails über <b>+</b> und dann <b>Use a plugin</b> oder mit einer @-Erwähnung. In Computer tippen Sie <code>/</code> und wählen es unter Plugins. Die separate Ansicht Academic ruft verbundene Apps möglicherweise gar nicht auf. Prüfen Sie das, bevor Sie einen Fehler in der Verbindung vermuten."
     },
     {
-      "h": "Richten Sie den Connector im Web ein, nicht mobil",
-      "p": "Perplexity weist darauf hin, dass ein Connector im Web verfügbar sein kann, mobil aber noch nicht. Fügen Sie MCPEmails im Browser auf perplexity.ai hinzu. Wird die Autorisierung nicht abgeschlossen, erlauben Sie Pop-ups und websiteübergreifende Cookies für perplexity.ai, denn ein Werbeblocker kann das OAuth-Fenster blockieren."
+      "h": "Richten Sie den Connector am Computer ein, nicht am Smartphone",
+      "p": "Fügen Sie MCPEmails im Browser auf perplexity.ai, in der Mac-App oder über die Perplexity CLI hinzu. Die Hilfe von Perplexity beschreibt nicht, wie man in den Smartphone-Apps einen Custom Connector hinzufügt, und weist darauf hin, dass ein Connector im Web verfügbar sein kann, mobil aber noch nicht. Wird die Autorisierung nicht abgeschlossen, erlauben Sie Pop-ups und websiteübergreifende Cookies für perplexity.ai, denn ein Werbeblocker kann das OAuth-Fenster blockieren."
     }
   ],
   "limits": [
@@ -72,7 +91,7 @@
   "faq": [
     {
       "q": "Wie verbinde ich meine E-Mails mit Perplexity?",
-      "a": "Öffnen Sie Plugins, wählen Sie Add custom, dann Connector und Add MCP connector. Wählen Sie Remote, fügen Sie https://mcpemails.com/api/mcp als MCP Server URL ein, setzen Sie Authentication auf OAuth, klicken Sie auf Add, dann auf die Connector-Karte, und melden Sie sich bei MCPEmails an. Tippen Sie in einer Anfrage @MCPEmails oder wählen Sie es unter Connectors and sources."
+      "a": "Melden Sie sich bei einem bezahlten Konto an, öffnen Sie Plugins, wählen Sie Add custom und dann Add MCP connector. Geben Sie einen Namen ein, fügen Sie https://mcpemails.com/api/mcp als MCP server URL ein, setzen Sie das Häkchen beim Risikohinweis und klicken Sie auf Add as plugin. Klicken Sie dann auf der Plugin-Seite auf Connect und melden Sie sich bei MCPEmails an. Tippen Sie in einer Anfrage @MCPEmails, oder klicken Sie auf + und wählen Sie Use a plugin."
     },
     {
       "q": "Welchen Perplexity-Tarif brauche ich?",
@@ -80,15 +99,15 @@
     },
     {
       "q": "Brauche ich für Perplexity einen API-Schlüssel?",
-      "a": "Nein. Perplexity durchläuft den OAuth-Ablauf, wenn Sie auf die Connector-Karte klicken, und MCPEmails unterstützt dynamische Client-Registrierung. Sie müssen also weder Client ID noch Client Secret noch einen Schlüssel einfügen. Für andere Clients, die kein OAuth beherrschen, gibt es einen Bearer-Schlüssel."
+      "a": "Nein. Perplexity durchläuft den OAuth-Ablauf, wenn Sie auf Connect klicken, und weist sich gegenüber unserem Server automatisch aus. Sie müssen also weder Client ID noch Client Secret noch einen Schlüssel einfügen. Für andere Clients, die kein OAuth beherrschen, gibt es einen Bearer-Schlüssel."
     },
     {
       "q": "Welche Postfächer erreicht Perplexity auf diesem Weg?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Perplexity sieht alle über dieselbe Verbindung: Es ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Perplexity sieht alle über dieselbe Verbindung: Es ruft zuerst inbox_list auf und findet so jedes verbundene Postfach samt ID. Sie müssen also nirgends UUIDs einfügen."
     },
     {
       "q": "Kann Perplexity E-Mails senden, ohne dass ich es mitbekomme?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann der Inhaber eines Postfachs im Dashboard eine menschliche Freigabe verlangen. Dann wartet jedes Senden, Antworten, Weiterleiten, Senden eines Entwurfs und geplante Senden, bis eine Person es freigibt."
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Token ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen. Dann wartet jeder Versand, bis eine Person ihn freigibt."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

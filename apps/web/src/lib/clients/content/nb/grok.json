@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,38 +20,57 @@
     "eyebrow": "Grok + e-post",
     "titleLine1": "Koble innboksen din til Grok",
     "titleLine2": "som egendefinert MCP-kobling",
-    "lead": "Legg til én URL under Connectors på grok.com, så kan Grok lese, søke i, sende, svare på, videresende, planlegge og organisere e-post på tvers av alle innboksene du har koblet til.",
+    "lead": "Grok har innebygde koblinger for Gmail og Outlook. MCPEmails legger til postkassene de ikke dekker, som iCloud, Yahoo og en hvilken som helst IMAP-adresse, og samler flere innbokser bak én tilkobling. Legg til én URL under Connectors på grok.com, så kan Grok lese, søke i, sende, svare på, videresende, planlegge og organisere e-post på tvers av alle innboksene du har koblet til.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",
-    "answer": "Gå til grok.com/connectors, klikk New Connector, velg Custom og lim inn https://mcpemails.com/api/mcp som MCP-server-URL. Logg deretter inn på MCPEmails når Grok ber om det, og godkjenn tilgangene. På Grok Business og Enterprise må en teamadministrator først legge til serveren i skykonsollen."
+    "answer": "Gå til grok.com/connectors, klikk New Connector og velg Custom. Skriv inn MCPEmails som Name og https://mcpemails.com/api/mcp som Server URL, og klikk Add MCP. Logg deretter inn på MCPEmails i sprettoppvinduet Grok åpner, og godkjenn tilgangene. På Grok Business og Enterprise må en teamadministrator først legge til serveren i skykonsollen."
   },
   "method": {
     "title": "Slik kobler Grok seg til: OAuth, ingen API-nøkkel",
-    "body": "Grok kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashboard, API Keys som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
+    "body": "Grok kjører standard MCP OAuth-flyt mot denne serveren. Den registrerer seg selv med <b>RFC 7591 dynamisk klientregistrering</b>, så du trenger ikke opprette noen klient-ID, og autoriserer med <b>autorisasjonskode pluss PKCE</b> med S256. Ingen klienthemmelighet sendes noen gang, og tokenet har bare de tilgangene (scopes) du godkjenner på samtykkeskjermen vår. Tilgangstokenet den får varer i én time og fornyes automatisk. Det vises under Dashbord, API-nøkler som <code>OAuth:</code> etterfulgt av klientnavnet, og det er der du tilbakekaller tilkoblingen."
   },
   "setup": [
     {
       "h": "Opprett en gratis konto og koble til en postkasse",
-      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashboard, Inboxes. Én innboks er gratis, for alltid."
+      "p": "Registrer deg på mcpemails.com, uten kort, og koble til innboksen under Dashbord, Innbokser. Én innboks er gratis, for alltid."
     },
     {
       "h": "Åpne Connectors på grok.com",
-      "p": "Gå til <code>grok.com/connectors</code> mens du er logget inn på Grok."
+      "p": "Gå til <code>grok.com/connectors</code> mens du er logget inn på Grok. Groks dokumentasjon sier at koblinger er tilgjengelige for alle Grok-brukere."
     },
     {
       "h": "Legg til en egendefinert kobling",
-      "p": "Klikk <b>New Connector</b> og velg <b>Custom</b>. Lim inn <code>https://mcpemails.com/api/mcp</code> som MCP-server-URL."
+      "p": "Klikk <b>New Connector</b> og velg <b>Custom</b>. Skriv inn MCPEmails som <b>Name</b> og lim inn <code>https://mcpemails.com/api/mcp</code> som <b>Server URL</b>. La <b>Headers</b> stå tomt og klikk <b>Add MCP</b>."
     },
     {
       "h": "Logg inn og godkjenn",
-      "p": "Fullfør autentiseringen Grok ber om: du sendes til MCPEmails, der du logger inn og godkjenner tilgangene du vil at Grok skal ha. Deretter finner Grok verktøyene serveren tilbyr."
+      "p": "Fullfør autentiseringen Grok ber om: et sprettoppvindu åpner MCPEmails, der du logger inn og godkjenner tilgangene du vil at Grok skal ha. Deretter finner Grok verktøyene serveren tilbyr."
     },
     {
       "h": "Spør om e-posten din",
       "p": "Start en samtale og spør for eksempel \"hvilke innbokser har jeg?\" eller \"oppsummer de uleste e-postene mine\". Grok bruker verktøyene til en kobling når spørsmålet ditt handler om den."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "Legg til e-post i Grok Build i terminalen",
+    "sub": "Grok Build, kommandoen <code>grok</code>, leser MCP-servere fra sin egen konfigurasjon, så legg til MCPEmails der også.",
+    "steps": [
+      {
+        "h": "Legg til serveren",
+        "p": "Kjør <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      },
+      {
+        "h": "Logg inn",
+        "p": "Start <code>grok</code>, skriv <code>/mcps</code>, velg serveren og trykk <code>i</code>. Godkjenn tilgangen i nettleseren."
+      },
+      {
+        "h": "Sjekk tilkoblingen",
+        "p": "Kjør <code>grok mcp list</code> for å se serveren, eller <code>grok mcp doctor</code> hvis den ikke kobler til."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "På Business og Enterprise må en administrator legge den til først",
@@ -54,11 +78,11 @@
     },
     {
       "h": "Sett det opp på nettet",
-      "p": "xAI beskriver bare hvordan du legger til en egendefinert kobling på <code>grok.com/connectors</code>, uten noen fremgangsmåte for iOS- eller Android-appene. Legg til koblingen fra en nettleser."
+      "p": "Groks dokumentasjon beskriver bare hvordan du legger til en egendefinert kobling på <code>grok.com/connectors</code>, uten noen fremgangsmåte for iOS- eller Android-appene. Legg til koblingen fra en nettleser på en datamaskin."
     },
     {
       "h": "Bare lesetilgang er et reelt valg, og ofte det riktige å starte med",
-      "p": "Samtykkeskjermen lar deg gi Grok bare <code>read:email</code> og <code>search:email</code>. Det holder for sortering, oppsummering og søk, og det tar alle handlinger som ikke kan angres, ut av bildet mens du bestemmer deg for hvor langt du vil gå. Gir du <code>send:email</code>, kan eieren av en innboks slå på menneskelig godkjenning slik at hver sending venter på en person."
+      "p": "Samtykkeskjermen lar deg gi Grok bare <code>read:email</code> og <code>search:email</code>. Det holder for sortering, oppsummering og søk, og det tar alle handlinger som ikke kan angres, ut av bildet mens du bestemmer deg for hvor langt du vil gå. Gir du <code>send:email</code>, kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     }
   ],
   "limits": [
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Hvordan kobler jeg e-post til Grok?",
-      "a": "Gå til grok.com/connectors, klikk New Connector, velg Custom, lim inn https://mcpemails.com/api/mcp, og logg deretter inn på MCPEmails og godkjenn tilgangene. Da har Grok verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post."
+      "a": "Gå til grok.com/connectors, klikk New Connector og velg Custom. Skriv inn MCPEmails som Name og https://mcpemails.com/api/mcp som Server URL, klikk Add MCP, og logg deretter inn på MCPEmails og godkjenn tilgangene. Da har Grok verktøy for å lese, søke, sende, svare, videresende, organisere og planlegge e-post."
     },
     {
       "q": "Trenger jeg en API-nøkkel for Grok?",
@@ -77,15 +101,15 @@
     },
     {
       "q": "Er Groks innebygde Gmail-kobling det samme?",
-      "a": "Nei. Groks innebygde Gmail- og Outlook-koblinger når bare de to leverandørene. MCPEmails er en egendefinert kobling som når Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver IMAP-postkasse gjennom én tilkobling, med tilganger du velger selv og valgfri menneskelig godkjenning av sendinger."
+      "a": "Nei. Groks innebygde Gmail- og Outlook-koblinger når bare de to leverandørene, og Groks dokumentasjon beskriver Outlook-innloggingen for en jobb- eller skolekonto hos Microsoft. MCPEmails er en egendefinert kobling som når Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex og enhver IMAP-postkasse gjennom én tilkobling, med tilganger du velger selv og valgfri menneskelig godkjenning av sendinger."
     },
     {
       "q": "Hvilke postkasser kan Grok nå på denne måten?",
-      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Fastmail (eller ved å logge inn med Fastmail), Yahoo, Zoho og Yandex med et app-spesifikt passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Grok ser alle gjennom den samme tilkoblingen: den kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
+      "a": "Outlook.com og Microsoft 365 via Microsoft-innlogging, der en jobbkonto kan trenge at en IT-administrator godkjenner appen én gang; Gmail, iCloud, Yahoo og Yandex med et app-passord; Fastmail og Zoho med egen innlogging eller et app-passord; og enhver annen postkasse som støtter IMAP og SMTP på standardportene. Grok ser alle gjennom den samme tilkoblingen: den kaller inbox_list først for å finne alle tilkoblede postkasser og ID-ene deres, så du slipper å lime inn UUID-er noe sted."
     },
     {
       "q": "Kan Grok sende e-post uten at jeg ser det?",
-      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan eieren av en innboks kreve menneskelig godkjenning i dashbordet, som holder tilbake hver sending, hvert svar, hver videresending, hvert utkast som sendes og hver planlagte sending til en person slipper den gjennom."
+      "a": "Bare hvis du tillater det. Sending krever tilgangen send:email, så et token uten den tilgangen kan ikke sende i det hele tatt. I tillegg kan en eier eller administrator av arbeidsområdet sette innboksens Senderegel til Se gjennom før sending, og da venter hver sending til en person godkjenner den."
     },
     {
       "q": "Lagres e-posten min på serverne deres?",

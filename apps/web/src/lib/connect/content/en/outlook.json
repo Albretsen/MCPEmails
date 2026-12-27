@@ -50,7 +50,7 @@
         "name": "MCPEmails",
         "plans": "Every Claude plan, as a custom connector. Free allows one custom connector; on Team and Enterprise an owner adds it.",
         "accounts": "Personal accounts with no admin. A work account may need its IT admin to approve once. Also Gmail, iCloud, Yahoo and any IMAP mailbox.",
-        "limits": "Works in the AI app, not inside Outlook. Sends attachments up to 15 MB per message. The same connection works in ChatGPT, Cursor and other MCP clients. One inbox is free; more inboxes need a paid plan."
+        "limits": "Works in the AI app, not inside Outlook. Sends attachments up to 15 MB per message. Your Outlook calendar and saved contacts connect separately, under Calendars and Contacts in the dashboard. The same connection works in ChatGPT, Cursor and other MCP clients. One inbox is free; more inboxes need a paid plan."
       }
     ],
     "note": "If the add-in or the Microsoft 365 connector covers what you need, use it. MCPEmails is the better choice when you send attachments, want several mailboxes behind one connection, or use ChatGPT or Cursor as well as Claude."

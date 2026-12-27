@@ -29,6 +29,7 @@
  * Never throws: a failure is logged and the row is left for the cron.
  */
 
+import { resolveEmailCurrency } from '@/lib/email/email-currency';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
@@ -47,6 +48,7 @@ import { resolveUserId } from '@/lib/billing/lifecycle-queue';
 import { ACCOUNT_DELETED_REASON, accountState } from '@/lib/billing/deleted-account';
 import { checkAutomationOffFreshness } from '@/lib/billing/automation-off-notice';
 import { checkPassNoticeFreshness } from '@/lib/billing/pass-notice-freshness';
+import { chinaWalletsForPassNotice } from '@/lib/billing/pass-offer';
 import { primaryWorkspaceId, recordPassEvent } from '@/lib/analytics/billing-funnel';
 import { recordProductFunnelEvent } from '@/lib/analytics/product-funnel';
 import { isSuppressed } from '@/lib/email/lifecycle';
@@ -347,7 +349,15 @@ async function dispatchOne(
   row.payload = {
     ...(row.payload ?? {}),
     locale: await resolveEmailLocale(db, { workspaceId: row.workspace_id, userId: ownerId }),
+    priceCurrency: await resolveEmailCurrency(db, { workspaceId: row.workspace_id, userId: ownerId }),
   };
+
+  // A pass notice to mainland China leads to the wallet checkout. Read here
+  // for the same reason: the switch may have changed since the row was queued.
+  if (isPassTemplate(row.template)) {
+    const chinaWallets = await chinaWalletsForPassNotice(db, row);
+    if (chinaWallets) row.payload = { ...row.payload, chinaWallets };
+  }
 
   if (lifecycle !== 'on') {
     // queue_only: everything above ran for real against real Stripe data, and

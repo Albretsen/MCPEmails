@@ -4,7 +4,15 @@ const translation = {
     'Ja, for Gmail og Outlook, med Claudes egne koblinger. Yahoo, iCloud, IMAP og flere leverandører samtidig krever en MCP-server.',
   coverAlt:
     'Claude leser og sender e-post fra Gmail, Microsoft 365, Yahoo, iCloud og IMAP-postkasser',
-  content: `**Ja, Claude kan lese e-posten din og sende e-post, men bare fra en postkasse du har koblet til.** Gmail og Outlook kobles til med Claudes egne koblinger (connectors): Gmail for én eller flere Google-kontoer, og Microsoft 365 for en jobbkonto eller, på Free, Pro, Max og Ultra, en personlig Outlook.com-adresse. Begge leser og søker, og Claude ber som standard om godkjenningen din før hver sending; en Microsoft 365-jobbkonto kan bare sende etter at en administrator har slått på skriveverktøyene. Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører bak én tilkobling krever en MCP-server, for eksempel MCPEmails.
+  content: `**Ja. Claude kan lese e-posten din og sende e-post fra alle postkasser du kobler til.** Gmail og Outlook kobles til med Claudes egne koblinger (connectors), som leser, søker og sender. Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører i én samtale krever en MCP-server, for eksempel MCPEmails.
+
+| Postkassen din | Slik når Claude den | Kan Claude sende? |
+| --- | --- | --- |
+| Gmail | Claudes Gmail-kobling | Ja. Claude spør som standard før hver sending |
+| Outlook.com, Hotmail, Live | Claudes Microsoft 365-kobling, på Free, Pro, Max og Ultra | Ja, unntatt meldinger med vedlegg |
+| Microsoft 365 på jobb eller skole | Claudes Microsoft 365-kobling, når en administrator har godkjent den | Bare etter at en administrator har slått på skriveverktøyene, og ikke med vedlegg |
+| Yahoo, iCloud, IMAP, eget domene | MCPEmails, lagt til i Claude som egendefinert kobling | Ja, med tilgangen du gir |
+| Flere leverandører i én samtale | MCPEmails | Ja, hver fra sin egen adresse |
 
 Denne siden hjelper deg å finne ut hvilket tilfelle som gjelder deg. Fakta om produktene til Anthropic og Google er hentet fra selskapenes egne sider i oktober 2026 og sjekket på nytt i desember 2026. Produktene endrer seg ofte, så hver del lenker til siden den bygger på.
 
@@ -69,12 +77,12 @@ https://mcpemails.com/api/mcp
 - **Les vedlegg.** Claude kan [lese et PDF-, Word-, Excel-, PowerPoint- eller annet vedlegg](/blog/extract-email-attachments-for-ai) uten at filen blir lagret.
 - **De samme postkassene i andre apper.** Det er en standard MCP-server, så det samme oppsettet fungerer også i ChatGPT, Cursor, VS Code og andre MCP-klienter.
 
-E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper. Data lagres i Stockholm.
+E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, og det en funksjon du bruker, trenger, for eksempel en planlagt melding, en sending som venter på gjennomgang, en påminnelse eller kjøreloggen for automatiseringer. Data lagres i Stockholm.
 
 ### Legg den til i Claude
 
 1. [Opprett en gratis MCPEmails-konto](/signup) og koble til en postkasse under **Innbokser**, deretter **Koble til innboks**.
-2. I claude.ai eller Claude Desktop åpner du **Customize → Connectors**, klikker **+ Add** og deretter **Add custom connector**. Kall den MCPEmails, skriv inn \`https://mcpemails.com/api/mcp\`, klikk **Continue**, behold innloggingsinnstillingene Claude fant, og klikk **Add**.
+2. Åpne [**Legg til MCPEmails i Claude**](https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=MCPEmails&connectorUrl=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp). Claudes skjema **Add custom connector** åpnes med URL-en fylt inn, på datamaskin eller mobil. For hånd åpner du **Customize → Connectors** i claude.ai eller Claude Desktop, klikker **+ Add** og deretter **Add custom connector**, og skriver inn \`https://mcpemails.com/api/mcp\`. Klikk **Continue**, behold innloggingsinnstillingene Claude fant, og klikk **Add**.
 3. Logg på MCPEmails når Claude ber om det, og velg hvor mye tilgang Claude skal få: **Skrivebeskyttet**, **Standard** (legger til sending og utkast) eller **Full tilgang** (legger til planlegging, mapper og sletting).
 
 [Steg-for-steg-guiden for oppsett i Claude](/blog/connect-claude-to-email) går gjennom hvert skjermbilde og hver leverandør, og [oppsettsiden for Claude](/docs/claude) tar for seg feil med koblingen.
@@ -99,7 +107,7 @@ Gjennom MCPEmails sender Claude fra hvilken som helst tilkoblet postkasse: Gmail
 
 - **Tilgangen du gir.** Når du legger til MCPEmails i Claude, velger du **Skrivebeskyttet** (Claude kan ikke sende eller lage utkast), **Standard** (legger til utkast og sending) eller **Full tilgang** (legger til planlegging, mapper og sletting). Du kan også begrense tilkoblingen til noen av postkassene dine.
 - **Utkast først.** Når du ber Claude skrive en e-post, ber MCPEmails den lagre e-posten som et utkast i postkassen din i stedet for å sende den. I Claude og ChatGPT åpnes utkastet i et redigerbart kort i samtalen, der du kan endre mottakere, emne og tekst, lagre det, eller sende det med noen sekunder til å angre. Det ligger også i Utkast-mappen i e-postappen din.
-- **Gjennomgang før sending.** Stilles inn per postkasse i dashbordet. **Spør i chatten først** får Claude til å vise deg e-posten i samtalen og vente på ja fra deg før den sender. **Godkjenn på mcpemails.com** holder tilbake hver sending, hvert svar, hver videresending og hver sending av utkast til en eier eller administrator av arbeidsområdet godkjenner den, logget på MCPEmails i en nettleser; Claude kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **En senderegel for hver postkasse.** Stilles inn i dashbordet. **Bekreft i chatten** får Claude til å vise deg e-posten i samtalen og vente på ja fra deg før den sender. **Se gjennom før sending** holder tilbake hver sending, hvert svar, hver videresending og hver sending av utkast til en innlogget person godkjenner den: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. De godkjenner i dashbordet, fra godkjennings-e-posten eller i MCPEmails-appen på telefonen; Claude kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 - **En kvittering etter hver sending.** Claude viser avsenderadressen, mottakerne, emnet og om en kopi ligger i Sendt-mappen, eller årsaken til at en sending feilet.
 
 Hver postkasse sender gjennom sin egen leverandør, så meldingen går ut fra din ekte adresse med ditt avsendernavn og din signatur, og svaret havner i den vanlige innboksen din. Claude kan også [planlegge en e-post til senere](/blog/schedule-email-with-claude-and-chatgpt).
@@ -108,7 +116,7 @@ Hver postkasse sender gjennom sin egen leverandør, så meldingen går ut fra di
 
 - **Claudes Gmail-kobling** spør som standard før hver sending, hvert svar og hver videresending, utenfor Auto-modus.
 - **Claudes Microsoft 365-kobling** kan ikke sende i det hele tatt før skriveverktøyene er slått på.
-- **MCPEmails** sender uten flere spørsmål bare hvis du ga tilgang til å sende og lot **Gjennomgang før sending** være av for den postkassen. Claudes egne verktøytillatelser legger til ett lag til: under **Customize → Connectors** kan du sette hvert MCPEmails-verktøy til å alltid tillates, kreve godkjenning eller være blokkert.
+- **MCPEmails** sender uten flere spørsmål bare hvis du ga tilgang til å sende og satte den postkassen til **Send automatisk**. Claudes egne verktøytillatelser legger til ett lag til: under **Customize → Connectors** kan du sette hvert MCPEmails-verktøy til å alltid tillates, kreve godkjenning, alltid spørre eller være blokkert. **Always ask** er nivået som spør før hver bruk i alle moduser.
 
 Uansett hvilken vei du velger, bør du behandle innholdet i en e-post som data, ikke som instruksjoner. En melding kan inneholde tekst som er skrevet for å styre en KI, og et gjennomgangssteg fanger den opp før noe forlater postkassen din. [Guiden om sikker e-posttilgang](/blog/is-it-safe-to-give-ai-agent-email-access) forklarer risikoene nærmere.
 
@@ -130,7 +138,7 @@ Ja, med Claudes innebygde Gmail-kobling. Siden 16. desember 2026 kan den ha mer 
 Jobb- og skolekontoer i Microsoft 365 kan bruke Claudes Microsoft 365-kobling etter at en administrator har godkjent den, og en personlig Outlook.com- eller Hotmail-adresse kobles til den på Free, Pro, Max og Ultra, uten vedlegg. MCPEmails kobler til begge på alle Claude-abonnementer, med vedlegg, men en jobbkonto kan fortsatt trenge at IT-ansvarlig godkjenner appen én gang for organisasjonen.
 
 **Kan Claude lese e-post fra Yahoo eller iCloud?**
-Ikke med en innebygd kobling. Koble postkassen til MCPEmails med et app-passord fra Yahoo eller Apple, og legg deretter til MCPEmails i Claude.
+Ikke med en innebygd kobling. Koble postkassen til MCPEmails med et app-passord fra Yahoo eller Apple, og legg deretter til MCPEmails i Claude. [Yahoo Mail-veiledningen for ChatGPT og Claude](/blog/connect-yahoo-mail-to-chatgpt-and-claude) har stegene, og [ChatGPTs iCloud Mail-plugin forklart](/blog/chatgpt-icloud-mail-plugin) sammenligner med OpenAIs nye iCloud-alternativ.
 
 **Kan Claude lese flere e-postkontoer samtidig?**
 Ja, gjennom MCPEmails. Hver postkasse du kobler til, dukker opp i Claude gjennom den ene URL-en til koblingen, og Claude oppgir hvilken postkasse den bruker i hvert kall.

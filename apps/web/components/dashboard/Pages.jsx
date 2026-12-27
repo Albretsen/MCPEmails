@@ -28,7 +28,7 @@ import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import { setupInstallAction } from '@/lib/clients/install-links.mjs';
 import {
   FIRST_CALL_POLL_MAX_MS,
   FIRST_CALL_POLL_MS,
@@ -86,6 +86,7 @@ import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { inboxCapOffer } from '@/lib/billing/inbox-cap-offer.mjs';
 import { founderCapCopy } from '@/lib/billing/founder-cap-copy.mjs';
 import FounderPriceNote from './FounderPriceNote';
+import { usePaysInRupees, usePriceText } from './price-currency';
 import { multiInboxPromptVariant } from '@/lib/onboarding/multi-inbox-prompt.mjs';
 import { graceEndNote, showPlanSummary, usageMeterLevel as flowBMeterLevel } from '@/lib/onboarding/flow-b.mjs';
 import { PlanSummaryCard } from '../convert/PlanSummaryCard';
@@ -101,7 +102,7 @@ import {
   allowanceTone,
   showUsageCapBanner,
 } from '@/lib/usage/allowance-view.mjs';
-import { PassBillingPanel, PassOfferLine } from './PersonalPass';
+import { InboxCapPassLine, PassBillingPanel, PassOfferLine } from './PersonalPass';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import UpgradeIntervalChoice, {
   IntervalToggle,
@@ -114,6 +115,7 @@ import UpgradeIntervalChoice, {
 } from './UpgradeIntervalChoice';
 import { liveSeasonalOffer, seasonalOfferValues } from '@/lib/billing/seasonal-offer-view.mjs';
 import { DashboardFetchError, DataPlaceholder, SkeletonTableRows, StableBlock, useDashboardData, useDashboardLoadedAt, useDashboardMutate } from './data/dashboardData';
+import { isKey } from '@/lib/keyboard.mjs';
 
 /* Pages.jsx: Overview, Inboxes, Keys, Usage, Settings, Security. */
 
@@ -356,7 +358,7 @@ export const MCP_CLIENTS = [
     oauth: true,
     guide: 'https://cursor.com/docs/mcp',
     stepKeys: ['clients.cursor.step1', 'clients.cursor.step2', 'clients.cursor.step3'],
-    config: (url) => getInstallAction('cursor', { mcpUrl: url }).config,
+    config: (url) => setupInstallAction('cursor', { mcpUrl: url }).config,
   },
   {
     k: 'vscode',
@@ -553,7 +555,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
   const t = useTranslations('dashboard');
   const locale = useAppLocale()?.locale ?? 'en';
   const custom = customChatGPTSetup(client.k, mcpUrl, locale);
-  const action = custom ?? getInstallAction(client.k, { locale, mcpUrl });
+  const action = custom ?? setupInstallAction(client.k, { locale, mcpUrl });
   const steps = custom?.steps ?? client.stepKeys.map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
   const [checking, setChecking] = useState(false);
@@ -716,7 +718,7 @@ export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...
 
   if (client) return <ClientGuideModal client={client} onClose={onClose} {...guideProps} />;
   return (
-    <div className="scrim" onClick={onClose} onKeyDown={e => { if (e.key === 'Escape') onClose(); }}>
+    <div className="scrim" onClick={onClose} onKeyDown={e => { if (isKey(e, 'Escape')) onClose(); }}>
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="choose-client-title" onClick={e => e.stopPropagation()}>
         <div className="modal-h">
           <h2 id="choose-client-title">{t('guide.chooseClient')}</h2>
@@ -1428,7 +1430,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onClick={onGoToMembers}
           role={onGoToMembers ? 'button' : undefined}
           tabIndex={onGoToMembers ? 0 : undefined}
-          onKeyDown={onGoToMembers ? (e) => { if (e.key === 'Enter') onGoToMembers(); } : undefined}
+          onKeyDown={onGoToMembers ? (e) => { if (isKey(e, 'Enter')) onGoToMembers(); } : undefined}
           title={onGoToMembers ? t('overview.goToMembers') : undefined}
         >
           <div className="label">{t('overview.teamMembers')}</div>
@@ -1865,7 +1867,7 @@ function MailboxActions({ label, checking, actions }) {
 
   const navigate = event => {
     if (event.key === 'Tab') return close();
-    if (event.key === 'Escape') {
+    if (isKey(event, 'Escape')) {
       event.stopPropagation();
       return close();
     }
@@ -1914,7 +1916,7 @@ function MailboxActions({ label, checking, actions }) {
   );
 }
 
-export function InboxesPage({ repairId = null, taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ repairId = null, taskView = false, workspaceId = null, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
@@ -1922,6 +1924,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
   const historyDays = planLimits?.historyDays ?? 30;
   const t = useTranslations('dashboard');
   const { locale: appLocale } = useAppLocale();
+  const inCurrency = usePriceText();
   // The cap notice's interval copy and its annual buy label live beside the
   // modal's, in dashboardChrome, so the two surfaces cannot word the same
   // choice differently. They are read inside UpgradeIntervalChoice,
@@ -2221,7 +2224,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(capCopy.noticeBodyKey)}
+                {inCurrency(t(capCopy.noticeBodyKey))}
               </div>
               <ProPriceAppNotice plans={offer.offers.map(o => o.plan)} style={{ marginTop: 6 }} />
               <FounderPriceNote founder={capCopy.founder} size="sm" />
@@ -2330,6 +2333,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
             {(maxInboxes ?? 1) <= 1 && (
               <CheckoutReassurance locale={appLocale} align="right" style={{ flexBasis: '100%' }} />
             )}
+            {(maxInboxes ?? 1) <= 1 && <InboxCapPassLine workspaceId={workspaceId} />}
           </div>
         );
       })()}
@@ -2435,7 +2439,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                     tabIndex: 0,
                     role: 'button',
                     'aria-label': t('inboxes.detail.openAria', { label: ib.label }),
-                    onKeyDown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
+                    onKeyDown: e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } },
                   })}
                   className={ib.parked ? 'inbox-row-parked' : undefined}
                 >
@@ -2582,7 +2586,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
                   tabIndex={0}
                   role="button"
                   aria-label={t('inboxes.detail.openAria', { label: ib.label })}
-                  onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
+                  onKeyDown={e => { if (isKey(e, 'Enter') || e.key === ' ') { e.preventDefault(); openDetail(ib); } }}
                 >
                   <div className="inbox-mobile-card-top">
                     <div className="inbox-mobile-identity">
@@ -3276,7 +3280,7 @@ export function SenderNameEditor({ inbox, onSave, t, readOnly = false, draft = n
           value={value}
           onChange={e => (draft ? draft.setValue : setValue)(e.target.value)}
           onKeyDown={e => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            if (isKey(e, 'Enter')) {
               e.preventDefault();
               if (draft) draft.submit();
               else handleSave();
@@ -3450,7 +3454,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
                 placeholder={t('inboxes.detail.sendAs.codePlaceholder')}
                 value={codes[alias.id] ?? ''}
                 onChange={e => setCodes(c => ({ ...c, [alias.id]: e.target.value }))}
-                onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleVerify(alias); } }}
+                onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleVerify(alias); } }}
                 disabled={readOnly || !!busy}
                 style={{ width: 120, height: 30, padding: '0 10px' }}
               />
@@ -3476,7 +3480,7 @@ export function SendAsEditor({ inbox, t, readOnly = false, onTrack = null }) {
           placeholder={t('inboxes.detail.sendAs.placeholder')}
           value={address}
           onChange={e => setAddress(e.target.value)}
-          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleAdd(); } }}
+          onKeyDown={e => { if (isKey(e, 'Enter')) { e.preventDefault(); handleAdd(); } }}
           disabled={readOnly || !!busy || aliases === null}
           style={{ flex: 1, minWidth: 0, height: 32, padding: '0 10px' }}
         />
@@ -4914,7 +4918,7 @@ function EditConnectionModal({ apiKey, inboxes, onSave, onClose, scopeCap = 'non
   // Close on Escape (parity with the ⌘K palette). The backdrop click already
   // dismisses; this adds keyboard parity. Blocked while a save is in flight.
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape' && !submitting) onClose(); };
+    const onKey = (e) => { if (isKey(e, 'Escape') && !submitting) onClose(); };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, [submitting, onClose]);
@@ -5839,6 +5843,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
   const {
@@ -5950,7 +5955,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                 color: 'var(--fg-3)',
                 lineHeight: 1.5,
               }}>
-                {t(offer.bodyKey, copyValues)}
+                {inCurrency(t(offer.bodyKey, copyValues))}
               </div>
               {/* What $5 buys, in the Billing card's own words. */}
               <div style={{
@@ -6007,12 +6012,12 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
                   whiteSpace: 'nowrap',
                 }}
               >
-                {upgradeCtaLabel(trc, {
+                {inCurrency(upgradeCtaLabel(trc, {
                   offer: annual,
                   interval: capInterval,
                   planName: planDisplayName(offer.plan),
                   monthlyLabel: t(offer.ctaKey),
-                })}
+                }))}
               </a>
             </div>
             {/* The action allowance is a Free-plan limit, so this button
@@ -6020,7 +6025,8 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
             <CheckoutReassurance locale={locale} align="right" style={{ flexBasis: '100%' }} />
             {/* The 3-month pass, below the subscription offer, only once the
                 server says this workspace has been at a cap for 72 hours and
-                is in the pass arm (PersonalPass.jsx, pass-offer.ts). */}
+                is in the pass arm, or is in mainland China (PersonalPass.jsx,
+                pass-offer.ts). */}
             <PassOfferLine surface="cap_banner" workspaceId={workspaceId} enabled={allowance.atLimit} />
           </div>
         );
@@ -6776,28 +6782,6 @@ const BILLING_PLANS = [
   },
 ];
 
-/**
- * Format a Stripe amount for display.
- *
- * Stripe reports money in the currency's smallest unit, which is NOT always
- * 1/100 of a unit (JPY has no minor unit at all), so the divisor comes from
- * Intl rather than from a hardcoded 100. Falls back to a plain decimal if the
- * runtime rejects the currency code, because a confirmation dialog that cannot
- * render its own number is worse than an unstyled one.
- */
-/** Whole rupees from paise, with the rupee sign: "₹499", "₹4,799". */
-function formatInr(paise, locale) {
-  try {
-    return new Intl.NumberFormat(locale === 'en' ? 'en-IN' : locale, {
-      style: 'currency',
-      currency: 'INR',
-      maximumFractionDigits: 0,
-    }).format(Math.round(paise / 100));
-  } catch {
-    return `₹${Math.round(paise / 100)}`;
-  }
-}
-
 function formatMoney(cents, currency, locale) {
   const code = (currency || 'usd').toUpperCase();
   try {
@@ -6896,6 +6880,8 @@ function BillingSection({
   const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
+  const inCurrency = usePriceText();
+  const paysInRupees = usePaysInRupees();
   // The quote an existing subscriber must accept before their live
   // subscription is re-priced: { planId, planName, interval, preview }.
   // Null whenever no dialog is open. See handleUpgrade.
@@ -7406,7 +7392,7 @@ function BillingSection({
               workspace on the subscription. Comped accounts pay nothing. */}
           {currentPlan === 'pro' && !compedScale && (
             <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)' }}>
-              {t('billing.businessMailboxRate')}
+              {inCurrency(t('billing.businessMailboxRate'))}
             </div>
           )}
           {allowanceLine && (
@@ -7563,7 +7549,7 @@ function BillingSection({
           >
             <div style={{ flex: '1 1 260px', minWidth: 0 }}>
               <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--fg-1)', lineHeight: 1.5 }}>
-                {trc('seasonal.switchBody', switchValues)}
+                {inCurrency(trc('seasonal.switchBody', switchValues))}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4 }}>
                 {trc('seasonal.ends', { date: switchValues.date, time: switchValues.time })}
@@ -7638,8 +7624,8 @@ function BillingSection({
                 const price = isCustom
                   ? null
                   : interval === 'year' && yearlyCents
-                  ? formatPriceCents(Math.round(yearlyCents / 12))
-                  : formatPriceCents(monthlyCents);
+                  ? inCurrency(formatPriceCents(Math.round(yearlyCents / 12)))
+                  : inCurrency(formatPriceCents(monthlyCents));
                 // The message writes its own "$"; hand it the bare amount.
                 const yearlyAnnualTotal = yearlyCents ? formatAmountCents(yearlyCents, locale) : null;
 
@@ -7679,28 +7665,20 @@ function BillingSection({
                       </div>
                       {perPerson && !isCustom && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 4, lineHeight: 1.4 }}>
-                          {t('billing.businessPerPersonNote', {
+                          {inCurrency(t('billing.businessPerPersonNote', {
                             price: formatAmountCents(monthlyCents, locale),
                             min: businessMinPeople,
-                          })}
+                          }))}
                         </div>
                       )}
                       {!isCustom && interval === 'year' && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-3)', marginTop: 2 }}>
-                          {t('billing.billedYearly', { total: yearlyAnnualTotal })}
+                          {inCurrency(t('billing.billedYearly', { total: yearlyAnnualTotal }))}
                         </div>
                       )}
-                      {/* India (inr.ts): the INR price checkout charges, when on. */}
-                      {!isCustom && stripePrices?.[plan.id]?.inr && (
+                      {!isCustom && paysInRupees && (plan.id === 'personal' || plan.id === 'solo') && (
                         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11.5, color: 'var(--fg-2)', marginTop: 4, lineHeight: 1.4 }}>
-                          {t(interval === 'year' ? 'billing.indiaPriceYearly' : 'billing.indiaPriceMonthly', {
-                            price: formatInr(
-                              interval === 'year'
-                                ? stripePrices[plan.id].inr.yearlyCents
-                                : stripePrices[plan.id].inr.monthlyCents,
-                              locale,
-                            ),
-                          })}
+                          {t('billing.payWithUpi')}
                         </div>
                       )}
                       {/* Black Week 2026: annual Personal and Pro only. */}
@@ -7719,7 +7697,7 @@ function BillingSection({
                       {(perPerson && plan.seatFeatureKeys ? plan.seatFeatureKeys : plan.featureKeys).map(featKey => (
                         <li key={featKey} style={{ display: 'flex', alignItems: 'flex-start', gap: 6 }}>
                           <Icon name="check" size={12} color="var(--mint-600)" style={{ flexShrink: 0, marginTop: 2 }} />
-                          <span>{t(featKey)}</span>
+                          <span>{inCurrency(t(featKey))}</span>
                         </li>
                       ))}
                     </ul>
@@ -7774,7 +7752,8 @@ function BillingSection({
               <CheckoutReassurance locale={locale} />
             )}
             {/* The 3-month pass, below every subscription option, for a Free
-                workspace the server says has been at a cap for 72 hours. */}
+                workspace the server says has been at a cap for 72 hours, or
+                is in mainland China (china-wallets.ts). */}
             {currentPlan === 'free' && !compedScale && (
               <PassOfferLine surface="cap_banner" workspaceId={workspaceId} />
             )}
@@ -7920,7 +7899,7 @@ function PlanChangeDialog({ change, currentPlanId, currentPlanName, locale, busy
           boxShadow: '0 20px 60px rgba(0,0,0,0.25)',
           borderRadius: 12,
         }}
-        onKeyDown={(e) => { if (e.key === 'Escape' && !busy) onCancel(); }}
+        onKeyDown={(e) => { if (isKey(e, 'Escape') && !busy) onCancel(); }}
       >
         <div className="card-h">
           <div>
@@ -8622,8 +8601,8 @@ function DeleteWorkspaceSection({ workspace, isOwner, isOnlyWorkspace }) {
                     setError(null);
                   }}
                   onKeyDown={(e) => {
-                    if (e.key === 'Enter' && nameMatches) handleConfirm();
-                    if (e.key === 'Escape') handleCancel();
+                    if (isKey(e, 'Enter') && nameMatches) handleConfirm();
+                    if (isKey(e, 'Escape')) handleCancel();
                   }}
                   placeholder={wsName}
                   style={{ width: '100%', boxSizing: 'border-box' }}

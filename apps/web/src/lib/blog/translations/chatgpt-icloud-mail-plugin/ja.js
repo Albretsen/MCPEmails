@@ -56,7 +56,7 @@ GmailとOutlookについては、ChatGPTに別のプラグインがあり、合�
 
 ## ClaudeでiCloud Mailを使う
 
-Claudeには独自のメールコネクタが2つあります。Gmail向けと、職場のMicrosoft 365アカウント向けです。ClaudeにiCloudの選択肢はありません。Appleは対応するサードパーティ製アプリに対して、アプリ用パスワードの代わりにApple AccountでiCloud Mailを認可する道も用意していますが、Claudeにはそれを使うコネクタがなく、MCPEmailsはアプリ用パスワードを使ってIMAPでiCloudに接続します。Claudeの選択肢をメールボックスごとに整理した記事が[Claudeは私のメールを読めますか？](/blog/can-claude-read-my-email)です。
+Claudeには独自のメールコネクタが2つあります。Gmail向けと、Microsoft 365向け（職場アカウント、および個人向けプランでは個人のOutlook.comアカウント）です。ClaudeにiCloudの選択肢はありません。Appleは対応するサードパーティ製アプリに対して、アプリ用パスワードの代わりにApple AccountでiCloud Mailを認可する道も用意していますが、Claudeにはそれを使うコネクタがなく、MCPEmailsはアプリ用パスワードを使ってIMAPでiCloudに接続します。Claudeの選択肢をメールボックスごとに整理した記事が[Claudeは私のメールを読めますか？](/blog/can-claude-read-my-email)です。
 
 ClaudeでiCloudを使うには、iCloudへの接続を保持するMCPサーバーを追加します。それがMCPEmailsです。OpenAIのプラグインと同じく、アプリ用パスワードを使ってIMAPでiCloudに接続し、そのメールボックスをModel Context Protocolを話すあらゆるアプリに提供します。Claude、ChatGPT、Cursor、その他の[対応クライアント](/docs/clients)です。
 
@@ -78,9 +78,9 @@ MCPEmailsを検討する価値があるのは、次のような場合です。
 - **メールボックスが複数ある。** iCloud、Gmail、Yahoo、Outlook.com、会社のIMAPの受信トレイを1つのアカウントに接続すれば、どのクライアントからもURL 1つですべてが見えます。エージェントがそれらをどう区別するかは[ClaudeとChatGPTに複数のGmailアカウントを接続する方法](/blog/multiple-email-accounts-in-claude-and-chatgpt)で説明しています。
 - **読むだけでなく、メールを仕分けて片付けたい。** フォルダー、移動、アーカイブ、予約送信、常設のルールです。
 
-ChatGPTでは、MCPEmailsをカスタムMCPサーバーとして追加します。OpenAIがこれを提供しているのはchatgpt.comのBusinessとEnterprise/Eduで、Proでは読み取りと取得のツールに限られ、Freeでは追加できません。手順は[ChatGPTのセットアップページ](/docs/chatgpt)にあります。
+ChatGPTでは、MCPEmailsはプラグインディレクトリの**Any Mailbox**プラグインで、すべてのプランでインストールできます。BusinessやEnterpriseのワークスペースでは、先に管理者の許可が必要な場合があります。その場合の代わりの方法は、カスタムMCPサーバーです。手順は[ChatGPTのセットアップページ](/docs/chatgpt)にあります。
 
-メールがMCPEmailsに保存されることはありません。エージェントが求めたときにAppleからその場で取得し、保持するのは暗号化したアプリ用パスワードだけです。Apple側でそのパスワードを取り消せば、受信トレイはすぐに切断されます。
+エージェントが読むメールをMCPEmailsが保存することはありません。各メッセージは、エージェントが求めたときにAppleからその場で取得します。保持するのは、暗号化したアプリ用パスワードと、予約したメッセージや承認待ちの送信など、利用する機能に必要なものです。Apple側でそのパスワードを取り消せば、受信トレイはすぐに切断されます。
 
 ## よくある質問
 
@@ -94,7 +94,7 @@ ChatGPTでは、MCPEmailsをカスタムMCPサーバーとして追加します�
 AppleはApple Accountでの認可に対応したアプリ以外には、アプリ用パスワードを要求します。ChatGPTのiCloud MailプラグインもMCPEmailsも、アプリ用パスワードを使う側です。account.apple.comのサインインとセキュリティ、アプリ用パスワードで作成してください。2ファクタ認証がオンになっている必要があります。
 
 **ClaudeにiCloudのコネクタはありますか？**
-いいえ。Claude独自のメールコネクタはGmailと職場のMicrosoft 365アカウント向けです。iCloudはMCPサーバー経由のカスタムコネクタとしてClaudeに追加します。アプリ用パスワードでメールボックスをMCPEmailsに接続し、\`https://mcpemails.com/api/mcp\`をClaudeに貼り付けてください。
+いいえ。Claude独自のメールコネクタはGmailとMicrosoft 365（職場アカウント、および個人向けプランでは個人アカウント）向けです。iCloudはMCPサーバー経由のカスタムコネクタとしてClaudeに追加します。アプリ用パスワードでメールボックスをMCPEmailsに接続し、\`https://mcpemails.com/api/mcp\`をClaudeに貼り付けてください。
 
 **iCloudをChatGPTから完全に切り離すには？**
 ChatGPTの設定でプラグインの接続を解除し、そのあとaccount.apple.comでアプリ用パスワードを削除します。ChatGPT側で解除するだけでは、Apple側のパスワードは有効なままです。

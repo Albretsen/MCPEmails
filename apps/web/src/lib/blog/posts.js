@@ -99,6 +99,11 @@ import connectAnyEmailToClaudeAndChatgpt from './posts/connect-any-email-to-clau
 import canGeminiReadMyEmail from './posts/can-gemini-read-my-email';
 import canChatgptReadMyEmail from './posts/can-chatgpt-read-my-email';
 import canGrokReadMyEmail from './posts/can-grok-read-my-email';
+import canMetaAiReadMyEmail from './posts/can-meta-ai-read-my-email';
+import canPerplexityReadMyEmail from './posts/can-perplexity-read-my-email';
+import canCopilotReadGmail from './posts/can-copilot-read-gmail';
+import addCustomMcpServerToGeminiApp from './posts/add-custom-mcp-server-to-gemini-app';
+import connectMultipleEmailAccountsToGrok from './posts/connect-multiple-email-accounts-to-grok';
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
@@ -155,6 +160,11 @@ const MODULE_POSTS = [
   canGeminiReadMyEmail,
   canChatgptReadMyEmail,
   canGrokReadMyEmail,
+  canMetaAiReadMyEmail,
+  canPerplexityReadMyEmail,
+  canCopilotReadGmail,
+  addCustomMcpServerToGeminiApp,
+  connectMultipleEmailAccountsToGrok,
 ];
 
 /** @type {Array<import('./types').Post>} */
@@ -277,6 +287,13 @@ const RELEVANCE_ORDER = [
   // Added 2026-12-07: the same question for ChatGPT and Grok.
   'can-chatgpt-read-my-email',
   'can-grok-read-my-email',
+  // Added 2026-12-26: the same question for Meta AI and Muse, Perplexity and
+  // Copilot, the Gemini app how-to, and several mailboxes in Grok.
+  'can-meta-ai-read-my-email',
+  'can-perplexity-read-my-email',
+  'can-copilot-read-gmail',
+  'add-custom-mcp-server-to-gemini-app',
+  'connect-multiple-email-accounts-to-grok',
   'connect-email-to-ai-agent-under-2-minutes',
   'connect-claude-to-apple-mail',
   'claude-custom-connectors-explained',

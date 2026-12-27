@@ -110,7 +110,7 @@
       },
       {
         "q": "Kan ordre@ og retur@ kobles til hver for seg?",
-        "a": "Ja, med hver sin støttede innlogging. Er begge aliaser til samme innboks, kobler du den til én gang og søker etter mottaker."
+        "a": "Ja, når hver av dem er en ekte postkasse: en med egen innlogging, eller en delt Microsoft 365-postkasse du har tilgang til. Er begge aliaser til samme innboks, kobler du den til én gang og søker etter mottaker."
       },
       {
         "q": "Kan sesongansatte skrive utkast?",

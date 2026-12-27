@@ -20,7 +20,7 @@
       {
         "tag": "Boîte",
         "h": "Vérifiez où arrivent les messages",
-        "p": "Écrivez à support@. Si cet alias mène à votre boîte personnelle, vous risquez de partager des messages privés. Demandez une boîte avec ses propres identifiants."
+        "p": "Écrivez à support@. Si cet alias mène à votre boîte personnelle, vous risquez de partager des messages privés. Demandez à votre hébergeur de messagerie une boîte séparée avec ses propres identifiants ou, sur Microsoft 365, une boîte partagée."
       },
       {
         "tag": "Accès",
@@ -111,11 +111,11 @@
       },
       {
         "q": "Est-ce que cela évite les réponses en double ?",
-        "a": "Non. Désignez la personne qui répond, vérifiez le fil et gardez votre outil de support pour attribuer les demandes."
+        "a": "MCPEmails n’attribue pas les demandes. Si une autre personne qui partage la boîte a répondu à la conversation au cours des dernières 24 heures, la réponse s’arrête et vous le signale, et vous pouvez quand même l’envoyer. Gardez votre outil de support pour attribuer les demandes."
       },
       {
         "q": "Puis-je connecter une boîte Microsoft 365 déléguée ?",
-        "a": "Il faut ici une boîte compatible avec ses propres identifiants. Voir un dossier partagé dans Outlook ne suffit pas. Consultez votre administrateur."
+        "a": "Oui. Choisissez Outlook, cochez Boîte partagée ou déléguée, saisissez son adresse et connectez-vous avec votre propre compte professionnel Microsoft 365. Il vous faut Full Access pour la lire, et Send As ou Send on Behalf pour envoyer."
       }
     ]
   },

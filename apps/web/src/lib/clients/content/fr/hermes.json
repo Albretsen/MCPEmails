@@ -4,7 +4,8 @@
     "https://hermesagent.com/docs/user-guide/features/mcp",
     "https://hermesagent.com/docs/user-guide/features/skills?format=md",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)",
+    "Hermes Agent v1.1.1 on a clean machine, 2026-12-27 (add starts the sign-in by itself; the device flow is refused)"
   ],
   "meta": {
     "title": "Connecter l'e-mail à Hermes Agent : serveur MCP distant",
@@ -18,11 +19,11 @@
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucun mot de passe sur le disque",
     "meta2": "E-mails récupérés en direct, jamais stockés",
-    "answer": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, puis hermes mcp login mcpemails et approuvez dans le navigateur. Démarrez une nouvelle session, ou tapez /reload mcp dans une session en cours, et demandez à Hermes de lister vos boîtes."
+    "answer": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth. La commande ouvre l'écran de consentement de MCPEmails : choisissez le niveau d'accès (il s'ouvre sur Lecture seule) et approuvez, puis appuyez sur Entrée dans le terminal pour activer les outils. Démarrez une nouvelle session, ou tapez /reload mcp dans une session en cours, et demandez à Hermes de lister vos boîtes."
   },
   "method": {
     "title": "Comment Hermes se connecte : OAuth, sans clé API",
-    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Dashboard, API Keys, où vous pouvez le révoquer."
+    "body": "Hermes Agent intègre un client MCP. Un serveur enregistré avec <code>auth: oauth</code> exécute le flux OAuth MCP standard : Hermes s'enregistre lui-même via l'<b>enregistrement dynamique de client RFC 7591</b>, donc aucun client ID à créer, et obtient son autorisation via le flux <b>code d'autorisation avec PKCE</b>. Le jeton ne porte que les autorisations que vous approuvez sur notre écran de consentement, dure une heure et se renouvelle tout seul. Hermes le conserve dans <code>~/.hermes/mcp-tokens/</code>, et il apparaît dans Tableau de bord, Clés API, où vous pouvez le révoquer."
   },
   "comparison": {
     "colLabel": "Comparaison",
@@ -49,7 +50,7 @@
       {
         "label": "Couper l'accès",
         "a": "Changer ou révoquer le mot de passe de la boîte",
-        "b": "Révoquer le jeton dans Dashboard, API Keys ; le mot de passe de la boîte ne change pas"
+        "b": "Révoquer le jeton dans Tableau de bord, Clés API ; le mot de passe de la boîte ne change pas"
       },
       {
         "label": "Boîtes",
@@ -67,15 +68,15 @@
   "setup": [
     {
       "h": "Créez un compte gratuit et connectez une boîte",
-      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Dashboard, Inboxes. Une boîte est gratuite, pour toujours."
+      "p": "Inscrivez-vous sur mcpemails.com, sans carte bancaire, et connectez votre boîte dans Tableau de bord, Boîtes. Une boîte est gratuite, pour toujours."
     },
     {
-      "h": "Ajoutez le serveur",
-      "p": "Lancez <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Cela écrit une entrée sous <code>mcp_servers</code> dans <code>~/.hermes/config.yaml</code> avec les mêmes clés <code>url</code> et <code>auth: oauth</code>, que vous pouvez aussi ajouter à la main."
+      "h": "Lancez une seule commande",
+      "p": "Lancez <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. Elle ouvre l'écran de consentement de MCPEmails dans votre navigateur, affiche aussi le lien, puis vous attend. Un <code>hermes mcp login</code> séparé est inutile."
     },
     {
-      "h": "Connectez-vous depuis un terminal",
-      "p": "Lancez <code>hermes mcp login mcpemails</code> depuis un terminal neuf, suivez la fenêtre du navigateur jusqu'à l'écran de consentement de MCPEmails et approuvez les autorisations que vous accordez à Hermes. Sur un serveur sans navigateur, utilisez <code>hermes mcp login mcpemails --flow device</code>."
+      "h": "Choisissez le niveau d'accès et approuvez",
+      "p": "L'écran s'ouvre sur <b>Lecture seule</b>, car Hermes ne demande que la lecture. Pour que Hermes rédige ou envoie, choisissez <b>Standard</b>, <b>Accès complet</b> ou <b>Personnalisé</b> avant d'approuver. De retour dans le terminal, Hermes liste les outils et demande s'il faut les activer : appuyez sur Entrée. Cela enregistre l'entrée sous <code>mcp_servers</code> dans <code>~/.hermes/config.yaml</code> avec <code>url</code> et <code>auth: oauth</code>. Si vous fermez le terminal ou répondez <code>n</code>, rien n'est enregistré."
     },
     {
       "h": "Chargez-le et vérifiez",
@@ -84,12 +85,12 @@
   ],
   "gotchas": [
     {
-      "h": "Connectez-vous depuis un terminal, pas en pleine session",
-      "p": "Hermes recharge sa configuration depuis une session avec un délai court, qu'une connexion dans le navigateur peut dépasser. Lancez <code>hermes mcp login mcpemails</code> dans son propre terminal, puis rechargez."
+      "h": "Pas de navigateur sur la machine ? Collez l'adresse",
+      "p": "Ouvrez le lien affiché dans un navigateur sur n'importe quel ordinateur et approuvez. Le navigateur aboutit à une page qui ne peut pas se charger. Copiez son adresse complète, collez-la dans le terminal où Hermes attend et appuyez sur Entrée. Il faut un terminal interactif ; l'autre solution est un tunnel SSH."
     },
     {
       "h": "Toute personne qui peut écrire à l'agent peut utiliser la boîte",
-      "p": "La connexion appartient à l'agent : quiconque peut lui écrire sur Telegram, Discord ou un autre canal peut lui demander de lire vos e-mails. Réservez l'agent aux canaux que vous êtes seul à utiliser, laissez <code>send:email</code> décoché sur l'écran de consentement s'il ne doit que lire, ou activez la validation humaine pour la boîte afin que chaque envoi attende une personne."
+      "p": "La connexion appartient à l'agent : quiconque peut lui écrire sur Telegram, Discord ou un autre canal peut lui demander de lire vos e-mails. Réservez l'agent aux canaux que vous êtes seul à utiliser, laissez l'écran de consentement sur <b>Lecture seule</b> s'il ne doit que lire, ou activez la validation humaine pour la boîte afin que chaque envoi attende une personne. Pour approuver davantage plus tard, lancez <code>hermes mcp login mcpemails</code> et choisissez un niveau plus large."
     },
     {
       "h": "Réduisez les outils si vous le souhaitez",
@@ -97,7 +98,7 @@
     },
     {
       "h": "Vous préférez une clé ? Utilisez un en-tête",
-      "p": "Pour une configuration sans surveillance, vous pouvez vous passer d'OAuth : créez une clé à portée limitée dans Dashboard, API Keys, placez-la dans <code>~/.hermes/.env</code> et définissez <code>headers:</code> avec <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> sous le serveur, sans <code>auth: oauth</code>."
+      "p": "Pour une configuration sans surveillance, vous pouvez vous passer d'OAuth : créez une clé à portée limitée dans Tableau de bord, Clés API, placez-la dans <code>~/.hermes/.env</code> et définissez <code>headers:</code> avec <code>Authorization: \"Bearer ${MCPEMAILS_API_KEY}\"</code> sous le serveur, sans <code>auth: oauth</code>."
     }
   ],
   "limits": [
@@ -108,7 +109,7 @@
   "faq": [
     {
       "q": "Comment connecter l'e-mail à Hermes Agent ?",
-      "a": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, puis hermes mcp login mcpemails et approuvez dans le navigateur. Rechargez MCP dans votre session et Hermes dispose d'outils pour lire, rechercher, rédiger, envoyer, répondre, transférer, organiser et planifier des e-mails."
+      "a": "Lancez hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, choisissez le niveau d'accès sur l'écran de consentement qui s'ouvre et approuvez, puis appuyez sur Entrée dans le terminal pour activer les outils. Démarrez une nouvelle session, ou rechargez MCP dans une session en cours. Hermes peut alors lire vos e-mails et y faire des recherches, et rédiger ou envoyer si vous avez choisi un niveau plus large."
     },
     {
       "q": "Pourquoi pas une skill IMAP avec mon mot de passe d'application ?",
@@ -116,11 +117,11 @@
     },
     {
       "q": "Hermes peut-il envoyer un e-mail sans que je le voie ?",
-      "a": "Seulement si vous l'y autorisez. L'envoi dépend de l'autorisation send:email : un jeton sans elle ne peut pas envoyer. Le propriétaire d'une boîte peut aussi exiger une validation humaine dans le tableau de bord, qui retient chaque envoi, réponse, transfert, envoi de brouillon et envoi planifié jusqu'à ce qu'une personne le libère."
+      "a": "Seulement si vous l'y autorisez. Hermes ne demande que la lecture : l'écran de consentement s'ouvre donc sur Lecture seule, et l'envoi dépend de l'autorisation send:email, qui vient avec un niveau plus large. Un propriétaire ou un administrateur de l'espace de travail peut régler la Règle d’envoi de la boîte sur Vérifier avant l’envoi : chaque envoi attend alors qu'une personne l'approuve."
     },
     {
       "q": "Quelles boîtes peut-il atteindre ?",
-      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Fastmail (ou en se connectant avec Fastmail), Yahoo, Zoho et Yandex avec un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
+      "a": "Outlook.com et Microsoft 365 via la connexion Microsoft, où un compte professionnel peut nécessiter qu'un administrateur informatique approuve l'application une fois ; Gmail, iCloud, Yahoo et Yandex avec un mot de passe d'application ; Fastmail et Zoho avec leur propre connexion ou un mot de passe d'application ; et toute autre boîte compatible IMAP et SMTP sur les ports standard. L'assistant appelle d'abord inbox_list pour découvrir chaque boîte connectée et son identifiant."
     },
     {
       "q": "Mes e-mails sont-ils stockés sur vos serveurs ?",

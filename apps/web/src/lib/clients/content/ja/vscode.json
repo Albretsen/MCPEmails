@@ -2,11 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (new address of the MCP servers page; Session Target, Chat: Open Customizations, MCP Servers, Global, Copilot Global; read 2026-12-26)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client ID metadata document first, dynamic client registration as fallback)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (GitHub Copilot with MCP in Visual Studio, JetBrains, Xcode and Eclipse; Agent mode)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (Copilot CLI reads ~/.copilot/mcp-config.json)"
   ],
   "meta": {
     "title": "VS Codeにメールを接続：CopilotエージェントのMCP設定",
-    "description": "VS CodeのGitHub Copilotエージェントモードに本物の受信トレイを追加できます。MCP: Add Serverを実行してHTTPを選び、OAuthで認可するだけ。APIキーは不要です。受信トレイ1つは無料。"
+    "description": "VS CodeのGitHub Copilotに本物の受信トレイを追加できます。インストールリンクを使うか、MCP: Add Serverを実行してHTTPを選び、OAuthでログインするだけ。APIキーは不要です。受信トレイ1つは無料。"
   },
   "hero": {
     "eyebrow": "VS Code + メール",
@@ -16,11 +19,11 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "コマンドパレットからMCP: Add Serverを実行し、HTTP (HTTP or Server-Sent Events)を選んでhttps://mcpemails.com/api/mcpを貼り付け、Global、続いてCopilot Globalを選びます。ログインの確認を承認すれば、MCPEmailsでの認可は完了です。APIキーは使いません。"
+    "answer": "このページの「VS Codeにインストール」リンクを使ってエディターで確認するか、コマンドパレットからMCP: Add Serverを実行し、HTTP (HTTP or Server-Sent Events)を選んでhttps://mcpemails.com/api/mcpを貼り付け、Global、続いてCopilot Globalを選びます。ログインの確認を承認すれば、MCPEmailsでの認可は完了です。APIキーは使いません。"
   },
   "method": {
     "title": "VS Codeの接続方法：OAuth、APIキー不要",
-    "body": "VS Codeはこのサーバーに対して標準のMCP OAuthフローを実行します。<b>RFC 7591の動的クライアント登録</b>で自身を登録するため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
+    "body": "VS Codeはこのサーバーに対して標準のMCP OAuthフローを実行します。まず<b>クライアントIDメタデータドキュメント</b>で自身を示し、使えない場合は<b>RFC 7591の動的クライアント登録</b>に切り替えるため、クライアントIDを作成する必要はなく、S256による<b>認可コードとPKCE</b>で認可します。クライアントシークレットが送信されることはなく、トークンには同意画面で承認したスコープだけが含まれます。取得したアクセストークンの有効期間は1時間で、自動で更新されます。ダッシュボードの「APIキー」に<code>OAuth:</code>とクライアント名の形で表示され、そこから接続を取り消せます。"
   },
   "setup": [
     {
@@ -28,8 +31,8 @@
       "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "MCP: Add Serverを実行",
-      "p": "Shift+Cmd+P（WindowsとLinuxではShift+Ctrl+P）でコマンドパレットを開き、<b>MCP: Add Server</b>を実行します。"
+      "h": "インストールリンクを使うか、MCP: Add Serverを実行",
+      "p": "このページ上部の<b>VS Codeにインストール</b>を選び、エディターで確認します。手動で追加する場合は、Shift+Cmd+P（WindowsとLinuxではShift+Ctrl+P）でコマンドパレットを開き、<b>MCP: Add Server</b>を実行します。"
     },
     {
       "h": "HTTPとGlobalを選ぶ",
@@ -46,8 +49,8 @@
       "p": "Add Serverの流れでは、最初にコマンドで起動するstdioサーバーが表示されます。多くのMCPサーバーはこちらの形式です。このサーバーはリモートでホストされているので、実行するコマンドはありません。HTTPを選んでください。設定のキーは<code>type</code>で、値は<code>http</code>です。URLを指すstdioのエントリを作ると、サーバーはいつまでも起動せず、理由もわかりません。"
     },
     {
-      "h": "ツールが表示されるのはエージェントモードだけ",
-      "p": "MCPのツールをCopilotが使えるのはエージェントモードです。接続に成功したのにツール選択欄にメールのツールがない場合、原因はたいてい、エージェントモードではなくaskモードやeditモードになっていることです。サーバーが実際に動いているかは、MCPビューで確認できます。"
+      "h": "ツールが見当たらないときは、セッションとモードを確認",
+      "p": "MCPのツールはCopilotのセッションで使えます。接続に成功したのにメールのツールがない場合は、<b>Session Target</b>のドロップダウンで<b>Copilot</b>が選ばれているか、askモードやeditモードではなく<b>Agent</b>が選ばれているかを確認してください。サーバーが動いているかは、<b>Chat: Open Customizations</b>を実行して<b>MCP Servers</b>を選ぶと確認できます。"
     },
     {
       "h": "Globalを選び、キーをリポジトリに入れない",
@@ -62,7 +65,7 @@
   "faq": [
     {
       "q": "VS Codeにメールを接続するには？",
-      "a": "コマンドパレットからMCP: Add Serverを実行し、HTTPを選んでhttps://mcpemails.com/api/mcpを貼り付け、Global、続いてCopilot Globalを選んで、ログインの確認を承認します。これでCopilotエージェントモードに、メールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
+      "a": "このページの「VS Codeにインストール」リンクを使うか、コマンドパレットからMCP: Add Serverを実行し、HTTPを選んでhttps://mcpemails.com/api/mcpを貼り付け、Global、続いてCopilot Globalを選んで、ログインの確認を承認します。これでCopilotエージェントモードに、メールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
     },
     {
       "q": "VS CodeにはAPIキーが必要ですか？",
@@ -70,15 +73,15 @@
     },
     {
       "q": "他のエディターのCopilotでも使えますか？",
-      "a": "Add ServerはVS Codeの機能なので、このページはVS Codeに絞って説明しています。JetBrains AI Assistantは別の設定で、OAuthではなくBearer APIキーを使います。専用のページがあります。"
+      "a": "はい。GitHub CopilotはVisual Studio、JetBrainsのIDE、Xcode、Eclipse、Copilot CLI、GitHub CopilotアプリでもMCPサーバーを実行でき、GitHub Copilotのページでそれぞれの手順を説明しています。VS CodeでCopilot Globalとして保存したサーバーは、同じコンピューターのCopilot CLIにも表示されます。JetBrains AI Assistantは別の製品で、専用のページがあります。"
     },
     {
       "q": "この方法でVS Codeが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
     },
     {
       "q": "VS Codeが私の知らないうちにメールを送信することはありますか？",
-      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
     },
     {
       "q": "メールはサーバーに保存されますか？",

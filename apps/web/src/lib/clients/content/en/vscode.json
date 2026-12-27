@@ -2,11 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://code.visualstudio.com/docs/copilot/customization/mcp-servers"
+    "https://code.visualstudio.com/docs/agent-customization/mcp-servers (new address of the MCP servers page; Session Target, Chat: Open Customizations, MCP Servers, Global, Copilot Global; read 2026-12-26)",
+    "https://code.visualstudio.com/api/extension-guides/ai/mcp (vscode:mcp/install link; client ID metadata document first, dynamic client registration as fallback)",
+    "https://docs.github.com/en/copilot/how-tos/copilot-in-your-ide/customize-copilot/extend-copilot-with-tools-and-context/extend-copilot-chat-with-mcp (GitHub Copilot with MCP in Visual Studio, JetBrains, Xcode and Eclipse; Agent mode)",
+    "https://docs.github.com/en/copilot/reference/copilot-cli-reference/cli-command-reference (Copilot CLI reads ~/.copilot/mcp-config.json)"
   ],
   "meta": {
     "title": "Connect Email to VS Code: Copilot Agent MCP Setup",
-    "description": "Add a real inbox to GitHub Copilot agent mode in VS Code. Run MCP: Add Server, pick HTTP, authorize with OAuth. No API key. One inbox free."
+    "description": "Add a real inbox to GitHub Copilot in VS Code. Use the install link or run MCP: Add Server, pick HTTP and sign in with OAuth. No API key. One inbox free."
   },
   "hero": {
     "eyebrow": "VS Code + email",
@@ -16,11 +19,11 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "Run MCP: Add Server from the Command Palette, choose HTTP (HTTP or Server-Sent Events), paste https://mcpemails.com/api/mcp, and pick Global, then Copilot Global. Approve the sign-in prompt to authorize with MCPEmails. No API key is involved."
+    "answer": "Use the Install in VS Code link on this page and confirm in the editor, or run MCP: Add Server from the Command Palette, choose HTTP (HTTP or Server-Sent Events), paste https://mcpemails.com/api/mcp, and pick Global, then Copilot Global. Approve the sign-in prompt to authorize with MCPEmails. No API key is involved."
   },
   "method": {
     "title": "How VS Code connects: OAuth, no API key",
-    "body": "VS Code runs the standard MCP OAuth flow against this server. It registers itself with <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
+    "body": "VS Code runs the standard MCP OAuth flow against this server. It identifies itself with its <b>client ID metadata document</b>, and falls back to <b>RFC 7591 dynamic client registration</b>, so there is no client ID to create, and authorizes with <b>authorization code plus PKCE</b> using S256. No client secret is ever transmitted, and the token carries only the scopes you approve on our consent screen. The access token it receives lasts an hour and refreshes itself; it is listed in Dashboard, API Keys as <code>OAuth:</code> followed by the client name, which is where you revoke the connection."
   },
   "setup": [
     {
@@ -28,8 +31,8 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Run MCP: Add Server",
-      "p": "Open the Command Palette with Shift Cmd P, or Shift Ctrl P on Windows and Linux, and run <b>MCP: Add Server</b>."
+      "h": "Use the install link, or run MCP: Add Server",
+      "p": "Select <b>Install in VS Code</b> at the top of this page and confirm in the editor. To add the server by hand, open the Command Palette with Shift Cmd P, or Shift Ctrl P on Windows and Linux, and run <b>MCP: Add Server</b>."
     },
     {
       "h": "Choose HTTP and Global",
@@ -46,8 +49,8 @@
       "p": "The Add Server flow offers a command-based stdio server first, which is what most MCP servers are. This one is remote and hosted, so it has no command to run. Choose HTTP, and note the config key is <code>type</code> set to <code>http</code>. A stdio entry pointed at a URL produces a server that never starts, with no obvious reason why."
     },
     {
-      "h": "Tools only appear in agent mode",
-      "p": "MCP tools are available to Copilot in agent mode. If the mail tools are missing from the tool picker after a successful connection, the usual cause is being in ask or edit mode rather than agent mode. The MCP view is where to confirm the server is actually running."
+      "h": "If the tools are missing, check the session and the mode",
+      "p": "MCP tools belong to Copilot sessions. If the mail tools are missing after a successful connection, check that <b>Copilot</b> is selected in the <b>Session Target</b> dropdown and that <b>Agent</b> is selected, not ask or edit mode. To confirm the server is running, run <b>Chat: Open Customizations</b> and select <b>MCP Servers</b>."
     },
     {
       "h": "Pick Global, and keep keys out of repositories",
@@ -62,7 +65,7 @@
   "faq": [
     {
       "q": "How do I connect email to VS Code?",
-      "a": "Run MCP: Add Server from the Command Palette, choose HTTP, paste https://mcpemails.com/api/mcp, pick Global, then Copilot Global, and approve the sign-in prompt. Copilot agent mode then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail."
+      "a": "Use the Install in VS Code link on this page, or run MCP: Add Server from the Command Palette, choose HTTP, paste https://mcpemails.com/api/mcp, pick Global, then Copilot Global, and approve the sign-in prompt. Copilot agent mode then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail."
     },
     {
       "q": "Do I need an API key for VS Code?",
@@ -70,15 +73,15 @@
     },
     {
       "q": "Does this work with Copilot in other editors?",
-      "a": "This page covers VS Code specifically, because the Add Server flow is a VS Code feature. JetBrains AI Assistant is a separate setup and takes a bearer API key instead of OAuth; there is a page for it."
+      "a": "Yes. GitHub Copilot also runs MCP servers in Visual Studio, JetBrains IDEs, Xcode, Eclipse, Copilot CLI and the GitHub Copilot app, and the GitHub Copilot page covers each of them. A server saved as Copilot Global in VS Code also appears in Copilot CLI on the same computer. JetBrains AI Assistant is a different product and has its own page."
     },
     {
       "q": "Which mailboxes can VS Code reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
     },
     {
       "q": "Can VS Code send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a key or a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

@@ -19,7 +19,11 @@ import {
 
 const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const stylesDir = path.join(webRoot, 'styles');
-const css = (name) => readFileSync(path.join(stylesDir, name), 'utf8');
+// Chinese has its own stacks, in one block: src/i18n/chinese-reading.test.mjs pins them.
+const css = (name) => {
+  const source = readFileSync(path.join(stylesDir, name), 'utf8');
+  return name === 'colors_and_type.css' ? source.replace(/^:root:lang\(zh\) \{[^}]*\}/m, '') : source;
+};
 const sheets = readdirSync(stylesDir).filter((name) => name.endsWith('.css'));
 const tokens = customProperties(css('colors_and_type.css'));
 

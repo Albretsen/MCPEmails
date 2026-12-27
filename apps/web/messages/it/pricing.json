@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Tutti i piani includono: email lette in tempo reale, mai salvate · credenziali cifrate a riposo · dati conservati nell'UE (Stoccolma)",
-    "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>."
+    "business": "Gestisci da solo più caselle aziendali? È il piano Pro, fino a 10. <business>Scopri come ogni casella di lavoro gira su un solo agente</business>.",
+    "chinaWallets": "Nella Cina continentale puoi pagare con Alipay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
+    "chinaWalletsWechat": "Nella Cina continentale puoi pagare con WeChat Pay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale.",
+    "chinaWalletsCny": "Nella Cina continentale puoi pagare con Alipay o WeChat Pay: <pass>Personal per 3 mesi, {price}</pass>. Un solo pagamento, nessun rinnovo, e non serve una carta internazionale."
   },
   "enterprise": {
     "title": "Enterprise: parliamone",
@@ -133,8 +136,8 @@
         "rows": {
           "gmail": "Gmail (password per le app di Google)",
           "outlook": "Outlook / Microsoft 365 (Accedi con Microsoft)",
-          "fastmail": "Fastmail (accesso o password per le app)",
-          "appPassword": "iCloud, Yahoo, Zoho, Yandex (password per le app)",
+          "fastmail": "Fastmail, Zoho (accesso o password per le app)",
+          "appPassword": "iCloud, Yahoo, Yandex (password per le app)",
           "imap": "Qualsiasi casella IMAP / SMTP"
         }
       },
@@ -244,7 +247,7 @@
       },
       {
         "q": "Quali provider di posta sono supportati?",
-        "a": "Gmail e Google Workspace si collegano con una password per le app di Google via IMAP. Outlook e Microsoft 365 si collegano accedendo con Microsoft (OAuth): gli account personali si collegano direttamente, mentre per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta. Fastmail si collega accedendo con Fastmail o con una password per le app. iCloud, Yahoo, Zoho e Yandex si collegano con una password specifica per le app, e qualsiasi altra casella funziona con il connettore IMAP / SMTP generico."
+        "a": "Gmail e Google Workspace si collegano con una password per le app di Google via IMAP. Outlook e Microsoft 365 si collegano accedendo con Microsoft (OAuth): gli account personali si collegano direttamente, mentre per un account aziendale o scolastico può servire che l'amministratore IT approvi l'app una volta. Fastmail e Zoho si collegano con il proprio accesso o con una password per le app. iCloud, Yahoo e Yandex si collegano con una password specifica per le app, e qualsiasi altra casella funziona con il connettore IMAP / SMTP generico."
       },
       {
         "q": "Sono previsti rimborsi?",

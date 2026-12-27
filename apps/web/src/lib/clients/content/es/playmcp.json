@@ -26,7 +26,7 @@
   "setup": [
     {
       "h": "Crea una cuenta gratis y conecta un buzón",
-      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Dashboard, Inboxes. Una bandeja es gratis, para siempre."
+      "p": "Regístrate en mcpemails.com, sin tarjeta, y conecta tu buzón en Panel, Bandejas de entrada. Una bandeja es gratis, para siempre."
     },
     {
       "h": "Activa IMAP para Naver o Daum",
@@ -44,7 +44,7 @@
   "gotchas": [
     {
       "h": "Cada conector tiene su propio inicio de sesión",
-      "p": "Quitar la caja de herramientas de PlayMCP no quita MCPEmails, y quitar MCPEmails no quita la caja de herramientas. Para revocar MCPEmails, hazlo en Dashboard, API Keys, o quita el conector en tu asistente."
+      "p": "Quitar la caja de herramientas de PlayMCP no quita MCPEmails, y quitar MCPEmails no quita la caja de herramientas. Para revocar MCPEmails, hazlo en Panel, Claves de API, o quita el conector en tu asistente."
     }
   ],
   "limits": [

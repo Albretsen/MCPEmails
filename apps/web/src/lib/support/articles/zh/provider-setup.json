@@ -5,7 +5,7 @@
   "articles": [
     {
       "id": "microsoft-365-admin-approval",
-      "title": "Microsoft 365：请 IT 管理员批准 MCPEmails",
+      "title": "Microsoft 365：请 IT 管理员批准",
       "summary": "很多工作或学校账户无法自行批准应用。把批准链接发给管理员，批准一次，全员可用。",
       "keywords": "microsoft 365 office 365 outlook 工作账户 学校账户 管理员 批准 同意 需要管理员批准 it 管理员 批准链接 租户 entra 被阻止 admin approval consent",
       "steps": [
@@ -16,12 +16,13 @@
         "再次选择“使用 Microsoft 连接”并登录。"
       ],
       "body": [
-        "管理员不需要 MCPEmails 账户；批准之后，你所在组织的每个人都可以连接 Outlook。请告诉 IT 这项同意包含什么：MCPEmails 可以读取和更改邮件、发送邮件并保持连接，且每一项都只针对登录的那个人。",
+        "管理员不需要 MCPEmails 账户；批准之后，你所在组织的每个人都可以连接自己的 Outlook 邮箱。共享或委派邮箱需要单独批准：在获取链接前勾选“共享邮箱或委托邮箱”。请告诉 IT 这项同意包含什么：MCPEmails 可以读取和更改邮件、发送邮件并保持连接，且每一项都只针对登录的那个人。",
         "Microsoft 365 邮箱不接受邮件客户端提交的密码，所以用“IMAP / SMTP”绕不过去。"
       ],
       "links": [
         { "label": "管理员同意指南", "href": "/docs/microsoft-365-admin-consent" },
-        { "label": "Microsoft 365 指南", "href": "/connect/office365" }
+        { "label": "Microsoft 365 指南", "href": "/connect/office365" },
+        { "label": "共享或委派邮箱", "href": "/help#article-connect-shared-microsoft-365-mailbox" }
       ]
     },
     {
@@ -44,8 +45,28 @@
       ]
     },
     {
+      "id": "connect-zoho-mail",
+      "title": "Zoho Mail：用 Zoho 登录或使用密码",
+      "summary": "在 Zoho 中开启 IMAP，然后点击“使用 Zoho 登录”或输入密码。你的 Zoho 套餐必须包含 IMAP。",
+      "keywords": "zoho zoho mail 使用 zoho 登录 oauth 账户区域 数据中心 imap 访问 应用专用密码 2fa zoho mail free",
+      "steps": [
+        "在 Zoho Mail 中，到 Settings、Mail Accounts、IMAP Access 开启 IMAP。它默认是关闭的。",
+        "在 MCPEmails 中点击“连接邮箱”，然后选择“Zoho Mail”。",
+        "将“Zoho 账户所在区域”保持为“自动”，或选择你登录 Zoho 所用的域名，例如 zoho.eu。然后点击“使用 Zoho 登录”。",
+        "或者输入你的地址和 Zoho 密码，并设置“账户类型”和“数据中心区域”。",
+        "开启两步验证后，密码方式需要在 Zoho Account 的 Security 下生成应用专用密码。"
+      ],
+      "body": [
+        "Zoho Mail Free 不包含 IMAP，因此两种方式都无法连接。如果 Zoho 让你登录成功但没有添加收件箱，说明该账户的 IMAP 访问仍处于关闭状态。"
+      ],
+      "links": [
+        { "label": "Zoho Mail 指南", "href": "/connect/zoho" },
+        { "label": "应用专用密码帮助", "href": "/help#article-app-password-required" }
+      ]
+    },
+    {
       "id": "ionos-mailbox-password",
-      "title": "IONOS：使用邮箱密码，而不是 IONOS 登录密码",
+      "title": "IONOS：使用邮箱密码，而不是登录密码",
       "summary": "每个 IONOS 邮箱地址都有自己的密码，在 IONOS 账户的 Email 下设置。账户登录密码会被拒绝。",
       "keywords": "ionos 1and1 1&1 邮箱密码 邮件密码 ionos 登录 客户编号 密码被拒绝 imap.ionos.com imap.ionos.de 修改密码 mailbox password change password",
       "steps": [
@@ -124,7 +145,7 @@
     },
     {
       "id": "qq-163-authorization-code",
-      "title": "QQ 邮箱和 163/126 邮箱：开启 IMAP 并使用授权码",
+      "title": "QQ 邮箱和 163/126 邮箱：使用授权码",
       "summary": "这些邮箱不允许邮件客户端用登录密码。开启 IMAP/SMTP 服务，然后粘贴 16 位授权码。",
       "keywords": "qq邮箱 qq mail 163邮箱 126邮箱 网易邮箱 netease foxmail 授权码 客户端授权码 imap smtp 开启服务 开启 登录失败 密码错误 密码被拒绝 authorization code",
       "steps": [

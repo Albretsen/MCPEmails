@@ -22,6 +22,8 @@ Dans le tableau de bord, allez dans **Clés API**, créez une clé, et accordez-
 
 - \`read:email\` : pour interroger, lister et lire les messages avec \`email_read\`.
 - \`send:email\` : pour appeler \`email_compose\` (action \`reply\`).
+- \`manage:drafts\` : pour enregistrer les réponses avec \`draft\` tant que vous fonctionnez en mode brouillon.
+- \`manage:folders\` : pour marquer un message comme lu une fois traité.
 
 La clé n’est affichée qu’une seule fois. Copiez-la. Elle ressemble à \`mcpe_9f86d081...\` et vous la transmettez à chaque requête :
 
@@ -32,10 +34,10 @@ Authorization: Bearer mcpe_9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6
 Le point de terminaison MCP est une URL unique :
 
 \`\`\`
-https://www.mcpemails.com/api/mcp
+https://mcpemails.com/api/mcp
 \`\`\`
 
-N’accordez **que** les scopes utilisés par la tâche. Si une future version de votre répondeur doit transférer ou marquer des e-mails, ajoutez ces capacités à ce moment-là. Une clé capable de lire et de répondre est une clé qui, en cas de fuite, ne peut que lire et répondre. (Pour le tableau complet sur la gestion et la rotation des clés, voir [la documentation](/docs).)
+N’accordez **que** les scopes utilisés par la tâche. Si une future version de votre répondeur doit programmer ou supprimer des e-mails, ajoutez ces capacités à ce moment-là. Une clé qui fuit ne peut faire que ce que ses scopes permettent. (Pour le tableau complet sur la gestion et la rotation des clés, voir [la documentation](/docs).)
 
 ## La boucle
 
@@ -83,7 +85,7 @@ Trois choses à remarquer. D’abord, l’agent appelle \`inbox_list\` pour déc
 
 ### Marquer les messages comme traités
 
-Si vous voulez qu’un message cesse d’apparaître comme non lu une fois que vous y avez répondu, lisez-le avec \`mark_as_read\` activé, ou appelez explicitement \`mark_read\`. Soyez délibéré ici : si votre boucle répond mais ne marque jamais le message comme lu, le tick suivant répondra de nouveau. Le marquage « traité » est ce qui rend la boucle idempotente.
+Si vous voulez qu’un message cesse d’apparaître comme non lu une fois que vous y avez répondu, appelez \`email_organize\` avec l’action \`flag\` et \`flag_action: "read"\`. Cet appel exige le scope \`manage:folders\`. Soyez délibéré ici : si votre boucle répond mais ne marque jamais le message comme lu, le tick suivant répondra de nouveau. Le marquage « traité » est ce qui rend la boucle idempotente.
 
 ## Limites de débit, et pourquoi on ne réessaie jamais aveuglément un envoi
 
@@ -93,23 +95,22 @@ Lorsque vous atteignez une limite de débit, le serveur renvoie une erreur rées
 
 Une limite d’utilisation du forfait est autre chose, et elle n’est pas réessayable. Quand un espace de travail en atteint une, l’appel revient sous forme de résultat d’outil normal avec \`isError: true\` et un bloc \`_meta["com.mcpemails/usage_limit"]\` au lieu d’une erreur JSON-RPC, sans \`retry_after\`. Réessayer ne fait que consommer des cycles jusqu’à \`reset_at\` ou un changement de formule : arrêtez la boucle et remontez l’information.
 
-Voici la règle qui compte le plus : **ne réessayez jamais automatiquement et à l’aveugle un envoi ou une réponse \`email_compose\`.** Un envoi n’est pas idempotent. Si un appel d’envoi expire ou renvoie un résultat ambigu, un réessai naïf peut livrer deux fois la même réponse. Réessayez les *lectures* librement ; traitez les *envois* comme uniques et ne les réessayez que sur une erreur explicitement réessayable, avec backoff et un plafond strict.
+Voici la règle qui compte le plus : **ne réessayez jamais automatiquement et à l’aveugle un envoi ou une réponse \`email_compose\`.** Si un appel d’envoi expire ou renvoie un résultat ambigu, un réessai naïf peut livrer deux fois la même réponse. Passez une \`idempotency_key\` à chaque envoi : l’appel identique avec la même clé ne s’exécute qu’une fois en 24 heures. Après un résultat incertain, appelez \`email_read\` avec l’action \`send_status\` et cette clé pour voir si la réponse est partie, et ne renvoyez rien tant que vous ne le savez pas. Réessayez les *lectures* librement ; ne réessayez les *envois* que sur une erreur explicitement réessayable, avec la même clé, un backoff et un plafond strict.
 
 \`\`\`python
 def send_with_backoff(**kwargs):
+    key = "reply-" + kwargs["message_id"]   # same key on every attempt
     delay = 2
     for attempt in range(3):
         try:
-            return email_compose(action="reply", **kwargs)
+            return email_compose(action="reply", idempotency_key=key, **kwargs)
         except RateLimited as e:
             sleep(e.retry_after or delay)
             delay *= 2
         except RetryableError:
             sleep(delay)
             delay *= 2
-        # any other error: do NOT retry a send. log it, move on.
-        else:
-            break
+        # any other error leaves the loop here: do NOT retry a send. log it, move on.
     raise SendFailed(kwargs)
 \`\`\`
 
@@ -127,6 +128,8 @@ Ne répondez pas à tout le monde. Commencez par une allowlist étroite : un ali
 
 La version la plus sûre de tout cela n’est pas un répondeur automatique du tout, c’est un *rédacteur* automatique. L’agent lit, rédige et prépare la réponse, mais une personne approuve l’envoi. MCPEmails prend en charge les brouillons, vous pouvez donc faire en sorte que la boucle appelle \`draft\` (action \`create\`) au lieu d’\`email_compose\`, puis envoyer vous-même les bons. Fonctionnez en mode brouillon pendant une semaine. Lisez ce qu’il aurait envoyé. Ensuite seulement, basculez en envoi automatique ceux auxquels vous faites confiance.
 
+La règle d’envoi de la boîte décide si la boucle peut envoyer ou non. Avec **Vérifier avant l’envoi**, chaque envoi fait par une clé API attend sur la page **Approbations** la décision d’une personne connectée, ce qui vous donne l’étape d’approbation sans avoir à l’écrire. Avec **Confirmer dans le chat**, le premier envoi est refusé et demande une confirmation. Les réponses sans surveillance exigent que la boîte soit réglée sur **Envoyer automatiquement**. Pour un brouillon au texte fixe, une automatisation avec l’action **Préparer un brouillon de réponse** fait le travail sans code.
+
 ### Stoppez les boucles et les auto-réponses à soi-même
 
 Deux modes d’échec classiques :
@@ -142,7 +145,7 @@ Donnez au modèle de rédaction des instructions serrées et un plafond de longu
 
 Si je devais déployer ceci pour une vraie boîte de réception demain, je commencerais petit et ennuyeux :
 
-1. Une clé API avec \`read:email\` et \`send:email\`, limitée à une seule boîte.
+1. Une clé API avec \`read:email\`, \`manage:drafts\`, \`manage:folders\` et \`send:email\`, limitée à une seule boîte.
 2. Interroger \`email_read(action: "list", unread: true)\` toutes les deux minutes.
 3. Mettre exactement un alias de support en allowlist.
 4. Mode brouillon uniquement : créer des brouillons, n’envoyer rien automatiquement.

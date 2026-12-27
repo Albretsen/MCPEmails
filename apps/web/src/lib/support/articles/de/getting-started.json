@@ -8,7 +8,7 @@
       "summary": "Es verbindet Ihre Postfächer über eine einzige URL mit KI-Assistenten wie Claude, ChatGPT und Cursor.",
       "keywords": "was ist mcp emails mcpemails überblick übersicht wie funktioniert es mcp-server ki-assistent agent gespeichert datenschutz",
       "body": [
-        "E-Mails werden bei jeder Anfrage live abgerufen und nicht gespeichert. Die Ausnahme sind geplante oder zurückgehaltene E-Mails: Sie bleiben gespeichert, bis sie gesendet sind. Sonst speichern wir nur das verschlüsselte Passwort oder Zugriffstoken Ihres Postfachs."
+        "E-Mails werden bei jeder Anfrage live abgerufen und nicht gespeichert. Einige Funktionen, die Sie einschalten, bewahren einen Teil einer Nachricht für begrenzte Zeit auf: geplante und zurückgehaltene E-Mails, Nachfassaktionen und zurückgestellte Nachrichten sowie das Ausführungsprotokoll der Automatisierungen. Das Passwort oder Zugriffstoken Ihres Postfachs wird verschlüsselt gespeichert."
       ],
       "links": [
         {
@@ -27,9 +27,10 @@
       "summary": "Verbinden Sie ein Postfach und tragen Sie dann die MCP-Server-URL in Ihrem KI-Assistenten ein.",
       "keywords": "erste schritte einrichten einrichtung registrieren konto erstellen anfangen start schnellstart neu get started setup",
       "steps": [
-        "Wählen Sie unter Übersicht auf der Karte Erste Schritte die Schaltfläche Postfach verbinden.",
-        "Kopieren Sie auf derselben Karte die MCP-Server-URL.",
-        "Wählen Sie unter Client wählen Ihren Assistenten und folgen Sie den Schritten.",
+        "Nach der Registrierung öffnet sich MCPEmails einrichten. Geben Sie unter Postfach verbinden Ihre E-Mail-Adresse ein und folgen Sie den Schritten.",
+        "Folgen Sie dann den Schritten dort, um MCPEmails zu Ihrer KI-App hinzuzufügen.",
+        "Fenster geschlossen? Wählen Sie im Dashboard Einrichtung abschließen, um es wieder zu öffnen.",
+        "Die Karte Erste Schritte unter Übersicht führt zum selben Ziel: Postfach verbinden, dann Client wählen.",
         "Bitten Sie Ihren Assistenten: Fasse meine ungelesenen E-Mails von heute zusammen."
       ],
       "links": [
@@ -46,12 +47,13 @@
     {
       "id": "choose-connection-method",
       "title": "Den richtigen Weg für Ihr Postfach wählen",
-      "summary": "Outlook meldet sich mit Microsoft an, Gmail und einige andere brauchen ein App-Passwort, alle übrigen nutzen IMAP.",
-      "keywords": "postfach verbinden anbieter auswahl option app-passwort imap smtp outlook gmail icloud yahoo zoho yandex fastmail welche methode limit",
+      "summary": "Outlook meldet sich mit Microsoft an, Zoho und Fastmail haben eine eigene Anmeldung, Gmail und einige andere brauchen ein App-Passwort, alle übrigen nutzen IMAP.",
+      "keywords": "postfach verbinden anbieter auswahl app-passwort imap smtp outlook gmail icloud yahoo zoho yandex fastmail mailbox.org",
       "steps": [
         "Outlook.com oder Microsoft 365: Wählen Sie Outlook und melden Sie sich mit Microsoft an.",
-        "Gmail, iCloud, Yahoo, Zoho, Yandex oder Fastmail: Wählen Sie die Karte des Anbieters und fügen Sie ein App-Passwort ein. Auf der Fastmail-Karte können Sie auch Mit Fastmail anmelden wählen.",
-        "Jedes andere Postfach oder Ihre eigene Domain: Wählen Sie IMAP / SMTP."
+        "Gmail, iCloud, Yahoo oder Yandex: Wählen Sie die Karte des Anbieters und fügen Sie ein App-Passwort ein.",
+        "Zoho Mail oder Fastmail: Wählen Sie die Karte des Anbieters und dann Mit Zoho anmelden oder Mit Fastmail anmelden. Ein Passwort geht auch: bei Fastmail ein App-Passwort, bei Zoho dann ein App-Passwort, wenn die Zwei-Faktor-Anmeldung eingeschaltet ist.",
+        "mailbox.org hat eine eigene Karte. Jedes andere Postfach oder Ihre eigene Domain: Wählen Sie IMAP / SMTP."
       ],
       "body": [
         "Free verbindet ein Postfach, Personal drei und Pro bis zu 10. Business enthält 10, und weitere lassen sich hinzufügen."
@@ -70,14 +72,12 @@
     {
       "id": "connect-gmail",
       "title": "Gmail verbinden",
-      "summary": "Fügen Sie ein App-Passwort von Google ein oder melden Sie sich stattdessen mit Google an.",
-      "keywords": "gmail google verbinden app-passwort bestätigung in zwei schritten google-anmeldung oauth warnung nicht überprüfte app erweitert unsicher zwei-faktor 2fa mfa app password",
+      "summary": "Erstellen Sie ein App-Passwort von Google und fügen Sie es ein. Das geht in jedem Tarif.",
+      "keywords": "gmail google verbinden app-passwort bestätigung in zwei schritten 2-faktor zwei-faktor 2fa mfa google-anmeldung oauth",
       "steps": [
         "Aktivieren Sie in Ihrem Google-Konto die Bestätigung in zwei Schritten.",
         "Erstellen Sie unter myaccount.google.com/apppasswords ein App-Passwort.",
-        "Wählen Sie Postfach verbinden, dann Gmail, und fügen Sie das App-Passwort ein.",
-        "Oder öffnen Sie Lieber mit Google anmelden? und wählen Sie Mit Google verbinden.",
-        "Wählen Sie auf dem Warnbildschirm von Google Erweitert und dann den Link zu mcpemails.com, den Google als „unsicher“ markiert."
+        "Wählen Sie Postfach verbinden, dann Gmail, und fügen Sie das App-Passwort ein."
       ],
       "links": [
         {
@@ -112,6 +112,35 @@
         {
           "label": "Anleitung für Microsoft 365",
           "href": "/connect/office365"
+        },
+        {
+          "label": "Freigegebenes oder delegiertes Postfach",
+          "href": "/help#article-connect-shared-microsoft-365-mailbox"
+        }
+      ]
+    },
+    {
+      "id": "connect-shared-microsoft-365-mailbox",
+      "title": "Freigegebenes Microsoft-365-Postfach verbinden",
+      "summary": "Setzen Sie den Haken bei Freigegebenes oder delegiertes Postfach, geben Sie dessen Adresse ein und melden Sie sich mit Ihrem eigenen Geschäftskonto an.",
+      "keywords": "freigegebenes postfach geteilt delegiert stellvertretung microsoft 365 outlook exchange vollzugriff senden als admin",
+      "steps": [
+        "Wählen Sie Postfach verbinden, dann Outlook, und setzen Sie den Haken bei Freigegebenes oder delegiertes Postfach.",
+        "Geben Sie die Adresse des freigegebenen Postfachs ein.",
+        "Wählen Sie Mit Microsoft verbinden und melden Sie sich mit Ihrem eigenen Geschäftskonto von Microsoft 365 an.",
+        "Wenn Ihre Organisation eine Freigabe durch den Admin verlangt, lassen Sie den Haken gesetzt, wählen Sie Genehmigungslink für Ihre IT-Abteilung holen und senden Sie den Link an Ihren IT-Admin."
+      ],
+      "body": [
+        "Sie brauchen Full Access für das Postfach, um es zu lesen, und Send As oder Send on Behalf, um daraus zu senden. Eine Freigabe, die Ihr Admin früher für gewöhnliche Postfächer erteilt hat, gilt nicht für freigegebene. Wenn das Postfach oder die Berechtigung neu ist, warten Sie, bis Sie es in Outlook im Web öffnen können."
+      ],
+      "links": [
+        {
+          "label": "Anleitung für Microsoft 365",
+          "href": "/connect/office365"
+        },
+        {
+          "label": "Freigabe durch den Admin",
+          "href": "/help#article-microsoft-365-admin-approval"
         }
       ]
     },
@@ -122,8 +151,8 @@
       "keywords": "imap smtp eigene domain hosting cpanel plesk firmenpostfach servereinstellungen host port ssl tls starttls nur empfangen nur senden zwei-faktor 2fa mfa smtp-fehler senden fehlgeschlagen",
       "steps": [
         "Wählen Sie Postfach verbinden, dann IMAP / SMTP.",
-        "Geben Sie Ihre E-Mail-Adresse ein. Bei bekannten Anbietern werden die Servereinstellungen ausgefüllt.",
-        "Sonst tragen Sie den IMAP-Host und den SMTP-Host Ihres Anbieters ein.",
+        "Geben Sie Ihre E-Mail-Adresse ein. Bei bekannten Anbietern und vielen eigenen Domains werden die Servereinstellungen ausgefüllt.",
+        "Prüfen Sie IMAP-Host und SMTP-Host. Ändern Sie die Angaben, oder tragen Sie die Ihres Anbieters ein, wenn die Felder leer sind.",
         "Geben Sie das Passwort des Postfachs ein, oder ein App-Passwort, wenn die Zwei-Faktor-Anmeldung aktiv ist.",
         "Wählen Sie Postfach verbinden. Die Prüfung kann bis zu einer Minute dauern."
       ],
@@ -144,12 +173,12 @@
     {
       "id": "reconnect-inbox",
       "title": "Ein Postfach neu verbinden, das den Zugriff verloren hat",
-      "summary": "Wählen Sie unter Postfächer neben dem Postfach mit dem Status Fehler die Option Neu verbinden.",
-      "keywords": "neu verbinden postfach zugriff verloren fehler status defekt abgelaufen passwort geändert widerrufen funktioniert nicht reconnect",
+      "summary": "Wählen Sie unter Postfächer neben dem Postfach mit dem Status Neu verbinden nötig oder Fehler die Option Neu verbinden.",
+      "keywords": "neu verbinden nötig postfach zugriff verloren fehler status defekt abgelaufen passwort geändert widerrufen geht nicht",
       "steps": [
-        "Öffnen Sie Postfächer und suchen Sie das Postfach mit dem Status Fehler.",
+        "Öffnen Sie Postfächer und suchen Sie das Postfach mit dem Status Neu verbinden nötig oder Fehler.",
         "Wählen Sie Neu verbinden.",
-        "Bei einem Postfach mit App-Passwort fügen Sie ein neues App-Passwort ein."
+        "Geben Sie das aktuelle Passwort oder ein neues App-Passwort ein. Bei einem Postfach mit Anmeldung, etwa Outlook, melden Sie sich erneut an."
       ],
       "links": [
         {
@@ -232,9 +261,9 @@
       "id": "connect-other-clients",
       "title": "Einen anderen KI-Client verbinden",
       "summary": "Jeder Client nutzt https://mcpemails.com/api/mcp. Die meisten melden sich per OAuth an, einige brauchen einen API-Schlüssel.",
-      "keywords": "vs code vscode copilot windsurf cascade gemini cli zed raycast warp cline jetbrains claude code curl andere clients mcp-client einrichtung other clients setup",
+      "keywords": "vs code vscode copilot windsurf devin desktop gemini cli zed raycast warp cline jetbrains claude code curl mcp-client",
       "steps": [
-        "Claude Code, VS Code, Windsurf, Gemini CLI, Zed, Raycast, Warp: URL einfügen und autorisieren.",
+        "Claude Code, VS Code, Devin Desktop (früher Windsurf), Gemini CLI, Zed, Raycast, Warp: URL einfügen und autorisieren.",
         "Cline und JetBrains AI Assistant: einen API-Schlüssel als Header Authorization: Bearer hinzufügen."
       ],
       "links": [
@@ -277,7 +306,7 @@
         "Um den Zugriff eines Schlüssels oder Assistenten zu beenden, wählen Sie in seiner Zeile Widerrufen."
       ],
       "body": [
-        "Wenn Sie einen Konnektor in Claude entfernen, ist er hier nicht widerrufen. Widerrufen Sie ihn auf dieser Seite."
+        "Wenn Sie einen Konnektor in Claude entfernen, ist er hier nicht widerrufen. Der Zugriff endet, wenn Sie ihn auf dieser Seite widerrufen, oder automatisch nach 90 Tagen ohne Nutzung."
       ],
       "links": [
         {

@@ -11,7 +11,9 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
     "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
     "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
-    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (still open on 2026-12-26: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)",
+    "https://learn.chatgpt.com/docs/plugins (plugins work in Codex in the ChatGPT desktop app and the CLI, not in the IDE extension; read 2026-12-26)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (Any Mailbox, the MCPEmails listing in ChatGPT)"
   ],
   "meta": {
     "title": "Connect Email to OpenAI Codex: MCP Server Setup",
@@ -25,7 +27,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth in the browser, no API key",
     "meta2": "Email fetched live, never stored",
-    "answer": "Run codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex detects that the server supports OAuth, opens the browser, and you approve access on the MCPEmails consent screen. The CLI, the IDE extension and the ChatGPT desktop app share the same config, so one setup covers all three."
+    "answer": "Run codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex detects that the server supports OAuth, opens the browser, and you approve access on the MCPEmails consent screen. The CLI, the IDE extension and the ChatGPT desktop app share the same config; in the desktop app you can also install Any Mailbox, the MCPEmails plugin, under Plugins."
   },
   "method": {
     "title": "How Codex connects: OAuth, no API key",
@@ -42,7 +44,7 @@
     },
     {
       "h": "Or add it in the desktop app or IDE extension",
-      "p": "In the ChatGPT desktop app, open <b>Settings</b>, then <b>MCP servers</b>; in the IDE extension, open the gear menu, then <b>MCP servers</b>. Select <b>Add server</b>, enter a name, choose <b>Streamable HTTP</b>, paste <code>https://mcpemails.com/api/mcp</code>, save, then select <b>Restart</b> (or <b>Restart extension</b>) and <b>Authenticate</b>."
+      "p": "In the ChatGPT desktop app, open <b>Plugins</b>, search for <b>Any Mailbox</b>, which is MCPEmails in the plugin directory, and select <b>Connect</b> (or <b>Install plugin</b> first, if you see it). No terminal is needed. The IDE extension does not support plugins: there, open the gear menu, then <b>MCP servers</b>, select <b>Add server</b>, enter a name, choose <b>Streamable HTTP</b>, paste <code>https://mcpemails.com/api/mcp</code>, save, then select <b>Restart extension</b> and <b>Authenticate</b>."
     },
     {
       "h": "Approve access",
@@ -56,7 +58,7 @@
   "gotchas": [
     {
       "h": "Desktop app: if Authenticate never shows up",
-      "p": "As of 27 October 2026, the desktop app does not always sign in to a server you add by hand (in current builds under <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). The form has no sign-in step, and on some builds no <b>Authenticate</b> button appears after the restart, or the tools never reach a chat. OpenAI has open reports about this, so it may be fixed by the time you read this. Until then, sign in from a terminal: install the CLI with <code>npm i -g @openai/codex</code> if you do not have it, run <code>codex mcp login mcpemails</code> (use the name you typed in the <b>Name</b> field), approve access in the browser, then restart the app and start a new chat. The app and the CLI share one config, so the app uses that sign-in."
+      "p": "The desktop app does not always sign in to a server you add by hand (in current builds under <b>Plugins</b>, <b>Add</b>, <b>Add MCP server</b>). The form has no sign-in step, and on some builds no <b>Authenticate</b> button appears after the restart, or the tools never reach a chat. OpenAI has open reports about this. The way around it without a terminal is the Any Mailbox plugin under <b>Plugins</b>. To keep the server you added by hand, sign in from a terminal: install the CLI with <code>npm i -g @openai/codex</code> if you do not have it, run <code>codex mcp login mcpemails</code> (use the name you typed in the <b>Name</b> field), approve access in the browser, then restart the app and start a new chat. The app and the CLI share one config, so the app uses that sign-in."
     },
     {
       "h": "Check which card the consent screen opens on",
@@ -83,7 +85,7 @@
   "faq": [
     {
       "q": "How do I connect email to OpenAI Codex?",
-      "a": "Run codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex detects OAuth support, opens the browser, and you approve access on the MCPEmails consent screen. Codex then has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
+      "a": "Run codex mcp add mcpemails --url https://mcpemails.com/api/mcp. Codex detects OAuth support, opens the browser, and you approve access on the MCPEmails consent screen. Codex then has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail. In the ChatGPT desktop app you can install the Any Mailbox plugin under Plugins instead."
     },
     {
       "q": "What does the config.toml entry look like?",
@@ -95,11 +97,11 @@
     },
     {
       "q": "Which mailboxes can Codex reach this way?",
-      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, Zoho and Yandex with an app-specific password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
+      "a": "Outlook.com and Microsoft 365 over Sign in with Microsoft, where a work account may need an IT admin to approve the app once; Gmail, iCloud, Yahoo and Yandex with an app password; Fastmail and Zoho with their own sign-in or an app password; and any other mailbox that speaks IMAP and SMTP on the standard ports. The client sees them all through the same connection: your agent calls inbox_list first to discover every connected mailbox and its id, so there are no UUIDs to paste anywhere."
     },
     {
       "q": "Can Codex send email without me seeing it?",
-      "a": "Only if you let it. Sending is gated on the send:email scope, so a token without that scope cannot send at all. On top of that, an inbox owner can require human approval in the dashboard, which holds every send, reply, forward, draft send and scheduled send until a person releases it."
+      "a": "Only if you let it. Sending is gated on the send:email scope, so a token without that scope cannot send at all. On top of that, a workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Is my email stored on your servers?",

@@ -44,10 +44,10 @@ Read the price ids from Vercel, never type them from memory. Never use a founder
 Dashboard: **Subscriptions**, Create subscription.
 
 1. Customer: the owner's customer.
-2. Add the plan price from the table, with the quantity. Add the mailbox line only if they already have more than 10 company-wide mailboxes; the app adds or adjusts it by itself later.
+2. Add the plan price from the table, with the quantity. Add the mailbox line only if they already have more than 10 mailboxes that count (every mailbox on the flat price, company-wide ones only on the per-person price). Later, the app raises it by itself on the per-person price only. On the flat price the owner has to approve a quote first.
 3. **Payment**: choose **Email invoice to the customer to pay manually** (`collection_method = send_invoice`). Payment terms: 14 days unless agreed otherwise.
 4. **Metadata**: `user_id = <owner's user id>`. Required: the webhook maps the subscription to the owner from it, and without it the plan may not reach their workspaces.
-5. Leave the start date as today and billing yearly. Leave automatic tax off unless `STRIPE_AUTOMATIC_TAX` is on in production (then turn it on, so the invoice matches what Checkout would charge).
+5. Leave the start date as today and billing yearly. Leave automatic tax off unless `STRIPE_AUTOMATIC_TAX` is on in production. If it is, turn it on and use each price's tax-inclusive twin (`STRIPE_PRICE_TWINS`, or the price whose `metadata.twin_of` is the catalogue id): an ordinary price with automatic tax on adds VAT on top.
 6. Create. Stripe finalises and emails the first invoice.
 
 CLI equivalent (test mode first; the live CLI key cannot write, use the Dashboard for live):
@@ -73,7 +73,7 @@ To move an existing Business subscriber to invoices: open their subscription, **
 ## How the bill moves afterwards
 
 - Per person: when a member or admin connects their first mailbox, the app raises the quantity and Stripe invoices the prorated rest of the year at once (`always_invoice`); with `send_invoice` that is a separate emailed invoice. When someone leaves or loses their last mailbox, the quantity falls (never below 2) and the unused rest is credited on the next invoice. See `apps/web/src/lib/stripe/business-seats.ts`.
-- Company-wide mailboxes past 10 are added to the mailbox line the same way (`mailbox-addon.ts`).
+- Mailboxes past 10 go on the mailbox line (`mailbox-addon.ts`): by themselves for company-wide ones on the per-person price, and only after the owner approves a quote on the flat price. An increase is invoiced at once; a decrease applies from the next renewal with no credit.
 - An unpaid invoice past its terms turns the subscription `past_due`, then follows the account's retry and cancellation settings. They keep Business while it is `past_due` or `unpaid`.
 - The renewal is invoiced automatically a year later; nothing to do.
 

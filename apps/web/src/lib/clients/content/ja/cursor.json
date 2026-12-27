@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "Cursorにメールを接続：mcp.jsonでMCPサーバーを設定",
-    "description": "mcp.jsonに4行書くだけで、Cursorに本物の受信トレイを追加できます。CursorがOAuthのログインを求めるのでAPIキーは不要。メールの閲覧、検索、送信、予約送信ができます。受信トレイ1つは無料。"
+    "title": "Cursor（Grok Build）にメールを接続：mcp.jsonで設定",
+    "description": "Grok Buildに名前が変わったCursorに、本物の受信トレイを追加できます。インストールリンクを使うか、mcp.jsonに4行書くだけ。OAuthでログインするのでAPIキーは不要です。受信トレイ1つは無料。"
   },
   "hero": {
-    "eyebrow": "Cursor + メール",
+    "eyebrow": "Cursor（Grok Build）+ メール",
     "titleLine1": "受信トレイをCursorに接続",
     "titleLine2": "mcp.jsonに4行書くだけ",
-    "lead": "エディターに本物のメールボックスを渡せます。原因のファイルを開いたままバグ報告に返信したり、修正内容を顧客にメールしたり、ウィンドウを切り替えずに受信トレイを片付けたりできます。",
+    "lead": "エディターに本物のメールボックスを渡せます。原因のファイルを開いたままバグ報告に返信したり、修正内容を顧客にメールしたり、ウィンドウを切り替えずに受信トレイを片付けたりできます。Cursorは現在Grok Buildという名前になりましたが、設定方法はどちらの名前でも同じです。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "~/.cursor/mcp.jsonのmcpServersに、urlをhttps://mcpemails.com/api/mcpとしたエントリを1つ追加します。するとCursorがOAuthでのログインを求めます。APIキーは使いません。"
+    "answer": "このページのインストールリンクを使ってアプリで確認するか、~/.cursor/mcp.jsonのmcpServersに、urlをhttps://mcpemails.com/api/mcpとしたエントリを1つ追加します。するとCursor（現在の名前はGrok Build）がOAuthでのログインを求めます。APIキーは使いません。"
   },
   "method": {
     "title": "Cursorの接続方法：OAuth、APIキー不要",
@@ -32,8 +36,8 @@
       "p": "mcpemails.comで新規登録し（カード登録は不要）、ダッシュボードの「受信トレイ」でメールボックスを接続します。受信トレイ1つはずっと無料です。"
     },
     {
-      "h": "mcp.jsonを開く",
-      "p": "すべてのプロジェクトで使うなら<code>~/.cursor/mcp.json</code>を、1つのプロジェクトだけなら<code>.cursor/mcp.json</code>を編集します。"
+      "h": "インストールリンクを使うか、mcp.jsonを開く",
+      "p": "このページ上部のインストールリンクを選び、アプリで確認します。手動で設定する場合は、すべてのプロジェクトで使うなら<code>~/.cursor/mcp.json</code>を、1つのプロジェクトだけなら<code>.cursor/mcp.json</code>を編集します。"
     },
     {
       "h": "サーバーを追加",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "Cursorにメールを接続するには？",
-      "a": "~/.cursor/mcp.jsonのmcpServersに、urlをhttps://mcpemails.com/api/mcpとしたエントリを追加し、Cursorが求めるOAuthのログインを完了します。これでCursorに、接続済みのすべてのメールボックスでメールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
+      "a": "このページのインストールリンクを使うか、~/.cursor/mcp.jsonのmcpServersに、urlをhttps://mcpemails.com/api/mcpとしたエントリを追加し、Cursorが求めるOAuthのログインを完了します。これでCursorに、接続済みのすべてのメールボックスでメールの閲覧、検索、送信、返信、転送、整理、予約送信を行うツールが加わります。"
     },
     {
       "q": "CursorにはAPIキーが必要ですか？",
@@ -74,19 +78,23 @@
     },
     {
       "q": "ここではurl、WindsurfではserverUrlとフィールド名が違うのはなぜですか？",
-      "a": "2つのクライアントが、同じものに別々の設定スキーマを選んだためです。CursorはmcpServersの下のurlを、WindsurfはserverUrlを読み、VS Codeはserversの下にtypeとurlを、Gemini CLIはhttpUrlを求めます。エンドポイントは4つとも同じで、違うのはキー名だけです。スニペットをクライアント間でコピーすることが、設定が何も言わずに機能しないよくある原因です。"
+      "a": "2つのクライアントが、同じものに別々の設定スキーマを選んだためです。CursorはmcpServersの下のurlを、WindsurfはserverUrlを読み、VS Codeは~/.copilot/mcp-config.jsonにtypeとurlを、Gemini CLIはhttpUrlを求めます。エンドポイントは4つとも同じで、違うのはキー名だけです。スニペットをクライアント間でコピーすることが、設定が何も言わずに機能しないよくある原因です。"
     },
     {
       "q": "この方法でCursorが使えるメールボックスは？",
-      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Fastmail（Fastmailでのログインも可）、Yahoo、Zoho、Yandexはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
+      "a": "Outlook.comとMicrosoft 365は「Microsoftでサインイン」で接続します（職場アカウントでは、IT管理者による一度きりのアプリ承認が必要な場合があります）。Gmail、iCloud、Yahoo、Yandexはアプリ パスワードで、FastmailとZohoはそれぞれのログインまたはアプリ パスワードで接続でき、標準ポートでIMAPとSMTPに対応するその他のメールボックスも使えます。クライアントはこれらすべてを同じ接続で扱います。エージェントは最初にinbox_listを呼び出して、接続済みのすべてのメールボックスとそのIDを取得するので、UUIDをどこかに貼り付ける必要はありません。"
     },
     {
       "q": "Cursorが私の知らないうちにメールを送信することはありますか？",
-      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、受信トレイのオーナーはダッシュボードで人による承認を必須にでき、その場合は送信、返信、転送、下書きの送信、予約送信のすべてが、人が許可するまで保留されます。"
+      "a": "許可した場合に限ります。送信にはsend:emailスコープが必要なので、このスコープを持たないキーやトークンでは一切送信できません。さらに、ワークスペースのオーナーまたは管理者は、受信トレイの「送信ルール」を「送信前に確認」に設定できます。その場合、送信はどれも人が承認するまで保留されます。"
     },
     {
       "q": "メールはサーバーに保存されますか？",
       "a": "いいえ。メッセージはすべて、それを求めたリクエストのためにプロバイダーからその場で取得され、そのままクライアントに渡されます。保存するのは、以降の呼び出しで認証するための暗号化したOAuthトークンまたはアプリ パスワードだけです。ダッシュボードで受信トレイを削除するか、プロバイダー側でアクセスを取り消せば、接続はすぐに切れます。"
+    },
+    {
+      "q": "CursorとGrok Buildは同じものですか？",
+      "a": "はい。CursorはGrok Buildに名前が変わりました。インストールリンク、~/.cursor/mcp.jsonのパス、ログインの方法は変わっていないので、このページはどちらの名前にも当てはまります。Grok Buildのターミナルアプリでは、grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp を実行し、/mcps と入力してサーバーを選び、iキーを押してログインします。"
     }
   ],
   "ctaBand": {

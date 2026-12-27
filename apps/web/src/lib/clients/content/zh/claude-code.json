@@ -7,89 +7,89 @@
     "docs/token-cost/research-spec.md"
   ],
   "meta": {
-    "title": "将邮箱连接到 Claude Code：一条命令完成 MCP 设置",
-    "description": "用 claude mcp add 为 Claude Code CLI 接入真实收件箱。在终端中完成 OAuth，无需 API 密钥，即可在 shell 中读取、搜索、发送和定时发送邮件。1 个收件箱免费。"
+    "title": "Claude Code 接入邮箱 MCP：一条命令完成配置",
+    "description": "用 claude mcp add 一条命令把邮箱接入 Claude Code：在终端完成 OAuth 登录，不需要 API 密钥，之后可以在终端里读取、搜索、发送和定时发送邮件，不用手动改配置文件。1 个邮箱免费。"
   },
   "hero": {
-    "eyebrow": "Claude Code + 邮件",
-    "titleLine1": "把你的收件箱连接到 Claude Code",
-    "titleLine2": "只需一条命令",
-    "lead": "给你每天都在用的 CLI 一个真实邮箱。在站会前分拣昨晚的邮件、发出一份发布说明，或把一个邮件会话变成一个 issue，全程不用离开终端。",
-    "meta0": "1 个收件箱永久免费",
-    "meta1": "在终端中完成 OAuth，无需 API 密钥",
-    "meta2": "邮件实时获取，从不存储",
-    "answer": "运行 claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp ，然后在 Claude Code 提示时于浏览器中完成认证。设置就是这么多：没有 API 密钥，也没有需要手动编辑的配置文件。"
+    "eyebrow": "Claude Code + 邮箱",
+    "titleLine1": "把邮箱接入 Claude Code",
+    "titleLine2": "一条命令就够",
+    "lead": "给每天都在用的命令行接上真实的邮箱。站会前分拣昨晚的邮件，发一份发布说明，或者把一个邮件会话整理成 issue，都不用离开终端。",
+    "meta0": "1 个邮箱永久免费",
+    "meta1": "在终端完成 OAuth 登录，不需要 API 密钥",
+    "meta2": "邮件实时读取，从不存储",
+    "answer": "运行 claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp，Claude Code 提示时在浏览器中完成登录。配置到此结束：不需要 API 密钥，也不用手动改配置文件。"
   },
   "method": {
-    "title": "Claude Code 如何连接：OAuth，无需 API 密钥",
-    "body": "Claude Code 会对本服务器执行标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b> 自行注册，所以不需要创建 client ID，并使用 S256 以 <b>授权码加 PKCE</b> 完成授权。整个过程从不传输客户端密钥，令牌也只携带你在我们的授权同意页面上批准的权限范围。它拿到的访问令牌有效期为一小时，并会自动刷新；令牌会以 <code>OAuth:</code> 加客户端名称的形式列在 Dashboard、API Keys 中，你也在那里撤销该连接。"
+    "title": "Claude Code 的连接方式：OAuth 登录，不需要 API 密钥",
+    "body": "Claude Code 对这个服务器走标准的 MCP OAuth 流程。它通过 <b>RFC 7591 动态客户端注册</b>登记自己，所以不用创建 client ID；授权用的是 <b>OAuth 授权码加 PKCE</b>（S256）。整个过程不传输客户端密钥，令牌只包含你在授权页面上批准的权限范围。访问令牌有效期一小时，会自动刷新。这个连接显示在控制台的“API 密钥”页面，名称是 <code>OAuth:</code> 加客户端名称，可以在那里撤销。"
   },
   "setup": [
     {
-      "h": "创建免费账户并连接邮箱",
-      "p": "在 mcpemails.com 注册，无需绑卡，然后在 Dashboard、Inboxes 中连接你的邮箱。1 个收件箱永久免费。"
+      "h": "注册免费账户并连接邮箱",
+      "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
       "h": "添加服务器",
-      "p": "运行下面的命令。<code>--transport http</code> 即 Streamable HTTP 传输方式，也正是本服务器使用的传输方式。"
+      "p": "运行下面的命令。<code>--transport http</code> 指的是 Streamable HTTP，也就是这个服务器使用的传输方式。"
     },
     {
-      "h": "完成认证",
-      "p": "在 Claude Code 会话中运行 <code>/mcp</code>，选择本服务器并按浏览器流程操作。如果浏览器没有自动打开，请复制它打印出的 URL。"
+      "h": "登录",
+      "p": "在 Claude Code 会话中运行 <code>/mcp</code>，选择这个服务器，按浏览器中的提示完成登录。浏览器没有自动打开时，复制终端里打印的地址。"
     },
     {
-      "h": "提个需求试试",
-      "p": "试试“总结今天所有未读邮件”。Claude Code 会先调用 <code>inbox_list</code> 来发现你的邮箱，所以不需要粘贴任何 id。"
+      "h": "交给它一件事",
+      "p": "试试“总结今天的未读邮件”。Claude Code 会先调用 <code>inbox_list</code> 找到你的邮箱，不用粘贴任何 id。"
     }
   ],
   "gotchas": [
     {
-      "h": "Claude Code 会延迟加载 MCP 工具定义，而在这里这是件好事",
-      "p": "默认情况下，Claude Code 在会话开始时只加载工具名称和服务器说明，需要时才获取完整的 schema。实际效果是：添加本服务器所占用的上下文只是一个粗放实现的 MCP 服务器的一小部分，而你从不使用的工具也永远不会占用它的 schema。"
+      "h": "Claude Code 延迟加载 MCP 工具定义，对这里是好事",
+      "p": "默认情况下，Claude Code 在会话开始时只加载工具名称和服务器说明，用到某个工具时才读取它的完整 schema。结果是：添加这个服务器占用的上下文，只有一次加载全部定义的 MCP 服务器的一小部分；用不到的工具，它的 schema 也不占上下文。"
     },
     {
-      "h": "按会话的用途限定连接的权限范围",
-      "p": "OAuth 授权同意页面决定了 CLI 在令牌有效期内能做什么。一个只应读取邮件、绝不应发送邮件的编码会话，就对应一个不含 <code>send:email</code> 的令牌。以后如果需要更多权限，重新连接并批准更大的范围即可；任何权限都不会自行升级。"
+      "h": "按会话的用途选择权限范围",
+      "p": "令牌有效期内 CLI 能做什么，由 OAuth 授权页面上的选择决定。写代码的会话只需要读邮件、不该发邮件，就用不含 <code>send:email</code> 的令牌。以后需要更多权限时，重新连接并批准更大的范围；权限不会自己扩大。"
     },
     {
-      "h": "智能体循环加上发送权限，是一个值得慎重考虑的组合",
-      "p": "Claude Code 会长时间无人值守地运行，而这恰恰是误发邮件危害最大的时候。为此有两个开关：让令牌不包含 <code>send:email</code>，或者在仪表盘中开启人工审批，让每一次发送、回复、转发和定时发送都等待人工处理。审批按收件箱设置，无论调用来自哪个客户端都会生效。"
+      "h": "智能体循环加上发送权限，值得先想清楚",
+      "p": "Claude Code 可以长时间无人值守地运行，误发邮件在这种时候代价最大。有两种办法：令牌不含 <code>send:email</code>，或者在控制台开启发送前审批，让每一次发送、回复、转发和定时发送都等人批准。审批按邮箱设置，不管调用来自哪个客户端都生效。"
     }
   ],
   "limits": [
-    "请求按每个密钥在每分钟、每小时和每天的窗口内限速，窗口大小按你的套餐确定。429 响应带有 Retry-After。",
-    "MCP 连接只做请求与响应。它不会把新邮件主动推送到应用里，所以新邮件永远不会自己唤醒你的智能体。要对新到的邮件作出反应，请按计划轮询；在 Pro 和 Business 套餐上，也可以用 webhook 启动工作流或脚本。",
-    "每次调用都会从你的邮箱服务商实时获取邮件，从不存储。我们只保存加密后的 OAuth 令牌或应用专用密码，因此令牌一经撤销或邮箱密码一经更改，访问会立即终止。",
-    "OAuth 流程需要用一次浏览器。在没有图形界面的机器上，改为在 Authorization 标头中用 API 密钥添加服务器，完全跳过该流程。如果你确实想在那里使用 OAuth，<code>--callback-port</code> 可以把回调固定到一个你能转发的端口上。"
+    "请求按密钥限速，分每分钟、每小时和每天三个时间窗口，上限随套餐而定。超出时返回 429，并带有 Retry-After。",
+    "MCP 连接只有请求和响应，不会把新邮件推送给应用，所以新邮件不会自己唤醒你的智能体。想在新邮件到达时处理，可以定时查询；Pro 和 Business 还可以用 Webhook 启动工作流或脚本。",
+    "每次调用都从邮箱服务商实时读取邮件，从不存储。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，所以撤销令牌或修改邮箱密码后，访问立即终止。",
+    "OAuth 流程需要用一次浏览器。在没有浏览器的机器上，可以改用 Authorization 请求头里的 API 密钥添加服务器，跳过这个流程。如果还是想在那里用 OAuth，<code>--callback-port</code> 可以把回调固定在一个你能转发的端口上。"
   ],
   "faq": [
     {
-      "q": "如何将邮箱连接到 Claude Code？",
-      "a": "通过 URL 添加本 MCP 服务器：claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp 。然后在会话中运行 /mcp 并完成浏览器登录。之后 Claude Code 就拥有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "q": "Claude Code 怎么连接邮箱？",
+      "a": "按地址添加这个 MCP 服务器：claude mcp add --transport http mcpemails https://mcpemails.com/api/mcp。然后在会话中运行 /mcp，在浏览器中完成登录。之后 Claude Code 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
-      "q": "可以用 API 密钥代替 OAuth 吗？",
-      "a": "可以。Claude Code 的 add 命令可以附带标头，所以传入一个 Authorization 标头，并带上 Dashboard、API Keys 中的 bearer 密钥，就能完全跳过浏览器。在没有图形界面的机器上或 CI 中，没有地方完成登录，这正是正确的选择。"
+      "q": "可以不用 OAuth，改用 API 密钥吗？",
+      "a": "可以。Claude Code 的 add 命令可以带请求头，传入 Authorization 请求头，值用控制台“API 密钥”页面创建的 Bearer 密钥，就不需要浏览器。在没有浏览器的机器上或 CI 里没有地方完成登录，适合这样做。"
     },
     {
-      "q": "在 devcontainer 或 SSH 中能用吗？",
-      "a": "能，但要注意 OAuth 流程需要用一次浏览器。你可以在有浏览器的地方完成登录，也可以用 bearer API 密钥标头添加服务器，跳过该流程。之后的一切都只是访问单个端点的普通 HTTPS。"
+      "q": "在 devcontainer 里或通过 SSH 能用吗？",
+      "a": "能，只是 OAuth 流程需要用一次浏览器。可以在有浏览器的地方完成登录，也可以用带 Bearer API 密钥的请求头添加服务器，跳过这个流程。之后的所有请求都是发往同一个地址的普通 HTTPS 请求。"
     },
     {
-      "q": "Claude Code 通过这种方式能访问哪些邮箱？",
-      "a": "Outlook.com 和 Microsoft 365 通过 Microsoft 登录（工作账户可能需要 IT 管理员批准一次该应用）；Gmail、iCloud、Fastmail（也可用 Fastmail 登录）、Yahoo、Zoho 和 Yandex 使用应用专用密码；以及任何在标准端口上支持 IMAP 与 SMTP 的其他邮箱。客户端通过同一个连接看到所有邮箱：你的智能体会先调用 inbox_list 来发现每个已连接的邮箱及其 id，所以不需要在任何地方粘贴 UUID。"
+      "q": "Claude Code 这样能连接哪些邮箱？",
+      "a": "Outlook.com 和 Microsoft 365 用 Microsoft 账户登录，工作账户可能需要 IT 管理员批准一次这个应用；Gmail、iCloud、Yahoo 和 Yandex 用应用专用密码；Fastmail 和 Zoho 用各自的登录方式或应用专用密码；QQ邮箱和 163 邮箱填授权码，腾讯企业邮箱用邮箱密码或客户端专用密码；其他在标准端口上支持 IMAP 和 SMTP 的邮箱也可以连接。这些邮箱都走同一个连接：智能体会先调用 inbox_list，找到所有已连接的邮箱和它们的 id，不用在任何地方粘贴 UUID。"
     },
     {
-      "q": "Claude Code 会在我不知情的情况下发送邮件吗？",
-      "a": "只有在你允许的情况下才会。发送受 send:email 权限范围控制，没有该权限的密钥或令牌根本无法发送。此外，收件箱所有者还可以在仪表盘中要求人工审批，届时每一次发送、回复、转发、草稿发送和定时发送都会被暂扣，直到有人放行。"
+      "q": "Claude Code 会不会不经我确认就发邮件？",
+      "a": "只有你允许才会。发送需要 send:email 权限，没有这项权限的密钥或令牌不能发送。工作区所有者或管理员还可以把邮箱的“发送规则”设为“发送前审批”，之后每一次发送都要等有人批准才会发出。"
     },
     {
       "q": "我的邮件会存储在你们的服务器上吗？",
-      "a": "不会。每封邮件都是为发起请求的那次调用从你的邮箱服务商实时获取，并直接交给你的客户端。我们只保存加密后的 OAuth 令牌或应用专用密码，以便后续调用能够完成认证。在仪表盘中删除该收件箱，或在邮箱服务商处撤销访问权限，连接会立即终止。"
+      "a": "不会。每封邮件都是在收到请求时从邮箱服务商实时读取，直接交给你的客户端。我们只保存加密后的 OAuth 令牌、授权码或应用专用密码，用来完成之后的登录。在控制台删除邮箱，或者在邮箱服务商那里撤销访问，连接立即终止。"
     }
   ],
   "ctaBand": {
-    "title": "把你的收件箱放进终端",
-    "sub": "一条命令，一次浏览器登录。1 个收件箱永久免费，无需绑卡。"
+    "title": "在终端里用上你的邮箱",
+    "sub": "一条命令，一次浏览器登录。1 个邮箱永久免费，不需要银行卡。"
   }
 }

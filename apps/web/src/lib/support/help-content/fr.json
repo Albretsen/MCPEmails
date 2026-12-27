@@ -85,13 +85,13 @@
     {
       "id": "app-password-required",
       "title": "Mot de passe d’application requis (Yahoo, iCloud, Gmail, Zoho)",
-      "summary": "Ces fournisseurs refusent ici votre mot de passe habituel. Créez un mot de passe d’application et collez-le.",
+      "summary": "Yahoo, iCloud et Gmail refusent ici votre mot de passe habituel. Créez un mot de passe d’application et collez-le.",
       "keywords": "mot de passe d’application spécifique yahoo icloud apple gmail google zoho validation en deux étapes app password app-specific 2-step verification double authentification 2fa mfa",
       "steps": [
-        "Yahoo : Account Security, puis Generate app password.",
+        "Yahoo : Account Security, External connections, puis Create app password. S’il est absent, activez la validation en deux étapes et rechargez la page.",
         "iCloud : account.apple.com, Sign-In and Security, puis App-Specific Passwords.",
         "Gmail : activez la validation en deux étapes, puis allez sur myaccount.google.com/apppasswords.",
-        "Zoho : créez un mot de passe spécifique à une application et activez IMAP dans les réglages de Zoho Mail.",
+        "Zoho : choisissez Se connecter avec Zoho, ou activez IMAP dans les réglages de Zoho Mail et utilisez un mot de passe spécifique à une application si la double authentification est active.",
         "Collez-le tel qu’il s’affiche. Les espaces sont ignorés."
       ],
       "links": [
@@ -140,7 +140,7 @@
         "Ouvrez Boîtes dans le tableau de bord et vérifiez que la boîte apparaît sans erreur. Si elle en affiche une, reconnectez-la.",
         "Ouvrez une nouvelle conversation après avoir ajouté le connecteur. Dans Claude, vérifiez que MCPEmails est activé sous + et Connecteurs. Dans ChatGPT, tapez @ et choisissez Any Mailbox (ou MCPEmails, pour un serveur MCP personnalisé), puis mentionnez-le à nouveau avec @ quand une question de suivi porte sur vos e-mails.",
         "Autorisez le connecteur avec le même compte MCPEmails que celui qui détient la boîte.",
-        "Votre assistant ne voit que les outils autorisés pour le connecteur ou la clé d’API. Si vous avez laissé une portée décochée, retirez le connecteur et ajoutez-le de nouveau.",
+        "Votre assistant ne voit que les outils autorisés pour le connecteur ou la clé d’API. Pour ajouter une autorisation, ouvrez Clés API, choisissez Modifier l'accès sur cette ligne, cochez-la et choisissez Enregistrer les modifications.",
         "Demandez d’abord à l’assistant de lister vos boîtes. Les e-mails sont récupérés quand l’assistant les demande, rien n’arrive tout seul."
       ],
       "links": [
@@ -204,8 +204,8 @@
       "summary": "Retirez une boîte, un espace de travail ou tout votre compte depuis le tableau de bord.",
       "keywords": "déconnecter retirer boîte supprimer compte espace de travail fermer zone de danger disconnect delete account",
       "steps": [
-        "Boîte : dans Boîtes, cliquez dessus et choisissez Déconnecter. Son identifiant enregistré est effacé.",
-        "Espace de travail : dans Paramètres, sous Espace de travail, choisissez Supprimer l'espace de travail.",
+        "Boîte : dans Boîtes, cliquez dessus, ouvrez l’onglet Avancé et choisissez Déconnecter. Son identifiant enregistré est effacé.",
+        "Espace de travail : dans Paramètres, sous Zone de danger, choisissez Supprimer l'espace de travail. Seul le propriétaire le peut, et pas s’il s’agit de votre seul espace de travail.",
         "Compte : dans Paramètres, sous Zone de danger, choisissez Supprimer le compte. C’est irréversible.",
         "Chacune de ces actions annule les e-mails programmés encore en attente d’envoi depuis les boîtes retirées. La suppression du compte demande aussi à Google de retirer notre accès à toute boîte Gmail connectée avec la connexion Google, et vous recevez une confirmation par e-mail.",
         "Supprimer le compte résilie immédiatement une formule payante. Le temps non utilisé n’est pas remboursé automatiquement : dans les 14 jours suivant un premier prélèvement, écrivez-nous. Pour profiter du temps payé, résiliez d’abord et supprimez plus tard."

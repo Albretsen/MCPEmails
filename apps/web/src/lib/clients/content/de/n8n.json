@@ -84,11 +84,11 @@
     },
     {
       "q": "Kann der Workflow E-Mails senden, ohne dass jemand sie prüft?",
-      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich können Sie im Dashboard für ein Postfach eine Freigabe aktivieren: Dann werden Senden, Antworten, Weiterleiten, das Senden von Entwürfen und geplantes Senden zurückgehalten, der Agent erhält ein Ergebnis mit dem Status ausstehend, und ein Mitglied des Workspace gibt jede Nachricht frei oder lehnt sie ab, bevor etwas verschickt wird."
+      "a": "Nur wenn Sie es zulassen. Senden erfordert den Scope send:email, ein Schlüssel ohne diesen Scope kann also überhaupt nicht senden. Zusätzlich kann ein Inhaber oder Admin des Workspace die Versandregel des Postfachs auf „Vor dem Senden prüfen“ stellen: Dann werden Senden, Antworten, Weiterleiten, das Senden von Entwürfen und geplantes Senden zurückgehalten, der Agent erhält ein Ergebnis mit dem Status ausstehend, und eine angemeldete Person gibt jede Nachricht frei oder lehnt sie ab, bevor etwas verschickt wird. Bei einem persönlichen Postfach ist das der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace."
     },
     {
       "q": "Welche Postfächer erreicht ein n8n-Workflow?",
-      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Fastmail (oder per Fastmail-Anmeldung), Yahoo, Zoho und Yandex mit einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Sind mehrere Postfächer verbunden, ruft der Agent inbox_list auf und findet so die ID jedes Postfachs. Sie müssen also keine UUIDs fest in den Workflow schreiben."
+      "a": "Outlook.com und Microsoft 365 über „Mit Microsoft anmelden“, wobei bei einem Arbeitskonto eventuell einmalig die IT-Administration die App freigeben muss; Gmail, iCloud, Yahoo und Yandex mit einem App-Passwort; Fastmail und Zoho mit ihrer eigenen Anmeldung oder einem App-Passwort; und jedes andere Postfach, das IMAP und SMTP auf den Standardports spricht. Sind mehrere Postfächer verbunden, ruft der Agent inbox_list auf und findet so die ID jedes Postfachs. Sie müssen also keine UUIDs fest in den Workflow schreiben."
     },
     {
       "q": "Werden meine E-Mails auf Ihren Servern gespeichert?",

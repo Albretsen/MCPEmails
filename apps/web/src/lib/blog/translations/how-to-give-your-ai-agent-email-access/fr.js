@@ -29,7 +29,7 @@ Quatre décisions de conception font le gros du travail. Ce sont elles qui font 
 
 ### L'e-mail est récupéré en direct et jamais stocké
 
-Chaque appel d'outil contacte votre fournisseur en temps réel : IMAP/SMTP pour Gmail, iCloud, Fastmail et les autres, ou Microsoft Graph pour Outlook. Les corps de message, les objets et les pièces jointes sont remis à l'agent puis immédiatement écartés. Rien n'est mis en cache, indexé ou entreposé. La seule chose conservée par boîte mail est l'identifiant nécessaire pour effectuer l'appel suivant. Si vous voulez la version longue des raisons pour lesquelles cela compte, lisez [pourquoi « l'e-mail jamais stocké » est important](/blog/why-email-never-stored-matters).
+Chaque appel d'outil contacte votre fournisseur en temps réel : IMAP/SMTP pour Gmail, iCloud, Fastmail et les autres, ou Microsoft Graph pour Outlook. Les corps de message, les objets et les pièces jointes sont remis à l'agent puis immédiatement écartés. Les e-mails que lit votre agent ne sont ni mis en cache, ni indexés, ni entreposés. Ce qui est conservé : l'identifiant chiffré de chaque boîte mail, ainsi que ce dont a besoin une fonction que vous activez, par exemple un e-mail programmé ou un envoi en attente de votre approbation. Si vous voulez la version longue des raisons pour lesquelles cela compte, lisez [pourquoi « l'e-mail jamais stocké » est important](/blog/why-email-never-stored-matters).
 
 ### Les identifiants sont chiffrés au repos en AES-256-GCM
 
@@ -50,10 +50,10 @@ Une poignée d'outils consolidés, basés sur des actions, couvrent toute la sur
 - \`inbox_list\` : découvrir les comptes connectés et leurs capacités
 - \`email_read\` (action \`list\`) : paginé, du plus récent au plus ancien, par boîte mail
 - \`email_read\` (action \`read\`) : texte brut analysé, HTML assaini en option, pièces jointes en option
-- \`email_read\` (action \`search\`) : syntaxe native du fournisseur (opérateurs Gmail, KQL Outlook, recherche texte IMAP)
-- \`email_compose\` (action \`send\`) : composer avec CC/CCI, HTML et pièces jointes jusqu'à 10 MB au total
+- \`email_read\` (action \`search\`) : champs structurés (expéditeur, objet, dates, non lu) traduits dans la recherche propre à chaque fournisseur
+- \`email_compose\` (action \`send\`) : composer avec CC/CCI, HTML et pièces jointes jusqu'à 15 MB au total
 - \`email_compose\` (action \`reply\`) : pareil, et il définit pour vous les en-têtes de fil de discussion (In-Reply-To, References)
-- \`email_organize\` : déplacer, supprimer, marquer ou archiver (une action par appel)
+- \`email_organize\` : déplacer, copier, marquer ou archiver (une action par appel)
 
 Une chose à savoir d'emblée : les outils eux-mêmes fonctionnent en **requête et réponse**. Le serveur répond quand votre agent le sollicite, et la façon la plus simple de réagir aux nouveaux e-mails est d'interroger selon un calendrier, par exemple \`email_read\` (action \`list\`) avec \`unread: true\`. Si vous préférez du push, les espaces de travail Pro et Business peuvent ajouter un webhook sous **Clés API** dans le tableau de bord : MCPEmails envoie alors un POST signé à votre URL quand un nouveau message arrive, avec les identifiants des messages que votre agent ouvre avec \`email_read\`. Le [guide de construction d'un répondeur automatique](/blog/build-email-auto-responder-mcp-agent) montre les deux approches.
 
@@ -72,7 +72,7 @@ Aucun mot de passe n'a transité sur le réseau. L'agent détenait des capacité
 
 ## Fournisseurs pris en charge et comment chacun se connecte
 
-Vous connectez une boîte mail une seule fois dans **Dashboard → Inboxes → Connect Inbox**. La manière de vous authentifier dépend du fournisseur.
+Vous connectez une boîte mail une seule fois dans **Tableau de bord → Boîtes → Connecter la boîte**. La manière de vous authentifier dépend du fournisseur.
 
 ### Fournisseurs OAuth (connexion, sans mot de passe)
 
@@ -80,7 +80,7 @@ Vous connectez une boîte mail une seule fois dans **Dashboard → Inboxes → C
 
 ### Fournisseurs à mot de passe d'application
 
-Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et toute boîte mail IMAP générique se connectent avec un mot de passe spécifique à l'application plutôt qu'avec OAuth. Vous générez le mot de passe dans les paramètres de sécurité de votre fournisseur et le collez dans MCPEmails. Les mots de passe d'application Gmail se créent dans votre compte Google, et Google exige la validation en deux étapes pour en créer un. Les mots de passe iCloud proviennent d'appleid.apple.com ; Fastmail accepte aussi un mot de passe d'application (créez-en un dans les paramètres de Fastmail), ou **Se connecter avec Fastmail** sans aucun mot de passe. Ils empruntent tous le même transport IMAP/SMTP et partagent un ensemble de fonctionnalités identique. Le parcours complet se trouve dans [connecter iCloud, Fastmail ou n'importe quelle boîte IMAP à Claude](/blog/connect-icloud-fastmail-imap-to-claude).
+Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex et toute boîte mail IMAP générique se connectent avec un mot de passe spécifique à l'application. Vous générez le mot de passe dans les paramètres de sécurité de votre fournisseur et le collez dans MCPEmails. Les mots de passe d'application Gmail se créent dans votre compte Google, et Google exige la validation en deux étapes pour en créer un. Les mots de passe iCloud proviennent d'account.apple.com ; Fastmail accepte aussi un mot de passe d'application (créez-en un dans les paramètres de Fastmail), ou **Se connecter avec Fastmail** sans aucun mot de passe, et Zoho propose **Se connecter avec Zoho**. Ils empruntent tous le même transport IMAP/SMTP et partagent un ensemble de fonctionnalités identique. Le parcours complet se trouve dans [connecter iCloud, Fastmail ou n'importe quelle boîte IMAP à Claude](/blog/connect-icloud-fastmail-imap-to-claude).
 
 ## Connexion de votre client IA
 
@@ -88,19 +88,19 @@ Même point de terminaison, mêmes outils, deux façons d'entrer selon que votre
 
 ### Clients compatibles OAuth (sans clé API)
 
-claude.ai, Claude Desktop, Cursor et les clients similaires se connectent avec OAuth 2.0 Authorization Code + PKCE et l'enregistrement dynamique de client RFC 7591. Dans claude.ai, c'est **Customize → Connectors → Add connector**, collez l'URL du point de terminaison MCP, cliquez sur Connect, connectez-vous à votre compte MCPEmails et approuvez. Le jeton porte exactement l'accès que vous choisissez sur l'écran de consentement : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons), **Accès complet** (ajoute la programmation, les dossiers et la suppression), ou **Personnalisé**, où vous activez ou désactivez chaque permission une par une. Pour des guides pas à pas, consultez [configurer Claude avec votre boîte mail](/blog/connect-claude-to-email) et [ajouter vos e-mails à ChatGPT](/blog/connect-chatgpt-to-email).
+claude.ai, Claude Desktop, Cursor et les clients similaires se connectent avec OAuth 2.0 Authorization Code + PKCE et l'enregistrement dynamique de client RFC 7591. Dans claude.ai, c'est **Customize → Connectors → + Add → Add custom connector**, collez l'URL du point de terminaison MCP, cliquez sur **Continue**, puis sur **Add**, connectez-vous à votre compte MCPEmails et approuvez. Le jeton porte exactement l'accès que vous choisissez sur l'écran de consentement : **Lecture seule**, **Standard** (ajoute l'envoi et les brouillons), **Accès complet** (ajoute la programmation, les dossiers et la suppression), ou **Personnalisé**, où vous activez ou désactivez chaque permission une par une. Pour des guides pas à pas, consultez [configurer Claude avec votre boîte mail](/blog/connect-claude-to-email) et [ajouter vos e-mails à ChatGPT](/blog/connect-chatgpt-to-email).
 
 ### Clients sans OAuth (clé API)
 
-Cline, JetBrains, les scripts personnalisés et le cURL brut utilisent une clé API à scopes définis. Créez-en une dans **Dashboard → API Keys**, choisissez ses scopes et copiez-la (elle n'est affichée qu'une fois). Transmettez-la sous la forme \`Authorization: Bearer <api-key>\`. La configuration complète pour ces clients se trouve dans [l'e-mail pour les agents IA dans Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), et le compromis entre les deux approches est traité dans [OAuth contre clés API pour l'accès des IA à la messagerie](/blog/oauth-vs-api-keys-ai-email-access).
+Cline, JetBrains, les scripts personnalisés et le cURL brut utilisent une clé API à scopes définis. Créez-en une dans **Tableau de bord → Clés API**, choisissez ses scopes et copiez-la (elle n'est affichée qu'une fois). Transmettez-la sous la forme \`Authorization: Bearer YOUR_API_KEY\`. La configuration complète pour ces clients se trouve dans [l'e-mail pour les agents IA dans Cursor, Cline et VS Code](/blog/email-for-ai-agents-cursor-cline-vscode), et le compromis entre les deux approches est traité dans [OAuth contre clés API pour l'accès des IA à la messagerie](/blog/oauth-vs-api-keys-ai-email-access).
 
 Dans les deux cas, vous révoquez n'importe quelle connexion depuis le tableau de bord en un clic. Récupérez l'URL exacte du point de terminaison depuis [la documentation](/docs) ; copiez-la de là plutôt que de la saisir à la main.
 
 ## Est-ce sûr ? Et les limites de débit
 
-Oui, et l'article [est-il sûr de donner à un agent IA un accès à la messagerie](/blog/is-it-safe-to-give-ai-agent-email-access) expose l'argumentaire complet. Le modèle détient des capacités à scopes définis, pas votre mot de passe ; les identifiants sont chiffrés ; rien n'est stocké ; l'envoi reste sur votre fournisseur ; l'accès se révoque en un clic.
+Oui, et l'article [est-il sûr de donner à un agent IA un accès à la messagerie](/blog/is-it-safe-to-give-ai-agent-email-access) expose l'argumentaire complet. Le modèle détient des capacités à scopes définis, pas votre mot de passe ; les identifiants sont chiffrés ; les e-mails qu'il lit ne sont pas stockés ; l'envoi reste sur votre fournisseur ; l'accès se révoque en un clic.
 
-Côté limites de débit, chaque espace de travail a un plafond par minute qui évolue avec votre forfait (voir [tarifs](/pricing)), et chaque clé API reçoit des fenêtres par minute, par heure et par jour dimensionnées selon ce forfait : une seule clé peut utiliser tout le plafond, et plusieurs clés le partagent. Lorsque vous atteignez une limite, le serveur renvoie une erreur réessayable avec une valeur \`retry_after\` en secondes. Respectez-la. Et ne réessayez jamais aveuglément un envoi via \`email_compose\` : vous enverriez des doublons.
+Côté limites de débit, chaque espace de travail a un plafond par minute qui évolue avec votre forfait (voir [tarifs](/pricing)), et chaque clé API reçoit des fenêtres par minute, par heure et par jour dimensionnées selon ce forfait : une seule clé peut utiliser tout le plafond, et plusieurs clés le partagent. Lorsque vous atteignez une limite, le serveur renvoie une erreur réessayable avec une valeur \`retry_after\` en secondes. Respectez-la. Et ne réessayez jamais aveuglément un envoi via \`email_compose\`, sinon vous enverriez des doublons : \`email_read\` avec l'action \`send_status\` indique s'il est parti.
 
 ## Tarifs
 
@@ -109,7 +109,7 @@ Les forfaits sont facturés au nombre de boîtes connectées. Les clés API sont
 - **Gratuit.** Pour toujours, sans carte. Une boîte connectée, des analyses d'utilisation, le centre d'aide et le support par e-mail.
 - **Personal.** Plus de boîtes pour une seule personne, une limite de pointe plus élevée, un historique d'analyses plus long, le support prioritaire par e-mail.
 - **Pro.** Pour une personne qui gère une activité professionnelle : encore plus de boîtes, une limite de pointe plus élevée encore, des années d'historique d'analyses et les webhooks pour les nouveaux messages.
-- **Business.** Tout ce que contient Pro, pour une équipe facturée par personne. Les boîtes de chacun restent privées, les boîtes partagées sont communes à toute l'entreprise (un lot inclus, avec un tarif par boîte au-delà), avec des rôles, des administrateurs qui valident les envois retenus, un journal d'audit exportable en CSV et un espace de travail distinct par client ou activité.
+- **Business.** Tout ce que contient Pro, pour une équipe, avec des membres sans coût supplémentaire. Les boîtes de chacun restent privées, les boîtes partagées sont communes à toute l'entreprise, un lot de boîtes est inclus avec un tarif par boîte au-delà, avec des rôles, des administrateurs qui valident les envois retenus, un journal d'audit exportable en CSV et un espace de travail distinct par client ou activité.
 
 Les tarifs et le nombre de boîtes à jour sont sur la [page des tarifs](/pricing).
 

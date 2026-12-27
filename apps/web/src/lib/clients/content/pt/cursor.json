@@ -2,21 +2,25 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://cursor.com/docs/mcp"
+    "https://cursor.com/docs/mcp",
+    "https://grok.com/news/cursor-is-now-grok-build (Cursor was renamed Grok Build; Grok, Grok Bot and Grok Build are separate products)",
+    "https://docs.grok.com/build/agents-window/mcp (Customize page; ~/.cursor/mcp.json and .cursor/mcp.json unchanged; sign-in still returns to www.cursor.com and localhost:8787; read 2026-12-26)",
+    "https://docs.grok.com/build/agents-window/mcp/install-links (cursor:// install link unchanged)",
+    "https://docs.grok.com/build/features/mcp-servers (terminal: grok mcp add --transport http, /mcps, press i to authenticate; reads .cursor/mcp.json in a project; read 2026-12-26)"
   ],
   "meta": {
-    "title": "Conecte o e-mail ao Cursor: servidor MCP no mcp.json",
-    "description": "Adicione uma caixa real ao Cursor com quatro linhas no mcp.json. O Cursor pede login OAuth, sem chave de API, e lê, pesquisa e envia e-mails. Uma caixa grátis."
+    "title": "Conecte o e-mail ao Cursor (Grok Build) pelo mcp.json",
+    "description": "Adicione uma caixa real ao Cursor, agora Grok Build, com o link de instalação ou quatro linhas no mcp.json. Login OAuth, sem chave de API. Uma caixa grátis."
   },
   "hero": {
-    "eyebrow": "Cursor + e-mail",
+    "eyebrow": "Cursor (Grok Build) + e-mail",
     "titleLine1": "Conecte sua caixa de entrada ao Cursor",
     "titleLine2": "com quatro linhas de mcp.json",
-    "lead": "Dê ao editor uma caixa de correio real. Responda a um relatório de bug a partir do arquivo que causou o problema, envie a correção a um cliente ou limpe uma caixa de entrada sem trocar de janela.",
+    "lead": "Dê ao editor uma caixa de correio real. Responda a um relatório de bug a partir do arquivo que causou o problema, envie a correção a um cliente ou limpe uma caixa de entrada sem trocar de janela. O Cursor agora se chama Grok Build, e a configuração é a mesma com os dois nomes.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth, sem chave de API",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",
-    "answer": "Adicione uma entrada em mcpServers no ~/.cursor/mcp.json com a url https://mcpemails.com/api/mcp. O Cursor então pede que você faça login por OAuth, e nenhuma chave de API entra na história."
+    "answer": "Use o link de instalação desta página e confirme no app, ou adicione uma entrada em mcpServers no ~/.cursor/mcp.json com a url https://mcpemails.com/api/mcp. O Cursor, agora chamado Grok Build, então pede que você faça login por OAuth, e nenhuma chave de API entra na história."
   },
   "method": {
     "title": "Como o Cursor se conecta: OAuth, sem chave de API",
@@ -32,8 +36,8 @@
       "p": "Crie sua conta em mcpemails.com, sem cartão, e conecte sua caixa de correio no painel, em Caixas de entrada. Uma caixa de entrada é grátis, para sempre."
     },
     {
-      "h": "Abra o seu mcp.json",
-      "p": "Edite <code>~/.cursor/mcp.json</code> para todos os projetos, ou <code>.cursor/mcp.json</code> dentro de um projeto."
+      "h": "Use o link de instalação ou abra o seu mcp.json",
+      "p": "Selecione o link de instalação no topo desta página e confirme no app. Para fazer à mão, edite <code>~/.cursor/mcp.json</code> para todos os projetos, ou <code>.cursor/mcp.json</code> dentro de um projeto."
     },
     {
       "h": "Adicione o servidor",
@@ -66,7 +70,7 @@
   "faq": [
     {
       "q": "Como conecto o e-mail ao Cursor?",
-      "a": "Adicione uma entrada em mcpServers no ~/.cursor/mcp.json com a url https://mcpemails.com/api/mcp e conclua o login OAuth que o Cursor pedir. O Cursor passa a ter ferramentas para ler, pesquisar, enviar, responder, encaminhar, organizar e agendar e-mails em todas as caixas de correio que você conectou."
+      "a": "Use o link de instalação desta página, ou adicione uma entrada em mcpServers no ~/.cursor/mcp.json com a url https://mcpemails.com/api/mcp e conclua o login OAuth que o Cursor pedir. O Cursor passa a ter ferramentas para ler, pesquisar, enviar, responder, encaminhar, organizar e agendar e-mails em todas as caixas de correio que você conectou."
     },
     {
       "q": "Preciso de uma chave de API para o Cursor?",
@@ -74,19 +78,23 @@
     },
     {
       "q": "Por que o campo se chama url aqui e serverUrl no Windsurf?",
-      "a": "Porque os dois clientes escolheram schemas de configuração diferentes para a mesma ideia. O Cursor lê url em mcpServers, o Windsurf lê serverUrl, o VS Code quer type e url em servers, e o Gemini CLI quer httpUrl. O endpoint é idêntico nos quatro; só muda o nome da chave, e copiar um trecho de um cliente para outro é o motivo mais comum de uma configuração simplesmente não fazer nada."
+      "a": "Porque os dois clientes escolheram schemas de configuração diferentes para a mesma ideia. O Cursor lê url em mcpServers, o Windsurf lê serverUrl, o VS Code quer type e url em ~/.copilot/mcp-config.json, e o Gemini CLI quer httpUrl. O endpoint é idêntico nos quatro; só muda o nome da chave, e copiar um trecho de um cliente para outro é o motivo mais comum de uma configuração simplesmente não fazer nada."
     },
     {
       "q": "Quais caixas de correio o Cursor alcança assim?",
-      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Fastmail (ou entrando com a conta Fastmail), Yahoo, Zoho e Yandex com uma senha específica de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
+      "a": "Outlook.com e Microsoft 365 com Entrar com a Microsoft, em que uma conta de trabalho pode precisar que um administrador de TI aprove o app uma vez; Gmail, iCloud, Yahoo e Yandex com uma senha de app; Fastmail e Zoho com o próprio login ou uma senha de app; e qualquer outra caixa de correio que fale IMAP e SMTP nas portas padrão. O cliente vê todas pela mesma conexão: seu agente chama inbox_list primeiro para descobrir cada caixa conectada e o id dela, então não há UUIDs para colar em lugar nenhum."
     },
     {
       "q": "O Cursor pode enviar e-mails sem eu ver?",
-      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar nada. Além disso, o dono de uma caixa de entrada pode exigir aprovação humana no painel, que segura todo envio, resposta, encaminhamento, envio de rascunho e envio agendado até que uma pessoa libere."
+      "a": "Só se você deixar. O envio depende do escopo send:email, então uma chave ou um token sem esse escopo não consegue enviar nada. Além disso, um proprietário ou admin do espaço de trabalho pode definir a Regra de envio da caixa de entrada como Revisar antes de enviar, e então cada envio espera até uma pessoa aprovar."
     },
     {
       "q": "Meus e-mails ficam armazenados nos seus servidores?",
       "a": "Não. Cada mensagem é buscada ao vivo no seu provedor para a solicitação que a pediu e entregue direto ao seu cliente. Só o token OAuth ou a senha de app criptografados ficam guardados, para que as próximas chamadas possam autenticar. Excluir a caixa de entrada no painel, ou revogar o acesso no seu provedor, encerra a conexão na hora."
+    },
+    {
+      "q": "O Cursor é o mesmo que o Grok Build?",
+      "a": "Sim. O Cursor passou a se chamar Grok Build. O link de instalação, os caminhos ~/.cursor/mcp.json e o login não mudaram, então esta página vale para os dois nomes. No app de terminal do Grok Build, rode grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp, depois digite /mcps, selecione o servidor e pressione i para fazer login."
     }
   ],
   "ctaBand": {

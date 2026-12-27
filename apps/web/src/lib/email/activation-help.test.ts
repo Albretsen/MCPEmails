@@ -363,6 +363,13 @@ test('E1 keys: every class in the fix table maps to its body', () => {
   assert.equal(ionos.content.key, 'known_host');
   assert.equal(ionos.content.label, 'IONOS');
   assert.equal(ionos.slug, 'ionos');
+  // Each Chinese service by its own name: Tencent Exmail is not QQ Mail.
+  for (const [host, slug] of [
+    ['imap.qq.com', 'qq'], ['imap.exmail.qq.com', 'tencent-exmail'], ['imap.163.com', 'netease-163'],
+    ['imap.126.com', 'netease-126'], ['imap.sina.com', 'sina'], ['imap.aliyun.com', 'aliyun'],
+  ]) {
+    assert.equal(key({ category: 'generic_imap', authReason: 'password_rejected' }, host).slug, slug, host);
+  }
   assert.equal(key({ category: 'generic_imap', authReason: 'password_rejected' }, 'secureimap.t-online.de').content.label, 'T-Online');
   assert.equal(key({ category: 'generic_imap', authReason: 'password_rejected' }, 'imap.mail.ru').content.label, 'Mail.ru');
 
