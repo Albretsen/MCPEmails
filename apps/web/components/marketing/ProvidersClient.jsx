@@ -4,6 +4,7 @@ import { Fragment } from 'react';
 import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
+import { UpdatedLine } from './PageDates';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { footerProviders } from '@/lib/connect/footer-providers.mjs';
 
@@ -407,7 +408,8 @@ const HAS_PLANNED = Object.values(MATRIX).some((row) =>
 
 // ── Page ───────────────────────────────────────────────────────────────────
 
-export default function ProvidersClient() {
+/** `dates` is set on the languages that show when a page changed (src/lib/seo/page-dates.mjs). */
+export default function ProvidersClient({ dates = null }) {
   const t = useTranslations('docs');
   const th = useTranslations('home');
   const locale = useLocale();
@@ -439,6 +441,7 @@ export default function ProvidersClient() {
           <p className="pricing-page-lead">
             {t('providers.hero.lead')}
           </p>
+          <UpdatedLine dates={dates} />
           {/*
             The maintenance is the moat, so the date is on the page rather than
             in a comment. It lives in the message bundle

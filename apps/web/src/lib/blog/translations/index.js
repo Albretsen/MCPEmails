@@ -244,6 +244,11 @@ import t231 from './multiple-microsoft-365-accounts-in-claude/fr';
 import t232 from './approve-ai-agent-email-sends/nb';
 import t233 from './approve-ai-agent-email-sends/es';
 import t234 from './approve-ai-agent-email-sends/fr';
+import t235 from './qq-mail-ai-guide/zh';
+import t236 from './email-authorization-code/zh';
+import t237 from './can-doubao-kimi-deepseek-send-email/zh';
+import t238 from './agent-mailbox-explained/zh';
+import t239 from './email-skill/zh';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -291,6 +296,12 @@ const TRANSLATIONS = {
   'multiple-microsoft-365-accounts-in-claude': { nb: t229, es: t230, fr: t231 },
   'approve-ai-agent-email-sends': { nb: t232, es: t233, fr: t234 },
   'shared-inbox-chatgpt-claude': { nb: t226, es: t227, fr: t228 },
+  // Chinese only, no English post: src/lib/blog/locale-only-posts.mjs.
+  'qq-mail-ai-guide': { zh: t235 },
+  'email-authorization-code': { zh: t236 },
+  'can-doubao-kimi-deepseek-send-email': { zh: t237 },
+  'agent-mailbox-explained': { zh: t238 },
+  'email-skill': { zh: t239 },
 };
 
 export default TRANSLATIONS;

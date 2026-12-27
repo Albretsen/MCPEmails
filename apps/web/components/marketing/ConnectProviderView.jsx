@@ -2,6 +2,7 @@ import imapGuide from '@/lib/connect/imap-guide.json';
 import { ImapGuide, ImapLinks } from './ImapGuide';
 import { getTranslations } from 'next-intl/server';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
+import { titleJoin } from '@/i18n/title-join.mjs';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { MIcon } from '../MarketingPrimitives';
@@ -10,7 +11,9 @@ import RichText from './RichText';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
 import { providerSetup } from '@/lib/connect/content.mjs';
 import { relatedProviders } from '@/lib/connect/release.mjs';
-import { providerDisplayName } from '@/lib/connect/display-name.mjs';
+import { providerDisplayName, withLocalNames } from '@/lib/connect/display-name.mjs';
+import { isLeadMailbox, leadAppGuides } from '@/lib/connect/locale-leads.mjs';
+import { serverRows } from '@/lib/connect/local-servers.mjs';
 import { organizerGuides } from '@/lib/connect/organizer-guides.mjs';
 import { guideLinksFor } from '@/lib/connect/guides.mjs';
 import { OAUTH_VERIFICATION_PENDING } from '@/lib/oauth/verification-status';
@@ -20,6 +23,7 @@ import { providerFaq } from '@/lib/connect/faq.mjs';
 import { MODEL_VISIBLE_TOOL_COUNT } from '@/lib/public-facts.mjs';
 import { clientsForLocale } from '@/lib/clients/clients.mjs';
 import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/email-settings-lookup.mjs';
+import { UpdatedLine } from './PageDates';
 
 /**
  * The client setup pages linked from the "Use this inbox in your AI app" line,
@@ -29,12 +33,22 @@ import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '@/lib/tools/emai
  */
 export const PROVIDER_PAGE_CLIENTS = ['claude', 'chatgpt', 'cursor', 'vscode', 'codex', 'claude-code', 'cline', 'windsurf', 'gemini-cli'];
 
-export function providerPageClients(locale) {
-  const available = new Map(clientsForLocale(locale).map((c) => [c.slug, c]));
-  return PROVIDER_PAGE_CLIENTS.filter((slug) => available.has(slug)).map((slug) => {
+/** The space after a lead-in ("More guides:"). Full-width punctuation brings its own. */
+const gapAfter = (text) => titleJoin(text ?? '', '');
+
+/** How many of them stay in a language that puts its own apps first (locale-leads.mjs). */
+const STANDARD_AFTER_LEAD = 4;
+
+export function providerPageClients(locale, clients = clientsForLocale(locale)) {
+  const available = new Map(clients.map((c) => [c.slug, c]));
+  const standard = PROVIDER_PAGE_CLIENTS.filter((slug) => available.has(slug)).map((slug) => {
     const c = available.get(slug);
     return { slug, name: c.shortName ?? c.name, href: `/docs/${slug}` };
   });
+  const lead = leadAppGuides(locale, clients);
+  if (lead.length === 0) return standard;
+  const rest = standard.filter((c) => !lead.some((l) => l.slug === c.slug));
+  return [...lead, ...rest.slice(0, STANDARD_AFTER_LEAD)];
 }
 
 /**
@@ -60,13 +74,15 @@ export function nameGrammar(name) {
  * src/lib/connect/content, where only this page loads it. Nav and Footer are
  * still client components; they are the only things on the page that hydrate.
  */
-export default async function ConnectProviderView({ air = false, locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null }) {
-  const t = await getTranslations({ locale, namespace: 'connect' });
+export default async function ConnectProviderView({ air = false, locale, provider, content, multiMailbox = null, guides = null, moreGuides = [], chatgpt = null, clientGuides = null, hubLink = null, posts = [], dates = null }) {
+  const t = withLocalNames(await getTranslations({ locale, namespace: 'connect' }), locale);
   // Only providers whose page exists in this locale: next-intl's Link adds the
   // locale prefix, so a provider missing here would be a link to a 404.
   const related = relatedProviders(provider.slug, 6, new Date(), locale);
   const organizer = organizerGuides(provider.slug, locale);
-  const guideLinks = guides ? guideLinksFor(content) : [];
+  // Posts of the page's own replace the guides every page has.
+  const guideLinks = guides && posts.length === 0 ? guideLinksFor(content) : [];
+  const appGuides = guides && isLeadMailbox(provider.slug, locale) ? leadAppGuides(locale, clientsForLocale(locale)) : [];
   const { connectable, howToName } = providerSetup(t, provider, content);
   const primaryAction = connectable ? (
     <a className="btn btn-primary btn-lg" href={withReadingLang(`/signup?provider=${provider.slug}`, locale)}>
@@ -91,7 +107,9 @@ export default async function ConnectProviderView({ air = false, locale, provide
   // Exchange and Email Pro hosts) and links the settings lookup tool. Every
   // other page keeps the table in its usual place, below the method callout.
   const settingsTop = content.settingsTop ?? null;
-  const settingsSection = provider.imap && provider.smtp ? (
+  const hasServers = provider.imap && provider.smtp;
+  const verified = hasServers ? t('settings.verified', { date: ev.verifiedOn, host: provider.imap.host }) : null;
+  const settingsSection = hasServers ? (
     <section className="section" id={air ? 'settings' : undefined} style={{ paddingTop: 40, paddingBottom: air ? undefined : 0 }}>
       <div className="container">
         <h2 className="providers-h2">{t('settings.title', named)}</h2>
@@ -108,15 +126,15 @@ export default async function ConnectProviderView({ air = false, locale, provide
               </tr>
             </thead>
             <tbody>
-              {['imap', 'smtp'].map((protocol) => (
-                <tr key={protocol}>
-                  <td className="feat-name">{t(`settings.${protocol}`)}</td>
+              {serverRows(provider, locale).map(({ protocol, kind, host, port, security }) => (
+                <tr key={`${kind}-${protocol}`}>
+                  <td className="feat-name">{kind && `${kind} `}{t(`settings.${protocol}`)}</td>
                   <td className="tbl-val">
-                    <code className="connect-host">{provider[protocol].host}</code>
+                    <code className="connect-host">{host}</code>
                   </td>
-                  <td className="tbl-val" style={{ fontSize: 13 }}>{provider[protocol].port}</td>
+                  <td className="tbl-val" style={{ fontSize: 13 }}>{port}</td>
                   <td className="tbl-val" style={{ fontSize: 13 }}>
-                    {t(`settings.security.${provider[protocol].security}`)}
+                    {t(`settings.security.${security}`)}
                   </td>
                 </tr>
               ))}
@@ -137,19 +155,19 @@ export default async function ConnectProviderView({ air = false, locale, provide
         </div>
         <p className="connect-verified">
           <MIcon name="check" size={13} color="var(--mint-600)" />{' '}
-          {t('settings.verified', { date: ev.verifiedOn, host: provider.imap.host })}
+          {verified}
           {ev.authMechs?.length > 0 &&
-            ` ${t('settings.mechs', { mechs: ev.authMechs.join(', ') })}`}
+            `${gapAfter(verified)}${t('settings.mechs', { mechs: ev.authMechs.join(', ') })}`}
         </p>
         {content.auth?.usernameForm && (
           <p className="connect-verified">
             <MIcon name="user" size={13} color="var(--fg-3)" />{' '}
-            {t('settings.username')} {content.auth.usernameForm}
+            {t('settings.username')}{gapAfter(t('settings.username'))}{content.auth.usernameForm}
           </p>
         )}
         {settingsTop?.lookup?.href && (
           <p className="how-guide-link" style={{ marginTop: 12 }}>
-            {settingsTop.lookup.intro}{' '}
+            {settingsTop.lookup.intro}{gapAfter(settingsTop.lookup.intro)}
             {settingsTop.lookup.englishOnly
               ? <a href={settingsTop.lookup.href}>{settingsTop.lookup.label}</a>
               : <Link href={settingsTop.lookup.href}>{settingsTop.lookup.label}</Link>}
@@ -247,7 +265,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
       {air && <Link className="air-guide-back" href="/connect">← {t('hub.breadcrumb')}</Link>}
       <div className="eye-label">{content.hero.eyebrow}</div>
       <h1 className="pricing-page-h1">
-        {content.hero.titleLine1}{air ? ' ' : <br />}{content.hero.titleLine2}
+        {content.hero.titleLine1}{air ? titleJoin(content.hero.titleLine1, content.hero.titleLine2) : <br />}{content.hero.titleLine2}
       </h1>
       <p className="pricing-page-lead">{content.hero.lead}</p>
       {/*
@@ -259,10 +277,11 @@ export default async function ConnectProviderView({ air = false, locale, provide
       */}
       {content.persona?.href && (
         <p className="how-guide-link" style={{ marginTop: 16 }}>
-          {content.persona.intro}{' '}
+          {content.persona.intro}{gapAfter(content.persona.intro)}
           <Link href={content.persona.href}>{content.persona.label}</Link>
         </p>
       )}
+      <UpdatedLine dates={dates} />
       <div className="hero-cta" style={{ marginTop: 24 }}>
         {primaryAction}
         <Link className="btn btn-secondary btn-lg" href="/docs">{t('cta.secondary')}</Link>
@@ -319,7 +338,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {clientGuides?.links?.length > 0 && (
             <p className="how-guide-link connect-client-guides">
-              {clientGuides.intro}{' '}
+              {clientGuides.intro}{gapAfter(clientGuides.intro)}
               {clientGuides.links.map((g, i) => (
                 <span key={g.client}>
                   {i > 0 && ' · '}
@@ -339,7 +358,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {content.seeAlso?.href && (
             <p className="how-guide-link" style={{ marginTop: 16 }}>
-              {content.seeAlso.intro}{' '}
+              {content.seeAlso.intro}{gapAfter(content.seeAlso.intro)}
               <Link href={content.seeAlso.href}>{content.seeAlso.label}</Link>
             </p>
           )}
@@ -350,7 +369,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {hubLink && (
             <p className="how-guide-link" style={{ marginTop: 16 }}>
-              {hubLink.intro}{' '}
+              {hubLink.intro}{gapAfter(hubLink.intro)}
               <Link href={hubLink.href}>{hubLink.label}</Link>
             </p>
           )}
@@ -403,7 +422,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {content.guide?.href && (
             <p className="how-guide-link">
-              {content.guide.intro}{' '}
+              {content.guide.intro}{gapAfter(content.guide.intro)}
               {content.guide.englishOnly
                 ? <a href={content.guide.href}>{content.guide.label}</a>
                 : <Link href={content.guide.href}>{content.guide.label}</Link>}
@@ -416,11 +435,22 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {guideLinks.length > 0 && (
             <p className="how-guide-link">
-              {guides.intro}{' '}
+              {guides.intro}{gapAfter(guides.intro)}
               {guideLinks.map((g, i) => (
                 <span key={g.key}>
                   {i > 0 && ' · '}
                   <Link href={g.href}>{guides[g.key]}</Link>
+                </span>
+              ))}
+            </p>
+          )}
+          {posts.length > 0 && (
+            <p className="how-guide-link connect-lead-posts">
+              {guides?.moreIntro}{gapAfter(guides?.moreIntro)}
+              {posts.map((post, i) => (
+                <span key={post.href}>
+                  {i > 0 && ' · '}
+                  <Link href={post.href}>{post.label}</Link>
                 </span>
               ))}
             </p>
@@ -431,7 +461,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {guides?.moreIntro && moreGuides.length > 0 && (
             <p className="how-guide-link">
-              {guides.moreIntro}{' '}
+              {guides.moreIntro}{gapAfter(guides.moreIntro)}
               {moreGuides.map((g, i) => (
                 <span key={g.key}>
                   {i > 0 && ' · '}
@@ -448,7 +478,7 @@ export default async function ConnectProviderView({ air = false, locale, provide
           */}
           {clientLinks.length > 0 && (
             <p className="how-guide-link connect-client-links">
-              {guides.clientsIntro}{' '}
+              {guides.clientsIntro}{gapAfter(guides.clientsIntro)}
               {clientLinks.map((c, i) => (
                 <span key={c.slug}>
                   {i > 0 && ' · '}
@@ -461,11 +491,11 @@ export default async function ConnectProviderView({ air = false, locale, provide
           )}
           {showLookup && (
             <p className="how-guide-link">
-              {guides.lookupIntro} <Link href={LOOKUP_PATH}>{guides.lookupLabel}</Link>
+              {guides.lookupIntro}{gapAfter(guides.lookupIntro)}<Link href={LOOKUP_PATH}>{guides.lookupLabel}</Link>
             </p>
           )}
           <p className="how-guide-link">
-            {t('matrix.intro')} <Link href="/docs/providers">{t('matrix.label')}</Link>
+            {t('matrix.intro')}{gapAfter(t('matrix.intro'))}<Link href="/docs/providers">{t('matrix.label')}</Link>
           </p>
         </div>
       </section>
@@ -598,6 +628,20 @@ export default async function ConnectProviderView({ air = false, locale, provide
             <p className="how-guide-link">
               <Link href="/connect">{t('related.all')}</Link>
             </p>
+            {/* The AI apps this language leads with, as far as their guides exist. */}
+            {appGuides.length > 0 && (
+              <>
+                <p className="providers-sub" style={{ margin: '32px 0 12px' }}>{guides.clientsIntro}</p>
+                <ul className="connect-related connect-lead-apps">
+                  {appGuides.map((g) => (
+                    <li key={g.slug}><Link href={g.href}>{g.name}</Link></li>
+                  ))}
+                </ul>
+                <p className="how-guide-link">
+                  <Link href="/docs/clients">{guides.clientsAll}</Link>
+                </p>
+              </>
+            )}
           </div>
         </section>
       )}

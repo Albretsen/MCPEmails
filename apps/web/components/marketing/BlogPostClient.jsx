@@ -6,6 +6,7 @@ import { useAir } from '@/components/AirProvider';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer } from './Sections';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
+import { UpdatedOn } from './PageDates';
 
 function fmtDate(iso, locale) {
   return new Date(iso).toLocaleDateString(locale, {
@@ -148,6 +149,13 @@ export default function BlogPostClient({ post }) {
               <div className="blog-byline-divider" />
               <div className="blog-byline-dates">
                 <time dateTime={post.publishedAt}>{fmtDate(post.publishedAt, locale)}</time>
+                {/* Chinese only: a text rewritten after the post was published (src/lib/seo/page-dates.mjs). */}
+                {post.dates && post.dates.updated > post.dates.published && (
+                  <>
+                    <span className="blog-dot">·</span>
+                    <span><UpdatedOn dates={post.dates} /></span>
+                  </>
+                )}
                 <span className="blog-dot">·</span>
                 <span>{t('post.minRead', { minutes: post.readingMinutes })}</span>
               </div>
@@ -418,9 +426,11 @@ export default function BlogPostClient({ post }) {
         .blog-back:hover { text-decoration: underline; }
 
         @media (max-width: 900px) {
-          .blog-layout { grid-template-columns: 1fr; gap: 28px; }
+          /* The column and the article take the width of the screen, never of their
+             contents: a table is at least 560px wide and scrolls in its own box. */
+          .blog-layout { grid-template-columns: minmax(0, 1fr); gap: 28px; }
           .blog-aside { display: none; }
-          .blog-content { max-width: 720px; margin: 0 auto; }
+          .blog-content { width: 100%; max-width: 720px; margin: 0 auto; }
         }
       `}</style>
     </div>

@@ -21,6 +21,7 @@ const providers: Provider[] = [
       fr: 'Créez une adresse de transfert dans Reçus et vérifiez que la boîte d’envoi est autorisée à transmettre des factures.',
       es: 'Crea una dirección de reenvío en Recibos y comprueba que la cuenta de origen tenga permiso para enviar facturas.',
       de: 'Richte unter Receipts eine Weiterleitungsadresse ein und prüfe, ob das Absenderkonto Belege einreichen darf.',
+      zh: '在 Receipts 中设置转发地址，并确认用来转发的邮箱有权提交发票。',
     },
   },
   {
@@ -33,6 +34,7 @@ const providers: Provider[] = [
       fr: 'Copiez l’adresse e-mail dans Bills to pay. Xero crée un brouillon de facture pour chaque pièce jointe.',
       es: 'Copia la dirección de correo de Bills to pay. Xero crea un borrador de factura por cada archivo adjunto.',
       de: 'Kopiere die Adresse aus Bills to pay. Xero legt pro Anhang einen Rechnungsentwurf an.',
+      zh: '在 Purchases → Bills → New bill 中复制转发地址。Xero 会为每个附件生成一张账单草稿。',
     },
   },
   {
@@ -45,6 +47,7 @@ const providers: Provider[] = [
       fr: 'Dans Innboks, copiez l’adresse e-mail de l’entreprise qui doit recevoir les justificatifs.',
       es: 'En Innboks, copia la dirección de correo de la empresa que debe recibir los documentos.',
       de: 'Öffne Innboks und kopiere die E-Mail-Adresse des Unternehmens, das die Belege erhalten soll.',
+      zh: '打开 Innboks，复制接收单据的那家公司的邮箱地址。',
     },
   },
   {
@@ -56,6 +59,7 @@ const providers: Provider[] = [
       fr: 'Dans Bilag → Bilagsmottak, copiez l’adresse e-bilag en haut de la page. Tripletex accepte les fichiers PDF, JPG et PNG.',
       es: 'En Bilag → Bilagsmottak, copia la dirección de e-bilag de la parte superior. Tripletex acepta PDF, JPG y PNG.',
       de: 'Kopiere unter Bilag → Bilagsmottak oben die E-Bilag-Adresse. Tripletex akzeptiert PDF, JPG und PNG.',
+      zh: '打开 Bilag → Bilagsmottak，复制页面顶部的 e-bilag 地址。Tripletex 接受 PDF、JPG 和 PNG 文件。',
     },
   },
   {
@@ -67,6 +71,7 @@ const providers: Provider[] = [
       fr: 'Copiez l’adresse de transfert des factures fournisseurs. Pennylane utilise une autre adresse pour les factures clients.',
       es: 'Copia la dirección de reenvío para facturas de proveedores. Pennylane usa otra para las ventas.',
       de: 'Wähle die Weiterleitungsadresse für Lieferantenrechnungen. Pennylane verwendet für Verkäufe eine eigene Adresse.',
+      zh: '选择供应商发票的转发地址。Pennylane 的销售发票使用另一个地址。',
     },
   },
   {
@@ -78,6 +83,7 @@ const providers: Provider[] = [
       fr: 'Copiez l’adresse Inbox du scanner Holded. Chaque pièce jointe est traitée séparément.',
       es: 'Copia la dirección de tu bandeja de entrada en el Escáner de Holded. Cada adjunto se procesa por separado.',
       de: 'Kopiere die Inbox-Adresse im Holded-Scanner. Jeder Anhang wird einzeln verarbeitet.',
+      zh: '在 Holded 的扫描功能中复制 Inbox 地址。每个附件会单独处理。',
     },
   },
   {
@@ -89,6 +95,7 @@ const providers: Provider[] = [
       fr: 'Activez Belegempfang et autorisez l’adresse d’envoi avant de transmettre des justificatifs.',
       es: 'Activa Belegempfang y autoriza la dirección de origen antes de enviar documentos.',
       de: 'Aktiviere den Belegempfang und bestätige die Absenderadresse, bevor du Belege weiterleitest.',
+      zh: '先开启 Belegempfang，并授权用来转发的邮箱，再使用单据地址。',
     },
   },
   {
@@ -100,6 +107,7 @@ const providers: Provider[] = [
       fr: 'Utilisez l’adresse des factures fournisseurs qui commence par inbox.lev. dans Fortnox.',
       es: 'Usa la dirección de facturas de proveedores de Fortnox que empieza por inbox.lev.',
       de: 'Nutze in Fortnox die Adresse für Lieferantenrechnungen, die mit inbox.lev. beginnt.',
+      zh: '使用 Fortnox 中以 inbox.lev. 开头的供应商发票地址。',
     },
   },
   {
@@ -111,6 +119,7 @@ const providers: Provider[] = [
       fr: 'Dans Extract by Email, copiez l’adresse des achats pour les fichiers contenant une seule facture.',
       es: 'En Extract by Email, copia la dirección de gastos para archivos con una sola factura.',
       de: 'Kopiere unter Extract by Email die Adresse für Kosten mit einem Beleg pro Datei.',
+      zh: '在 Extract by Email 中复制 Costs 的地址。一个文件只有一张发票时，使用单张单据的地址。',
     },
   },
 ];

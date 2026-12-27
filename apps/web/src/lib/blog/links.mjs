@@ -17,7 +17,9 @@ import { PATH as LOOKUP_PATH, LOCALES as LOOKUP_LOCALES } from '../tools/email-s
  * link to /zh/... for those is a redirect or a 404.
  *
  * So a link gets the locale prefix only when its target exists in that locale,
- * and otherwise keeps the English path, which always exists.
+ * and otherwise keeps the English path. A page with no English version (a post
+ * or profession page written for one language only) is linked at the language
+ * it does exist in, from everywhere.
  */
 
 const LOCALES = ['nb', 'es', 'fr', 'zh', 'de', 'pt', 'ja', 'it', 'ko'];
@@ -35,6 +37,26 @@ const ENGLISH_ONLY = new Set([
   // The own-domain email hub (app/[locale]/connect/custom-domain).
   '/connect/custom-domain',
 ]);
+
+/**
+ * Guides for AI apps that the Chinese texts link and another branch adds
+ * (claude/ai-platform-pages). See isMissingGuide(). Once every one of them is
+ * in the client registry, this list and that function can go.
+ */
+export const EXPECTED_GUIDES = Object.freeze([
+  'workbuddy', 'kimi', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
+]);
+
+/**
+ * True for a link to one of those guides while the client registry has no page
+ * for it in any language. The caller renders such a link as plain text, so a
+ * post never sends a reader to a 404, and the link appears by itself on the day
+ * the guide is registered. `localesOf(slug)` is the registry's answer.
+ */
+export function isMissingGuide(href, localesOf = clientLocales) {
+  const slug = href.match(/^\/docs\/([^/?#]+)(?:[?#]|$)/)?.[1];
+  return slug !== undefined && EXPECTED_GUIDES.includes(slug) && localesOf(slug).length === 0;
+}
 
 /**
  * Locales a marketing path exists in, or null when the path is not a localized
@@ -66,13 +88,15 @@ export function pathLocales(path, { postLocales }) {
 
 /** `href` as it should appear on a page in `locale`. */
 export function localizeHref(href, locale, { postLocales }) {
-  if (locale === 'en' || !href.startsWith('/') || href.startsWith('//')) return href;
+  if (!href.startsWith('/') || href.startsWith('//')) return href;
   const cut = href.search(/[?#]/);
   const path = cut === -1 ? href : href.slice(0, cut);
   const suffix = cut === -1 ? '' : href.slice(cut);
   // Already prefixed by the author.
   if (LOCALES.some((l) => path === `/${l}` || path.startsWith(`/${l}/`))) return href;
   const locales = pathLocales(path, { postLocales });
-  if (!locales || !locales.includes(locale)) return href;
-  return `/${locale}${path === '/' ? '' : path}${suffix}`;
+  // Not a localized page, or a path nothing is known about: as written.
+  if (!locales?.length) return href;
+  const target = locales.includes(locale) ? locale : locales.includes('en') ? 'en' : locales[0];
+  return target === 'en' ? href : `/${target}${path === '/' ? '' : path}${suffix}`;
 }

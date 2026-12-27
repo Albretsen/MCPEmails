@@ -1,6 +1,6 @@
 import '../../../../styles/air/docs.css';
 import { notFound } from 'next/navigation';
-import { setRequestLocale } from 'next-intl/server';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { metaAlternatesFor, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { CLIENT_CATEGORIES, MCP_URL, clientsForLocale } from '@/lib/clients/clients.mjs';
@@ -8,10 +8,12 @@ import { clientHubLocales } from '@/lib/clients/content.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
 import { MIcon } from '../../../../components/MarketingPrimitives';
+import { BaiduDates, UpdatedLine } from '../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { orderClients } from '@/lib/clients/preferred.mjs';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { DOCS_UPDATED, pageDates } from '@/lib/seo/page-dates.mjs';
 
 /**
  * The hub for the per-client setup pages.
@@ -68,6 +70,7 @@ export default async function ClientHubPage({ params }) {
   setRequestLocale(locale);
 
   const ui = clientUi(locale).hub;
+  const docs = await getTranslations({ locale, namespace: 'docs' });
   const count = available.length;
   const oauth = available.filter((c) => c.auth === 'oauth').length;
   // The visible list puts the visitor's AI assistant first in its group
@@ -77,10 +80,12 @@ export default async function ClientHubPage({ params }) {
   const preferred = await getPreferredClient();
   const groups = CLIENT_CATEGORIES.map((c) => ({
     ...c,
+    label: ui.groups?.[c.id] ?? c.label,
     clients: orderClients(available.filter((x) => x.category === c.id), preferred, (x) => x.slug),
   })).filter((g) => g.clients.length > 0);
   const url = localePath(locale, '/docs/clients');
   const title = fill(ui.meta.title, { count });
+  const dates = pageDates(locale, '/docs/clients', DOCS_UPDATED['/docs/clients']);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -110,7 +115,7 @@ export default async function ClientHubPage({ params }) {
         '@id': `${url}#breadcrumb`,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'MCPEmails', item: localePath(locale, '') },
-          { '@type': 'ListItem', position: 2, name: 'Docs', item: localePath(locale, '/docs') },
+          { '@type': 'ListItem', position: 2, name: docs('hero.eyebrow'), item: localePath(locale, '/docs') },
           { '@type': 'ListItem', position: 3, name: ui.breadcrumb },
         ],
       },
@@ -120,6 +125,7 @@ export default async function ClientHubPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <BaiduDates url={url} title={title} description={ui.meta.description} dates={dates} />
       <div className="docs-clients">
         <Nav />
 
@@ -129,6 +135,7 @@ export default async function ClientHubPage({ params }) {
             <h1 className="pricing-page-h1">{ui.title}</h1>
             <p className="pricing-page-lead">{fill(ui.lead, { count })}</p>
             <p className="pricing-page-answer">{fill(ui.answer, { count, oauth })}</p>
+            <UpdatedLine dates={dates} />
             <p className="connect-verified">
               <MIcon name="check" size={13} color="var(--mint-600)" />{' '}
               <code className="connect-host">{MCP_URL}</code>

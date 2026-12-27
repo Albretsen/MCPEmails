@@ -35,6 +35,7 @@
  * pages wrong.
  */
 import { BUSINESS_LOCALES } from '../personas/business.mjs';
+import { fillNames } from './display-name.mjs';
 
 export const MULTI_MAILBOX_CATEGORIES = Object.freeze(['business', 'hosting', 'cpanel', 'selfhost']);
 
@@ -52,7 +53,7 @@ export async function getMultiMailboxCopy(locale) {
 
 /** Fill `{provider}`. Plain replacement: this copy is not ICU. */
 export function withProvider(text, providerName) {
-  return String(text).replaceAll('{provider}', providerName);
+  return fillNames(text, { provider: providerName });
 }
 
 /** The FAQ entry this block adds to the page and to its FAQPage JSON-LD. */

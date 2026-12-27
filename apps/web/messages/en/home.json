@@ -329,6 +329,7 @@
     "linkWithdrawal": "Withdraw from contract here",
     "linkCancel": "Cancel contracts here",
     "linkImpressum": "Impressum",
+    "linkChangelog": "Changelog",
     "copyright": "© 2026 MCPEmails.",
     "legal": "Email fetched live, never stored · Credentials encrypted at rest",
     "legalEntity": "MCPEmails is a service of Albretsen AS, organisation number 938 702 373, Håsteins gate 9, 5160 Laksevåg, Norway.",

@@ -124,7 +124,7 @@ export default function BlogIndexClient({ posts, tagLabels = {} }) {
           <p className="blog-index-lead">{t('index.lead')}</p>
 
           <nav className="blog-latest" aria-label={t('index.latest')}>
-            <span className="blog-latest-label">{t('index.latest')}{!air && ':'}</span>
+            <span className="blog-latest-label">{t('index.latest')}{!air && (locale === 'zh' || locale === 'ja' ? '：' : ':')}</span>
             {latest.map((p, index) => {
               if (air && index === 0) {
                 return <PostCard key={p.slug} post={p} t={t} locale={locale} tagLabels={tagLabels} featured />;
@@ -326,6 +326,7 @@ export default function BlogIndexClient({ posts, tagLabels = {} }) {
           padding-top: 6px;
         }
         .blog-card-author { color: var(--fg-1); font-weight: 600; }
+        .blog-card-meta time, .blog-card-meta span:last-child { white-space: nowrap; }
         .blog-avatar { border-radius: 999px; display: block; }
         .blog-dot { color: var(--fg-4); }
 

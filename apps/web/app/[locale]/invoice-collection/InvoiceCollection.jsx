@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { Link } from '@/i18n/navigation';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
+import { titleJoin } from '@/i18n/title-join.mjs';
 import { LOCALES, PATH } from '@/lib/invoices/landing.mjs';
 import { invoiceCountry, invoiceCountries, invoiceProviders } from '@/lib/invoices/regions';
 import { Nav, Footer } from '../../../components/marketing/Sections';
@@ -23,7 +24,12 @@ function record(event, region) {
   }).catch(() => {});
 }
 
-function Envelope({ c, destination }) {
+// What the picture shows, where Gmail and the local accounting software would be
+// the wrong example. None of the programs in regions.ts is one from China, where
+// the usual route is the accountant's mailbox or the ZIP file.
+const SAMPLE = { zh: { mailbox: 'QQ邮箱', destination: '会计邮箱' } };
+
+function Envelope({ c, destination, mailbox }) {
   return (
     <div className={styles.art} aria-hidden="true">
       <div className={styles.envelope}>
@@ -39,7 +45,7 @@ function Envelope({ c, destination }) {
         <div className={styles.front} />
       </div>
       <div className={styles.source}>
-        <MIcon name="google" /><span>{c.source} Gmail</span>
+        <MIcon name={mailbox ? 'mail' : 'google'} /><span>{c.source} {mailbox || 'Gmail'}</span>
       </div>
       <div className={styles.stamp}>
         <span><MIcon name="check" size={22} strokeWidth={2.3} /></span>
@@ -70,6 +76,7 @@ export default function InvoiceCollection({ c, locale, guides }) {
   const [country, setCountry] = useState(() => invoiceCountry(locale));
   const providers = invoiceProviders(locale, country);
   const isGuide = Boolean(c.provider);
+  const sample = SAMPLE[locale];
   const featured = providers.filter(p => p.countries.includes(country));
   const others = providers.filter(p => !p.countries.includes(country));
   const redirect = hasLanding ? `/dashboard/invoices?region=${country}` : '/dashboard/invoices';
@@ -107,7 +114,7 @@ export default function InvoiceCollection({ c, locale, guides }) {
           <section className={`container ${styles.hero}${isGuide ? ' ' + styles.guide : ''}`}>
             <div>
               <div className={styles.label}><MIcon name="inbox" size={17} />{c.eyebrow || c.label}</div>
-              <h1>{c.title} {c.accent && <em>{c.accent}</em>}</h1>
+              <h1>{c.title}{c.accent && <>{titleJoin(c.title, c.accent)}<em>{c.accent}</em></>}</h1>
               <p>{c.lead}</p>
               <div className={styles.actions}>
                 <a className="btn btn-primary btn-lg" href={signup} onClick={onStart}>{c.cta} <MIcon name="arrow" /></a>
@@ -115,7 +122,7 @@ export default function InvoiceCollection({ c, locale, guides }) {
               </div>
               <div className={styles.note}><MIcon name="lock" size={14} />{c.note}</div>
             </div>
-            {air && !isGuide ? (
+            {air && !isGuide && !sample ? (
               <div className={styles.preview}>
                 <Envelope c={c} destination={featured[0].name} />
                 <div className={styles.previewChoice}>
@@ -123,7 +130,7 @@ export default function InvoiceCollection({ c, locale, guides }) {
                   {countrySelect}
                 </div>
               </div>
-            ) : <Envelope c={c} destination={isGuide ? c.name : featured[0].name} />}
+            ) : <Envelope c={c} destination={isGuide ? c.name : sample?.destination ?? featured[0].name} mailbox={sample?.mailbox} />}
           </section>
         </div>
         <div className="container">

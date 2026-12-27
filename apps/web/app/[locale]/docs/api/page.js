@@ -6,10 +6,12 @@ import { metaAlternates, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { PLANS } from '@/lib/stripe/plans';
 import { Nav, Footer } from '../../../../components/marketing/Sections';
+import { BaiduDates, UpdatedLine } from '../../../../components/marketing/PageDates';
 import { Inline, CodeBlock } from '../../../../components/marketing/DevCopy';
 import { CODE, developerDocsCopy } from './content.mjs';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { DOCS_UPDATED, pageDates } from '@/lib/seo/page-dates.mjs';
 
 /**
  * The developer guide: how to call MCPEmails from a script, a workflow tool or
@@ -128,6 +130,7 @@ export default async function DeveloperDocsPage({ params }) {
   setRequestLocale(locale);
   const copy = developerDocsCopy(locale);
   const url = localePath(locale, PATH);
+  const dates = pageDates(locale, PATH, DOCS_UPDATED[PATH]);
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -147,7 +150,7 @@ export default async function DeveloperDocsPage({ params }) {
         '@id': `${url}#breadcrumb`,
         itemListElement: [
           { '@type': 'ListItem', position: 1, name: 'MCPEmails', item: localePath(locale, '') },
-          { '@type': 'ListItem', position: 2, name: 'Docs', item: localePath(locale, '/docs') },
+          { '@type': 'ListItem', position: 2, name: copy.eyebrow, item: localePath(locale, '/docs') },
           { '@type': 'ListItem', position: 3, name: copy.breadcrumb },
         ],
       },
@@ -157,6 +160,7 @@ export default async function DeveloperDocsPage({ params }) {
   return (
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
+      <BaiduDates url={url} title={copy.meta.title} description={copy.meta.description} dates={dates} />
       <div className="dev-guide">
         <Nav />
 
@@ -165,6 +169,7 @@ export default async function DeveloperDocsPage({ params }) {
             <div className="eye-label">{copy.eyebrow}</div>
             <h1 className="pricing-page-h1">{copy.title}</h1>
             <p className="pricing-page-lead">{copy.lead}</p>
+            <UpdatedLine dates={dates} />
             <nav className="dev-toc" aria-label={copy.toc}>
               {copy.sections.map((section) => (
                 <a key={section.id} href={`#${section.id}`}>{section.h}</a>

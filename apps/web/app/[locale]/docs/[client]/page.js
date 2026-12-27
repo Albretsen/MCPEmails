@@ -10,8 +10,10 @@ import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { stripTags } from '../../../../components/marketing/RichText';
 import { getPreferredClient } from '@/lib/clients/preferred-request';
 import ClientSetupView from '../../../../components/marketing/ClientSetupView';
+import { BaiduDates } from '../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { clientUpdatedOn, pageDates } from '@/lib/seo/page-dates.mjs';
 
 /**
  * One setup page per MCP client, at /docs/<slug>.
@@ -90,6 +92,7 @@ export default async function ClientSetupPage({ params }) {
     connectLabel: ui.breadcrumb,
     hubPath: '/docs/clients',
   });
+  const dates = pageDates(locale, `/docs/${slug}`, clientUpdatedOn(slug));
 
   return (
     <>
@@ -97,6 +100,7 @@ export default async function ClientSetupPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
+      <BaiduDates url={localePath(locale, `/docs/${slug}`)} title={content.meta.title} description={content.meta.description} dates={dates} />
       <ClientSetupView air={await airJourney()} locale={locale} client={client} content={content} preferred={await getPreferredClient()} />
     </>
   );

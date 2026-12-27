@@ -20,12 +20,15 @@ const TWEAK_DEFAULTS = {
  *   stripePrices?: import('@/lib/stripe/getPrices').StripePricesMap,
  *   eurEnabled?: boolean,
  *   businessSeat?: import('@/lib/billing/business-seat-copy').BusinessSeatPageCopy | null,
+ *   appGuides?: ReadonlyArray<{ slug: string, name: string, href: string }>,
  * }} props
  *
  * `businessSeat` is set only while Business is billed per person
  * (`business_seat_pricing` on); null renders the Business card as before.
+ * `appGuides` are the setup guides of the AI apps the language leads with
+ * (src/lib/connect/locale-leads.mjs), only the ones that exist.
  */
-export default function HomeClient({ meeting, stripePrices, eurEnabled = false, businessSeat = null }) {
+export default function HomeClient({ meeting, stripePrices, eurEnabled = false, businessSeat = null, appGuides }) {
   const [t, setTweak] = useTweaks(TWEAK_DEFAULTS);
   // 'eur' only for an EU visitor while STRIPE_EUR_PRICES is on; see the hook.
   const currency = useDisplayCurrency(eurEnabled);
@@ -43,7 +46,7 @@ export default function HomeClient({ meeting, stripePrices, eurEnabled = false, 
         <FeaturedReview />
         <Trusted />
         {meeting}
-        <WhatIs />
+        <WhatIs appGuides={appGuides} />
         <Features />
         <DashboardPreview />
         <HowItWorks />

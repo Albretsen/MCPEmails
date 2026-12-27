@@ -37,6 +37,96 @@ function leaves(value, path = '', out = new Map()) {
   return out;
 }
 
+/**
+ * Mailbox pages whose Chinese text is the lead version, not a translation.
+ *
+ * Their readers live in mainland China: another set of AI apps, official MCP
+ * servers the English page has no use for, error messages people search for in
+ * Chinese. So this page may have its own number of steps, problems, limits and
+ * questions, its own <code> spans and URLs, and its own `_sources`. It keeps the
+ * English page's sections and fields, how the mailbox connects (`auth`), the
+ * internal links, and every rule about the text itself (leadProblems below). The
+ * help link may be another page of the host, as long as `_sources` names it.
+ *
+ * The list is written out here on purpose. Putting a mailbox first on /zh
+ * (locale-leads.mjs) does not take its page out of the comparison.
+ */
+const CHINESE_LEADS = new Set(['qq', 'netease-163', 'netease-126', 'tencent-exmail', 'aliyun', 'sina'].map((slug) => `zh/${slug}.json`));
+
+const MCP_ENDPOINT = 'https://mcpemails.com/api/mcp';
+/** The fields a page has, however many items its lists hold. */
+const fieldsOf = (page) => sorted(new Set([...page.keys()].map((path) => path.replace(/\[\d+\]/g, '[]'))));
+
+/** Everything wrong with a lead version. Both arguments are leaves() of a page. */
+function leadProblems(en, lead) {
+  const problems = [];
+  if (fieldsOf(lead).join() !== fieldsOf(en).join()) {
+    const [own, english] = [new Set(fieldsOf(lead)), new Set(fieldsOf(en))];
+    problems.push(`sections or fields differ from English: missing [${[...english].filter((f) => !own.has(f))}], extra [${[...own].filter((f) => !english.has(f))}]`);
+  }
+  const englishText = new Set(en.values());
+  const ownUrls = [];
+  let written = 0;
+  for (const [path, value] of lead) {
+    if (path.startsWith('_sources[')) {
+      if (!/^https:\/\/\S+$/.test(value)) problems.push(`${path} is not a link`);
+      continue;
+    }
+    if (isVerbatim(path)) {
+      const ownSource = path === 'auth.helpUrl' && [...lead].some(([p, v]) => p.startsWith('_sources[') && v === value);
+      if (value !== en.get(path) && !ownSource) problems.push(`${path} must stay verbatim`);
+      continue;
+    }
+    if (typeof value !== 'string' || !value.trim()) { problems.push(`${path} is empty`); continue; }
+    if (!englishText.has(value)) written++;
+    if (value.includes('\u2014')) problems.push(`${path} contains an em dash`);
+    for (const tag of value.match(/<[^>]*>/g) ?? []) if (!ALLOWED_TAG.test(tag)) problems.push(`${path} has a disallowed tag ${tag}`);
+    for (const tag of ['b', 'code']) {
+      if (value.split(`<${tag}>`).length !== value.split(`</${tag}>`).length) problems.push(`${path} has unbalanced <${tag}>`);
+    }
+    ownUrls.push(...urls(value).filter((url) => new URL(url).hostname === 'mcpemails.com'));
+  }
+  if (!ownUrls.includes(MCP_ENDPOINT)) problems.push(`${MCP_ENDPOINT} is not on the page`);
+  for (const url of ownUrls) if (url !== MCP_ENDPOINT) problems.push(`${url} is not our server address`);
+  if (written <= lead.size / 3) problems.push('looks untranslated');
+  return problems;
+}
+
+test('a Chinese lead version may differ in length, code, URLs and sources, and in nothing else', () => {
+  const page = {
+    _sources: ['https://example.com/a'],
+    auth: { method: 'appPassword', helpUrl: 'https://example.com/help', p: 'Use an <b>app password</b>.' },
+    guide: { href: '/blog/x', label: 'Guide' },
+    setup: [{ h: 'Add', p: `Paste ${MCP_ENDPOINT}.` }, { h: 'Two', p: 'Second' }],
+    faq: [{ q: 'Why?', a: 'Because <code>imap</code>.' }],
+  };
+  const lead = {
+    _sources: ['https://example.com/b', 'https://example.com/c'],
+    auth: { ...page.auth, helpUrl: 'https://example.com/c', p: '使用<b>授权码</b>。' },
+    guide: { href: '/blog/x', label: '教程' },
+    setup: [{ h: '添加', p: `粘贴 ${MCP_ENDPOINT}。` }],
+    faq: [{ q: '为什么？', a: '见 https://example.com/d。' }, { q: '还有？', a: '用 <code>535</code> 查。' }],
+  };
+  const check = (own) => leadProblems(leaves(page), leaves(own)).join('\n');
+  assert.equal(check(lead), '');
+  for (const [expected, own] of Object.entries({
+    'fields differ from English: missing \\[guide': { ...lead, guide: undefined },
+    'extra \\[more\\]': { ...lead, more: '多' },
+    'missing \\[setup\\[\\]\\.p\\]': { ...lead, setup: [{ h: `添加 ${MCP_ENDPOINT}` }] },
+    'guide.href must stay verbatim': { ...lead, guide: { href: '/blog/y', label: '教程' } },
+    'auth.method must stay verbatim': { ...lead, auth: { ...lead.auth, method: 'oauth' } },
+    'auth.helpUrl must stay verbatim': { ...lead, auth: { ...lead.auth, helpUrl: 'https://example.com/other' } },
+    '_sources\\[0\\] is not a link': { ...lead, _sources: ['nowhere'] },
+    'is empty': { ...lead, faq: [{ q: ' ', a: '答' }] },
+    'em dash': { ...lead, faq: [{ q: '问\u2014', a: '答' }] },
+    'disallowed tag': { ...lead, faq: [{ q: '问', a: '<a href="x">答</a>' }] },
+    'unbalanced <code>': { ...lead, faq: [{ q: '问', a: '<code>答' }] },
+    'is not on the page': { ...lead, setup: [{ h: '添加', p: '粘贴地址。' }] },
+    'is not our server address': { ...lead, faq: [{ q: '问', a: 'https://mcpemails.com/api/mpc' }] },
+    'looks untranslated': page,
+  })) assert.match(check(JSON.parse(JSON.stringify(own))), new RegExp(expected), expected);
+});
+
 const sorted = (xs) => [...xs].sort();
 const codeSpans = (s) => sorted(s.match(/<code>[\s\S]*?<\/code>/g) ?? []);
 // A URL ends at the first non-ASCII character too: Japanese puts no space
@@ -55,6 +145,10 @@ for (const { name, dir, registry } of SETS) {
         assert.ok(existsSync(enPath), `${where} has no English source`);
         const en = leaves(JSON.parse(readFileSync(enPath, 'utf8')));
         const tr = leaves(JSON.parse(readFileSync(join(dir, locale, file), 'utf8')));
+        if (name === 'connect' && CHINESE_LEADS.has(`${locale}/${file}`)) {
+          assert.deepEqual(leadProblems(en, tr), [], where);
+          continue;
+        }
 
         assert.deepEqual(sorted(tr.keys()), sorted(en.keys()), `${where}: key structure differs from English`);
 

@@ -28,6 +28,7 @@ const kingdee = {
   ],
   sourceLabel: '金蝶精斗云发票管理操作指南',
   sourceUrl: 'https://vip.kingdee.com/article/494148967903341824?productLineId=6',
+  backLabel: '邮箱发票收集',
   linkTitle: '把邮件发票导入金蝶精斗云',
   linkText: '下载原始附件并核对进项发票。',
 };

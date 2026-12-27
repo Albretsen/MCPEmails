@@ -1,3 +1,5 @@
+import { zh } from './content.zh.mjs';
+
 export const copy = {
   en: {
     meta: {
@@ -134,4 +136,5 @@ export const copy = {
     ],
     pricing: 'Tarife vergleichen',
   },
+  zh,
 };

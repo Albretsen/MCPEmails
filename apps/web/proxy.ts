@@ -85,6 +85,7 @@ const MARKETING_PATHS = new Set([
   '/for/customer-support',
   '/for/ecommerce',
   '/for/accountants',
+  '/for/foreign-trade',
   // The developer landing page. Its guide lives under /docs/, which the
   // prefix rule below already covers.
   '/developers',
@@ -380,7 +381,7 @@ export const config = {
      *                                    api/oauth/authorize is NOT excluded:
      *                                    the consent POST reads the session.
      *      .well-known/*                 static discovery documents
-     *      sitemap.xml, robots.txt, llms.txt, public Markdown guides, opengraph-image
+     *      sitemap.xml, sitemap-zh.xml, robots.txt, llms.txt, public Markdown guides, opengraph-image
      *      u/<token>                     the chat checkout link
      *                                    (app/u/[token]/route.ts). It must
      *                                    never set a cookie, and this proxy
@@ -394,6 +395,6 @@ export const config = {
      *    None of these is a protected path in updateSession, so the dashboard
      *    guard is untouched by this list.
      */
-    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|llms\\.txt$|data/guides/[^/]+/[^/]+\\.md$|sitemap\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
+    '/((?!_next/static|_next/image|favicon\\.ico|api/mcp/?$|api/mcp/server-card/?$|api/internal/legacy-tls/?$|u/[^/]+/?$|api/oauth/(?:token|register|revoke|userinfo)/?$|\\.well-known/|llms\\.txt$|data/guides/[^/]+/[^/]+\\.md$|sitemap\\.xml$|sitemap-zh\\.xml$|robots\\.txt$|opengraph-image|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff|woff2|ttf|otf|mp4|webm|mov|vtt)$).*)',
   ],
 };

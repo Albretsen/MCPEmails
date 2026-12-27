@@ -8,7 +8,7 @@ import { MBtn, MIcon } from '../MarketingPrimitives';
 import { EuFlag } from './EuFlag';
 import { CLIENT_LOGOS, MCP_CLIENT_BRANDS } from '../dashboard/clientLogos';
 import {
-  REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewsAreListed, reviewSummary,
+  REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewSourceUrl, reviewsAreListed, reviewSummary, reviewText,
 } from './reviews.mjs';
 import { pricingUpgradeHref } from '@/lib/billing/upgrade-intent.mjs';
 import { FREE_ACTION_ALLOWANCE, PLANS as CATALOGUE } from '@/lib/stripe/plans';
@@ -23,10 +23,12 @@ import { usePreferredClient } from './PreferredClient';
 import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
-import { teamFooter } from '@/lib/personas/team-footer.mjs';
+import { professionFooter, teamFooter } from '@/lib/personas/team-footer.mjs';
 import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
-import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
+import { footerProviders, footerGuides, footerLeadProviders } from '@/lib/connect/footer-providers.mjs';
+import { fillNames } from '@/lib/connect/display-name.mjs';
+import { diagramApps, leadBrands, localAppName } from '@/lib/connect/locale-leads.mjs';
 
 // Rich-text tag handlers shared across sections (inline code + bold).
 const RICH = {
@@ -288,21 +290,24 @@ Token:  mcpe_••••`,
 /**
  * "Claude · Cursor · VS Code · ChatGPT · any MCP client", with the visitor's
  * own assistant moved (or added) to the front. The names are product names and
- * the same in every locale; the translated tail is the last segment of the
- * message, so the default order renders the message exactly as written.
+ * the same in every locale, except where the language leads with its own apps
+ * (locale-leads.mjs); the translated tail is the last segment of the message,
+ * so elsewhere the default order renders the message exactly as written.
  */
-export function agentSubLine(message, preferred) {
+export function agentSubLine(message, preferred, locale) {
   const parts = message.split(' · ');
   if (parts.length < 2) return message;
   const tail = parts.pop();
-  const name = preferred ? AI_CLIENT_NAMES[preferred] : null;
-  if (!name) return message;
-  const names = parts.includes(name) ? orderClients(parts, name) : [name, ...parts];
+  const apps = diagramApps(parts, locale);
+  const name = preferred ? localAppName(AI_CLIENT_NAMES[preferred], locale) : null;
+  let names = apps;
+  if (name) names = apps.includes(name) ? orderClients(apps, name) : [name, ...apps];
   return [...names, tail].join(' · ');
 }
 
 export function HeroPipeDiagram() {
   const t = useTranslations('home');
+  const locale = useLocale();
   const preferred = usePreferredClient();
   return (
     <div className="pipe-diagram">
@@ -318,7 +323,7 @@ export function HeroPipeDiagram() {
         <div className="pipe-node">
           <MIcon name="cpu" size={22} color="var(--fg-2)"/>
           <div className="h">{t('hero.pipe.agent')}</div>
-          <div className="s">{agentSubLine(t('hero.pipe.agentSub'), preferred)}</div>
+          <div className="s">{agentSubLine(t('hero.pipe.agentSub'), preferred, locale)}</div>
         </div>
         <div className="pipe-arrow-wrap">
           <span className="pipe-tag">MCP</span>
@@ -434,6 +439,25 @@ export function Hero({ variant, onGetStarted }) {
 }
 
 /* ============== TRUSTED ============== */
+/** The id of a logo's shape. Two keys can share one logo, and then share the id. */
+const logoId = (logo) => `marquee-${Object.keys(CLIENT_LOGOS).find((key) => CLIENT_LOGOS[key] === CLIENT_LOGOS[logo])}`;
+
+/**
+ * The shape of every logo in the strip, once. The strip repeats its apps to
+ * fill a wide screen and to loop, and a logo is one to two kilobytes: drawn in
+ * full each time they were 75 KB of the page. Each copy is now a reference.
+ */
+function MarqueeLogos({ brands }) {
+  const shapes = new Map(brands.filter((b) => CLIENT_LOGOS[b.logo]).map((b) => [logoId(b.logo), CLIENT_LOGOS[b.logo]]));
+  return (
+    <svg width="0" height="0" style={{ position: 'absolute' }} aria-hidden="true" focusable="false">
+      <defs>
+        {[...shapes].map(([id, g]) => <path key={id} id={id} d={g.d} fillRule={g.fillRule} />)}
+      </defs>
+    </svg>
+  );
+}
+
 function MarqueeItem({ name, logo, color }) {
   const g = CLIENT_LOGOS[logo];
   return (
@@ -441,7 +465,7 @@ function MarqueeItem({ name, logo, color }) {
       <span className="marquee-logo" style={{ background: color }}>
         {g && (
           <svg viewBox={g.viewBox} width="17" height="17" fill="#fff" aria-hidden="true">
-            <path d={g.d} fillRule={g.fillRule} />
+            <use href={`#${logoId(logo)}`} />
           </svg>
         )}
       </span>
@@ -462,12 +486,16 @@ export function marqueeBrands(preferred) {
   return orderClients(MCP_CLIENT_BRANDS, preferred, (b) => b.logo);
 }
 
+/** Items that make one segment of the strip wider than an ultra-wide screen. */
+const SEGMENT_ITEMS = 39;
+
 export function Trusted() {
   const t = useTranslations('home');
   const brands = marqueeBrands(usePreferredClient());
   // Repeat the list so a single segment always overflows even ultra-wide screens,
   // then duplicate that segment so the track loops seamlessly under translateX(-50%).
-  const segment = [...brands, ...brands, ...brands];
+  const row = leadBrands(brands, useLocale(), usePreferredClient());
+  const segment = Array(Math.ceil(SEGMENT_ITEMS / row.length)).fill(row).flat();
   const loop = [...segment, ...segment];
   return (
     <section className="trusted">
@@ -475,6 +503,7 @@ export function Trusted() {
         <span className="trusted-label">{t('trusted.label')}</span>
       </div>
       <div className="marquee">
+        <MarqueeLogos brands={row} />
         <div className="marquee-track">
           {loop.map((c, i) => (
             <MarqueeItem key={i} name={c.name} logo={c.logo} color={c.color} />
@@ -486,6 +515,9 @@ export function Trusted() {
 }
 
 /* ============== WHAT IS AN EMAIL MCP SERVER ============== */
+/** The link text of an app's setup guide, for a language that leads with its own apps. */
+const APP_GUIDE_LINK = { zh: '{app} 连接邮箱' };
+
 /**
  * The direct answer to the query the page is found for. Two short paragraphs
  * and three crawlable links, in server-rendered text: until this block the
@@ -493,11 +525,12 @@ export function Trusted() {
  *
  * It sits after the client marquee and so below the hero and the proof bar.
  */
-export function WhatIs() {
+export function WhatIs({ appGuides = [] }) {
   const t = useTranslations('home');
+  const locale = useLocale();
   // /best-email-mcp-servers is English only and 404s elsewhere, same as the
   // footer link to it.
-  const isEnglish = useLocale() === 'en';
+  const isEnglish = locale === 'en';
   // A ChatGPT visitor gets the ChatGPT guide first; everyone else the default.
   const guides = orderClients([
     { client: 'claude', href: '/blog/connect-claude-to-email', key: 'guideClaude' },
@@ -511,6 +544,8 @@ export function WhatIs() {
         <p>{t('whatIs.p1')}</p>
         <p>{t('whatIs.p2')}</p>
         <p className="whatis-links">
+          {/* The mailboxes the language leads with (locale-leads.mjs), if any. */}
+          {footerLeadProviders(locale).map((p) => <Link key={p.slug} href={`/connect/${p.slug}`}>{p.label}</Link>)}
           <Link href="/connect/imap">{t('whatIs.linkImap')}</Link>
           <Link href="/for/business">{t('whatIs.linkBusiness')}</Link>
           <Link href="/connect">{t('whatIs.linkProviders')}</Link>
@@ -525,8 +560,16 @@ export function WhatIs() {
           posts are translated into every locale, so the Link stays in-locale.
         */}
         <p className="whatis-links">
+          {footerGuides(locale).filter((g) => g.label).map((g) => <Link key={g.slug} href={g.href}>{g.label}</Link>)}
           {guides.map((g) => <Link key={g.href} href={g.href}>{t(`whatIs.${g.key}`)}</Link>)}
         </p>
+        {/* The AI apps the language leads with, as far as their guides exist
+            (the route picks them, the registry is too big for this bundle). */}
+        {appGuides.length > 0 && (
+          <p className="whatis-links">
+            {appGuides.map((g) => <Link key={g.slug} href={g.href}>{fillNames(APP_GUIDE_LINK[locale], { app: g.name })}</Link>)}
+          </p>
+        )}
       </div>
     </section>
   );
@@ -564,6 +607,12 @@ export function Features() {
 }
 
 /* ============== DASHBOARD PREVIEW ============== */
+/** The mailbox names in the mockup. A language with its own lead mailboxes shows those. */
+const MOCK_INBOXES = {
+  en: ['work-gmail', 'ops-fastmail', 'support-imap'],
+  zh: ['work-exmail', 'ops-qq', 'support-163'],
+};
+
 /**
  * A self-consistent, on-brand mockup of the dashboard so prospects can see the
  * product before signing up. Rendered in HTML/CSS (not a screenshot) so it
@@ -586,11 +635,12 @@ export function DashboardPreview() {
     { label: t('preview.mock.stats.avgResponse'), value: '214ms' },
     { label: t('preview.mock.stats.plan'), value: 'Business' },
   ];
+  const [work, ops, support] = MOCK_INBOXES[locale] ?? MOCK_INBOXES.en;
   const activity = [
-    { tool: 'email_read', inbox: 'work-gmail', time: t('preview.mock.justNow') },
-    { tool: 'email_compose', inbox: 'work-gmail', time: t('preview.mock.secondsAgo', { count: 12 }) },
-    { tool: 'email_organize', inbox: 'ops-fastmail', time: t('preview.mock.minutesAgo', { count: 1 }) },
-    { tool: 'email_read', inbox: 'support-imap', time: t('preview.mock.minutesAgo', { count: 3 }) },
+    { tool: 'email_read', inbox: work, time: t('preview.mock.justNow') },
+    { tool: 'email_compose', inbox: work, time: t('preview.mock.secondsAgo', { count: 12 }) },
+    { tool: 'email_organize', inbox: ops, time: t('preview.mock.minutesAgo', { count: 1 }) },
+    { tool: 'email_read', inbox: support, time: t('preview.mock.minutesAgo', { count: 3 }) },
   ];
 
   return (
@@ -854,6 +904,16 @@ function SourceBadge({ source, href }) {
   );
 }
 
+/** The reviewer's own words under a translation of them (reviews.mjs, rule 2). */
+function ReviewOriginal({ original }) {
+  if (!original) return null;
+  return (
+    <p className="review-original">
+      {original.label}<q lang={original.lang}>{original.text}</q>
+    </p>
+  );
+}
+
 /**
  * One review, as a `figure`/`blockquote`/`figcaption` so the quote and its
  * attribution stay associated outside of CSS.
@@ -861,6 +921,7 @@ function SourceBadge({ source, href }) {
 function ReviewCard({ review }) {
   const locale = useLocale();
   const src = REVIEW_SOURCES[review.source];
+  const { text, original } = reviewText(review, locale);
   const dated = review.date
     ? new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'long' }).format(
         new Date(`${review.date}T00:00:00Z`),
@@ -871,11 +932,12 @@ function ReviewCard({ review }) {
     <figure className="review-card">
       <div className="review-top">
         <Stars rating={review.rating} />
-        {src && <SourceBadge source={src} href={review.sourceUrl} />}
+        {src && <SourceBadge source={src} href={reviewSourceUrl(review, locale)} />}
       </div>
 
       <blockquote className="review-quote">
-        <p>{review.quote}</p>
+        <p>{text}</p>
+        <ReviewOriginal original={original} />
       </blockquote>
 
       <figcaption className="review-who">
@@ -1080,9 +1142,11 @@ export function Reviews() {
  */
 export function FeaturedReview() {
   const t = useTranslations('home');
+  const locale = useLocale();
   const review = featuredReview();
   if (!review) return null;
   const src = REVIEW_SOURCES[review.source];
+  const { text, original } = reviewText(review, locale, 'pullQuote');
 
   return (
     <section className="proof-bar" aria-label={t('reviews.featuredLabel')}>
@@ -1091,7 +1155,8 @@ export function FeaturedReview() {
           <Stars rating={review.rating} size={14} />
 
           <blockquote className="proof-quote">
-            <p>&ldquo;{review.pullQuote}&rdquo;</p>
+            <p>&ldquo;{text}&rdquo;</p>
+            <ReviewOriginal original={original} />
           </blockquote>
 
           <figcaption className="proof-who">
@@ -1113,7 +1178,7 @@ export function FeaturedReview() {
             </span>
           </figcaption>
 
-          {src && <SourceBadge source={src} href={review.sourceUrl} />}
+          {src && <SourceBadge source={src} href={reviewSourceUrl(review, locale)} />}
 
           {/* Only while the scroller is actually rendered: below
               MIN_LISTED_REVIEWS there is no `#reviews` on the page, and a link
@@ -1555,6 +1620,7 @@ export function Footer({ locales } = {}) {
             <Link href="/for/founders">{t('footer.linkFounders')}</Link>
             <Link href="/for/business">{t('footer.linkBusiness')}</Link>
             {teamFooter[locale] && <Link href="/for/teams">{teamFooter[locale]}</Link>}
+            {professionFooter[locale] && <Link href={professionFooter[locale].path}>{professionFooter[locale].label}</Link>}
             {invoice && <Link href={invoice.path}>{t('footer.linkInvoices')}{invoice.name && ` · ${invoice.name}`}</Link>}
             <Link href="/developers">{t('footer.linkDevelopers')}</Link>
             <a href={APP_STORE_URL}>{storeLabels[locale][0]}</a>
@@ -1571,10 +1637,10 @@ export function Footer({ locales } = {}) {
             <Link href="/docs/clients">{t('footer.linkClients')}</Link>
             <Link href="/tools/email-settings-lookup">{t('footer.linkSettingsLookup')}</Link>
             {footerGuides(locale).map((g) => (g.localized
-              ? <Link key={g.slug} href={g.href}>{t(g.key)}</Link>
+              ? <Link key={g.slug} href={g.href}>{g.label ?? t(g.key)}</Link>
               : <a key={g.slug} href={g.href}>{t(g.key)}</a>))}
-            <Link href="/blog">Blog</Link>
-            <Link href="/changelog">Changelog</Link>
+            <Link href="/blog">{t('nav.blog')}</Link>
+            <Link href="/changelog">{t('footer.linkChangelog')}</Link>
           </div>
           <div>
             <p className="footer-heading">{tc('links.connectHeading')}</p>
@@ -1587,6 +1653,9 @@ export function Footer({ locales } = {}) {
               name.
             */}
             <Link href="/connect">{tc('links.connectAll')}</Link>
+            {footerLeadProviders(locale).map((p) => (
+              <Link key={p.slug} href={`/connect/${p.slug}`}>{p.label}</Link>
+            ))}
             {/* Only providers whose page exists in this locale (Yandex has no
                 pt or ja page). See src/lib/connect/footer-providers.mjs. */}
             {footerProviders(locale).map((p) => (

@@ -43,6 +43,7 @@
  * `directoryFaqA`. A null URL brings the custom-server steps back. Re-read the
  * copy against the live listing when the URL is set.
  */
+import { fillNames } from './display-name.mjs';
 
 /**
  * The name the ChatGPT plugin directory shows. OpenAI does not allow "MCP" in
@@ -110,7 +111,7 @@ export async function getChatgptCopy(locale) {
 
 /** Fill `{provider}`. Plain replacement: this copy is not ICU. */
 function fill(text, providerName) {
-  return String(text).replaceAll('{provider}', providerName);
+  return fillNames(text, { provider: providerName });
 }
 
 /**

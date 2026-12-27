@@ -75,7 +75,8 @@ export function prepareIndex(entries) {
       entry,
       order,
       title,
-      titleWords: new Set(words(title)),
+      // "qq邮箱" is also the word "qq": Chinese puts no space before its word for mailbox.
+      titleWords: new Set([...words(title), ...words(title.replace(/\p{Script=Han}+$/u, ''))]),
       fields: [
         { text: terms, words: words(terms), w: [10, 7, 5, 3] },
         { text: title, words: words(title), w: [8, 6, 4, 3] },

@@ -16,6 +16,8 @@ import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { docsPageInstallAction } from '@/lib/clients/install-links.mjs';
 import DocsInstallCta, { DocsCopyButton } from './DocsInstallCta';
 import ConnectFolds, { ConnectFold } from './ConnectFolds';
+import { UpdatedLine } from './PageDates';
+import { clientUpdatedOn, pageDates } from '@/lib/seo/page-dates.mjs';
 import { ARABIC_GUIDE_PATH } from '@/lib/acquisition-browser-language.mjs';
 
 /** "Setup guide in Arabic", the link text for /docs/claude-email-arabic. */
@@ -193,6 +195,7 @@ export default async function ClientSetupView({ locale, client, content, preferr
             {content.hero.titleLine1}<br />{content.hero.titleLine2}
           </h1>
           <p className="pricing-page-lead">{content.hero.lead}</p>
+          <UpdatedLine dates={pageDates(locale, `/docs/${client.slug}`, clientUpdatedOn(client.slug))} />
           {install ? (
             <DocsInstallCta
               action={install}

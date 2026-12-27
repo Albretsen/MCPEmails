@@ -88,7 +88,7 @@ test('/mcp on the inbox host goes to its own function, pinned like the main endp
   assert.ok(!matchHas({ headers: { host: 'mcpemails.com' } }, {}, caching.has));
 });
 
-const MAIN_PATHS = ['/home', '/docs', '/docs/claude-desktop', '/nb/docs/claude-desktop', '/dashboard', '/dashboard/inboxes',
+const MAIN_PATHS = ['/home', '/docs', '/docs/claude-desktop', '/nb/docs/claude-desktop', '/clients', '/zh/clients', '/dashboard', '/dashboard/inboxes',
   '/login', '/signup', '/authorize', '/api/mcp', '/api/oauth/token', '/api/anything', '/en/docs', '/_next/x', '/llms.txt',
   '/sitemap.xml', '/robots.txt', '/.well-known/oauth-authorization-server', '/auth/error', '/inbox-host', '/favicon.svg/x', '/x/favicon.svg'];
 
@@ -114,6 +114,10 @@ test('mcpemails.com, www and previews are routed as before', () => {
     assert.equal(follow(production.redirects, `${host}/home`), '/');
     assert.equal(follow(production.redirects, `${host}/docs/claude-desktop`), '/docs/claude');
     assert.equal(follow(production.redirects, `${host}/nb/docs/claude-desktop`), '/nb/docs/claude');
+    assert.equal(follow(production.redirects, `${host}/clients`), '/docs/clients');
+    for (const locale of ['nb', 'es', 'fr', 'de', 'zh', 'pt', 'ja', 'it', 'ko']) {
+      assert.equal(follow(production.redirects, `${host}/${locale}/clients`), `/${locale}/docs/clients`);
+    }
     assert.equal(follow(production.redirects, `${host}/login`), null);
   }
 });

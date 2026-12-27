@@ -1,7 +1,7 @@
 {
   "meta": {
-    "title": "邮件 MCP 服务器：支持 QQ邮箱、163邮箱、Gmail、Outlook 和 IMAP",
-    "description": "MCPEmails 是托管的邮件 MCP 服务器。把 QQ邮箱、网易163邮箱、Gmail、Outlook 或任何 IMAP 邮箱连接到 Claude、ChatGPT 或 Cursor。不用安装，一个邮箱免费。"
+    "title": "邮箱 MCP 服务器：AI 读写 QQ邮箱、163邮箱和企业邮箱",
+    "description": "邮箱 MCP 服务器 MCPEmails：让 AI 读取、搜索、起草和发送 QQ邮箱、163邮箱、企业邮箱和 Outlook 里的邮件。可连接 WorkBuddy、Kimi、豆包工作等 AI 应用，支持多个邮箱和发送前审批，不用安装，连接一个邮箱免费。"
   },
   "nav": {
     "features": "功能",
@@ -21,8 +21,8 @@
   },
   "hero": {
     "euBadge": "邮件在欧盟境内处理",
-    "eyebrow": "托管的邮件 MCP 服务器",
-    "lead": "让 Claude、ChatGPT 或 Cursor 搜索你的 QQ邮箱、163邮箱、Gmail、Outlook 或 IMAP 邮箱，并起草回复。连接日历和通讯录后，还能在同一个对话里安排会议。",
+    "eyebrow": "QQ邮箱 · 163邮箱 · 企业邮箱 · Outlook",
+    "lead": "把 QQ邮箱、163邮箱、企业邮箱或 Outlook 连接到 WorkBuddy、Kimi、豆包工作或 TRAE，让 AI 搜索邮件、总结往来，并把回复存成草稿。连接日历和通讯录后，还能在同一个对话里安排会议。",
     "ctaPrimary": "连接邮箱",
     "ctaSecondary": "阅读文档",
     "metaFreeInbox": "一个邮箱免费",
@@ -34,7 +34,7 @@
       "agentSub": "Claude · Cursor · VS Code · ChatGPT · 任何 MCP 客户端",
       "serverSub": "/api/mcp 服务器地址",
       "provider": "你的邮箱服务商",
-      "providerSub": "Gmail · Outlook · iCloud · IMAP",
+      "providerSub": "QQ邮箱 · 163邮箱 · 企业邮箱 · Outlook",
       "logCalls": "智能体调用",
       "logReturns": "返回邮箱 ID，不用去控制台复制粘贴",
       "logFetches": "MCPEmails 从你的邮箱服务商实时读取",
@@ -44,18 +44,18 @@
       "legendLive": "实时请求",
       "legendData": "数据是你的，留在你的邮箱服务商那里"
     },
-    "title": "把 AI 助手连接到你的<accent>邮箱。</accent>",
+    "title": "邮箱 MCP 服务器，让 AI 读写你的<accent>邮箱。</accent>",
     "metaActions": "每月 {count} 次邮件操作"
   },
   "trusted": {
     "label": "支持所有兼容 MCP 的智能体和客户端"
   },
   "whatIs": {
-    "title": "什么是邮件 MCP 服务器？",
-    "p1": "邮件 MCP 服务器（email MCP server）是 AI 助手和真实邮箱之间的桥梁。它使用 Model Context Protocol，所以 Claude、ChatGPT、Cursor 或其他任何 MCP 客户端，都能通过同一个服务器地址读取、搜索、起草和发送邮件，不用为每个应用单独做集成。",
-    "p2": "MCPEmails 是一个托管的邮件 MCP 服务器。它支持 QQ邮箱、网易163/126邮箱、腾讯企业邮箱、阿里邮箱、Gmail、Outlook 和 Microsoft 365、iCloud、Fastmail，以及任何支持 IMAP 的邮箱，一个智能体可以同时处理多个邮箱。每次调用时，邮件都从你的邮箱服务商实时读取，不会存储在我们的服务器上。",
+    "title": "什么是邮箱 MCP 服务器？",
+    "p1": "邮箱 MCP 服务器（也叫邮件 MCP 服务器）让 AI 助手直接使用你的真实邮箱。它使用 Model Context Protocol（MCP），所以 WorkBuddy、Kimi、豆包工作、Claude 或其他任何 MCP 客户端，都能通过同一个服务器地址读取、搜索、起草和发送邮件，不用为每个应用单独做集成。",
+    "p2": "MCPEmails 是托管的邮箱 MCP 服务器，由挪威公司 Albretsen AS 运营。它支持 QQ邮箱、163邮箱、126邮箱、腾讯企业邮箱（企业微信邮箱）、阿里邮箱、新浪邮箱、Outlook 和 Microsoft 365、iCloud、Fastmail、Gmail，以及任何支持 IMAP 的邮箱，一个智能体可以同时处理多个邮箱。每次调用时，邮件都从你的邮箱服务商实时读取，不会存储在我们的服务器上。",
     "linkImap": "设置 IMAP MCP 服务器",
-    "linkBusiness": "公司邮箱用的邮件 MCP",
+    "linkBusiness": "公司邮箱的 MCP 服务器",
     "linkProviders": "所有支持的邮箱服务商",
     "guideClaude": "如何把 Claude 连接到你的邮箱",
     "guideChatgpt": "如何把 ChatGPT 连接到你的邮箱",
@@ -70,27 +70,27 @@
       "0": {
         "tag": "范围",
         "h": "29 个各有分工的工具，覆盖日常所需。",
-        "p": "这些工具覆盖日常的邮件工作：<code>inbox_list</code>、<code>email_read</code>（列出、读取、搜索）和 <code>email_compose</code>（发送、回复），另有专门的工具负责整理、删除、文件夹、草稿、定时发送、联系人、签名和无人值守的自动化。把 MCP 服务器地址粘贴到 claude.ai、Claude Desktop、Cursor 或任何兼容 MCP 的智能体中就可以使用。"
+        "p": "这些工具覆盖日常的邮件工作：<code>inbox_list</code>、<code>email_read</code>（列出、读取、搜索）和 <code>email_compose</code>（发送、回复），另有专门的工具负责整理、删除、文件夹、草稿、定时发送、联系人、签名和无人值守的自动化。把 MCP 服务器地址粘贴到 WorkBuddy、Kimi、Claude、Cursor 或任何兼容 MCP 的智能体中就可以使用。"
       },
       "1": {
         "tag": "存储",
         "h": "邮件实时读取，从不存储。",
-        "p": "每次工具调用都实时访问你的邮箱服务商：Gmail API、Microsoft Graph 或 IMAP。邮件的正文、主题和附件交给智能体后立即丢弃。每个邮箱我们只保存一样东西：加密后的令牌或应用专用密码，用于下一次调用。例外是需要等待的外发邮件：定时发送的邮件和等待你审批的邮件会加密存储，相关记录会保留在你的历史中。"
+        "p": "每次工具调用都实时访问你的邮箱服务商：IMAP、Microsoft Graph 或 Gmail API。邮件的正文、主题和附件交给智能体后立即丢弃。每个邮箱我们只保存一样东西：加密后的令牌、授权码或密码，用于下一次调用。例外是需要等待的外发邮件：定时发送的邮件和等待你审批的邮件会加密存储，相关记录会保留在你的历史中。"
       },
       "2": {
         "tag": "发送",
         "h": "每一次发送都由你决定。",
-        "p": "每封邮件都由你自己的邮箱服务商、用你的地址发出：Gmail、Outlook、Fastmail 或你自己的 SMTP 服务器。如果服务商拒绝来自云服务器地址的连接，连接会改走我们的邮件中继。中继只是一条全程 TLS 加密的通道，看不到你的邮件和密码。可以按邮箱开启发送前审批，让发送、回复、转发、发送草稿和定时发送都先在控制台等待审批。自动重试可以在 24 小时内重复使用同一个幂等键（idempotency key）。要用其他发件地址，这个地址需要是这个邮箱已验证的 Send As 地址。"
+        "p": "每封邮件都由你自己的邮箱服务商、用你的地址发出：QQ邮箱、163邮箱、企业邮箱、Outlook 或你自己的 SMTP 服务器。如果服务商拒绝来自云服务器地址的连接，连接会改走我们的邮件中继。中继只是一条全程 TLS 加密的通道，看不到你的邮件和密码。可以按邮箱开启发送前审批，让发送、回复、转发、发送草稿和定时发送都先在控制台等待审批。自动重试可以在 24 小时内重复使用同一个幂等键（idempotency key）。要用其他发件地址，这个地址需要是这个邮箱已验证的 Send As 地址。"
       },
       "3": {
         "tag": "邮箱服务商",
-        "h": "QQ邮箱、163邮箱、Gmail、Outlook、iCloud、Fastmail 和任何 IMAP 邮箱。",
-        "p": "QQ邮箱、网易163/126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接；Gmail 通过 IMAP 加 Google 应用专用密码连接；Outlook / Microsoft 365 使用 Microsoft 登录（OAuth 2.0，工作或学校账户可能需要 IT 管理员先批准一次这个应用）；Fastmail（也可以用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱用通用的 IMAP / SMTP 连接。每个邮箱都会报告一份带版本号的兼容性说明，智能体可以使用各家通用的操作，同时知道哪家服务商的行为不同，或者不支持某项操作。"
+        "h": "QQ邮箱、163邮箱、企业邮箱、Outlook 和任何 IMAP 邮箱。",
+        "p": "QQ邮箱、163邮箱、126邮箱和新浪邮箱用授权码连接；腾讯企业邮箱用邮箱密码或客户端专用密码，阿里邮箱用邮箱密码或三方客户端安全密码；Outlook 和 Microsoft 365 使用 Microsoft 登录（OAuth 2.0），不需要授权码，工作或学校账户可能需要 IT 管理员先批准一次这个应用，由世纪互联运营的 Office 365 暂不支持；Fastmail 和 Zoho 使用各自的登录方式或应用专用密码；iCloud、Yahoo 和 Yandex 使用应用专用密码；Gmail 通过 IMAP 加 Google 应用专用密码连接；其他邮箱用通用的 IMAP / SMTP 连接。每个邮箱都会报告一份带版本号的兼容性说明，智能体可以使用各家通用的操作，同时知道哪家服务商的行为不同，或者不支持某项操作。"
       },
       "4": {
         "tag": "访问",
         "h": "智能体走 OAuth 2.0，点一下就能撤销。",
-        "p": "我们是标准的 MCP 服务器（streamable-http），支持 OAuth 2.1、DCR 和 PKCE，不绑定任何厂商。Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat、OpenWebUI 和任何兼容 MCP 的客户端都可以使用。支持 OAuth 的客户端通过 OAuth 授权码加 PKCE 自动连接；不支持 OAuth 的客户端和脚本，可以用限定了权限范围的 API 密钥。任何连接都可以在控制台点一下撤销。"
+        "p": "我们是标准的 MCP 服务器（streamable-http），支持 OAuth 2.1、DCR 和 PKCE，不绑定任何厂商。WorkBuddy、Kimi、豆包工作、千问办公、TRAE、Cherry Studio、Claude、ChatGPT、Cursor、VS Code、n8n 和任何兼容 MCP 的客户端都可以使用。支持 OAuth 的客户端通过 OAuth 授权码加 PKCE 自动连接；不支持 OAuth 的客户端和脚本，可以用限定了权限范围的 API 密钥。任何连接都可以在控制台点一下撤销。"
       },
       "5": {
         "tag": "安全",
@@ -106,11 +106,11 @@
     "steps": {
       "0": {
         "h": "连接邮箱",
-        "p": "登录后点击<b>连接邮箱</b>。选择 QQ邮箱、网易163邮箱、Gmail、Outlook、iCloud、Fastmail 或任何 IMAP 邮箱，然后完成 OAuth 登录，或粘贴授权码、应用专用密码。登录凭据会加密存储；智能体读取的邮件不会存储。"
+        "p": "登录后点击<b>连接邮箱</b>。选择 QQ邮箱、163邮箱、腾讯企业邮箱、阿里邮箱、Outlook 或任何 IMAP 邮箱，然后粘贴授权码或密码；Outlook 用 Microsoft 登录。登录凭据会加密存储；智能体读取的邮件不会存储。"
       },
       "1": {
         "h": "粘贴地址：OAuth 或 API 密钥",
-        "p": "在支持 OAuth 2.0 的 MCP 客户端（claude.ai、Claude Desktop、Cursor 等）中，粘贴 <code>https://mcpemails.com/api/mcp</code>，点击连接并授权，不需要密钥。不支持 OAuth 的客户端（Cline、JetBrains、自己写的脚本），可以在控制台生成限定了权限范围的 API 密钥。"
+        "p": "在支持 OAuth 2.0 的 MCP 客户端（WorkBuddy、Kimi、豆包工作、Claude、Cursor 等）中，粘贴 <code>https://mcpemails.com/api/mcp</code>，连接并授权，不需要密钥。不支持 OAuth 的客户端（Cline、JetBrains、自己写的脚本），可以在控制台生成限定了权限范围的 API 密钥。"
       },
       "2": {
         "h": "智能体开始处理邮箱",
@@ -121,7 +121,7 @@
       "0": "查看所有已连接的邮箱和它们的 ID。先调用这个工具，就不用去控制台复制粘贴 UUID。",
       "1": "读取邮件：列出最近邮件的摘要、读取完整邮件、一次批量读取最多 50 封、跨服务商搜索、提取附件中的可读文本，或把原始邮件保存为 .eml 文件。",
       "2": "整理邮件：移动、复制、删除、标记或归档，可以逐封操作、批量操作，也可以直接对搜索结果操作。耗时较长的批量任务会报告进度，并且可以在控制台取消。",
-      "3": "写邮件：通过 Gmail API、Microsoft Graph 或 SMTP 发送新邮件、在原会话中回复或转发。可以按邮箱开启审批，让外发邮件先在控制台等待审批，再发出。",
+      "3": "写邮件：通过 SMTP、Microsoft Graph 或 Gmail API 发送新邮件、在原会话中回复或转发。可以按邮箱开启审批，让外发邮件先在控制台等待审批，再发出。",
       "4": "管理文件夹（在 Gmail 中是标签）：创建、重命名或删除，并可作为移动邮件的目标位置。已有的文件夹用 folder_list 读取。",
       "5": "草稿：创建、更新和发送保存在邮箱服务商那里的草稿，包括留在原会话中、等你过目的未发送回复。已保存的草稿用 draft_list 读取。",
       "6": "定时发送邮件，发出之前可以取消。排队中的邮件用 schedule_list 查看。",
@@ -196,7 +196,7 @@
           "读取、搜索、整理、起草、定时发送和发送",
           "发送前审核和审批",
           "用量分析",
-          "QQ邮箱、网易163/126邮箱、腾讯企业邮箱、阿里邮箱、Gmail、Outlook、iCloud、Fastmail 和任何 IMAP 邮箱",
+          "QQ邮箱、163邮箱、126邮箱、腾讯企业邮箱、阿里邮箱、Outlook、iCloud、Fastmail、Gmail 和任何 IMAP 邮箱",
           "API 密钥不限量",
           "帮助中心和邮件支持"
         ],
@@ -255,15 +255,15 @@
     "items": [
       {
         "q": "MCPEmails 是 IMAP MCP 服务器吗？",
-        "a": "是的。除了 Gmail 和 Outlook，还有通用的 IMAP 和 SMTP 连接方式，所以任何开通了 IMAP 的邮箱都能用：QQ邮箱、网易163邮箱、自有域名邮箱、主机商提供的邮箱、本地运营商的邮箱。服务器信息和授权码（或应用专用密码）只需填写一次，之后智能体通过 IMAP 读取邮件，通过你自己的 SMTP 服务器发送。"
+        "a": "是的。除了 Outlook 和 Gmail，还有通用的 IMAP 和 SMTP 连接方式，所以任何开启了 IMAP 服务的邮箱都能用：QQ邮箱、163邮箱、企业邮箱、自有域名邮箱、主机商提供的邮箱。服务器信息和授权码（或密码）只需填写一次，之后智能体通过 IMAP 读取邮件，通过你自己的 SMTP 服务器发送。"
       },
       {
         "q": "一个智能体可以同时处理多个邮箱吗？",
         "a": "可以。把每个邮箱都连接到同一个账户，智能体就能通过同一个服务器地址访问全部邮箱。它可以列出已连接的邮箱，为每个请求选择合适的邮箱，也可以在同一个对话里在客服邮箱和个人邮箱之间切换。能连接多少个邮箱，取决于你的套餐。"
       },
       {
-        "q": "怎样把邮件 MCP 连接器添加到 Claude 或 ChatGPT？",
-        "a": "在客户端的设置中添加自定义连接器，服务器地址填 https://mcpemails.com/api/mcp，然后登录并授权。支持 OAuth 的客户端不需要 API 密钥。同一个地址在 Cursor、VS Code 和其他 MCP 客户端中也能用。"
+        "q": "怎样把邮箱 MCP 服务器添加到 WorkBuddy、Kimi 或 Claude？",
+        "a": "在 AI 应用的设置中添加自定义连接器（有的应用叫插件或 MCP 服务器），服务器地址填 https://mcpemails.com/api/mcp，然后登录并授权。支持 OAuth 的应用不需要 API 密钥。同一个地址在豆包工作、千问办公、TRAE、Cursor、VS Code 和其他 MCP 客户端中也能用。ChatGPT 也支持，它和 Claude 都不在中国大陆和香港提供服务。"
       },
       {
         "q": "ChatGPT 的插件目录里有 MCPEmails 吗？",
@@ -274,12 +274,12 @@
         "a": "我们用不依赖 Cookie 的统计工具了解网站访问量，并用一个第一方 Cookie 了解网站改动对注册的影响。"
       },
       {
-        "q": "支持哪些 AI 客户端？",
-        "a": "任何兼容 MCP 的客户端。我们是标准的 streamable-http MCP 服务器，支持 OAuth 2.1、DCR 和 PKCE，所以同一个邮箱可以在 Claude、Cursor、VS Code、ChatGPT、Windsurf、n8n、Make、LibreChat 等客户端中使用。粘贴一个服务器地址就能连接，不用为每个应用重新配置一套。"
+        "q": "支持哪些 AI 应用？",
+        "a": "任何兼容 MCP 的客户端。在中国大陆可以使用、并且能添加远程 MCP 服务器的有 WorkBuddy、Kimi、豆包工作、DeepSeek Harness、千问办公、Qwen Code、TRAE（中国版）和 Cherry Studio，以及 OpenClaw、Hermes、Cline 这样的开发者工具。Claude、ChatGPT、Cursor、VS Code、n8n 等也支持，其中 Claude 和 ChatGPT 不在中国大陆和香港提供服务。截至 2026 年 12 月，豆包、DeepSeek 和千问的网页版与手机 App 不能添加自定义服务器，腾讯元宝里我们也没有找到这样的设置。"
       },
       {
         "q": "可以连接哪些邮箱？",
-        "a": "QQ邮箱、网易163/126邮箱用授权码连接，腾讯企业邮箱和阿里邮箱用邮箱密码或客户端专用密码连接。Gmail 和 Google Workspace 通过 IMAP 加 Google 应用专用密码连接；Outlook 和 Microsoft 365 使用 Microsoft 登录（工作或学校账户可能需要 IT 管理员先批准一次这个应用）；Fastmail（也可以用 Fastmail 登录）、iCloud、Yahoo、Zoho 和 Yandex 使用应用专用密码；其他邮箱都可以用通用的 IMAP/SMTP 连接。Business 包含 10 个邮箱，可以付费增加。"
+        "a": "QQ邮箱、163邮箱、126邮箱和新浪邮箱用授权码连接，腾讯企业邮箱用邮箱密码或客户端专用密码，阿里邮箱用邮箱密码或三方客户端安全密码。Outlook 和 Microsoft 365 使用 Microsoft 登录（工作或学校账户可能需要 IT 管理员先批准一次这个应用）；Fastmail 和 Zoho 使用各自的登录方式或应用专用密码；iCloud、Yahoo 和 Yandex 使用应用专用密码；Gmail 和 Google Workspace 通过 IMAP 加 Google 应用专用密码连接；其他邮箱都可以用通用的 IMAP/SMTP 连接。如果只用一个 QQ邮箱，腾讯自己的 QQ邮箱 MCP 服务也是一种选择；要让 AI 同时处理几个邮箱，或者在发送前审批，可以用 MCPEmails。Business 包含 10 个邮箱，可以付费增加。"
       },
       {
         "q": "我的邮件会存储在别的地方吗？",
@@ -295,16 +295,16 @@
       },
       {
         "q": "怎样连接邮箱？",
-        "a": "创建免费账户，连接你的邮箱（QQ邮箱、网易163邮箱填授权码，Gmail 用 Google 应用专用密码，Outlook 用 Microsoft 登录，其他邮箱粘贴应用专用密码），然后把 https://mcpemails.com/api/mcp 填到你的 AI 客户端中并授权。几分钟后，智能体就能用上这个邮箱。"
+        "a": "创建免费账户，连接你的邮箱（QQ邮箱、163邮箱填授权码，腾讯企业邮箱和阿里邮箱填邮箱密码或各自的客户端专用密码，Outlook 用 Microsoft 登录，Gmail 用 Google 应用专用密码），然后把 https://mcpemails.com/api/mcp 填到你的 AI 应用中并授权。几分钟后，智能体就能用上这个邮箱。"
       },
       {
         "q": "可以自托管吗？",
-        "a": "可以。MCPEmails 以 AGPL-3.0 许可证开源，托管服务运行的和你能自己运行的是同一个服务器。用一套 docker-compose 配置，大约五分钟就能让完整的 MCP 服务器和全部工具跑在你自己的数据库上，支持任何 IMAP 或 SMTP 邮箱。Gmail 和 Outlook 登录（OAuth）以及控制台只在托管服务中提供。"
+        "a": "可以。MCPEmails 以 AGPL-3.0 许可证开源，托管服务运行的和你能自己运行的是同一个服务器。用一套 docker-compose 配置，大约五分钟就能让同一个 MCP 服务器和它的核心邮件工具（读取、整理、发送、草稿、文件夹、定时发送、签名、联系人搜索）跑在你自己的数据库上，支持任何 IMAP 或 SMTP 邮箱。Outlook 和 Gmail 登录（OAuth）以及控制台只在托管服务中提供。"
       }
     ]
   },
   "footer": {
-    "tagline": "托管的 MCP 服务器，让 AI 智能体可以读取你的邮箱并用它发送邮件，读过的邮件从不存储。",
+    "tagline": "托管的邮箱 MCP 服务器，让 AI 智能体可以读取你的邮箱并用它发送邮件，读过的邮件从不存储。",
     "productHeading": "产品",
     "resourcesHeading": "资源",
     "companyHeading": "公司",
@@ -329,6 +329,7 @@
     "linkWithdrawal": "在此撤回合同",
     "linkCancel": "在此解除合同",
     "linkImpressum": "Impressum",
+    "linkChangelog": "更新日志",
     "copyright": "© 2026 MCPEmails.",
     "legal": "邮件实时读取，从不存储 · 登录凭据静态加密",
     "legalEntity": "MCPEmails 是 Albretsen AS 提供的服务。组织机构编号 938 702 373，地址：Håsteins gate 9, 5160 Laksevåg, Norway（挪威）。",

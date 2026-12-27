@@ -5,8 +5,9 @@ import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { Link } from '@/i18n/navigation';
 import { metaAlternates, localePath, APP_URL, OG_LOCALE, OG_IMAGE } from '@/i18n/seo';
 import { PROVIDER_CATEGORIES, featuredFirst } from '@/lib/connect/providers.mjs';
-import { providerDisplayName } from '@/lib/connect/display-name.mjs';
-import { categoryLabel } from './category-labels.mjs';
+import { otherNames, providerDisplayName } from '@/lib/connect/display-name.mjs';
+import { isLeadMailbox, leadFirst, leadMailboxes, mailboxOrder } from '@/lib/connect/locale-leads.mjs';
+import { LEAD_LABELS, categoryLabel } from './category-labels.mjs';
 import { releasedProviders } from '@/lib/connect/release.mjs';
 import { routing } from '@/i18n/routing';
 import { Nav, Footer } from '../../../components/marketing/Sections';
@@ -67,15 +68,25 @@ export default async function ConnectHubPage({ params }) {
   // link from here into an unopened wave would be the fastest way to teach a
   // crawler that these URLs 404.
   // Featured providers (Gmail, Outlook, Microsoft 365) lead their silo;
-  // everything else keeps registry order.
-  const available = featuredFirst(releasedProviders().filter((p) => p.locales.includes(locale)));
+  // everything else keeps registry order. A language with lead mailboxes of its
+  // own (the Chinese ones on /zh) puts those before all of them, in a group of
+  // their own, and names them once.
+  const available = leadFirst(
+    featuredFirst(releasedProviders().filter((p) => p.locales.includes(locale))),
+    mailboxOrder(locale),
+  );
   // Headings come from category-labels.mjs next to this page; the ids and
   // anchors (they are URLs) stay in providers.mjs.
-  const groups = PROVIDER_CATEGORIES.map((c) => ({
-    ...c,
-    label: categoryLabel(c.id, locale),
-    providers: available.filter((p) => p.category === c.id),
-  })).filter((g) => g.providers.length > 0);
+  const groups = [
+    { id: 'lead', anchor: 'china', label: LEAD_LABELS[locale], providers: available.filter((p) => isLeadMailbox(p.slug, locale)) },
+    ...PROVIDER_CATEGORIES.map((c) => ({
+      ...c,
+      label: categoryLabel(c.id, locale),
+      providers: available.filter((p) => p.category === c.id && !isLeadMailbox(p.slug, locale)),
+    })),
+  ].filter((g) => g.providers.length > 0);
+  const lead = leadMailboxes(locale);
+  const shortcuts = lead.length > 0 ? [...lead, 'outlook', 'imap'] : undefined;
   const url = localePath(locale, '/connect');
 
   const jsonLd = {
@@ -122,13 +133,18 @@ export default async function ConnectHubPage({ params }) {
           <ConnectDirectory
             groups={groups.map(({ id, anchor, label, providers }) => ({
               id, anchor, label,
-              providers: providers.map((p) => ({
-                slug: p.slug,
-                name: providerDisplayName(p, locale),
-                domain: p.domain,
-                host: p.imap?.host,
-              })),
+              providers: providers.map((p) => {
+                const terms = otherNames(p.slug, locale);
+                return {
+                  slug: p.slug,
+                  name: providerDisplayName(p, locale),
+                  domain: p.domain,
+                  host: p.imap?.host,
+                  ...(terms.length > 0 && { terms }),
+                };
+              }),
             }))}
+            shortcuts={shortcuts}
             copy={{
               title: t('title'),
               lead: t('lead', { count: available.length }),

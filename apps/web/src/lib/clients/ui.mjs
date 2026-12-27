@@ -376,6 +376,8 @@ const ZH = {
     breadcrumb: 'MCP 客户端',
     authOauth: 'OAuth',
     authKey: 'API 密钥',
+    // The headings over the three lists; English where a language has none (CLIENT_CATEGORIES).
+    groups: { assistant: 'AI 助手', editor: '代码编辑器和 IDE', terminal: '终端、命令行和脚本' },
   },
   page: {
     // The one-click install in the hero (install-links.mjs), on pages whose client has one.

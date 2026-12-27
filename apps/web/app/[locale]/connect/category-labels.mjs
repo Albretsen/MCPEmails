@@ -122,17 +122,20 @@ const LABELS = {
   },
   zh: {
     generic: '任意 IMAP 邮箱',
-    consumer: '个人网页邮箱',
+    consumer: '个人邮箱',
     privacy: '注重隐私的邮箱',
-    business: '企业与托管邮箱',
-    hosting: '提供邮箱的虚拟主机',
-    cpanel: 'cPanel 与共享主机',
+    business: '企业邮箱和托管邮箱',
+    hosting: '主机商邮箱',
+    cpanel: 'cPanel 和共享主机',
     selfhost: '自建邮件服务器',
-    isp: '互联网服务提供商',
-    regional: '区域与国际服务商',
+    isp: '宽带运营商邮箱',
+    regional: '各国和地区的邮箱',
     blocked: '受限或不支持',
   },
 };
+
+/** The heading over the mailboxes a language lists first (src/lib/connect/locale-leads.mjs). */
+export const LEAD_LABELS = Object.freeze({ zh: '国内邮箱' });
 
 /** The locales this module is written in (for the parity test). */
 export const CATEGORY_LABEL_LOCALES = Object.freeze(Object.keys(LABELS));

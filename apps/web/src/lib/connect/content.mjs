@@ -1,4 +1,5 @@
 import { getProvider, providerLocales } from './providers.mjs';
+import { withoutGaps } from './display-name.mjs';
 import { releasedProviderParams } from './release.mjs';
 
 /**
@@ -21,7 +22,7 @@ export async function getProviderContent(locale, slug) {
   if (!providerLocales(slug).includes(locale)) return null;
   try {
     const mod = await import(`./content/${locale}/${slug}.json`);
-    return mod.default;
+    return withoutGaps(mod.default, locale);
   } catch {
     return null;
   }

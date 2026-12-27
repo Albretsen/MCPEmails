@@ -2,8 +2,10 @@ import '../../../../styles/air/docs.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, docsJsonLd } from '@/i18n/seo';
 import DocsClient from '../../../../components/marketing/DocsClient';
+import { BaiduDates } from '../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { DOCS_UPDATED, pageDates } from '@/lib/seo/page-dates.mjs';
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -44,6 +46,7 @@ export default async function DocsPage({ params }) {
     ? t('meta.description')
     : 'Get started with MCPEmails in minutes. Quick-start guide, tool reference, and example responses for Gmail, Outlook and IMAP agents.';
   const jsonLd = docsJsonLd(locale, { title, description });
+  const dates = pageDates(locale, '/docs', DOCS_UPDATED['/docs']);
 
   return (
     <>
@@ -51,7 +54,8 @@ export default async function DocsPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <DocsClient />
+      <BaiduDates url={localePath(locale, '/docs')} title={title} description={description} dates={dates} />
+      <DocsClient dates={dates} />
     </>
   );
 }
