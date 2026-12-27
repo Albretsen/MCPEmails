@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'fixed',
+    title: 'Signing out closes the dashboard in every tab',
+    body: 'After you sign out, the Back button and any other open dashboard tab now take you to the sign-in page. Before, they could still show the dashboard, although you were signed out and nothing in it worked.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
     title: 'Busy NetEase business mailboxes stay connected',
     body:
       'When NetEase business mail turns away sign-ins because many requests arrive at once, MCPEmails now waits and tries again. Before, those requests failed and the inbox could be shown as needing to be reconnected although its password was right.',
