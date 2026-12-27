@@ -4,7 +4,8 @@
     "https://hermesagent.com/docs/user-guide/features/mcp",
     "https://hermesagent.com/docs/user-guide/features/skills?format=md",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)"
+    "apps/web/src/lib/clients/content/en/openclaw.json (shared limits and FAQ copy)",
+    "Hermes Agent v1.1.1 on a clean machine, 2026-12-27 (add starts the sign-in by itself; the device flow is refused)"
   ],
   "meta": {
     "title": "Connect Email to Hermes Agent: Remote MCP Server Setup",
@@ -18,7 +19,7 @@
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no password on disk",
     "meta2": "Email fetched live, never stored",
-    "answer": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, then hermes mcp login mcpemails and approve in the browser. Start a new session, or type /reload mcp in a running one, and ask Hermes to list your inboxes."
+    "answer": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth. It opens the MCPEmails approval page: choose the access level (it opens on Read-only) and approve, then press Enter in the terminal to enable the tools. Start a new session, or type /reload mcp in a running one, and ask Hermes to list your inboxes."
   },
   "method": {
     "title": "How Hermes connects: OAuth, no API key",
@@ -70,12 +71,12 @@
       "p": "Sign up at mcpemails.com, no card needed, and connect your mailbox under Dashboard, Inboxes. One inbox is free, forever."
     },
     {
-      "h": "Add the server",
-      "p": "Run <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. That writes an entry under <code>mcp_servers</code> in <code>~/.hermes/config.yaml</code> with the same <code>url</code> and <code>auth: oauth</code> keys, which you can also add by hand."
+      "h": "Run one command",
+      "p": "Run <code>hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth</code>. It opens the MCPEmails approval page in your browser and prints the link as well, then waits for you. A separate <code>hermes mcp login</code> is not needed."
     },
     {
-      "h": "Sign in from a terminal",
-      "p": "Run <code>hermes mcp login mcpemails</code> from a fresh terminal, follow the browser window to the MCPEmails consent screen and approve the scopes you want Hermes to hold. On a server with no browser, use <code>hermes mcp login mcpemails --flow device</code>."
+      "h": "Choose the access level and approve",
+      "p": "The page opens on <b>Read-only</b>, because Hermes asks for reading only. To let Hermes draft or send, pick <b>Standard</b>, <b>Full access</b> or <b>Custom</b> before you approve. Back in the terminal, Hermes lists the tools and asks whether to enable them: press Enter. That saves the entry under <code>mcp_servers</code> in <code>~/.hermes/config.yaml</code> with <code>url</code> and <code>auth: oauth</code>. Closing the terminal or answering <code>n</code> saves nothing."
     },
     {
       "h": "Load it and check",
@@ -84,12 +85,12 @@
   ],
   "gotchas": [
     {
-      "h": "Log in from a terminal, not mid-session",
-      "p": "Hermes reloads its config from inside a session with a short timeout, which a browser sign-in can outlast. Run <code>hermes mcp login mcpemails</code> in its own terminal, then reload."
+      "h": "No browser on the machine? Paste the address back",
+      "p": "Open the printed link in a browser on any computer and approve. The browser ends on a page that cannot load. Copy its full address, paste it into the terminal where Hermes waits and press Enter. This needs an interactive terminal; an SSH tunnel is the alternative."
     },
     {
       "h": "Everyone who can message the agent can use the mailbox",
-      "p": "The sign-in belongs to the agent, so anyone who can message it on Telegram, Discord or another channel can ask it to read your mail. Limit the agent to channels only you use, leave <code>send:email</code> off the consent screen if it should only read, or turn on human approval for the inbox so every send waits for a person."
+      "p": "The sign-in belongs to the agent, so anyone who can message it on Telegram, Discord or another channel can ask it to read your mail. Limit the agent to channels only you use, keep the approval page on <b>Read-only</b> if it should only read, or turn on human approval for the inbox so every send waits for a person. To approve more later, run <code>hermes mcp login mcpemails</code> and choose the wider level."
     },
     {
       "h": "Narrow the tools if you want",
@@ -108,7 +109,7 @@
   "faq": [
     {
       "q": "How do I connect email to Hermes Agent?",
-      "a": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, then hermes mcp login mcpemails and approve in the browser. Reload MCP in your session and Hermes has tools for reading, searching, drafting, sending, replying, forwarding, organizing and scheduling mail."
+      "a": "Run hermes mcp add mcpemails --url https://mcpemails.com/api/mcp --auth oauth, choose the access level on the approval page that opens and approve, then press Enter in the terminal to enable the tools. Start a new session, or reload MCP in a running one. Hermes can then read and search your mail, and draft or send if you chose a wider level."
     },
     {
       "q": "Why not an IMAP skill with my app password?",
@@ -116,7 +117,7 @@
     },
     {
       "q": "Can Hermes send email without me seeing it?",
-      "a": "Only if you let it. Sending needs the send:email scope, so a token without it cannot send. A workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
+      "a": "Only if you let it. Hermes asks for reading only, so the approval page opens on Read-only, and sending needs the send:email scope that comes with a wider level. A workspace owner or admin can set the inbox's Sending rule to Review before sending, and then each send waits until a person approves it."
     },
     {
       "q": "Which mailboxes can it reach?",

@@ -45,6 +45,13 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'fixed',
+    title: 'Saved drafts are shown in the chat where there is no draft card',
+    body:
+      'In assistants that do not show the editable draft card, such as Muse, Kimi and Perplexity, the assistant now shows you the recipients, the subject and the full text of a draft it saves, in the chat. Before, it could point you to a card that was not there, so you did not see what had been saved.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
     title: 'Signing out closes the dashboard in every tab',
     body: 'After you sign out, the Back button and any other open dashboard tab now take you to the sign-in page. Before, they could still show the dashboard, although you were signed out and nothing in it worked.',
   },
