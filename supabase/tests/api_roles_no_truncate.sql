@@ -37,7 +37,8 @@ WHERE c.relnamespace = 'public'::regnamespace
 CREATE TEMP VIEW _service_role_restricted AS
 SELECT unnest(ARRAY[
   'public.calendar_rollout', 'public.google_early_access',
-  'public.growth_projections', 'public.growth_projection_days'
+  'public.growth_projections', 'public.growth_projection_days',
+  'public.newsletter_rollout'
 ]::regclass[]) AS rel;
 
 SELECT is_empty(

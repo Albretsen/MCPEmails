@@ -5340,6 +5340,554 @@ export type Database = {
           },
         ]
       }
+      newsletter_access: {
+        Row: {
+          allowed: boolean
+          api_key_id: string
+          changed_at: string
+          changed_by: string | null
+          connection_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          allowed: boolean
+          api_key_id: string
+          changed_at?: string
+          changed_by?: string | null
+          connection_id: string
+        }
+        Update: {
+          allowed?: boolean
+          api_key_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          connection_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_access_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_access_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_access_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_connections: {
+        Row: {
+          account_id: string
+          account_name: string
+          brand_color: string | null
+          business_name: string | null
+          can_schedule: boolean
+          connected_by: string | null
+          created_at: string
+          id: string
+          logo_url: string | null
+          new_apps: boolean
+          overview: Json | null
+          overview_at: string | null
+          platform: string
+          platform_can_schedule: boolean | null
+          platform_plan: string | null
+          postal_address: string | null
+          reason: string | null
+          revision: string
+          secret: string
+          status: string
+          time_zone: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          account_name: string
+          brand_color?: string | null
+          business_name?: string | null
+          can_schedule?: boolean
+          connected_by?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          new_apps?: boolean
+          overview?: Json | null
+          overview_at?: string | null
+          platform: string
+          platform_can_schedule?: boolean | null
+          platform_plan?: string | null
+          postal_address?: string | null
+          reason?: string | null
+          revision?: string
+          secret: string
+          status?: string
+          time_zone?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          account_id?: string
+          account_name?: string
+          brand_color?: string | null
+          business_name?: string | null
+          can_schedule?: boolean
+          connected_by?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          new_apps?: boolean
+          overview?: Json | null
+          overview_at?: string | null
+          platform?: string
+          platform_can_schedule?: boolean | null
+          platform_plan?: string | null
+          postal_address?: string | null
+          reason?: string | null
+          revision?: string
+          secret?: string
+          status?: string
+          time_zone?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_connections_connected_by_fkey"
+            columns: ["connected_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "newsletter_connections_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_list_consents: {
+        Row: {
+          confirmed_at: string
+          confirmed_by: string | null
+          connection_id: string
+          list_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          confirmed_at?: string
+          confirmed_by?: string | null
+          connection_id: string
+          list_id: string
+        }
+        Update: {
+          confirmed_at?: string
+          confirmed_by?: string | null
+          connection_id?: string
+          list_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_list_consents_confirmed_by_fkey"
+            columns: ["confirmed_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_list_consents_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_connections"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_practice: {
+        Row: {
+          account_id: string
+          data: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          account_id: string
+          data?: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          account_id?: string
+          data?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      newsletter_requests: {
+        Row: {
+          app_name: string | null
+          approved_hash: string | null
+          asked: NonNullable<Json>
+          asked_by: string | null
+          asked_by_key: string | null
+          asked_hash: string | null
+          asked_notice_at: string | null
+          connection_id: string
+          created_at: string
+          decided_at: string | null
+          decided_by: string | null
+          dropped_at: string | null
+          dropped_notice_at: string | null
+          ended_notice_at: string | null
+          expires_at: string
+          failure: string | null
+          id: string
+          kind: string
+          list_id: string
+          list_name: string
+          newsletter_id: string | null
+          not_found: number
+          note: string | null
+          part_id: string | null
+          part_name: string | null
+          payload: string | null
+          people: number | null
+          reminder_notice_at: string | null
+          removed: number
+          send_at: string | null
+          status: string
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name?: string | null
+          approved_hash?: string | null
+          asked?: NonNullable<Json>
+          asked_by?: string | null
+          asked_by_key?: string | null
+          asked_hash?: string | null
+          asked_notice_at?: string | null
+          connection_id: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          dropped_at?: string | null
+          dropped_notice_at?: string | null
+          ended_notice_at?: string | null
+          expires_at: string
+          failure?: string | null
+          id?: string
+          kind?: string
+          list_id: string
+          list_name: string
+          newsletter_id?: string | null
+          not_found?: number
+          note?: string | null
+          part_id?: string | null
+          part_name?: string | null
+          payload?: string | null
+          people?: number | null
+          reminder_notice_at?: string | null
+          removed?: number
+          send_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          app_name?: string | null
+          approved_hash?: string | null
+          asked?: NonNullable<Json>
+          asked_by?: string | null
+          asked_by_key?: string | null
+          asked_hash?: string | null
+          asked_notice_at?: string | null
+          connection_id?: string
+          created_at?: string
+          decided_at?: string | null
+          decided_by?: string | null
+          dropped_at?: string | null
+          dropped_notice_at?: string | null
+          ended_notice_at?: string | null
+          expires_at?: string
+          failure?: string | null
+          id?: string
+          kind?: string
+          list_id?: string
+          list_name?: string
+          newsletter_id?: string | null
+          not_found?: number
+          note?: string | null
+          part_id?: string | null
+          part_name?: string | null
+          payload?: string | null
+          people?: number | null
+          reminder_notice_at?: string | null
+          removed?: number
+          send_at?: string | null
+          status?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletter_requests_asked_by_fkey"
+            columns: ["asked_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_asked_by_key_fkey"
+            columns: ["asked_by_key"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_decided_by_fkey"
+            columns: ["decided_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_newsletter_id_fkey"
+            columns: ["newsletter_id"]
+            isOneToOne: false
+            referencedRelation: "newsletters"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "newsletter_requests_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      newsletter_rollout: {
+        Row: {
+          blocked_workspace_ids: string[]
+          chatgpt: boolean
+          enabled: boolean
+          id: boolean
+          platforms: string[]
+          removals: boolean
+          scheduling: boolean
+          workspace_ids: string[] | null
+        }
+        ComputedFields: never
+        Insert: {
+          blocked_workspace_ids?: string[]
+          chatgpt?: boolean
+          enabled?: boolean
+          id?: boolean
+          platforms?: string[]
+          removals?: boolean
+          scheduling?: boolean
+          workspace_ids?: string[] | null
+        }
+        Update: {
+          blocked_workspace_ids?: string[]
+          chatgpt?: boolean
+          enabled?: boolean
+          id?: boolean
+          platforms?: string[]
+          removals?: boolean
+          scheduling?: boolean
+          workspace_ids?: string[] | null
+        }
+        Relationships: []
+      }
+      newsletters: {
+        Row: {
+          app_name: string | null
+          body: string
+          connection_id: string
+          created_at: string
+          created_by: string | null
+          created_by_key: string | null
+          edit_url: string | null
+          from_email: string
+          from_name: string
+          id: string
+          language: string
+          list_id: string
+          list_name: string
+          look_hash: string | null
+          next_check_at: string | null
+          own_html: boolean
+          part_id: string | null
+          part_name: string | null
+          people: number | null
+          platform_hash: string
+          platform_id: string
+          preview_text: string
+          reply_to: string
+          send_at: string | null
+          sent_at: string | null
+          status: string
+          subject: string
+          test_at: string | null
+          test_hash: string | null
+          test_to: string | null
+          totals: Json | null
+          totals_at: string | null
+          unconfirmed: string[]
+          updated_at: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          app_name?: string | null
+          body: string
+          connection_id: string
+          created_at?: string
+          created_by?: string | null
+          created_by_key?: string | null
+          edit_url?: string | null
+          from_email: string
+          from_name: string
+          id?: string
+          language?: string
+          list_id: string
+          list_name: string
+          look_hash?: string | null
+          next_check_at?: string | null
+          own_html?: boolean
+          part_id?: string | null
+          part_name?: string | null
+          people?: number | null
+          platform_hash: string
+          platform_id: string
+          preview_text?: string
+          reply_to: string
+          send_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject: string
+          test_at?: string | null
+          test_hash?: string | null
+          test_to?: string | null
+          totals?: Json | null
+          totals_at?: string | null
+          unconfirmed?: string[]
+          updated_at?: string
+          workspace_id: string
+        }
+        Update: {
+          app_name?: string | null
+          body?: string
+          connection_id?: string
+          created_at?: string
+          created_by?: string | null
+          created_by_key?: string | null
+          edit_url?: string | null
+          from_email?: string
+          from_name?: string
+          id?: string
+          language?: string
+          list_id?: string
+          list_name?: string
+          look_hash?: string | null
+          next_check_at?: string | null
+          own_html?: boolean
+          part_id?: string | null
+          part_name?: string | null
+          people?: number | null
+          platform_hash?: string
+          platform_id?: string
+          preview_text?: string
+          reply_to?: string
+          send_at?: string | null
+          sent_at?: string | null
+          status?: string
+          subject?: string
+          test_at?: string | null
+          test_hash?: string | null
+          test_to?: string | null
+          totals?: Json | null
+          totals_at?: string | null
+          unconfirmed?: string[]
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "newsletters_connection_id_fkey"
+            columns: ["connection_id"]
+            isOneToOne: false
+            referencedRelation: "newsletter_connections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletters_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletters_created_by_key_fkey"
+            columns: ["created_by_key"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "newsletters_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "newsletters_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       no_approval_rule_automations: {
         Row: {
           confirmed_at: string
@@ -9381,6 +9929,20 @@ export type Database = {
         }
       }
       claim_inbox_review: { Args: Record<PropertyKey, never>; Returns: Json }
+      claim_newsletter_checks: {
+        Args: { p_limit?: number }
+        Returns: {
+          newsletter_id: string
+        }[]
+      }
+      claim_newsletter_notices: {
+        Args: { p_limit?: number }
+        Returns: {
+          notice: string
+          request_id: string
+          workspace_id: string
+        }[]
+      }
       claim_onboarding_welcome: {
         Args: { p_workspace_id: string }
         Returns: boolean
@@ -9501,6 +10063,10 @@ export type Database = {
       }
       dispatch_morning_briefs: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      dispatch_newsletters: {
+        Args: never
         Returns: undefined
       }
       dispatch_onboarding_morning_brief: {
@@ -9625,6 +10191,10 @@ export type Database = {
       experiment_variants_valid: {
         Args: { p_variants: Json }
         Returns: boolean
+      }
+      expire_newsletter_requests: {
+        Args: never
+        Returns: number
       }
       expire_workspace_invites: {
         Args: Record<PropertyKey, never>

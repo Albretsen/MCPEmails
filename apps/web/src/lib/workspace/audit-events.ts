@@ -51,6 +51,19 @@ export const WORKSPACE_AUDIT_KINDS = [
   'calendar_event_rescheduled',
   'calendar_event_cancelled',
   'calendar_rsvp_saved',
+  // Newsletters (20261227100000, section 6).
+  'newsletter_connected',
+  'newsletter_reconnected',
+  'newsletter_disconnected',
+  'newsletter_settings_changed',
+  'newsletter_access_changed',
+  'newsletter_list_confirmed',
+  'newsletter_approved',
+  'newsletter_rejected',
+  'newsletter_time_changed',
+  'newsletter_cancelled',
+  'newsletter_removal_approved',
+  'newsletter_removal_rejected',
 ] as const;
 
 export type WorkspaceAuditKind = (typeof WORKSPACE_AUDIT_KINDS)[number];

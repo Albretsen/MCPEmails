@@ -765,6 +765,7 @@ import {
   decideProFeatureAccess,
   hasProFeatureSurface,
   hideProFeaturesFromListing,
+  isProFeaturePlan,
   isProFeatureTool,
   PRO_FEATURE_ARGS,
   PRO_FEATURE_ERROR_CODE,
@@ -973,6 +974,11 @@ import { calendarEnabled } from "./calendar-rollout.ts";
 import { getRollout } from "./calendar-edge.ts";
 import { calendarCall, calendarListing } from "./calendar/service.ts";
 import { calendarTools } from "./calendar/model.ts";
+import { newsletterCall, type NewsletterHost, newsletterListing } from "./newsletters/service.ts";
+import { isNewsletterTool, newsletterTools } from "./newsletters/tools.ts";
+import { NEWSLETTERS_OFF, readNewsletterPolicy } from "./newsletters/rollout.ts";
+import { publicHost } from "./newsletters/links.ts";
+import { guardHttpsHost } from "./host-guard.ts";
 import { decryptStoredToken, encryptForStorage } from "./storage-crypto.ts";
 import { xoauth2Credential } from "./imap-xoauth2.ts";
 import {
@@ -1531,6 +1537,39 @@ function noteForResult(note: string): void {
 const calendarAvailable = calendarEnabled(Deno.env.get("APP_URL"), Deno.env.get("CALENDAR_CONTACTS_RELEASE"));
 function calendarAccessEnabled(key: ApiKeyRow) {
   return calendarAvailable && !key.directory_grant && !key.credentialScopeUnavailable;
+}
+
+/** Whether newsletters are on is a database row (newsletters/rollout.ts), read inside each call. */
+function mayUseNewsletters(key: ApiKeyRow) {
+  return !INTROSPECTION_ONLY && !!key.created_by && !key.directory_grant && !key.credentialScopeUnavailable;
+}
+
+/** What the newsletter tools may ask of this server, for one key. */
+function newsletterHost(key: ApiKeyRow): NewsletterHost {
+  return {
+    deps: {
+      db: supabase, encrypt: encryptForStorage, decrypt: decryptStoredToken, fetch, now: () => new Date(), appUrl: APP_URL,
+      env: (name) => Deno.env.get(name), hostAllowed: publicHost(guardHttpsHost),
+    },
+    planAllows: async () => {
+      const { plan } = await proFeatureAccess(key);
+      return plan === null ? null : isProFeaturePlan(plan);
+    },
+    inboxes: async () => {
+      if (key.inbox_ids?.length === 0) return [];
+      let query = supabase.from("inboxes").select("id,email_address").eq("workspace_id", key.workspace_id)
+        .is("deleted_at", null).is("parked_at", null).eq("status", "active").order("created_at", { ascending: true });
+      if (key.inbox_ids) query = query.in("id", key.inbox_ids);
+      const { data } = await query;
+      return ((data ?? []) as { id: string; email_address: string }[]).map((i) => ({ id: i.id, address: i.email_address }));
+    },
+    emails: async (inboxId, messageIds) => {
+      if (!key.scopes.includes("read:email")) return [];
+      const { result } = await executeReadEmails({ inbox_id: inboxId, message_ids: messageIds, body_max_chars: 4000 }, key);
+      const read = (result as { structuredContent?: { messages?: ReadEmailResult[] } }).structuredContent?.messages ?? [];
+      return read.map((m) => ({ name: m.from.name, address: m.from.email, text: m.body_text ?? "" }));
+    },
+  };
 }
 
 /**
@@ -12287,7 +12326,7 @@ const PER_OPERATION_LISTING: ToolDefinition[] = PER_OPERATION_TOOLS.filter(
 // so a card-only deploy still waits for the first card-bearing call.
 const listingBuild = listingBuildId(REVIEW_CARD_BUILD_ID, {
   release: calendarAvailable ? Deno.env.get("CALENDAR_CONTACTS_RELEASE") ?? "staging" : "off",
-  tools: [...TOOL_REGISTRY, ...PER_OPERATION_LISTING, ...calendarTools, ...contactTools]
+  tools: [...TOOL_REGISTRY, ...PER_OPERATION_LISTING, ...calendarTools, ...contactTools, ...newsletterTools]
     .map((tool) => {
       const listed = serializeToolForList(tool);
       delete listed._meta;
@@ -39192,12 +39231,13 @@ async function handleToolsList(
   // `surface` is started here and only taken further down.
   // The Pro gate joins them only when some Pro tool or argument exists to hide;
   // until then tools/list makes no extra read.
-  const [surface, subscriptions, proAccess] = await Promise.all([
+  const [surface, subscriptions, proAccess, newsletters] = await Promise.all([
     listingSurface(apiKey),
     workspaceSubscriptionCleanupEnabled(apiKey.workspace_id, apiKey),
     // Always read since cross-inbox search (a Pro VALUE, inbox_id "all") has
     // listing changes of its own; memoised, so one read per request.
     proFeatureAccess(apiKey),
+    mayUseNewsletters(apiKey) ? readNewsletterPolicy(supabase, apiKey.workspace_id, APP_URL) : NEWSLETTERS_OFF,
   ]);
   const perOperation = surface === "per_operation";
   const baseGates = await keyReviewCardGates(apiKey, supabase, perOperation);
@@ -39286,6 +39326,9 @@ async function handleToolsList(
         listed.push(...await contactWriteListing(supabase, apiKey, policy));
       }
     }
+  }
+  if (newsletters.enabled) {
+    listed.push(...await newsletterListing(supabase, newsletters, apiKey, perOperation && isOAuthIssuedKey(apiKey)));
   }
   const visibleTools = withListingCardMeta(
     advertiseCrossInboxSearch(
@@ -39735,6 +39778,9 @@ async function runExecutor(
       return await executeReadEmail(args, apiKeyIn);
     });
   }
+  if (isNewsletterTool(dispatchName)) {
+    return mayUseNewsletters(apiKeyIn) ? await newsletterCall(newsletterHost(apiKeyIn), apiKeyIn, dispatchName, rawArgs) : null;
+  }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
   const apiKey = gate.apiKey;
@@ -40084,7 +40130,8 @@ async function handleToolsCall(
   // operations. See PER_OPERATION_LISTING.
   let tool: ToolDefinition | undefined = TOOL_REGISTRY.find((t) => t.name === toolName) ??
     PER_OPERATION_ONLY_TOOLS.get(toolName) ??
-    (calendarAccessEnabled(apiKey) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined);
+    (calendarAccessEnabled(apiKey) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined) ??
+    (mayUseNewsletters(apiKey) ? newsletterTools.find((t) => t.name === toolName) : undefined);
   if (onInboxSurface() && !isInboxTool(toolName)) tool = undefined;
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
@@ -40517,7 +40564,9 @@ async function handleToolsCall(
   const calendarGrant = calendarTool?.securityScopes.length === 0;
   // listBooks applies the same per-key check. Missing dashboard grants
   // cannot be fixed by requesting a read:contacts OAuth scope.
-  let scopeAuthorized = calendarGrant || toolName === addressBookList.name || apiKey.scopes.includes(effectiveScope) ||
+  // Newsletters: an owner or admin gives each app access to each account, and
+  // newsletterCall checks it. No email scope stands for it.
+  let scopeAuthorized = calendarGrant || isNewsletterTool(toolName) || toolName === addressBookList.name || apiKey.scopes.includes(effectiveScope) ||
     (effectiveAltScopes?.some((s) => apiKey.scopes.includes(s)) ?? false) ||
     (toolName === "contact_search" && calendarAccessEnabled(apiKey) && await hasAddressBook(supabase, apiKey));
   // Trash is email_delete's destination, so it takes email_delete's scope. The

@@ -65,6 +65,7 @@ import {
   supersededBy,
 } from "../store";
 import { Automation } from "./Automation";
+import { Newsletter } from "./Newsletter";
 import { BulkPlan } from "./BulkPlan";
 import { DraftEditor, type DraftPatch } from "./DraftEditor";
 import { DraftReadLine } from "./DraftReadLine";
@@ -1185,6 +1186,9 @@ export function App(props: { bridge: HostBridge }) {
       // `email_compose` too. `resultNote` (plain-result.ts) words the ones it
       // recognises; a plain successful send never gets here, it is a receipt.
       if (store.resultStatus === "foreign") {
+        if (store.newsletter) {
+          return <Newsletter seed={store.newsletter} bridge={bridge} />;
+        }
         if (store.automation) {
           return (
             <Automation

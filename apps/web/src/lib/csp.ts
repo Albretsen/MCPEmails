@@ -155,6 +155,13 @@ export function extraConnectSrc(pathname: string | undefined): string[] {
   return EXTRA_CONNECT_SRC.filter((entry) => entry.path.test(pathname)).flatMap((entry) => entry.origins);
 }
 
+/**
+ * The two pages that preview a newsletter in a sandboxed srcdoc frame. Such a
+ * frame inherits this policy, and a newsletter's pictures live wherever its
+ * sender put them.
+ */
+const REMOTE_PICTURES = /^\/(?:approvals\/[0-9a-f]{8}-[0-9a-f-]{27}|newsletters\/[A-Za-z0-9_-]+)\/?$/i;
+
 export async function buildContentSecurityPolicy(nonce: string, pathname?: string): Promise<string> {
   const isProduction = process.env.NODE_ENV === 'production';
 
@@ -174,7 +181,7 @@ export async function buildContentSecurityPolicy(nonce: string, pathname?: strin
     "default-src 'self'",
     `script-src ${scriptSrc.join(' ')}`,
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com",
+    "img-src 'self' data: blob: https://*.supabase.co https://lh3.googleusercontent.com https://avatars.githubusercontent.com" + (pathname && REMOTE_PICTURES.test(pathname) ? ' https:' : ''),
     ["connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.stripe.com",
       ...(process.env.APP_ENV === 'staging' || process.env.NEXT_PUBLIC_APP_ENV === 'staging'
         ? [] : ['https://eu.i.posthog.com']),

@@ -536,3 +536,64 @@ export function isEnvelope(value: unknown): value is Envelope {
 export function isSupportedVersion(v: string): boolean {
   return v === SCHEMA_VERSION || v === DEFERRED_BODY_SCHEMA_VERSION;
 }
+
+// ---- newsletters ------------------------------------------------------------
+// The answer of the newsletter tools (mcp-server/newsletters/answers.ts), as
+// plain-result.ts#newsletterData admits it: every string capped, every list
+// capped, every URL https or gone. Not an envelope; the card owns its state.
+
+export type NewsletterStatus =
+  | "draft" | "waiting_for_approval" | "scheduled" | "sending" | "sent"
+  | "rejected" | "expired" | "cancelled" | "unknown" | "gone" | "done";
+
+export interface NewsletterData {
+  kind: "newsletter" | "unsubscribe";
+  /** `newsletter_id`, or `request_id` on an unsubscribe request. */
+  id: string;
+  status: NewsletterStatus;
+  sentToList: boolean;
+  /** The server's own sentence about the state. */
+  say: string;
+  /** Ms; 0 when the answer does not say when it was made. */
+  checkedAt: number;
+  platform: string;
+  account: string;
+  list: string;
+  part: string;
+  people: number | null;
+  asked: number | null;
+  from: string;
+  subject: string;
+  previewText: string;
+  excerpt: string;
+  facts: string[];
+  hosts: Array<{ host: string; n: number }>;
+  /** `sender` null: the platform does not say. */
+  checks: { unsubscribe: boolean; address: boolean; sender: boolean | null } | null;
+  problems: string[];
+  /** The codes of those, so a failed check is not said twice. */
+  problemCodes: string[];
+  /** What does not stop it but should be looked at, such as a date that does not match its weekday. */
+  warnings: string[];
+  sendAt: string;
+  sentAt: string;
+  test: { to: string; at: string; current: boolean } | null;
+  reviewUrl: string;
+  expires: string;
+  decided: string;
+  note: string;
+  cancelUntil: string;
+  totals: { nums: Array<[string, number]>; asOf: string } | null;
+  editUrl: string;
+  viewUrl: string;
+  can: { test: boolean; approve: boolean; cancel: boolean };
+  requestWithdrawn: boolean;
+  scheduleElsewhere: boolean;
+  /** Unsubscribe requests only. */
+  removed: boolean;
+  /** Taken off so far; null when the answer does not say. */
+  removedCount: number | null;
+  notFoundCount: number;
+  persons: Array<{ name: string; email: string; quote: string }>;
+  morePersons: number;
+}

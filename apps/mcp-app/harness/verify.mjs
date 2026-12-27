@@ -146,6 +146,7 @@ const SUITES = [
   // DOM-free: the layer-1 deny-list in src/sanitize.ts against its old regex
   // chain (kept verbatim as an oracle), plus 512 KB timing on hostile shapes.
   ["sanitize layer 1", "sanitize.test.mjs"],
+  ["newsletter", "newsletter.test.mjs"],
 ];
 
 // Every *.test.mjs in this folder must be listed above. The count used to be
@@ -195,6 +196,7 @@ const DOM_LANE = new Set([
   "draft-layout.test.mjs",
   "draft-fields.test.mjs",
   "subscription-plan.test.mjs",
+  "newsletter.test.mjs",
 ]);
 
 const outcomes = new Array(SUITES.length);

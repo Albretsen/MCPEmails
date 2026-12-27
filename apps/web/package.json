@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test:newsletters": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/dashboard/newsletters/newsletters.test.mjs",
+    "test:newsletters-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/dashboard/newsletters/newsletters-ui.test.mjs",
+    "test:newsletter-page": "node --test --experimental-transform-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/newsletters/page.test.ts src/lib/newsletters/notices.test.ts",
+    "test:newsletter-page-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs components/newsletters/newsletter-page.test.mjs",
     "test:calendar": "node --test --experimental-strip-types app/dashboard/calendars/custom-dav.test.mjs app/dashboard/calendars/permissions.test.mjs app/dashboard/calendars/health.test.mjs app/dashboard/calendars/review.test.mjs app/dashboard/contacts/policy.test.mjs app/dashboard/contacts/carddav.test.mjs",
     "test:calendar-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/dashboard/calendars/panel.test.mjs app/dashboard/contacts/directory.test.mjs",
     "dev": "node -e \"try{const{pid}=JSON.parse(require('fs').readFileSync('.next/dev/lock','utf8'));process.kill(pid,'SIGKILL')}catch(e){}\"; next dev",

@@ -3,6 +3,7 @@
 import { calendarEnabled } from '../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { useState, useEffect, useRef } from 'react';
 import { directoryCopy } from '../../app/dashboard/contacts/directory-copy.mjs';
+import { navLabels } from '../../app/dashboard/newsletters/copy.mjs';
 import { useLocale, useTranslations } from 'next-intl';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Avatar } from '../Primitives';
@@ -30,6 +31,7 @@ const airNavIcons = {
   calendars: <g><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18M8 15h3"/></g>,
   invoices: <path d="M5 3h14v18l-3.5-2-3.5 2-3.5-2L5 21zM9 8h6m-6 4h4"/>,
   automations: <path d="M14 2 4 14h7l-1 8 10-12h-7z"/>,
+  newsletters: <path d="M4 4h13v16H6a2 2 0 0 1-2-2zm13 5h3v9a2 2 0 0 1-2 2h-1M7 8h7v3H7zm0 7h7"/>,
   settings: <g><path d="M3 7h3m6 0h9M3 17h9m6 0h3"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></g>,
   security: <path d="m12 2 8 3v6q0 7-8 11-8-4-8-11V5zM12 10v4"/>,
   help: <g><circle cx="12" cy="12" r="9"/><path d="M9.2 9a2.8 2.6 0 1 1 4 2.4Q12 12 12 13.5M12 17h.01"/></g>,
@@ -50,7 +52,7 @@ function prepareCalendars() {
 
 function NavIcon({ id, fallback }) {
   const air = useAirDashboard();
-  if (!air && !["contacts", "calendars"].includes(id)) return <Icon name={fallback} size={16} />;
+  if (!air && !["contacts", "calendars", "newsletters"].includes(id)) return <Icon name={fallback} size={16} />;
   return (
     <svg className="icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
          fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -157,7 +159,9 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
     if (onClose) onClose();
   }
 
-  const tools = directoryCopy(useLocale());
+  const locale = useLocale();
+  const tools = directoryCopy(locale);
+  const news = workspace?.newsletters ? [{ id: 'newsletters', label: navLabels[locale] ?? navLabels.en, count: workspace.newsletters.waiting || undefined }] : [];
   const showCalendarTools = calendarEnabled(process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_CALENDAR_CONTACTS_RELEASE);
   const invoice = { id: 'invoices', label: tr('sidebar.navInvoices'), icon: 'invoice' };
   const items = [
@@ -319,10 +323,10 @@ export function Sidebar({ route, setRoute, counts, user, workspace, workspaces =
         <nav className="nav">
           <div className="section-label">{tr('sidebar.sectionWorkspace')}</div>
           {items.map(navItem)}
-          {showCalendarTools && <>
+          {(showCalendarTools || news.length > 0) && <>
             <div className="section-label">{tools.tools}</div>
-            {[invoice, { id: 'contacts', label: tools.contacts },
-              { id: 'calendars', label: tools.calendar }].map(navItem)}
+            {[...(showCalendarTools ? [invoice, { id: 'contacts', label: tools.contacts },
+              { id: 'calendars', label: tools.calendar }] : []), ...news].map(navItem)}
           </>}
           <div className="section-label">{tr('sidebar.sectionAccount')}</div>
           {settings.map(it => (
@@ -464,7 +468,8 @@ function TopbarMcpLink({ url }) {
 }
 
 export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sidebarOpen }) {
-  const tools = directoryCopy(useLocale());
+  const locale = useLocale();
+  const tools = directoryCopy(locale);
   const tr = useTranslations('dashboardChrome');
   const air = useAirDashboard();
   const labels = {
@@ -479,6 +484,7 @@ export function Topbar({ route, workspace, mcpUrl, onMenuOpen, onOpenSearch, sid
     calendars: tools.calendar,
     invoices: tr('sidebar.navInvoices'),
     automations: tr('sidebar.navAutomations'),
+    newsletters: navLabels[locale] ?? navLabels.en,
     invite: tr('sidebar.navInvite'),
     settings: tr('sidebar.navSettings'),
     security: tr('sidebar.navSecurity'),

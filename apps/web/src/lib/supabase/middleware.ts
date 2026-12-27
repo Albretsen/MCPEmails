@@ -163,7 +163,7 @@ function isProtectedPath(pathname: string): boolean {
   // an unauthenticated visitor (or a preview bot) must never see the review.
   // The page re-checks auth itself; this is the outer layer, not the only one.
   // /onboarding is the post-signup setup flow; it re-checks auth itself.
-  const protectedPrefixes = ['/dashboard', '/settings', '/approvals', '/onboarding'];
+  const protectedPrefixes = ['/dashboard', '/settings', '/approvals', '/newsletters/', '/onboarding'];
   return protectedPrefixes.some((prefix) => pathname.startsWith(prefix));
 }
 

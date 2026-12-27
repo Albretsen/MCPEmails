@@ -4,6 +4,7 @@ import { createServiceRoleClient } from '@/lib/supabase/service';
 import { issueCsrfToken } from '@/lib/oauth/csrf';
 import { loadApprovalForReview } from '@/lib/approvals/review';
 import { ApprovalReview } from '../../../components/approvals/ApprovalReview';
+import { newsletterRequestPage } from '../../../components/newsletters/RequestPage';
 
 /**
  * The authenticated send-review page.
@@ -60,7 +61,12 @@ export default async function ApprovalReviewPage({ params }) {
   const db = createServiceRoleClient();
   const review = await loadApprovalForReview(db, id, user.id);
 
-  if (review === 'not_found') notFound();
+  if (review === 'not_found') {
+    // Not a held send: it may be a newsletter waiting for approval.
+    const newsletter = await newsletterRequestPage(id);
+    if (newsletter) return newsletter;
+    notFound();
+  }
 
   // Only mint a CSRF token when there is actually something to decide. The
   // token is single-use and user-bound; a read-only render never gets one.

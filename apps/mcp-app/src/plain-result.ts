@@ -41,7 +41,7 @@
 // ---------------------------------------------------------------------------
 
 import type { ToolResultParams } from "./bridge";
-import { SCHEMA_VERSION, type Envelope } from "./contract";
+import { SCHEMA_VERSION, type Envelope, type NewsletterData } from "./contract";
 import { formatDateTime } from "./format";
 import { neutralizeDeep } from "./sanitize";
 
@@ -208,4 +208,101 @@ export function automationSeed(
     capped: p.matched >= p.capped_at,
     matches: p.matches.slice(0, 5),
   });
+}
+
+const NEWSLETTER_STATUSES = [
+  "draft", "waiting_for_approval", "scheduled", "sending", "sent",
+  "rejected", "expired", "cancelled", "unknown", "gone", "done",
+];
+
+/**
+ * A newsletter answer (`card: "newsletter"`, schema 1), or null. All of it is
+ * hostile input: wrong types read as empty, strings and lists are capped, and
+ * only https links survive. An answer without an id or a known status is null.
+ */
+export function newsletterData(sc: unknown): NewsletterData | null {
+  const obj = (v: unknown): Plain => (v && typeof v === "object" ? (v as Plain) : {});
+  const p: Plain = neutralizeDeep(obj(sc));
+  if (p.card !== "newsletter" || p.schema_version !== 1) return null;
+  const s = (v: unknown, max = 200) => (typeof v === "string" ? v.slice(0, max) : "");
+  const num = (v: unknown) => (typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null);
+  const list = (v: unknown, max: number): any[] => (Array.isArray(v) ? v.slice(0, max) : []);
+  const url = (v: unknown) => (typeof v === "string" && v.length <= 2000 && /^https:\/\//i.test(v) ? v : "");
+  const unsub = p.kind === "unsubscribe";
+  const id = s(unsub ? p.request_id : p.newsletter_id, 80);
+  if ((!unsub && p.kind !== "newsletter") || !id || !NEWSLETTER_STATUSES.includes(p.status)) return null;
+  const l = obj(p.list);
+  const a = obj(p.approval);
+  const t = obj(p.test);
+  const c = obj(p.checks);
+  const totals = obj(p.totals);
+  const hosts = new Map<string, number>();
+  for (const link of list(p.links, 100)) {
+    // The real destination, from the address itself where it has a host.
+    let host = "";
+    try {
+      host = new URL(String(link?.url)).hostname;
+    } catch {
+      /* not an address: the server's word for it */
+    }
+    host = s(host || link?.host, 80);
+    if (host) hosts.set(host, (hosts.get(host) ?? 0) + 1);
+  }
+  const from = obj(p.from);
+  const persons = list(p.people, 500);
+  const blocking = list(p.problems, 20).filter((x) => x?.blocks === true);
+  const nums: Array<[string, number]> = [];
+  for (const [key, label] of [["delivered", "Delivered"], ["clicked", "Clicked"], ["unsubscribed", "Unsubscribed"], ["bounced", "Not delivered"]]) {
+    const n = num(totals[key]);
+    if (n !== null) nums.push([label, n]);
+  }
+  return {
+    kind: unsub ? "unsubscribe" : "newsletter",
+    id,
+    status: p.status,
+    sentToList: p.sent_to_list === true,
+    say: s(p.say, 600),
+    checkedAt: Date.parse(s(p.checked_at, 40)) || 0,
+    platform: s(obj(p.platform).name, 40) || "your platform",
+    account: s(p.account_name, 80),
+    list: s(l.name, 100),
+    part: s(l.part_name, 100),
+    people: num(l.people),
+    asked: num(l.people_when_asked),
+    from: [s(from.name, 80), s(from.email, 120)].filter(Boolean).join(" · "),
+    subject: s(p.subject),
+    previewText: s(p.preview_text),
+    // Blank lines would use up the clamped lines.
+    excerpt: s(p.excerpt, 400).replace(/\n\s*\n/g, "\n"),
+    facts: list(p.facts_to_check, 100).map((f) => s(f?.text, 60)).filter(Boolean),
+    hosts: [...hosts].map(([host, n]) => ({ host, n })),
+    checks: p.checks
+      ? { unsubscribe: c.unsubscribe_link === true, address: c.postal_address === true, sender: typeof c.verified_sender === "boolean" ? c.verified_sender : null }
+      : null,
+    // Side by side: the card pairs a text with its code.
+    problems: blocking.map((x) => s(x.text, 240)),
+    problemCodes: blocking.map((x) => s(x.code, 40)),
+    warnings: list(p.problems, 20).filter((x) => x?.blocks === false).map((x) => s(x.text, 240)).filter(Boolean).slice(0, 3),
+    sendAt: s(p.send_at_label, 80),
+    sentAt: s(p.sent_at_label, 80),
+    test: s(t.to, 120) ? { to: s(t.to, 120), at: s(t.at_label, 60), current: t.current !== false } : null,
+    reviewUrl: url(unsub ? p.review_url : a.review_url),
+    expires: s(unsub ? p.expires_at_label : a.expires_at_label, 80),
+    decided: s(a.decided_at_label, 80),
+    note: s(a.note, 240),
+    cancelUntil: s(p.cancel_until_label, 80),
+    totals: p.totals ? { nums, asOf: s(totals.as_of_label, 60) } : null,
+    editUrl: url(p.edit_url),
+    viewUrl: url(p.view_url),
+    can: { test: obj(p.can).test === true, approve: obj(p.can).approve === true, cancel: obj(p.can).cancel === true },
+    requestWithdrawn: p.request_withdrawn === true,
+    scheduleElsewhere: !!p.not_asked_because,
+    removed: p.removed === true,
+    removedCount: unsub ? num(p.removed_count) : null,
+    notFoundCount: (unsub && num(p.not_found_count)) || 0,
+    persons: unsub
+      ? persons.slice(0, 5).map((x) => ({ name: s(x?.name, 80), email: s(x?.email, 120), quote: s(x?.quote, 300) }))
+      : [],
+    morePersons: unsub ? Math.max(0, persons.length - 5) : 0,
+  };
 }

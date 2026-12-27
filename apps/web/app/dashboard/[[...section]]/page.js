@@ -1,6 +1,7 @@
 import { sendingRollout } from '@/lib/approvals/sending-rollout';
 import Calendars from '../calendars/Calendars';
 import Contacts from '../contacts/Contacts';
+import { newsletterMenu } from '../newsletters/data';
 import { redirect, notFound } from 'next/navigation';
 import { CODE_ENTRY_WINDOW_DAYS } from '@/lib/referrals/constants';
 import { after } from 'next/server';
@@ -941,7 +942,7 @@ export default async function DashboardPage({ params, searchParams }) {
   } = await supabase.auth.getUser();
 
   if (authError || !user) {
-    redirect(['calendars', 'contacts'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
+    redirect(['calendars', 'contacts', 'newsletters'].includes(initialRoute) ? '/login?next=%2Fdashboard%2F' + initialRoute : '/login');
   }
 
   // One service-role client for the whole render: building one is not free, and
@@ -992,6 +993,9 @@ export default async function DashboardPage({ params, searchParams }) {
   const planReads = eager((workspace ? fetchEntitlements(supabase, workspace.id, user.id) : Promise.resolve(null))
     .then((results) => entitlementFacts(results, workspace)));
   const designRead = eager(dashboardDecision(workspace?.id));
+  // Null while newsletters are off for the workspace: no menu entry, and the page does not exist.
+  const newslettersRead = workspace ? eager(newsletterMenu(workspace.id, planReads.then((p) => p.userRole))) : null;
+  if (initialRoute === 'newsletters' && !(await newslettersRead)) notFound();
   const pageReads = workspace ? eager(Promise.all([
     fetchOverviewStats(supabase, workspace.id),
     fetchActivityFeed(supabase, workspace.id),
@@ -1537,6 +1541,8 @@ export default async function DashboardPage({ params, searchParams }) {
         // The referral program: OUR rollout gate, internal only for now.
         // Without it there is no Invite entry, tile or code field.
         referralEnabled,
+        // { waiting } while newsletters are on for the workspace, else null.
+        newsletters: await newslettersRead,
         // The one-time "How did you hear about MCPEmails?" card on the Overview.
         heardAboutPending,
         // The one-time Trustpilot ask; shown only when nothing else is (ReviewCard.jsx).

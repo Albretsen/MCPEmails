@@ -45,6 +45,18 @@ export const AUDIT_EVENT_KINDS = [
   'calendar_event_rescheduled',
   'calendar_event_cancelled',
   'calendar_rsvp_saved',
+  'newsletter_connected',
+  'newsletter_reconnected',
+  'newsletter_disconnected',
+  'newsletter_settings_changed',
+  'newsletter_access_changed',
+  'newsletter_list_confirmed',
+  'newsletter_approved',
+  'newsletter_rejected',
+  'newsletter_time_changed',
+  'newsletter_cancelled',
+  'newsletter_removal_approved',
+  'newsletter_removal_rejected',
 ];
 
 const INBOX_KINDS = ['inbox_visibility_changed', 'inbox_access_changed', 'inbox_made_personal'];
