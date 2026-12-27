@@ -88,7 +88,7 @@ export default async function TrustPage({ params }) {
           </nav>
           <section className="review-block review-faq" id="questions">
             <h2>{file.title}</h2>
-            <Answers sections={file.sections} search={c.search} empty={c.empty} />
+            <Answers sections={file.sections} signingPath={sign} search={c.search} empty={c.empty} />
             <a className="review-ask" href={prefix + REVIEW_CONTACT}>{c.ask} →</a>
           </section>
           <section id="region" className="review-region">

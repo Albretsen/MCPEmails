@@ -76,3 +76,7 @@
   .dpa-sign dl div { grid-template-columns: 1fr; gap: 3px; }
   .dpa-sign button, .dpa-sign .dpa-sign-primary { width: 100%; }
 }
+.dpa-sign .dpa-sign-account { font-size: 14px; font-weight: 550; color: var(--air-blue); }
+.dpa-sign .dpa-sign-retention, .dpa-sign .dpa-sign-contact { margin: 24px 0 0; font-size: 14px; }
+.dpa-sign .dpa-sign-retention { padding-top: 16px; border-top: 1px solid var(--air-line); }
+.dpa-sign-contact a { color: var(--air-blue); text-decoration: underline; text-underline-offset: 3px; }
