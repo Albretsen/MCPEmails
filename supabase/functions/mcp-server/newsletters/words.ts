@@ -82,6 +82,8 @@ export function refusalText(r: Refusal, at: Place): string {
       return "Only an owner or admin of the workspace can do that.";
     case "reconnect":
       return `${at.platform} no longer accepts the connection. The drafts there are not touched. An owner or admin can reconnect it here: ${settings(at)}`;
+    case "ambiguous_list":
+      return "More than one account has this list ID. Use newsletter_list to identify the intended account and include its account_id.";
     case "unknown_list":
       return d ? `There is no such list. The lists are: ${d}. If it is not clear which one, ask the user.` : "There is no such list.";
     case "unknown_part":

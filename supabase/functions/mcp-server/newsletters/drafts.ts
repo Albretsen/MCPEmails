@@ -99,8 +99,8 @@ async function accountFor(deps: Deps, workspaceId: string, access: string[], dra
   const rows = (await connectionsOf(deps, workspaceId)).filter((c) => access.includes(c.id) && (!draft.accountId || c.id === draft.accountId));
   if (!rows.length) return no("not_connected");
   const knows = (row: ConnectionRow) => (row.overview?.lists ?? []).some((l) => l.id === draft.listId);
-  let row = rows.find(knows);
-  if (!row) {
+  let matches = rows.filter(knows);
+  if (!matches.length) {
     // Made a minute ago in the platform? Look once more before saying it does not exist.
     for (const candidate of rows) {
       const answer = await guarded(deps, candidate, async (client) => {
@@ -109,8 +109,10 @@ async function accountFor(deps: Deps, workspaceId: string, access: string[], dra
       });
       if (!answer.ok && rows.length === 1) return answer;
     }
-    row = rows.find(knows) ?? rows[0];
+    matches = rows.filter(knows);
   }
+  if (matches.length > 1) return no("ambiguous_list");
+  const row = matches[0] ?? rows[0];
   return row.status === "expired" ? no("reconnect", PLATFORM_INFO[row.platform].name) : row;
 }
 

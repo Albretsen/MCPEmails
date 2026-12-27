@@ -57,7 +57,9 @@ export async function askForRemoval(
   if (!policy.removals) return no("not_enabled");
   const connections = (await connectionsOf(deps, actor.workspaceId)).filter((c) => access.includes(c.id));
   if (!connections.length) return no("not_connected");
-  const connection = connections.find((c) => c.overview?.lists.some((l) => l.id === listId));
+  const matches = connections.filter((c) => c.overview?.lists.some((l) => l.id === listId));
+  if (matches.length > 1) return no("ambiguous_list");
+  const connection = matches[0];
   const list = connection?.overview?.lists.find((l) => l.id === listId);
   if (!connection || !list) return no("unknown_list", connections.flatMap((c) => c.overview?.lists ?? []).slice(0, 20).map((l) => `${l.name} (${l.id})`).join(", ") || null);
   if (connection.status === "expired") return no("reconnect", PLATFORM_INFO[connection.platform].name);
