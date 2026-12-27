@@ -3383,6 +3383,39 @@ export type Database = {
           },
         ]
       }
+      dpa_signatures: {
+        Row: {
+          created_at: string
+          encrypted_record: string
+          id: string
+          user_id: string
+          version: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at: string
+          encrypted_record: string
+          id: string
+          user_id: string
+          version: string
+        }
+        Update: {
+          created_at?: string
+          encrypted_record?: string
+          id?: string
+          user_id?: string
+          version?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "dpa_signatures_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       draft_card_activity: {
         Row: {
           action: string

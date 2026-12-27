@@ -1,29 +1,21 @@
 import { DPA_VERSION } from '../content.mjs';
 
-// Server-only. The partner template collects and verifies real signatures.
-// Staging has no handoff, including if production flags were copied by mistake.
-export function signingTemplate(env = process.env) {
-  if (env.APP_ENV !== 'production' || env.NEXT_PUBLIC_APP_ENV !== 'production' ||
-      env.NEXT_PUBLIC_APP_URL !== 'https://mcpemails.com' ||
-      env.DPA_SIGNING_APPROVED_VERSION !== DPA_VERSION) return null;
+// Only this exact edition is authorized for automatic countersignature.
+// The API checks the PDF bytes before both signing and retrieval.
+export const approvedVersion = '2026-12-27';
+export const approvedDigest = 'd7a894c50f65dec7cf21a28a563727742fbdec29c3dd280fe10b1afe591bf5ca';
 
-  // Only public, reusable links. No secret, per-customer or prepopulated URLs.
-  const link = env.DPA_SIGNING_TEMPLATE_URL;
-  if (!link || !URL.canParse(link)) return null;
-  const url = new URL(link);
-  if (url.protocol !== 'https:' || url.port || url.username || url.password ||
-      !url.hostname.includes('.') || url.origin !== env.DPA_SIGNING_APPROVED_ORIGIN ||
-      url.search || url.hash || url.href !== link ||
-      !/^\/[a-zA-Z0-9_/-]*[a-zA-Z0-9_-]$/.test(url.pathname)) return null;
-  return url;
-}
-
+/** @param {Record<string, string | undefined>} [env] */
 export function signingMode(env = process.env) {
+  if (DPA_VERSION !== approvedVersion || env.DPA_SIGNING_DISABLED === '1') return 'off';
   if (env.APP_ENV === 'staging' && env.NEXT_PUBLIC_APP_ENV === 'staging' &&
       env.NEXT_PUBLIC_APP_URL === 'https://staging.mcpemails.com') return 'preview';
-  return signingTemplate(env) ? 'live' : 'off';
+  if (env.VERCEL_ENV === 'production' && env.NEXT_PUBLIC_APP_URL === 'https://mcpemails.com' &&
+      [env.APP_ENV, env.NEXT_PUBLIC_APP_ENV].every(flag => !flag || flag === 'production')) return 'live';
+  return 'off';
 }
 
+/** @param {string} locale @param {Record<string, string | undefined>} [env] */
 export function signingPath(locale, env = process.env) {
   if (signingMode(env) === 'off') return null;
   return locale === 'en' ? '/dpa/sign' : '/' + locale + '/dpa/sign';

@@ -215,6 +215,7 @@ const nextConfig = {
   // Trace only the offline runtime and model in the two collection functions.
   outputFileTracingRoot: path.resolve(__dirname, '../..'),
   outputFileTracingIncludes: {
+    '/api/dpa/sign': ['./public/legal/mcpemails-dpa-2026-12-27.pdf', './src/lib/dpa/*.ttf.gz'],
     '/api/invoices': invoiceOcrFiles,
     '/api/internal/invoices/dispatch': invoiceOcrFiles,
   },
