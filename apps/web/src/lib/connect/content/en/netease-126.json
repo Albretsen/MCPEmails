@@ -3,7 +3,11 @@
     "https://jingyan.baidu.com/article/17bd8e526ddb4185aa2bb852.html",
     "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac286624f309a1a7089",
     "https://help.lunkr.cn/126-IMAP-Login-Tutorial/IMAP-Login-Tutorial-126.html",
-    "https://www.laifa.xin/en/youxiang/107-wangyi-163youxiang-netease-personal-email"
+    "https://www.laifa.xin/en/youxiang/107-wangyi-163youxiang-netease-personal-email",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2a5feb28b66796d3b",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac272bbf40591ec5574",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2eda07326646e6eb0",
+    "https://lobsterai.youdao.com/docs/email_config_guide"
   ],
   "auth": {
     "method": "app-password",
@@ -21,27 +25,27 @@
     "titleLine1": "Connect 126.com mail to Claude,",
     "titleLine2": "Cursor, ChatGPT, any MCP client",
     "lead": "Give your AI agent a real 126.com mailbox. Read, search, send, reply, schedule and organize mail over IMAP with a NetEase authorization code issued for that mailbox, not for a sibling one.",
-    "answer": "Claude cannot reach a NetEase 126 mailbox on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.126.com on port 993, authenticating with the 16-character client authorization code (客户端授权码) NetEase issues for that mailbox rather than your password. Almost every English guide to NetEase mail is written for 163.com, and pointing a 126 address at the 163 hostnames fails as an authentication error rather than as a routing one, which sends people back to regenerating a code that was never wrong. One inbox is free.",
+    "answer": "NetEase's official MCP server covers 126 mailboxes too, and as of December 2026 it works in NetEase's own app LobsterAI. MCPEmails is an independent hosted MCP server that connects a 126 mailbox over IMAP at imap.126.com on port 993, authenticating with the 16-character client authorization code (客户端授权码) NetEase issues for that mailbox rather than your password. Almost every English guide to NetEase mail is written for 163.com, and pointing a 126 address at the 163 hostnames fails as an authentication error rather than as a routing one, which sends people back to regenerating a code that was never wrong. One inbox is free.",
     "meta0": "1 inbox free, forever",
     "meta1": "Its own 126 authorization code",
     "meta2": "Email fetched live, never stored"
   },
   "method": {
     "title": "How 126 Mail connects: IMAP at its own hostnames, with its own code",
-    "body": "126.com is NetEase's second free mail domain, opened after the 163.com namespace filled up, and it is where a large share of Chinese personal addresses actually live. It runs on the same Coremail platform as 163.com and behaves the same way, but it is a different mailbox on different servers: IMAP at <code>imap.126.com</code> on port 993 over TLS, and SMTP at <code>smtp.126.com</code> on port 465. Two conditions have to hold before a client logs in. The client protocol must be switched on in the mailbox settings, which is what produces the <b>16-character authorization code</b> that replaces your password. And the client has to identify itself with the IMAP <code>ID</code> command before it authenticates, because NetEase refuses anonymous clients with an <code>Unsafe Login</code> message that has nothing to do with credentials. MCPEmails does both."
+    "body": "126.com is NetEase's second free mail domain, opened after the 163.com namespace filled up, and it is where a large share of Chinese personal addresses actually live. It runs on the same Coremail platform as 163.com and behaves the same way, but it is a different mailbox on different servers: IMAP at <code>imap.126.com</code> on port 993 over TLS, and SMTP at <code>smtp.126.com</code> on port 465. Two conditions have to hold before a client can read mail. The client protocol must be switched on in the mailbox settings, which is what produces the <b>16-character authorization code</b> that replaces your password. And the client has to identify itself with the IMAP <code>ID</code> command, because NetEase lets a client that has not done so log in and then refuses to open any folder, with an <code>Unsafe Login</code> message that has nothing to do with credentials. MCPEmails does both. NetEase's official MCP server at <code>https://open.mail.163.com/api/mail/mcp</code> covers 126 mailboxes as well: since 26 November 2026 it is switched on in NetEase's own app LobsterAI, and if that is the app you use, it is enough. Other apps need a client ID from NetEase, and as of December 2026 we found no public way to get one."
   },
   "setup": [
     {
       "h": "Create your free MCPEmails account",
-      "p": "Sign up at mcpemails.com. The free plan connects one inbox and stays free, with no card required. Keep your phone to hand: NetEase asks you to send a verification SMS partway through the next step."
+      "p": "Sign up at mcpemails.com. The free plan connects one inbox and stays free, with no card required. Keep your phone to hand: NetEase may ask you to send a verification SMS along the way."
     },
     {
       "h": "Turn on the client protocol at mail.126.com",
       "p": "Sign in at mail.126.com, not at mail.163.com, even if you hold both. Open 设置 (Settings) and choose POP3/SMTP/IMAP. Switch the IMAP/SMTP service on and confirm in the popup. NetEase will offer its own 邮箱大师 client first; carry on past it. Until this service is on, imap.126.com refuses every login whatever password you send."
     },
     {
-      "h": "Send the verification SMS, then copy the code into MCPEmails",
-      "p": "NetEase shows a QR code that composes a verification SMS on your phone, with a manual-send fallback underneath it. Send the message, wait a moment, then confirm you have sent it. The 16-character authorization code appears once and is never shown again. Copy it, choose IMAP / SMTP in MCPEmails, enter your full 126 address, and paste the code into the password field. The 126 hosts are prefilled."
+      "h": "Pass the check NetEase asks for, then copy the code into MCPEmails",
+      "p": "NetEase decides from the state of your account whether an SMS check is needed. When it is, NetEase shows a QR code that composes a verification SMS on your phone, with a manual-send fallback underneath it. Send the message, wait a moment, then confirm you have sent it. The 16-character authorization code, a mix of letters and digits, appears once and is never shown again. Copy it, choose IMAP / SMTP in MCPEmails, enter your full 126 address, and paste the code into the password field. The 126 hosts are prefilled."
     },
     {
       "h": "Test one inbox",
@@ -58,19 +62,19 @@
       "p": "NetEase runs 126.com alongside 163.com, yeah.net and 188.com, and lets you associate them so that several mailboxes are reachable from a single sign-in. That convenience makes people assume the credential is shared too. It is not. Each mailbox has its own client protocol switch, its own authorization code and its own hostnames, and a code minted for your 163 address authenticates nothing at imap.126.com. If you hold both, connect them in MCPEmails as two separate inboxes with two separate codes."
     },
     {
-      "h": "A correct code can still be refused, for two unrelated reasons",
-      "p": "First, NetEase requires third-party clients to announce themselves with the IMAP <code>ID</code> command from RFC 2971 before authenticating. A client that skips it is refused with <code>Unsafe Login</code>, and NetEase drops a warning message into the mailbox as well. The referral address in that message is at yet another NetEase domain, which adds to the confusion. Second, the server's capability line advertises <code>AUTH=XOAUTH2</code> and nothing else, so a client picking a mechanism from the advertised list finds none it can use with a password and never attempts the plain <code>LOGIN</code> command that does work. Both look exactly like a bad authorization code. MCPEmails handles both."
+      "h": "A correct code can still fail, for two unrelated reasons",
+      "p": "First, NetEase requires third-party clients to announce themselves with the IMAP <code>ID</code> command from RFC 2971. A client that skips it can still log in, but the server then refuses to open any folder with <code>NO SELECT Unsafe Login. Please contact kefu@188.com for help</code>, and NetEase drops a warning message into the mailbox as well. The referral address in that message is at yet another NetEase domain, which adds to the confusion. Second, the server's capability line advertises <code>AUTH=XOAUTH2</code> and nothing else, so a client picking a mechanism from the advertised list finds none it can use with a password and never attempts the plain <code>LOGIN</code> command that does work. Both look exactly like a bad authorization code. MCPEmails handles both."
     }
   ],
   "limits": [
     "126's server does not advertise the MOVE extension, so each filing operation is a copy, a flag update and an expunge. Your agent will still file mail correctly, but a run over hundreds of messages takes noticeably longer than on a server with MOVE.",
     "IDLE is not offered, so new mail is discovered by polling rather than pushed to the connection. An agent watching the mailbox sees a message on its next check, not on arrival.",
-    "The 126 hosts sit in mainland China, so every request from a client outside the country pays cross-border latency on each IMAP round trip. Large searches feel slower than the same search against a European or North American mailbox."
+    "NetEase limits the traffic a mailbox may use through third-party clients. Its help says the limit lifts by itself within 24 hours at the latest, and that a paid membership does not raise it when a third-party client caused it. If you hit it, wait, and avoid having your agent read a large amount of mail in a short time."
   ],
   "faq": [
     {
       "q": "Does Claude work with 126.com mail?",
-      "a": "Not directly. Claude has no built-in NetEase connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to your 126 mailbox gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor and other MCP clients."
+      "a": "Yes. NetEase's official MCP server at https://open.mail.163.com/api/mail/mcp covers 126 mailboxes, and since 26 November 2026 it is switched on in NetEase's own app LobsterAI. Other apps, Claude included, need a client ID from NetEase, and as of December 2026 we found no public way to get one. Claude has no built-in NetEase connector, so in Claude you connect an independent MCP server such as MCPEmails to your 126 mailbox. That gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor and other MCP clients."
     },
     {
       "q": "What are the 126.com IMAP and SMTP settings?",
@@ -82,7 +86,7 @@
     },
     {
       "q": "Where do I get the 126 authorization code?",
-      "a": "Sign in at mail.126.com, open 设置 then POP3/SMTP/IMAP, and switch the IMAP and SMTP service on. NetEase then asks you to send a verification SMS from the phone bound to the account. Once that is confirmed, the 16-character code is displayed a single time, so copy it before closing the dialog."
+      "a": "Sign in at mail.126.com, open 设置 then POP3/SMTP/IMAP, and switch the IMAP and SMTP service on. NetEase then decides from the state of the account whether you must send a verification SMS from the phone bound to it. After that, the 16-character code is displayed a single time, so copy it before closing the dialog."
     },
     {
       "q": "Is 126.com the same service as 163.com?",

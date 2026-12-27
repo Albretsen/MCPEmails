@@ -2,7 +2,8 @@
   "_sources": [
     "https://open.work.weixin.qq.com/help2/pc/19886",
     "https://open.work.weixin.qq.com/help2/pc/19902",
-    "https://open.work.weixin.qq.com/help2/pc/19855"
+    "https://open.work.weixin.qq.com/help2/pc/19855",
+    "https://github.com/WecomTeam/wecom-cli"
   ],
   "auth": {
     "method": "mail-password",
@@ -19,8 +20,8 @@
     "eyebrow": "Tencent Exmail + IA",
     "titleLine1": "Conecta Tencent Exmail a Claude,",
     "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
-    "lead": "Dale a tu agente de IA la bandeja de Tencent Exmail de tu empresa. Lee, busca, envía, responde, programa y organiza correo por IMAP con los servidores que Tencent publica para 腾讯企业邮箱.",
-    "answer": "Claude no puede acceder por sí solo a Tencent Exmail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.exmail.qq.com en el puerto 993, autenticándose con la dirección completa de tu buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Qué contraseña funciona depende de un ajuste. Si el inicio de sesión seguro (安全登录) está activado, los programas de correo necesitan una contraseña específica para clientes generada en el buzón web. Si está desactivado, sirve la contraseña del buzón. Además, tu administrador tiene que permitir el servicio IMAP. Una bandeja es gratis, para siempre.",
+    "lead": "Dale a tu agente de IA la bandeja de Tencent Exmail de tu empresa. Lee, busca, envía, responde, programa y organiza correo por IMAP con los servidores que Tencent publica para 腾讯企业邮箱, que Tencent también llama 企业微信邮箱.",
+    "answer": "A diciembre de 2026, la herramienta propia de Tencent para este correo es wecom-cli, la herramienta de línea de comandos de WeCom, que lo lee y lo envía; si solo trabajas en una terminal o en una herramienta de desarrollo, es suficiente. MCPEmails es un servidor MCP alojado e independiente que conecta Tencent Exmail por IMAP en imap.exmail.qq.com en el puerto 993, autenticándose con la dirección completa de tu buzón, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Qué contraseña funciona depende de un ajuste. Si el inicio de sesión seguro (安全登录) está activado, los programas de correo necesitan una contraseña específica para clientes generada en el buzón web. Si está desactivado, sirve la contraseña del buzón. Además, tu administrador tiene que permitir el servicio IMAP. Una bandeja es gratis, para siempre.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Contraseña del buzón o específica para clientes",
     "meta2": "El correo se obtiene en vivo, nunca se almacena"
@@ -67,13 +68,13 @@
   ],
   "limits": [
     "Tencent limita cada mensaje a 50 MB, incluidos los adjuntos normales.",
-    "El envío al exterior tiene un tope por organización: 500 mensajes al día en la edición básica, y 200 al día multiplicados por el número de cuentas compradas en la edición profesional. Todos los miembros comparten el cupo.",
+    "El envío al exterior se cuenta para toda la organización y todos los miembros comparten el cupo, así que el envío masivo de un miembro agota el margen de todos. El correo a compañeros y a contactos que te han escrito no se cuenta. Consulta a tu administrador antes de un envío masivo a direcciones externas.",
     "El servidor anuncia MOVE e IDLE, así que mover un mensaje requiere un solo comando."
   ],
   "faq": [
     {
       "q": "¿Funciona Claude con Tencent Exmail?",
-      "a": "No por sí solo. Claude no tiene un conector integrado para Tencent Exmail y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails al buzón por IMAP le da a Claude acceso a ese correo, y la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
+      "a": "Sí, a través de un servidor MCP. Claude no tiene un conector integrado para Tencent Exmail a diciembre de 2026. La herramienta oficial de Tencent para este correo es la herramienta de línea de comandos de WeCom (github.com/WecomTeam/wecom-cli), que lo lee y lo envía desde una terminal o una herramienta de desarrollo, y es suficiente si trabajas ahí. Para usar el buzón en Claude, conecta un servidor MCP como MCPEmails por IMAP; la misma conexión funciona desde Cursor, ChatGPT y otros clientes MCP."
     },
     {
       "q": "¿Cuál es la configuración IMAP y SMTP de Tencent Exmail?",

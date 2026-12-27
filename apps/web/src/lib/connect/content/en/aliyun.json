@@ -4,7 +4,9 @@
     "https://help.aliyun.com/zh/document_detail/444269.html",
     "https://help.aliyun.com/document_detail/444380.html",
     "https://help.aliyun.com/zh/document_detail/465546.html",
-    "https://help.aliyun.com/zh/document_detail/465307.html"
+    "https://help.aliyun.com/zh/document_detail/465307.html",
+    "https://help.aliyun.com/zh/document_detail/36576.html",
+    "https://help.aliyun.com/zh/document_detail/2925708.html"
   ],
   "auth": {
     "method": "account-password",
@@ -22,14 +24,14 @@
     "titleLine1": "Connect Alibaba Mail to Claude,",
     "titleLine2": "Cursor, ChatGPT, any MCP client",
     "lead": "Give your AI agent a real Aliyun mailbox. Read, search, send, reply, schedule and organize mail over IMAP, in every MCP client rather than just one.",
-    "answer": "Claude cannot reach Alibaba Mail on its own. MCPEmails is a hosted MCP server that connects it over IMAP at imap.aliyun.com on port 993, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Alibaba is the one large Chinese provider that does not force an authorization code: your ordinary mailbox password authenticates, provided POP/IMAP collection is switched on in mailbox settings. If you or your domain administrator have enabled the third-party client security password (三方客户端安全密码), that 16-character password replaces the mailbox password everywhere a client asks for one. One inbox is free.",
+    "answer": "Alibaba's own MCP service is open only to the AI尊享版 edition and has to be enabled by the postmaster (as of December 2026). MCPEmails is an independent hosted MCP server that connects Alibaba Mail over IMAP at imap.aliyun.com on port 993, so Claude, Cursor or any MCP client can read, search, send and organize that mail. Turn on POP/IMAP collection in mailbox settings and sign in with the mailbox password, or with the separate client password if one was made. Once the third-party client security password (三方客户端安全密码) is on, by your choice or your domain administrator's, that 16-character password replaces the mailbox password everywhere a client asks for one. One inbox is free.",
     "meta0": "1 inbox free, forever",
     "meta1": "Mailbox password, or client security password",
     "meta2": "Email fetched live, never stored"
   },
   "method": {
     "title": "How Alibaba Mail connects: IMAP, and a password that depends on one setting",
-    "body": "Alibaba Mail serves IMAP at <code>imap.aliyun.com</code> on port 993 over implicit TLS, and SMTP at <code>smtp.aliyun.com</code> on port 465. Those two hosts belong to the personal <code>@aliyun.com</code> service. Alibaba Mail sold on your own domain is a separate enterprise product whose hostnames are shown in its own admin console, so take those from the console rather than from this page. Authentication is where Alibaba differs from every other large Chinese mail service. QQ, NetEase and Sina all refuse the account password outright and issue an authorization code instead. Alibaba does not: by default the <b>mailbox password</b> is what a client sends. The exception is the <b>三方客户端安全密码</b>, the third-party client security password. Once that is turned on, Alibaba generates a 16-character password for clients and the mailbox password stops working in them. A user can switch it on, and a domain administrator can force it on for the whole organisation, which is why two people at the same company can have contradictory experiences of the same server."
+    "body": "Alibaba Mail serves IMAP at <code>imap.aliyun.com</code> on port 993 over implicit TLS, and SMTP at <code>smtp.aliyun.com</code> on port 465. Those two hosts belong to the personal <code>@aliyun.com</code> service. Alibaba Mail sold on your own domain is a separate enterprise product with its own published hosts: <code>imap.qiye.aliyun.com</code> on port 993 and <code>smtp.qiye.aliyun.com</code> on port 465, <code>imaphk.qiye.aliyun.com</code> and <code>smtphk.qiye.aliyun.com</code> for the Hong Kong site, and <code>imap.xc.aliyun.com</code> and <code>smtp.xc.aliyun.com</code> for the 信创 edition. The older mxhichina.com names still work. Authentication depends on one setting. With POP/IMAP switched on, a client sends the <b>mailbox password</b>, or the separate client password if one was made. That separate password is the <b>三方客户端安全密码</b>, the third-party client security password. Once that is turned on, Alibaba generates a 16-character password for clients and the mailbox password stops working in them. A user can switch it on, and a domain administrator can force it on for the whole organisation, which is why two people at the same company can have contradictory experiences of the same server."
   },
   "setup": [
     {
@@ -66,12 +68,12 @@
   "limits": [
     "Alibaba's IMAP server does not implement the MOVE extension, so filing a message runs as a copy, a flag update and an expunge instead of one atomic command. The outcome is the same, but a large batch is three times the round trips.",
     "SPECIAL-USE is absent, so folders are matched by name rather than by role. On a Chinese-language mailbox those names are 已发送 (Sent), 已删除 (Deleted), 草稿 (Drafts) and 垃圾邮件 (Spam). Name the target folder explicitly if your agent files something in an unexpected place.",
-    "imap.aliyun.com and smtp.aliyun.com are served from mainland China. A search across a large mailbox from outside the country carries cross-border round-trip latency on top of the usual IMAP round trips."
+    "Alibaba's own MCP service is open only to the AI尊享版 edition, as of December 2026, and the postmaster has to enable it first. On that edition the official service is enough for an Alibaba mailbox. Other editions and personal aliyun.com mailboxes connect over IMAP as described here."
   ],
   "faq": [
     {
       "q": "Does Claude work with Alibaba Mail?",
-      "a": "Not directly. Claude has no built-in Aliyun connector and cannot open an IMAP connection by itself. Connecting an MCP server such as MCPEmails to your Alibaba mailbox gives Claude read, search, send, reply, forward, schedule and organize access to it, and the same connection works from Cursor and other MCP clients."
+      "a": "Yes, through an MCP server. Alibaba has its own MCP service, open only to the AI尊享版 edition as of December 2026 and enabled by the postmaster; on that edition the official service is enough. Claude has no built-in Aliyun connector, so on other editions and on personal aliyun.com mailboxes you connect an MCP server such as MCPEmails over IMAP. That gives Claude read, search, send, reply, forward, schedule and organize access to the mailbox, and the same connection works from Cursor and other MCP clients."
     },
     {
       "q": "What are the Alibaba Mail IMAP and SMTP settings?",
@@ -79,7 +81,7 @@
     },
     {
       "q": "Does Alibaba Mail need an authorization code like QQ or 163?",
-      "a": "No, not by default. This is the main practical difference between Alibaba and the other large Chinese providers. Your mailbox password authenticates a client once POP and IMAP collection is enabled. Only if the third-party client security password feature has been switched on, by you or by your domain administrator, does a separate 16-character password become the credential."
+      "a": "Not always. With POP and IMAP collection switched on, a client signs in with the mailbox password, or with the separate client password if one was made. Once the third-party client security password feature has been switched on, by you or by your domain administrator, that 16-character password is the credential and the login password stops working in clients."
     },
     {
       "q": "Why is my Alibaba Mail password rejected?",
@@ -87,7 +89,7 @@
     },
     {
       "q": "Can I connect Alibaba Mail on my own domain?",
-      "a": "Yes, but not at the hostnames on this page. Enterprise Alibaba Mail runs on its own server names, listed in the admin console for your domain. Take the incoming and outgoing hosts from there, then connect them in MCPEmails as a normal IMAP and SMTP mailbox. The security password rules described here apply to those accounts too."
+      "a": "Yes, at the enterprise hosts rather than the personal ones on this page. Alibaba publishes imap.qiye.aliyun.com on port 993 and smtp.qiye.aliyun.com on port 465 for enterprise mail, with imaphk.qiye.aliyun.com and smtphk.qiye.aliyun.com for the Hong Kong site and imap.xc.aliyun.com and smtp.xc.aliyun.com for the 信创 edition. The older mxhichina.com names still work. Connect the mailbox in MCPEmails as a normal IMAP and SMTP mailbox. The security password rules described here apply to those accounts too."
     },
     {
       "q": "Is my Alibaba mail stored on your servers?",

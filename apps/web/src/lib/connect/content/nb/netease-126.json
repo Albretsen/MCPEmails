@@ -3,7 +3,11 @@
     "https://jingyan.baidu.com/article/17bd8e526ddb4185aa2bb852.html",
     "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac286624f309a1a7089",
     "https://help.lunkr.cn/126-IMAP-Login-Tutorial/IMAP-Login-Tutorial-126.html",
-    "https://www.laifa.xin/en/youxiang/107-wangyi-163youxiang-netease-personal-email"
+    "https://www.laifa.xin/en/youxiang/107-wangyi-163youxiang-netease-personal-email",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2a5feb28b66796d3b",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac272bbf40591ec5574",
+    "https://help.mail.163.com/faqDetail.do?code=d7a5dc8471cd0c0e8b4b8f4f8e49998b374173cfe9171305fa1ce630d7f67ac2eda07326646e6eb0",
+    "https://lobsterai.youdao.com/docs/email_config_guide"
   ],
   "auth": {
     "method": "app-password",
@@ -21,27 +25,27 @@
     "titleLine1": "Koble 126.com-e-post til Claude,",
     "titleLine2": "Cursor, ChatGPT, enhver MCP-klient",
     "lead": "Gi AI-agenten din en ekte 126.com-postkasse. Les, søk, send, svar, planlegg og organiser e-post via IMAP med en NetEase-autorisasjonskode utstedt for akkurat den postkassen, ikke for en søsterpostkasse.",
-    "answer": "Claude når ikke en NetEase 126-postkasse på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.126.com port 993 og autentiserer med den 16 tegn lange klientautorisasjonskoden (客户端授权码) NetEase utsteder for den postkassen, i stedet for passordet ditt. Nesten alle engelske veiledninger for NetEase-e-post er skrevet for 163.com, og en 126-adresse pekt mot 163-vertsnavnene feiler som en autentiseringsfeil i stedet for en rutingfeil, noe som sender folk tilbake til å generere en kode som aldri var feil. Én innboks er gratis.",
+    "answer": "NetEases offisielle MCP-server dekker også 126-postkasser, og per desember 2026 virker den i NetEases egen app LobsterAI. MCPEmails er en uavhengig hostet MCP-server som kobler en 126-postkasse til via IMAP på imap.126.com port 993 og autentiserer med den 16 tegn lange klientautorisasjonskoden (客户端授权码) NetEase utsteder for den postkassen, i stedet for passordet ditt. Nesten alle engelske veiledninger for NetEase-e-post er skrevet for 163.com, og en 126-adresse pekt mot 163-vertsnavnene feiler som en autentiseringsfeil i stedet for en rutingfeil, noe som sender folk tilbake til å generere en kode som aldri var feil. Én innboks er gratis.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Egen 126-autorisasjonskode",
     "meta2": "E-post hentes direkte, lagres aldri"
   },
   "method": {
     "title": "Slik kobler 126 Mail seg til: IMAP på egne vertsnavn, med egen kode",
-    "body": "126.com er NetEases andre gratis e-postdomene, åpnet etter at navnerommet på 163.com ble fullt, og det er der en stor andel av kinesiske privatadresser faktisk holder til. Det kjører på samme Coremail-plattform som 163.com og oppfører seg likt, men det er en annen postkasse på andre servere: IMAP på <code>imap.126.com</code> port 993 over TLS, og SMTP på <code>smtp.126.com</code> port 465. To betingelser må være oppfylt før en klient logger inn. Klientprotokollen må være slått på i postkasseinnstillingene, som er det som gir deg den <b>16 tegn lange autorisasjonskoden</b> som erstatter passordet ditt. Og klienten må identifisere seg med IMAP-kommandoen <code>ID</code> før den autentiserer, fordi NetEase avviser anonyme klienter med meldingen <code>Unsafe Login</code>, som ikke har noe med påloggingsdetaljene å gjøre. MCPEmails gjør begge deler."
+    "body": "126.com er NetEases andre gratis e-postdomene, åpnet etter at navnerommet på 163.com ble fullt, og det er der en stor andel av kinesiske privatadresser faktisk holder til. Det kjører på samme Coremail-plattform som 163.com og oppfører seg likt, men det er en annen postkasse på andre servere: IMAP på <code>imap.126.com</code> port 993 over TLS, og SMTP på <code>smtp.126.com</code> port 465. To betingelser må være oppfylt før en klient kan lese e-post. Klientprotokollen må være slått på i postkasseinnstillingene, som er det som gir deg den <b>16 tegn lange autorisasjonskoden</b> som erstatter passordet ditt. Og klienten må identifisere seg med IMAP-kommandoen <code>ID</code>, fordi NetEase lar en klient som ikke har gjort det, logge inn, og nekter så å åpne noen mappe, med meldingen <code>Unsafe Login</code>, som ikke har noe med påloggingsdetaljene å gjøre. MCPEmails gjør begge deler. NetEases offisielle MCP-server på <code>https://open.mail.163.com/api/mail/mcp</code> dekker også 126-postkasser: siden 26. november 2026 er den slått på i NetEases egen app LobsterAI, og hvis det er appen du bruker, er den nok. Andre apper trenger en klient-ID fra NetEase, og per desember 2026 har vi ikke funnet noen offentlig måte å få en på."
   },
   "setup": [
     {
       "h": "Opprett din gratis MCPEmails-konto",
-      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks og forblir gratis, uten kort. Ha telefonen klar: NetEase ber deg sende en bekreftelses-SMS midt i neste steg."
+      "p": "Registrer deg på mcpemails.com. Gratisplanen kobler til én innboks og forblir gratis, uten kort. Ha telefonen klar: NetEase kan be deg sende en bekreftelses-SMS underveis."
     },
     {
       "h": "Slå på klientprotokollen på mail.126.com",
       "p": "Logg inn på mail.126.com, ikke mail.163.com, selv om du har begge. Åpne 设置 (innstillinger) og velg POP3/SMTP/IMAP. Slå på IMAP/SMTP-tjenesten og bekreft i popup-vinduet. NetEase tilbyr først sin egen 邮箱大师-klient; gå forbi den. Før denne tjenesten er på, avviser imap.126.com alle innlogginger uansett hvilket passord du sender."
     },
     {
-      "h": "Send bekreftelses-SMS-en, og kopier så koden inn i MCPEmails",
-      "p": "NetEase viser en QR-kode som lager en bekreftelses-SMS på telefonen din, med manuell sending som reserve under. Send meldingen, vent et øyeblikk, og bekreft at du har sendt den. Autorisasjonskoden på 16 tegn vises én gang og aldri igjen. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele 126-adressen din og lim koden inn i passordfeltet. 126-vertene er forhåndsutfylt."
+      "h": "Bestå sjekken NetEase ber om, og kopier så koden inn i MCPEmails",
+      "p": "NetEase avgjør ut fra tilstanden til kontoen din om en SMS-sjekk trengs. Når den trengs, viser NetEase en QR-kode som lager en bekreftelses-SMS på telefonen din, med manuell sending som reserve under. Send meldingen, vent et øyeblikk, og bekreft at du har sendt den. Autorisasjonskoden på 16 tegn, en blanding av bokstaver og sifre, vises én gang og aldri igjen. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele 126-adressen din og lim koden inn i passordfeltet. 126-vertene er forhåndsutfylt."
     },
     {
       "h": "Test tilgangen",
@@ -58,19 +62,19 @@
       "p": "NetEase driver 126.com ved siden av 163.com, yeah.net og 188.com, og lar deg knytte dem sammen slik at flere postkasser kan nås fra én innlogging. Den bekvemmeligheten får folk til å tro at påloggingen også er felles. Det er den ikke. Hver postkasse har sin egen klientprotokollbryter, sin egen autorisasjonskode og sine egne vertsnavn, og en kode laget for 163-adressen din autentiserer ingenting på imap.126.com. Har du begge, kobler du dem til i MCPEmails som to separate innbokser med to separate koder."
     },
     {
-      "h": "En riktig kode kan likevel avvises, av to urelaterte grunner",
-      "p": "For det første krever NetEase at tredjepartsklienter presenterer seg med IMAP-kommandoen <code>ID</code> fra RFC 2971 før de autentiserer. En klient som hopper over den, avvises med <code>Unsafe Login</code>, og NetEase legger i tillegg en advarsel i postkassen. Henvisningsadressen i den meldingen er på enda et NetEase-domene, noe som øker forvirringen. For det andre annonserer serverens funksjonslinje <code>AUTH=XOAUTH2</code> og ingenting annet, så en klient som velger mekanisme fra den annonserte listen, finner ingen den kan bruke med et passord og prøver aldri den vanlige <code>LOGIN</code>-kommandoen som faktisk virker. Begge ser nøyaktig ut som en feil autorisasjonskode. MCPEmails håndterer begge."
+      "h": "Selv med riktig kode kan tilkoblingen feile, av to urelaterte grunner",
+      "p": "For det første krever NetEase at tredjepartsklienter presenterer seg med IMAP-kommandoen <code>ID</code> fra RFC 2971. En klient som hopper over den, kan fortsatt logge inn, men serveren nekter så å åpne noen mappe med <code>NO SELECT Unsafe Login. Please contact kefu@188.com for help</code>, og NetEase legger i tillegg en advarsel i postkassen. Henvisningsadressen i den meldingen er på enda et NetEase-domene, noe som øker forvirringen. For det andre annonserer serverens funksjonslinje <code>AUTH=XOAUTH2</code> og ingenting annet, så en klient som velger mekanisme fra den annonserte listen, finner ingen den kan bruke med et passord og prøver aldri den vanlige <code>LOGIN</code>-kommandoen som faktisk virker. Begge ser nøyaktig ut som en feil autorisasjonskode. MCPEmails håndterer begge."
     }
   ],
   "limits": [
     "126-serveren annonserer ikke MOVE-utvidelsen, så hver arkivering er en kopi, en flaggoppdatering og en expunge. Agenten din arkiverer fortsatt e-post riktig, men en kjøring over hundrevis av meldinger tar merkbart lengre tid enn på en server med MOVE.",
     "IDLE tilbys ikke, så ny e-post oppdages ved polling i stedet for å skyves til tilkoblingen. En agent som følger med på postkassen, ser en melding ved neste sjekk, ikke når den kommer.",
-    "126-vertene står på det kinesiske fastlandet, så hver forespørsel fra en klient utenfor landet betaler grensekryssende forsinkelse på hver IMAP-rundtur. Store søk føles tregere enn det samme søket mot en europeisk eller nordamerikansk postkasse."
+    "NetEase begrenser trafikken en postkasse kan bruke gjennom tredjepartsklienter. Hjelpen deres sier at grensen oppheves av seg selv senest innen 24 timer, og at et betalt medlemskap ikke hever den når en tredjepartsklient var årsaken. Treffer du den, vent, og unngå at agenten din leser store mengder e-post på kort tid."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med 126.com-e-post?",
-      "a": "Ikke direkte. Claude har ingen innebygd NetEase-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til 126-postkassen din, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor og andre MCP-klienter."
+      "a": "Ja. NetEases offisielle MCP-server på https://open.mail.163.com/api/mail/mcp dekker 126-postkasser, og siden 26. november 2026 er den slått på i NetEases egen app LobsterAI. Andre apper, også Claude, trenger en klient-ID fra NetEase, og per desember 2026 har vi ikke funnet noen offentlig måte å få en på. Claude har ingen innebygd NetEase-kobling, så i Claude kobler du en uavhengig MCP-server som MCPEmails til 126-postkassen din. Da får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer fra Cursor og andre MCP-klienter."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for 126.com?",
@@ -82,7 +86,7 @@
     },
     {
       "q": "Hvor får jeg 126-autorisasjonskoden?",
-      "a": "Logg inn på mail.126.com, åpne 设置 og så POP3/SMTP/IMAP, og slå på IMAP- og SMTP-tjenesten. NetEase ber deg så sende en bekreftelses-SMS fra telefonen som er knyttet til kontoen. Når det er bekreftet, vises koden på 16 tegn én eneste gang, så kopier den før du lukker dialogen."
+      "a": "Logg inn på mail.126.com, åpne 设置 og så POP3/SMTP/IMAP, og slå på IMAP- og SMTP-tjenesten. NetEase avgjør så ut fra tilstanden til kontoen om du må sende en bekreftelses-SMS fra telefonen som er knyttet til den. Etter det vises koden på 16 tegn én eneste gang, så kopier den før du lukker dialogen."
     },
     {
       "q": "Er 126.com samme tjeneste som 163.com?",

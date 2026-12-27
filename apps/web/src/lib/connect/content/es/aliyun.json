@@ -4,7 +4,9 @@
     "https://help.aliyun.com/zh/document_detail/444269.html",
     "https://help.aliyun.com/document_detail/444380.html",
     "https://help.aliyun.com/zh/document_detail/465546.html",
-    "https://help.aliyun.com/zh/document_detail/465307.html"
+    "https://help.aliyun.com/zh/document_detail/465307.html",
+    "https://help.aliyun.com/zh/document_detail/36576.html",
+    "https://help.aliyun.com/zh/document_detail/2925708.html"
   ],
   "auth": {
     "method": "account-password",
@@ -22,14 +24,14 @@
     "titleLine1": "Conecta Alibaba Mail a Claude,",
     "titleLine2": "Cursor, ChatGPT y cualquier cliente MCP",
     "lead": "Dale a tu agente de IA un buzón real de Aliyun. Lee, busca, envía, responde, programa y organiza correo por IMAP, en todos los clientes MCP y no solo en uno.",
-    "answer": "Claude no puede acceder por sí solo a Alibaba Mail. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.aliyun.com en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Alibaba es el único gran proveedor chino que no obliga a usar un código de autorización: tu contraseña normal del buzón sirve para autenticarte, siempre que la recogida POP/IMAP esté activada en los ajustes del buzón. Si tú o el administrador de tu dominio han activado la contraseña de seguridad para clientes de terceros (三方客户端安全密码), esa contraseña de 16 caracteres sustituye a la del buzón en cualquier cliente que pida una. Una bandeja es gratis.",
+    "answer": "El servicio MCP propio de Alibaba solo está abierto a la edición AI尊享版 y tiene que activarlo el postmaster (a diciembre de 2026). MCPEmails es un servidor MCP alojado e independiente que conecta Alibaba Mail por IMAP en imap.aliyun.com en el puerto 993, para que Claude, Cursor o cualquier cliente MCP pueda leer, buscar, enviar y organizar ese correo. Activa la recogida POP/IMAP en los ajustes del buzón e inicia sesión con la contraseña del buzón, o con la contraseña de cliente aparte si se creó una. Una vez activada la contraseña de seguridad para clientes de terceros (三方客户端安全密码), por decisión tuya o del administrador de tu dominio, esa contraseña de 16 caracteres sustituye a la del buzón en cualquier cliente que pida una. Una bandeja es gratis.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Contraseña del buzón o contraseña de seguridad de cliente",
     "meta2": "El correo se obtiene en vivo, nunca se almacena"
   },
   "method": {
     "title": "Cómo se conecta Alibaba Mail: IMAP y una contraseña que depende de un ajuste",
-    "body": "Alibaba Mail sirve IMAP en <code>imap.aliyun.com</code> en el puerto 993 con TLS implícito, y SMTP en <code>smtp.aliyun.com</code> en el puerto 465. Esos dos servidores pertenecen al servicio personal <code>@aliyun.com</code>. Alibaba Mail en tu propio dominio es un producto empresarial distinto, cuyos nombres de servidor aparecen en su propia consola de administración, así que tómalos de la consola y no de esta página. La autenticación es donde Alibaba se diferencia de todos los demás grandes servicios de correo chinos. QQ, NetEase y Sina rechazan directamente la contraseña de la cuenta y emiten en su lugar un código de autorización. Alibaba no: por defecto, lo que envía un cliente es la <b>contraseña del buzón</b>. La excepción es la <b>三方客户端安全密码</b>, la contraseña de seguridad para clientes de terceros. Una vez activada, Alibaba genera una contraseña de 16 caracteres para los clientes y la contraseña del buzón deja de funcionar en ellos. Un usuario puede activarla, y un administrador de dominio puede imponerla a toda la organización, por eso dos personas de la misma empresa pueden tener experiencias contradictorias con el mismo servidor."
+    "body": "Alibaba Mail sirve IMAP en <code>imap.aliyun.com</code> en el puerto 993 con TLS implícito, y SMTP en <code>smtp.aliyun.com</code> en el puerto 465. Esos dos servidores pertenecen al servicio personal <code>@aliyun.com</code>. Alibaba Mail en tu propio dominio es un producto empresarial distinto, con sus propios servidores publicados: <code>imap.qiye.aliyun.com</code> en el puerto 993 y <code>smtp.qiye.aliyun.com</code> en el puerto 465, <code>imaphk.qiye.aliyun.com</code> y <code>smtphk.qiye.aliyun.com</code> para el sitio de Hong Kong, e <code>imap.xc.aliyun.com</code> y <code>smtp.xc.aliyun.com</code> para la edición 信创. Los nombres antiguos de mxhichina.com siguen funcionando. La autenticación depende de un ajuste. Con POP/IMAP activado, un cliente envía la <b>contraseña del buzón</b>, o la contraseña de cliente aparte si se creó una. Esa contraseña aparte es la <b>三方客户端安全密码</b>, la contraseña de seguridad para clientes de terceros. Una vez activada, Alibaba genera una contraseña de 16 caracteres para los clientes y la contraseña del buzón deja de funcionar en ellos. Un usuario puede activarla, y un administrador de dominio puede imponerla a toda la organización, por eso dos personas de la misma empresa pueden tener experiencias contradictorias con el mismo servidor."
   },
   "setup": [
     {
@@ -66,12 +68,12 @@
   "limits": [
     "El servidor IMAP de Alibaba no implementa la extensión MOVE, así que archivar un mensaje se ejecuta como una copia, una actualización de marcas y un expunge en lugar de un único comando atómico. El resultado es el mismo, pero un lote grande supone el triple de viajes de ida y vuelta.",
     "Falta SPECIAL-USE, así que las carpetas se identifican por nombre y no por función. En un buzón en chino esos nombres son 已发送 (Enviados), 已删除 (Eliminados), 草稿 (Borradores) y 垃圾邮件 (Spam). Indica explícitamente la carpeta de destino si tu agente archiva algo en un lugar inesperado.",
-    "imap.aliyun.com y smtp.aliyun.com se sirven desde China continental. Una búsqueda en un buzón grande desde fuera del país añade la latencia transfronteriza a los viajes de ida y vuelta habituales de IMAP."
+    "El servicio MCP propio de Alibaba solo está abierto a la edición AI尊享版, a diciembre de 2026, y el postmaster tiene que activarlo antes. En esa edición, el servicio oficial es suficiente para un buzón de Alibaba. Las demás ediciones y los buzones personales aliyun.com se conectan por IMAP como se describe aquí."
   ],
   "faq": [
     {
       "q": "¿Funciona Claude con Alibaba Mail?",
-      "a": "No directamente. Claude no tiene un conector integrado para Aliyun y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails a tu buzón de Alibaba le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor y otros clientes MCP."
+      "a": "Sí, a través de un servidor MCP. Alibaba tiene su propio servicio MCP, abierto solo a la edición AI尊享版 a diciembre de 2026 y activado por el postmaster; en esa edición, el servicio oficial es suficiente. Claude no tiene un conector integrado para Aliyun, así que en las demás ediciones y en los buzones personales aliyun.com conectas un servidor MCP como MCPEmails por IMAP. Eso le da a Claude acceso al buzón para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona desde Cursor y otros clientes MCP."
     },
     {
       "q": "¿Cuáles son los ajustes IMAP y SMTP de Alibaba Mail?",
@@ -79,7 +81,7 @@
     },
     {
       "q": "¿Necesita Alibaba Mail un código de autorización como QQ o 163?",
-      "a": "No, no por defecto. Esta es la principal diferencia práctica entre Alibaba y los demás grandes proveedores chinos. Tu contraseña del buzón autentica a un cliente una vez activada la recogida POP e IMAP. Solo si se ha activado la función de contraseña de seguridad para clientes de terceros, por ti o por el administrador de tu dominio, pasa a ser la credencial una contraseña aparte de 16 caracteres."
+      "a": "No siempre. Con la recogida POP e IMAP activada, un cliente inicia sesión con la contraseña del buzón, o con la contraseña de cliente aparte si se creó una. Una vez activada la función de contraseña de seguridad para clientes de terceros, por ti o por el administrador de tu dominio, esa contraseña de 16 caracteres es la credencial y la contraseña de inicio de sesión deja de funcionar en los clientes."
     },
     {
       "q": "¿Por qué se rechaza mi contraseña de Alibaba Mail?",
@@ -87,7 +89,7 @@
     },
     {
       "q": "¿Puedo conectar Alibaba Mail en mi propio dominio?",
-      "a": "Sí, pero no con los servidores de esta página. Alibaba Mail empresarial funciona con sus propios nombres de servidor, que aparecen en la consola de administración de tu dominio. Toma de ahí los servidores entrante y saliente y conéctalos en MCPEmails como un buzón IMAP y SMTP normal. Las reglas de la contraseña de seguridad descritas aquí también se aplican a esas cuentas."
+      "a": "Sí, con los servidores empresariales y no con los personales de esta página. Alibaba publica imap.qiye.aliyun.com en el puerto 993 y smtp.qiye.aliyun.com en el puerto 465 para el correo empresarial, con imaphk.qiye.aliyun.com y smtphk.qiye.aliyun.com para el sitio de Hong Kong e imap.xc.aliyun.com y smtp.xc.aliyun.com para la edición 信创. Los nombres antiguos de mxhichina.com siguen funcionando. Conecta el buzón en MCPEmails como un buzón IMAP y SMTP normal. Las reglas de la contraseña de seguridad descritas aquí también se aplican a esas cuentas."
     },
     {
       "q": "¿Se almacena mi correo de Alibaba en sus servidores?",

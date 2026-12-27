@@ -4,7 +4,9 @@
     "https://help.aliyun.com/zh/document_detail/444269.html",
     "https://help.aliyun.com/document_detail/444380.html",
     "https://help.aliyun.com/zh/document_detail/465546.html",
-    "https://help.aliyun.com/zh/document_detail/465307.html"
+    "https://help.aliyun.com/zh/document_detail/465307.html",
+    "https://help.aliyun.com/zh/document_detail/36576.html",
+    "https://help.aliyun.com/zh/document_detail/2925708.html"
   ],
   "auth": {
     "method": "account-password",
@@ -22,14 +24,14 @@
     "titleLine1": "Koble Alibaba Mail til Claude,",
     "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
     "lead": "Gi AI-agenten din en ekte Aliyun-postkasse. Les, søk, send, svar, planlegg og organiser e-post over IMAP, i alle MCP-klienter i stedet for bare én.",
-    "answer": "Claude kan ikke nå Alibaba Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler den til over IMAP på imap.aliyun.com, port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere den e-posten. Alibaba er den ene store kinesiske leverandøren som ikke tvinger deg til å bruke en autorisasjonskode: det vanlige postkassepassordet ditt fungerer, så lenge POP/IMAP-innhenting er slått på i postkasseinnstillingene. Hvis du eller domeneadministratoren din har slått på sikkerhetspassordet for tredjepartsklienter (三方客户端安全密码), erstatter det 16 tegn lange passordet postkassepassordet overalt der en klient ber om et. Én innboks er gratis.",
+    "answer": "Alibabas egen MCP-tjeneste er bare åpen for utgaven AI尊享版 og må slås på av postmaster (per desember 2026). MCPEmails er en uavhengig hostet MCP-server som kobler Alibaba Mail til over IMAP på imap.aliyun.com, port 993, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke i, sende og organisere den e-posten. Slå på POP/IMAP-innhenting i postkasseinnstillingene og logg inn med postkassepassordet, eller med det separate klientpassordet hvis det er laget et. Når sikkerhetspassordet for tredjepartsklienter (三方客户端安全密码) er slått på, av deg eller av domeneadministratoren din, erstatter det 16 tegn lange passordet postkassepassordet overalt der en klient ber om et. Én innboks er gratis.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Postkassepassord eller sikkerhetspassord for klienter",
     "meta2": "E-post hentes direkte, lagres aldri"
   },
   "method": {
     "title": "Slik kobles Alibaba Mail til: IMAP, og et passord som avhenger av én innstilling",
-    "body": "Alibaba Mail tilbyr IMAP på <code>imap.aliyun.com</code>, port 993 med implisitt TLS, og SMTP på <code>smtp.aliyun.com</code>, port 465. Disse to vertene hører til den personlige <code>@aliyun.com</code>-tjenesten. Alibaba Mail på ditt eget domene er et eget bedriftsprodukt med vertsnavn som vises i dets egen administrasjonskonsoll, så hent dem fra konsollen og ikke fra denne siden. Autentiseringen er der Alibaba skiller seg fra alle andre store kinesiske e-posttjenester. QQ, NetEase og Sina avviser alle kontopassordet blankt og utsteder en autorisasjonskode i stedet. Det gjør ikke Alibaba: som standard er det <b>postkassepassordet</b> klienten sender. Unntaket er <b>三方客户端安全密码</b>, sikkerhetspassordet for tredjepartsklienter. Når det er slått på, genererer Alibaba et passord på 16 tegn for klienter, og postkassepassordet slutter å virke i dem. En bruker kan slå det på selv, og en domeneadministrator kan tvinge det på for hele organisasjonen, og derfor kan to personer i samme bedrift ha motstridende erfaringer med den samme serveren."
+    "body": "Alibaba Mail tilbyr IMAP på <code>imap.aliyun.com</code>, port 993 med implisitt TLS, og SMTP på <code>smtp.aliyun.com</code>, port 465. Disse to vertene hører til den personlige <code>@aliyun.com</code>-tjenesten. Alibaba Mail på ditt eget domene er et eget bedriftsprodukt med egne publiserte verter: <code>imap.qiye.aliyun.com</code> på port 993 og <code>smtp.qiye.aliyun.com</code> på port 465, <code>imaphk.qiye.aliyun.com</code> og <code>smtphk.qiye.aliyun.com</code> for Hongkong, og <code>imap.xc.aliyun.com</code> og <code>smtp.xc.aliyun.com</code> for 信创-utgaven. De eldre mxhichina.com-navnene virker fortsatt. Autentiseringen avhenger av én innstilling. Med POP/IMAP slått på sender klienten <b>postkassepassordet</b>, eller det separate klientpassordet hvis det er laget et. Det separate passordet er <b>三方客户端安全密码</b>, sikkerhetspassordet for tredjepartsklienter. Når det er slått på, genererer Alibaba et passord på 16 tegn for klienter, og postkassepassordet slutter å virke i dem. En bruker kan slå det på selv, og en domeneadministrator kan tvinge det på for hele organisasjonen, og derfor kan to personer i samme bedrift ha motstridende erfaringer med den samme serveren."
   },
   "setup": [
     {
@@ -66,12 +68,12 @@
   "limits": [
     "Alibabas IMAP-server støtter ikke MOVE-utvidelsen, så å flytte en melding til en mappe skjer som en kopi, en flaggoppdatering og en expunge i stedet for én atomisk kommando. Resultatet er det samme, men en stor bunke krever tre ganger så mange rundturer.",
     "SPECIAL-USE mangler, så mapper matches etter navn og ikke etter rolle. I en kinesiskspråklig postkasse heter de 已发送 (Sent), 已删除 (Deleted), 草稿 (Drafts) og 垃圾邮件 (Spam). Oppgi målmappen eksplisitt hvis agenten legger noe et uventet sted.",
-    "imap.aliyun.com og smtp.aliyun.com betjenes fra fastlands-Kina. Et søk i en stor postkasse fra utlandet får forsinkelse fra grensekryssende rundturer i tillegg til de vanlige IMAP-rundturene."
+    "Alibabas egen MCP-tjeneste er bare åpen for utgaven AI尊享版, per desember 2026, og postmaster må slå den på først. I den utgaven er den offisielle tjenesten nok for en Alibaba-postkasse. Andre utgaver og personlige aliyun.com-postkasser kobles til over IMAP slik det er beskrevet her."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med Alibaba Mail?",
-      "a": "Ikke direkte. Claude har ingen innebygd Aliyun-kobling og kan ikke åpne en IMAP-tilkobling på egen hånd. Kobler du en MCP-server som MCPEmails til Alibaba-postkassen din, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere i den, og den samme tilkoblingen fungerer fra Cursor og andre MCP-klienter."
+      "a": "Ja, gjennom en MCP-server. Alibaba har sin egen MCP-tjeneste, som per desember 2026 bare er åpen for utgaven AI尊享版 og slås på av postmaster; i den utgaven er den offisielle tjenesten nok. Claude har ingen innebygd Aliyun-kobling, så i andre utgaver og med personlige aliyun.com-postkasser kobler du til en MCP-server som MCPEmails over IMAP. Da får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere i postkassen, og den samme tilkoblingen fungerer fra Cursor og andre MCP-klienter."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for Alibaba Mail?",
@@ -79,7 +81,7 @@
     },
     {
       "q": "Trenger Alibaba Mail en autorisasjonskode, slik som QQ eller 163?",
-      "a": "Nei, ikke som standard. Dette er den viktigste praktiske forskjellen mellom Alibaba og de andre store kinesiske leverandørene. Postkassepassordet ditt autentiserer en klient så snart POP- og IMAP-innhenting er slått på. Bare hvis funksjonen for sikkerhetspassord for tredjepartsklienter er slått på, av deg eller av domeneadministratoren din, blir et eget passord på 16 tegn påloggingsopplysningen."
+      "a": "Ikke alltid. Med POP- og IMAP-innhenting slått på logger en klient inn med postkassepassordet, eller med det separate klientpassordet hvis det er laget et. Når funksjonen for sikkerhetspassord for tredjepartsklienter er slått på, av deg eller av domeneadministratoren din, er det passordet på 16 tegn påloggingsopplysningen, og innloggingspassordet slutter å virke i klienter."
     },
     {
       "q": "Hvorfor blir Alibaba Mail-passordet mitt avvist?",
@@ -87,7 +89,7 @@
     },
     {
       "q": "Kan jeg koble til Alibaba Mail på mitt eget domene?",
-      "a": "Ja, men ikke med vertsnavnene på denne siden. Alibaba Mail for bedrifter kjører på egne servernavn, som står i administrasjonskonsollen for domenet ditt. Hent inngående og utgående vert derfra, og koble dem til i MCPEmails som en vanlig IMAP- og SMTP-postkasse. Reglene for sikkerhetspassord som beskrives her, gjelder også for de kontoene."
+      "a": "Ja, med bedriftsvertene og ikke de personlige på denne siden. Alibaba publiserer imap.qiye.aliyun.com på port 993 og smtp.qiye.aliyun.com på port 465 for bedrifts-e-post, med imaphk.qiye.aliyun.com og smtphk.qiye.aliyun.com for Hongkong og imap.xc.aliyun.com og smtp.xc.aliyun.com for 信创-utgaven. De eldre mxhichina.com-navnene virker fortsatt. Koble postkassen til i MCPEmails som en vanlig IMAP- og SMTP-postkasse. Reglene for sikkerhetspassord som beskrives her, gjelder også for de kontoene."
     },
     {
       "q": "Lagres Alibaba-e-posten min på serverne deres?",
