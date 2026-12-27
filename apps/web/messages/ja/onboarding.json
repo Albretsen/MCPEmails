@@ -314,8 +314,8 @@
         "oauth": "OAuthログイン"
       },
       "apps": {
-        "openclaw": "先に openclaw gateway stop でGatewayを停止します。上のコマンドを実行したら、openclaw mcp login mcpemails を実行してブラウザーで承認します。そのあと openclaw gateway start を実行します。",
-        "hermes": "次に hermes mcp login mcpemails を実行して、ブラウザーで承認します。そのあと、Hermesの新しいセッションを始めます。",
+        "openclaw": "Gatewayを起動したまま2行をまとめて貼り付け、表示されたリンクを開いてブラウザーで承認します。2026.12.1より前のバージョンでは、先に openclaw gateway stop を、あとで openclaw gateway start を実行します。",
+        "hermes": "コマンドを実行すると承認ページが開き、最初は「読み取り専用」になっています。Hermesに下書きや送信をさせるなら「標準」か「フルアクセス」を選んでから承認します。ターミナルでEnterを押してツールを有効にし、Hermesの新しいセッションを始めます。",
         "copilot_cli": "次にCopilot CLIを起動し、/mcp auth mcpemails を実行して、MCPEmailsにログインします。",
         "github_copilot": "GitHub Copilotアプリでサーバーを確認して追加し、MCPEmailsにログインします。アプリが開かない場合は、アプリ内でCustomize、MCPの順に選び、サーバーを手動で追加します。Visual Studioでは、追加後にツールをオンにしてください。最初はオフになっています。",
         "grok_bot": "メッセージが入力された状態でGrok Botが開きます。送信し、Grok Botに求められたらMCPEmailsにログインします。Grok BotにはPremium、Super、Ultraのいずれかのプランが必要です。",

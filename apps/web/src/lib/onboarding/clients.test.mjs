@@ -18,6 +18,7 @@ import {
   normalizeChipClient,
   startsWithAppList,
 } from './clients.mjs';
+import { setupAction } from './setup-action.mjs';
 import { ONBOARDING_CLIENTS } from './state.ts';
 import { ALL_CLIENTS } from '../clients/clients.mjs';
 import { LOCAL_NAMES } from '../clients/install-links.mjs';
@@ -113,6 +114,20 @@ test('guide links match the /docs registry, in the reader\'s language when that 
   assert.equal(guidePath('gemini_cli', 'zh'), '/zh/docs/gemini-cli');
   assert.equal(guidePath('other'), null);
   assert.equal(guidePath('unknown'), null);
+});
+
+test('OpenClaw is set up with two commands in one paste, Hermes with one that also signs in', () => {
+  const mcpUrl = 'https://staging.example.org/api/mcp';
+  const commands = (client) => {
+    const action = setupAction(client, { mcpUrl });
+    assert.equal(action.kind, 'command', client);
+    return action.command.split('\n');
+  };
+  assert.deepEqual(commands('openclaw'), [
+    `openclaw mcp add mcpemails --url ${mcpUrl} --transport streamable-http --auth oauth`,
+    'openclaw mcp login mcpemails',
+  ]);
+  assert.deepEqual(commands('hermes'), [`hermes mcp add mcpemails --url ${mcpUrl} --auth oauth`]);
 });
 
 test('inference order: param, stored, OAuth client, acquisition, referrer, Claude', () => {

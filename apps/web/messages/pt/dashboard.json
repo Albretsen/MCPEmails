@@ -98,8 +98,8 @@
       "oauth": "Login com OAuth"
     },
     "apps": {
-      "openclaw": "Primeiro pare o Gateway com openclaw gateway stop. Depois do comando acima, execute openclaw mcp login mcpemails e aprove no navegador. Em seguida, execute openclaw gateway start.",
-      "hermes": "Depois execute hermes mcp login mcpemails e aprove no navegador. Em seguida, comece uma nova sessão do Hermes.",
+      "openclaw": "Cole as duas linhas com o Gateway em execução, abra o link exibido e aprove no navegador. Em uma versão anterior à 2026.12.1, execute openclaw gateway stop antes e openclaw gateway start depois.",
+      "hermes": "O comando abre a página de aprovação, que começa em Somente leitura: escolha Padrão ou Acesso total se o Hermes for rascunhar ou enviar, e aprove. Pressione Enter no terminal para ativar as ferramentas e comece uma nova sessão do Hermes.",
       "copilot_cli": "Depois inicie o Copilot CLI, execute /mcp auth mcpemails e entre no MCPEmails.",
       "github_copilot": "Confira o servidor no app do GitHub Copilot, adicione e entre no MCPEmails. Se o app não abrir, escolha Customize e depois MCP dentro dele e adicione o servidor manualmente. No Visual Studio, ligue as ferramentas depois: elas começam desligadas.",
       "grok_bot": "O Grok Bot abre com a mensagem já digitada. Envie e entre no MCPEmails quando o Grok Bot pedir. O Grok Bot exige um plano Premium, Super ou Ultra.",

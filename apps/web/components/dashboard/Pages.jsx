@@ -567,7 +567,7 @@ function InstallAction({ client, action }) {
   return (
     <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
       {phone && action.phoneNote ? <div style={installHint}>{action.phoneNote}</div> : null}
-      {action.kind === 'command' ? <CopyField language="bash" value={action.command} label={action.label} onCopy={record} /> : null}
+      {action.kind === 'command' ? <CopyField language="bash" value={action.command} multiline={action.command.includes('\n')} label={action.label} onCopy={record} /> : null}
       {action.facts?.map((f) => (
         <div key={f.labelKey} style={{ ...installHint, color: 'var(--fg-1)' }}>
           <span style={{ color: 'var(--fg-3)' }}>{t(`clients.facts.${f.labelKey}`)}: </span>

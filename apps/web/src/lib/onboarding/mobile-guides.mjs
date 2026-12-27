@@ -56,8 +56,8 @@ export const desktopSteps = {
   github_copilot: 'Open the shared link on your computer. The GitHub Copilot app shows the server for you to review. If it does not open, choose Customize, then MCP in the app and add a server of type HTTP with this URL. Then sign in to MCPEmails.',
   copilot_cli: 'Run this command in Terminal on your computer. Then start Copilot CLI and run /mcp auth mcpemails to sign in to MCPEmails.',
   grok_bot: 'Grok Bot opens with the message typed in. Send it, then sign in to MCPEmails when Grok Bot asks. Grok Bot needs a Premium, Super or Ultra plan.',
-  openclaw: 'On the computer where OpenClaw runs, stop the Gateway with openclaw gateway stop and run this command. Then run openclaw mcp login mcpemails, approve in the browser, and start the Gateway with openclaw gateway start.',
-  hermes: 'Run this command in Terminal on the computer where Hermes Agent runs. Then run hermes mcp login mcpemails and approve in the browser. Start a new session in Hermes afterwards.',
+  openclaw: 'On the computer where OpenClaw runs, paste both lines in Terminal with the Gateway running. Open the printed link and approve in the browser. On a version older than 2026.12.1, run openclaw gateway stop first and openclaw gateway start afterwards.',
+  hermes: 'Run this command in Terminal on the computer where Hermes Agent runs. On the approval page that opens, choose the access level (it starts on Read-only) and approve. Press Enter in Terminal to enable the tools, then start a new session in Hermes.',
   other: 'Add MCPEmails using this URL in a client that supports Streamable HTTP and OAuth with PKCE and dynamic registration. Sign in to MCPEmails and review access. If the client requires a fixed client secret, stop and check its setup options.',
 };
 

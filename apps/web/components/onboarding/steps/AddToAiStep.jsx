@@ -188,7 +188,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale, action, phone }) {
   if (action?.kind === 'command') {
     return (
       <>
-        <CopyField label={action.label} language="bash" value={action.command} testId="onb-command" onCopy={clicked} />
+        <CopyField label={action.label} language="bash" value={action.command} multiline={action.command.includes('\n')} testId="onb-command" onCopy={clicked} />
         <p className="onb-hint onb-after">{action.note ?? after ?? t('steps.add_to_ai.commandAfter', vars)}</p>
       </>
     );

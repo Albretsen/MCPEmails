@@ -14,9 +14,16 @@ import { MCP_URL } from '../clients/mcp-url.mjs';
 
 const mcpServers = (server) => JSON.stringify({ mcpServers: { [INSTALL_SERVER_ID]: server } }, null, 2);
 
-/** Tools set up with one command that sign in through the browser afterwards. */
+/**
+ * Tools set up in the terminal that sign in through the browser. OpenClaw has a
+ * command of its own for the sign-in: both lines go in one paste, and since
+ * OpenClaw 2026.12.1 the Gateway can keep running.
+ */
 const COMMANDS = Object.freeze({
-  openclaw: (url) => `openclaw mcp add ${INSTALL_SERVER_ID} --url ${url} --transport streamable-http --auth oauth`,
+  openclaw: (url) => [
+    `openclaw mcp add ${INSTALL_SERVER_ID} --url ${url} --transport streamable-http --auth oauth`,
+    `openclaw mcp login ${INSTALL_SERVER_ID}`,
+  ].join('\n'),
   hermes: (url) => `hermes mcp add ${INSTALL_SERVER_ID} --url ${url} --auth oauth`,
   copilot_cli: (url) => `copilot mcp add --transport http ${INSTALL_SERVER_ID} ${url}`,
 });
@@ -37,7 +44,7 @@ function grokBotHref(url) {
  * file or a form (configSnippet, step texts). Shapes, as in install-links.mjs:
  *
  *   link         a button (`href`, `label`), maybe `alt`, `copy` values, `config`
- *   command      one terminal command
+ *   command      what to paste in a terminal, one command per line
  *   copy         values to paste, maybe with a page to open (`href`, `openLabel`, `copyOnOpen`)
  *   unsupported  the app takes no server of ours; `afterKey` says what does work
  *

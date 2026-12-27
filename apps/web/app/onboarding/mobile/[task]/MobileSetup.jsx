@@ -61,7 +61,7 @@ function Guide({ client, back, safari, server, existing }) {
   const shareSteps = [name, step, command, key, key && new URL('/dashboard/keys', server).href, note, desktop && server].filter(Boolean).join('\n\n');
   const closeHint = <p className="setup-hint">{safari ? t.retry : t.back}</p>;
   const copy = <CopyField label={desktop ? 'Installation link' : cli ? 'Terminal command' : snippet || json ? 'Configuration' : 'Server address'}
-    value={command} multiline={!!snippet || !!json || client === 'curl'} testId="setup-copy" />;
+    value={command} multiline={!!snippet || !!json || command.includes('\n')} testId="setup-copy" />;
   return <>
     <button className="setup-back" type="button" onClick={back}>‹ All assistants</button>
     <Logo client={client} size={54} />

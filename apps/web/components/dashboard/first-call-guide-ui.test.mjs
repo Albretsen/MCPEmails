@@ -296,6 +296,22 @@ test('the picker lists the assistants first, then "More apps"; every app opens a
   }
 });
 
+test('OpenClaw shows both commands on their own lines, Hermes its one command', async (t) => {
+  stubFetch(t);
+  const mcpUrl = 'https://mcpemails.com/api/mcp';
+  const box = async (initialClient) => {
+    const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+      initialClient, mcpUrl, onClose: () => {},
+    })));
+    t.after(() => view.unmount());
+    return view.container.querySelector(`[data-install-action="${initialClient}"] code`);
+  };
+  const openclaw = await box('openclaw');
+  assert.equal(openclaw.textContent, `openclaw mcp add mcpemails --url ${mcpUrl} --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails`);
+  assert.equal(openclaw.style.whiteSpace, 'pre-wrap', 'a one-line box would run the two commands together');
+  assert.equal((await box('hermes')).textContent, `hermes mcp add mcpemails --url ${mcpUrl} --auth oauth`);
+});
+
 test('client fallback snippets are valid JSON', () => {
   for (const id of ['cursor', 'vscode', 'windsurf', 'gemini_cli', 'zed']) {
     const url = 'https://eu-staging.mcpemails.com/api/mcp';

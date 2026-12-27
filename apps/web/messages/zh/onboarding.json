@@ -314,8 +314,8 @@
         "oauth": "OAuth 登录"
       },
       "apps": {
-        "openclaw": "先运行 openclaw gateway stop 停止 Gateway。执行上面的命令后，运行 openclaw mcp login mcpemails，并在浏览器中批准。然后运行 openclaw gateway start。",
-        "hermes": "然后运行 hermes mcp login mcpemails，并在浏览器中批准。完成后新建一个 Hermes 会话。",
+        "openclaw": "Gateway 不用停，粘贴这两行命令，打开终端里打印的链接，在浏览器中批准。版本早于 2026.12.1 时，先运行 openclaw gateway stop，登录完成后再运行 openclaw gateway start。",
+        "hermes": "命令会打开授权页面，默认是“只读”：想让 Hermes 起草或发送邮件，先选“标准”或“完全访问”，再批准。然后在终端按 Enter 启用工具，并新建一个 Hermes 会话。",
         "copilot_cli": "然后启动 Copilot CLI，运行 /mcp auth mcpemails，登录 MCPEmails。",
         "github_copilot": "在 GitHub Copilot 应用中核对服务器信息，添加后登录 MCPEmails。如果应用没有打开，请在应用中进入“Customize”→“MCP”，手动添加服务器。在 Visual Studio 中，添加后需要开启工具，它们默认是关闭的。",
         "grok_bot": "Grok Bot 打开后，提示词已经填在输入框里。发送后，在 Grok Bot 提示时登录 MCPEmails。Grok Bot 需要 Premium、Super 或 Ultra 套餐。",

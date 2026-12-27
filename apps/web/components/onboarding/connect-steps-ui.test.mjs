@@ -123,6 +123,23 @@ test('ChatGPT gets the plugin directory steps and the custom-server fallback; a 
   assert.ok(view.container.querySelector('[data-testid="onb-command"]').textContent.includes(`claude mcp add --transport http mcpemails ${MCP}`));
 });
 
+test('OpenClaw shows and copies both commands from one multi-line box; Hermes has one command', async (t) => {
+  stubFetch(t);
+  const copied = [];
+  Object.defineProperty(globalThis.navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { copied.push(text); } } });
+  t.after(() => { delete globalThis.navigator.clipboard; });
+  const { view, update } = await render(t, AddToAiStep, props({ client: 'openclaw', clientLabel: 'OpenClaw' }));
+  const box = () => view.container.querySelector('[data-testid="onb-command"]');
+  const openclaw = `openclaw mcp add mcpemails --url ${MCP} --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails`;
+  assert.equal(box().querySelector('pre')?.textContent, openclaw);
+  await flush(() => box().querySelector('button').click());
+  await update(props({ client: 'hermes', clientLabel: 'Hermes Agent' }));
+  const hermes = `hermes mcp add mcpemails --url ${MCP} --auth oauth`;
+  assert.equal(box().querySelector('code')?.textContent, hermes);
+  await flush(() => box().querySelector('button').click());
+  assert.deepEqual(copied, [openclaw, hermes]);
+});
+
 test('ChatGPT gets the listing button, with the steps as help below it', async (t) => {
   stubFetch(t);
   const { view } = await render(t, AddToAiStep, props({ client: 'chatgpt', clientLabel: 'ChatGPT', mcpUrl: 'https://mcpemails.com/api/mcp' }));

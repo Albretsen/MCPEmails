@@ -627,7 +627,8 @@ test('all mobile assistant guides render from the picker with isolated links and
       'choose-gemini_cli': /mcp auth mcpemails/,
       'choose-grok': /New Connector/,
       'choose-workbuddy': /Paste the message.*mcpServers/s,
-      'choose-openclaw': /openclaw mcp add mcpemails/,
+      'choose-openclaw': /openclaw mcp add mcpemails --url \S+ --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails/,
+      'choose-hermes': /hermes mcp add mcpemails --url \S+ --auth oauth/,
       'choose-github_copilot': /type HTTP/,
       'choose-codex': /codex mcp login mcpemails/,
       'choose-claude_code': /claude mcp add --transport http/,
@@ -640,6 +641,7 @@ test('all mobile assistant guides render from the picker with isolated links and
       'choose-other': /Streamable HTTP and OAuth/,
     };
     assert.match(text(view), expected[id] ?? /mcp/i, id);
+    if (id === 'choose-openclaw') assert.ok(q(view, '[data-testid="setup-copy"] pre'), 'both commands in a multi-line box');
     assert.doesNotMatch(text(view), /serverUrl|codeium\/windsurf/);
     assert.doesNotMatch(text(view), /closes automatically/);
     await flush(() => q(view,'.setup-back').click());
