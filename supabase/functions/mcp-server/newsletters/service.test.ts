@@ -121,12 +121,27 @@ Deno.test("reading is marked as reading, and only that", () => {
 Deno.test("the overview names lists, parts, senders and the time there, and nobody on a list", async () => {
   const w = await world();
   const o = await call(w, "newsletter_list", {});
-  const s = o.result.structuredContent as Record<string, any>; // deno-lint-ignore no-explicit-any
+  const s = o.result.structuredContent as {
+    now: string; now_label: string; accounts: { lists: { list_id: string; people: number; parts: { part_id: string }[] }[] }[];
+  };
   assertEquals([s.now, s.now_label], ["2027-01-04T11:00:00+01:00", "Monday 4 January 2027, 11:00 (Europe/Oslo)"]);
   const regulars = s.accounts[0].lists.find((l: { list_id: string }) => l.list_id === "regulars");
+  assertMatch(say(o), /Practice simulates newsletter tests and list sends/);
+  assert(regulars);
   assertEquals([regulars.people, regulars.parts[0].part_id], [1842, "lunch"]);
   for (const words of ["list_id regulars", "part_id lunch", "hello@harbourlane.example", "Monday 4 January 2027"]) assert(say(o).includes(words), words);
   assert(!/@(?!harbourlane\.example)/.test(say(o)), "an address that is not a sender");
+});
+
+Deno.test("an external newsletter never claims that absent HTML and sender checks passed", async () => {
+  const w = await world();
+  const overview = await call(w, "newsletter_list", {});
+  const rows = overview.result.structuredContent.newsletters as { newsletter_id: string; made_in_platform?: boolean }[];
+  const external = rows.find((n) => n.made_in_platform);
+  assert(external);
+  const detail = await call(w, "newsletter_read", { newsletter_id: external.newsletter_id });
+  assertEquals(data(detail).checks, null);
+  assert(!say(detail).includes("HTML checks"));
 });
 
 Deno.test("a saved draft says first that nothing went out, in the text and in the data", async () => {
@@ -137,6 +152,8 @@ Deno.test("a saved draft says first that nothing went out, in the text and in th
   assertEquals([d.status, d.sent_to_list, d.say], ["draft", false, say(o).split("\n")[0]]);
   assertEquals([d.list.name, d.list.people, d.from.email], ["Regular customers", 1842, "hello@harbourlane.example"]);
   assertEquals(d.facts_to_check.map((f) => f.text), ["Friday 8 January", "65 kr"]);
+  assertMatch(say(o), /Practice newsletters never reach a real inbox/);
+  assertMatch(say(o), /unsubscribe link found, postal address found. Sender verification: verified/);
   assertEquals(d.view_url, `https://staging.mcpemails.com/newsletters/${d.newsletter_id}`);
   assertEquals(d.can, { edit: true, test: true, approve: false, cancel: false });
   for (const words of ["1,842 people", "Subject: New bread on Friday", "65 kr", "https://harbourlane.example/bread", d.view_url, d.newsletter_id]) {
@@ -247,7 +264,7 @@ Deno.test("the test goes to the user's own inbox and never to a typed address", 
   const w = await world();
   const { newsletter_id } = await draft(w);
   const own = await call(w, "newsletter_test", { newsletter_id });
-  assertMatch(say(own), /^The list got nothing\. A test went only to maria@example\.test\. The newsletter is still a draft\./);
+  assertMatch(say(own), /^The list got nothing\. Practice platform accepted a test addressed only to maria@example\.test\. The newsletter is still a draft\./);
   assertEquals([data(own).status, data(own).sent_to_list, data(own).test!.to], ["draft", false, "maria@example.test"]);
   assertMatch(say(await call(w, "newsletter_test", { newsletter_id, inbox_id: "i1" })), /only to orders@harbourlane\.example/);
   const other = await call(w, "newsletter_test", { newsletter_id, inbox_id: "jo@other.example" });
@@ -285,9 +302,10 @@ Deno.test("a cancelled list send preserves separate test history, with no delive
   const d = data(result);
   assertEquals([d.status, d.sent_to_list, d.test?.to, d.can.edit], ["cancelled", false, "maria@example.test", true]);
   assertMatch(say(result), /list send was cancelled/);
+  assertMatch(say(result), /accepted the last test for maria@example\.test/);
   assertMatch(say(result), /does not confirm inbox delivery/);
   const overview = await call(w, "newsletter_list", {});
-  assertMatch(say(overview), /separate test requested/);
+  assertMatch(say(overview), /separate test accepted/);
   assertMatch(say(overview), /does not prevent duplicate delivery/);
 });
 

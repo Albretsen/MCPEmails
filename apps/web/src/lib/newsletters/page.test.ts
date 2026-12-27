@@ -25,7 +25,7 @@ let calls: Array<{ name: string; args: any[] }> = [];
 let breaks = false;
 
 const requests = [
-  { id: REQUEST, workspace_id: 'ws-1', kind: 'send', newsletter_id: ID },
+  { id: REQUEST, workspace_id: 'ws-1', kind: 'send', newsletter_id: ID, status: 'waiting' },
   { id: REMOVAL, workspace_id: 'ws-1', kind: 'unsubscribe', newsletter_id: null },
 ];
 const db = {
@@ -50,7 +50,7 @@ nodeMock.module('@/lib/newsletters/context', {
   namedExports: {
     // Null is what a non-member gets: the context is built for the row's own workspace.
     newsletterContextFor: async (_table: string, id: string) =>
-      role && id !== OTHER
+      signedIn && role && id !== OTHER
         ? {
             deps: { db }, policy: {}, person: { workspaceId: 'ws-1', userId: 'u', role }, user: { id: 'u', email: 'me@bakery.example' },
             canManage: role === 'owner' || role === 'admin', planAllows,
@@ -99,6 +99,41 @@ async function post(action: keyof typeof routes, id: string, body: Record<string
 }
 
 const BODIES = { approve: { request_id: REQUEST, ...SHOWN }, reject: { request_id: REQUEST, note: 'no' }, cancel: {}, test: {} };
+
+const statusRoute = await import('../../../app/api/newsletters/[id]/status/route.ts');
+
+async function requestStatus(id = REQUEST) {
+  const request = new NextRequest(`https://mcpemails.com/api/newsletters/${id}/status`);
+  return statusRoute.GET(request, { params: Promise.resolve({ id }) });
+}
+
+test('status reads only this request and never calls the platform, even after cancellation', async () => {
+  reset();
+  role = 'viewer';
+  for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS']) {
+    assert.equal((statusRoute as any)[method], undefined);
+  }
+  for (const status of ['waiting', 'scheduling', 'cancelled', 'rejected', 'withdrawn', 'expired', 'scheduled']) {
+    requests[0].status = status;
+    const response = await requestStatus();
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await response.json(), { closed: !['waiting', 'scheduling'].includes(status) }, status);
+  }
+  requests[0].status = 'waiting';
+  assert.equal(calls.length, 0);
+});
+
+test('status never discloses a request outside the workspace or without a session', async () => {
+  reset();
+  for (const id of ['malformed', OTHER, ID, REMOVAL]) assert.equal((await requestStatus(id)).status, 404);
+  role = null;
+  assert.equal((await requestStatus()).status, 404);
+  reset();
+  signedIn = null;
+  assert.equal((await requestStatus()).status, 404);
+  assert.equal(calls.length, 0);
+});
 
 test('only POST exists, so every other method is a 405', () => {
   for (const route of Object.values(routes)) {
