@@ -126,12 +126,13 @@ Deno.test("a paused provider or calendar write denies direct calls even for a ca
     },
   } as unknown as Parameters<typeof calendarListing>[0];
   const names = async () => (await calendarListing(db, key)).map((t) => t.name);
-  const direct = async () => {
+  const direct = async (expected: string) => {
     const result = await calendarCall(db, key, "calendar_confirm", {
       review_id: crypto.randomUUID(),
     }, "https://staging.mcpemails.com");
     assertEquals(result.logStatus, "error");
-    assert(result.result.content[0].text.includes("dashboard settings"));
+    assertEquals(result.logErrorCode, "calendar_access");
+    assert(result.result.content[0].text.includes(expected), result.result.content[0].text);
   };
   assert((await names()).includes("calendar_confirm"));
   writes = false;
@@ -141,16 +142,16 @@ Deno.test("a paused provider or calendar write denies direct calls even for a ca
       !limited.includes("calendar_confirm") &&
       !limited.includes("calendar_create"),
   );
-  await direct();
+  await direct("requested calendar action");
   assertEquals(grant.calendar_grants.primary, "write");
   writes = true;
   provider = "graph";
   assertEquals(await names(), []);
-  await direct();
+  await direct("provider is unavailable");
   provider = "google";
   enabled = false;
   assertEquals(await names(), []);
-  await direct();
+  await direct("paused");
   enabled = true;
   role = "viewer";
   assertEquals(await names(), []);

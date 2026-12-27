@@ -28,7 +28,7 @@ const review_id = "00000000-0000-4000-9000-000000000001";
 // The test uses the real query builder, simulating only the PostgREST responses.
 // A second user in the same workspace and the same user in another workspace
 // deliberately have grants of their own. Neither may consume Alice's review.
-function fixture() {
+function fixture(shared = true) {
   const requests: URL[] = [];
   const roles = new Map([["team:alice", "member"], ["team:bob", "admin"], [
     "other:alice",
@@ -67,7 +67,7 @@ function fixture() {
           provider: "graph",
           can_write: true,
           writes: true,
-          calendar_grants: { main: "write" },
+          calendar_grants: shared ? { main: "write" } : {},
         }]);
       },
     },
@@ -118,7 +118,12 @@ Deno.test("a key without a calendar gets the link to connect one", async () => {
     app,
   );
   assertEquals(call.logErrorCode, "calendar_access");
-  assert(call.result.content[0].text.endsWith(": " + app + "/dashboard/calendars"));
+  const message = call.result.content[0].text;
+  assert(message.includes("MCP key") && message.includes("Availability only"));
+  assert(message.includes("Wait for setup"));
+  assert(
+    call.result.content[0].text.endsWith(": " + app + "/dashboard/calendars"),
+  );
 });
 
 Deno.test("a teammate or second workspace cannot consume another approval, even using cached tool names", async () => {
@@ -162,4 +167,12 @@ Deno.test("a teammate or second workspace cannot consume another approval, even 
     "contacts_access",
   );
   assert(!requests.some((u) => u.pathname.endsWith("_reviews")));
+});
+
+Deno.test("a connected account without calendar grants needs selection, not reconnection", async () => {
+  const { db } = fixture(false);
+  const call = await calendarCall(db, key, "calendar_list", {}, app);
+  assertEquals(call.logErrorCode, "calendar_access");
+  assert(call.result.content[0].text.includes("Select at least one calendar"));
+  assert(call.result.content[0].text.endsWith(app + "/dashboard/calendars"));
 });
