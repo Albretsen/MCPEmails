@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE lee un número limitado de herramientas",
-      "p": "MCPEmails envía a TRAE descripciones más breves de las herramientas. El límite de 40 herramientas y 8.000 caracteres de descripción sigue siendo común a todos los servidores MCP."
+      "p": "MCPEmails envía a TRAE descripciones más breves de las herramientas. Entre todos los servidores MCP, TRAE limita el número de herramientas a 40 y la longitud total de sus descripciones a 8.000 caracteres."
     },
     {
       "h": "TRAE y TRAE CN usan enlaces distintos",

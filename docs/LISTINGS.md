@@ -126,7 +126,7 @@ Added 2026-12-26. Texts and exact form fields are in the listing kit outside the
 | HelloGitHub | https://github.com/521xueweihan/HelloGitHub/issues/5387 | Comment on the issue | Open |
 | DSH Plugin | https://github.com/dshplugin/dsh-plugin-hub/issues/1312 | Comment on the issue | Accepted 2026-12-27 for the next indexing run. Check both the site and the in-app Plugin Hub |
 | DeepChat (built-in preset) | https://github.com/ThinkInAIXYZ/deepchat/pull/2822 | Push to the PR branch; one commit, body lines under 100 characters | Merged 2026-12-27. Check the next DeepChat release for availability |
-| Cherry Studio (built-in preset) | https://github.com/CherryHQ/cherry-studio/pull/30500 | Push to the PR branch | Draft 2026-12-27, awaiting contributor sign-off and verification after rebase |
+| Cherry Studio (built-in preset) | https://github.com/CherryHQ/cherry-studio/pull/30500 | Push to the PR branch | Submitted 2026-12-27 with contributor sign-off. Check upstream review before announcing availability |
 
 Not worth another try: mcpso.cn (an old copy of mcp.so nobody can edit), OSCHINA (its sign-in fails on their side), MCPHello (answers 500; free, one field, https://mcphello.com/submit).
 

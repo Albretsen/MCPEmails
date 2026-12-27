@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE leser et begrenset antall verktøy",
-      "p": "MCPEmails sender kortere verktøybeskrivelser til TRAE. Grensen på 40 verktøy og 8 000 tegn i beskrivelsene gjelder fortsatt for alle MCP-serverne til sammen."
+      "p": "MCPEmails sender kortere verktøybeskrivelser til TRAE. TRAE setter grensen for antall verktøy til 40 og for beskrivelsene til 8 000 tegn til sammen på tvers av alle MCP-serverne."
     },
     {
       "h": "TRAE og TRAE CN bruker forskjellige lenker",

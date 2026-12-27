@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE reads a limited number of tools",
-      "p": "MCPEmails sends shorter tool descriptions to TRAE. The limit of 40 tools and 8,000 description characters still applies across all MCP servers combined."
+      "p": "MCPEmails sends shorter tool descriptions to TRAE. Across all MCP servers, TRAE limits the total number of tools to 40 and the combined length of their descriptions to 8,000 characters."
     },
     {
       "h": "TRAE and TRAE CN use different links",
