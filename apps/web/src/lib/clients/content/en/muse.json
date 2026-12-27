@@ -11,7 +11,7 @@
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "Connect Email to Meta Muse: Yahoo, iCloud, Outlook, IMAP",
+    "title": "Meta Muse MCP Server for Email: Yahoo, iCloud, Outlook, IMAP",
     "description": "Connect Yahoo, iCloud, Outlook, Gmail or IMAP mail to Meta Muse with one prompt and an OAuth sign-in. For the Muse app, the web and Muse Code, not Meta AI."
   },
   "hero": {
@@ -38,7 +38,7 @@
     },
     {
       "h": "Open Muse",
-      "p": "Copy the prompt below into a new chat in the Muse app or at <code>muse.ai</code>. A custom connector cannot be connected inside WhatsApp, so do this step in Muse itself."
+      "p": "Use the button on this page, which opens <code>muse.ai</code> with the prompt already in the message box: check that you are signed in and send it. Or copy the prompt below into a new chat in the Muse app. A custom connector cannot be connected inside WhatsApp, so do this step in Muse itself."
     },
     {
       "h": "Review access",

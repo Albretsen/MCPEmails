@@ -11,7 +11,7 @@
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "Conecta tu correo a Meta Muse: Yahoo, iCloud, Outlook, IMAP",
+    "title": "Meta Muse MCP para correo: Yahoo, iCloud, Outlook, IMAP",
     "description": "Conecta el correo de Yahoo, iCloud, Outlook, Gmail o IMAP a Meta Muse con un mensaje y un inicio de sesión OAuth. Para la app de Muse, la web y Muse Code."
   },
   "hero": {
@@ -38,7 +38,7 @@
     },
     {
       "h": "Abre Muse",
-      "p": "Copia el mensaje de abajo en un chat nuevo de la app de Muse o de <code>muse.ai</code>. Un conector personalizado no se puede conectar dentro de WhatsApp, así que haz este paso en Muse."
+      "p": "Usa el botón de esta página, que abre <code>muse.ai</code> con el mensaje ya en el cuadro de texto: comprueba que has iniciado sesión y envíalo. O copia el mensaje de abajo en un chat nuevo de la app de Muse. Un conector personalizado no se puede conectar dentro de WhatsApp, así que haz este paso en Muse."
     },
     {
       "h": "Revisa el acceso",

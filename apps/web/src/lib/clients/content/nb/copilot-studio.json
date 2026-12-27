@@ -59,7 +59,7 @@
     },
     {
       "h": "Koblinger for Microsoft 365 Copilot er en annen vei",
-      "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. Automatisk registrering hos MCPEmails gir ingen hemmelighet, så den veien krever først en klient-ID og en hemmelighet fra oss: skriv til support@mcpemails.com. Copilot Cowork er en tredje vei, ved å laste opp en plugin under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, men MCPEmails har ingen Cowork-pakke å laste opp i dag. En agent som er bygget i Copilot Studio og publisert til Microsoft 365 Copilot, trenger ingen av delene."
+      "p": "Koblingene en administrator oppretter i administrasjonssenteret for Microsoft 365, registrerer OAuth med en fast klient-ID og hemmelighet. MCPEmails registrerer apper automatisk, og den automatiske registreringen gir ingen hemmelighet. Copilot Cowork er en tredje vei, ved å laste opp en plugin under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, men MCPEmails har ingen Cowork-pakke å laste opp i dag. For Microsoft 365 Copilot bygger du derfor agenten i Copilot Studio og publiserer den: den logger inn uten klient-ID og hemmelighet, og trenger ingen pakke."
     },
     {
       "h": "Jobb-e-post kan trenge en IT-administrator én gang",
@@ -78,7 +78,7 @@
     },
     {
       "q": "Kan jeg bruke det i Microsoft 365 Copilot?",
-      "a": "Ja, gjennom en agent: bygg den i Copilot Studio med MCPEmails som verktøy, og publiser agenten til Microsoft 365 Copilot. Koblingene i administrasjonssenteret for Microsoft 365 Copilot krever en OAuth-klient-ID og en hemmelighet. Automatisk registrering gir ingen hemmelighet, så vi oppretter det paret på forespørsel: skriv til support@mcpemails.com."
+      "a": "Ja, gjennom en agent: bygg den i Copilot Studio med MCPEmails som verktøy, og publiser agenten til Microsoft 365 Copilot. Den logger inn uten klient-ID og hemmelighet. Koblingene i administrasjonssenteret for Microsoft 365 Copilot registrerer OAuth med en fast klient-ID og hemmelighet, og automatisk registrering hos MCPEmails gir ingen hemmelighet, så den publiserte agenten er veien å gå."
     },
     {
       "q": "Hvilken plan passer for et selskap?",

@@ -65,7 +65,9 @@
  *   Grok Bot https://docs.grok.com/grok-bot/deep-links
  *            cursor.com/grok-bot/link/v1/prompt?text=<encoded>. Fills the message
  *            box, sends nothing. A custom connector has no link of its own.
- *   No link: grok.com, Perplexity, Muse, WorkBuddy, Doubao, DeepSeek Harness,
+ *   Muse     muse.ai/?prompt=<encoded>. Fills the message box, sends nothing. Opened
+ *            2026-12-26. Not in Meta's docs, so the message is copyable next to it.
+ *   No link: grok.com, Perplexity, WorkBuddy, Doubao, DeepSeek Harness,
  *            QwenWork, Qwen. Cherry Studio's own code reads
  *            cherrystudio://mcp/install, but its docs do not mention it.
  *            Microsoft Copilot has no action at all: the personal app takes no
@@ -131,7 +133,7 @@ const COPY = {
     grokAfter: 'In Grok, choose New Connector, then Custom. Enter the name, paste the URL and choose Add MCP. Then sign in to MCPEmails.',
     perplexityAfter: 'In Perplexity, choose Add custom, then Add MCP connector. Enter the name, paste the URL, tick the risk box and choose Add as plugin. Then choose Connect and sign in to MCPEmails.',
     perplexityNote: 'Custom connectors need a paid Perplexity plan. Sign in to that account first.',
-    museAfter: 'Paste the message into a new chat and send it. Muse answers with a link to sign in to MCPEmails.',
+    museAfter: 'Muse opens with the message typed in. Send it. Muse answers with a link to sign in to MCPEmails.',
     workbuddyPrompt: `Add a remote MCP connector for me. Name: ${INSTALL_SERVER_ID}. URL: {url}. Type: streamableHttp, OAuth sign-in, no API key. Keep my other connectors. Tell me when it is connected.`,
     workbuddyAfter: 'Paste the message into a new WorkBuddy task and send it. To do it by hand, open Connectors, choose Custom Connector and paste the JSON into the MCP configuration. Then connect, approve the sign-in to MCPEmails and start a new task.',
     doubaoAfter: 'Create a custom connector in the desktop app with this name and URL. Choose HTTP as the transport and leave the headers empty. Save, then authorize and sign in to MCPEmails.',
@@ -185,7 +187,7 @@ const COPY = {
     grokAfter: 'Wählen Sie in Grok New Connector und dann Custom. Geben Sie den Namen ein, fügen Sie die URL ein und wählen Sie Add MCP. Melden Sie sich dann bei MCPEmails an.',
     perplexityAfter: 'Wählen Sie in Perplexity Add custom und dann Add MCP connector. Geben Sie den Namen ein, fügen Sie die URL ein, setzen Sie das Häkchen beim Risikohinweis und wählen Sie Add as plugin. Wählen Sie dann Connect und melden Sie sich bei MCPEmails an.',
     perplexityNote: 'Eigene Konnektoren brauchen einen kostenpflichtigen Perplexity-Tarif. Melden Sie sich zuerst in diesem Konto an.',
-    museAfter: 'Fügen Sie die Nachricht in einen neuen Chat ein und senden Sie sie. Muse antwortet mit einem Link zur Anmeldung bei MCPEmails.',
+    museAfter: 'Muse öffnet sich mit der eingetippten Nachricht. Senden Sie sie. Muse antwortet mit einem Link zur Anmeldung bei MCPEmails.',
     workbuddyPrompt: `Füge für mich einen Remote-MCP-Konnektor hinzu. Name: ${INSTALL_SERVER_ID}. URL: {url}. Typ: streamableHttp, Anmeldung per OAuth, kein API-Schlüssel. Behalte meine anderen Konnektoren. Sag mir Bescheid, wenn er verbunden ist.`,
     workbuddyAfter: 'Fügen Sie die Nachricht in eine neue WorkBuddy-Aufgabe ein und senden Sie sie. Von Hand geht es so: Öffnen Sie Connectors, wählen Sie Custom Connector und fügen Sie das JSON in die MCP-Konfiguration ein. Verbinden Sie den Konnektor, bestätigen Sie die Anmeldung bei MCPEmails und starten Sie eine neue Aufgabe.',
     doubaoAfter: 'Erstellen Sie in der Desktop-App einen eigenen Konnektor mit diesem Namen und dieser URL. Wählen Sie HTTP als Transport und lassen Sie die Header leer. Speichern Sie, autorisieren Sie dann und melden Sie sich bei MCPEmails an.',
@@ -237,7 +239,7 @@ const COPY = {
     grokAfter: 'No Grok, escolha New Connector e depois Custom. Digite o nome, cole a URL e escolha Add MCP. Depois entre no MCPEmails.',
     perplexityAfter: 'No Perplexity, escolha Add custom e depois Add MCP connector. Digite o nome, cole a URL, marque a caixa do aviso de risco e escolha Add as plugin. Depois escolha Connect e entre no MCPEmails.',
     perplexityNote: 'Conectores personalizados exigem um plano pago do Perplexity. Entre primeiro nessa conta.',
-    museAfter: 'Cole a mensagem em um chat novo e envie. O Muse responde com um link para você entrar no MCPEmails.',
+    museAfter: 'O Muse abre com a mensagem já digitada. Envie. O Muse responde com um link para você entrar no MCPEmails.',
     workbuddyPrompt: `Adicione um conector MCP remoto para mim. Nome: ${INSTALL_SERVER_ID}. URL: {url}. Tipo: streamableHttp, login com OAuth, sem chave de API. Mantenha meus outros conectores. Avise quando estiver conectado.`,
     workbuddyAfter: 'Cole a mensagem em uma nova tarefa do WorkBuddy e envie. Para fazer manualmente, abra Connectors, escolha Custom Connector e cole o JSON na configuração de MCP. Conecte, aprove o login no MCPEmails e comece uma nova tarefa.',
     doubaoAfter: 'Crie um conector personalizado no app de desktop com este nome e esta URL. Escolha HTTP como transporte e deixe os cabeçalhos vazios. Salve, depois autorize e entre no MCPEmails.',
@@ -289,7 +291,7 @@ const COPY = {
     grokAfter: 'GrokでNew Connectorを選び、次にCustomを選びます。名前を入力し、URLを貼り付けて、Add MCPを選びます。そのあとMCPEmailsにログインします。',
     perplexityAfter: 'PerplexityでAdd customを選び、次にAdd MCP connectorを選びます。名前を入力し、URLを貼り付け、リスクに関するチェックボックスをオンにして、Add as pluginを選びます。そのあとConnectを選び、MCPEmailsにログインします。',
     perplexityNote: 'カスタムコネクタにはPerplexityの有料プランが必要です。先にそのアカウントでログインしてください。',
-    museAfter: 'メッセージを新しいチャットに貼り付けて送信します。Museが、MCPEmailsにログインするためのリンクを返します。',
+    museAfter: 'メッセージが入力された状態でMuseが開きます。送信すると、MuseがMCPEmailsにログインするためのリンクを返します。',
     workbuddyPrompt: `リモートMCPコネクタを追加してください。名前：${INSTALL_SERVER_ID}。URL：{url}。タイプ：streamableHttp、OAuthでログイン、APIキーは不要。ほかのコネクタはそのまま残してください。接続できたら知らせてください。`,
     workbuddyAfter: 'メッセージをWorkBuddyの新しいタスクに貼り付けて送信します。手動で行う場合は、Connectorsを開いてCustom Connectorを選び、MCP設定にJSONを貼り付けます。接続してMCPEmailsへのログインを承認し、新しいタスクを始めます。',
     doubaoAfter: 'デスクトップアプリで、この名前とURLを使ってカスタムコネクタを作成します。トランスポートにHTTPを選び、ヘッダーは空のままにします。保存したら、認可に進んでMCPEmailsにログインします。',
@@ -341,7 +343,7 @@ const COPY = {
     grokAfter: 'In Grok, scegli New Connector, poi Custom. Inserisci il nome, incolla l’URL e scegli Add MCP. Poi accedi a MCPEmails.',
     perplexityAfter: 'In Perplexity, scegli Add custom, poi Add MCP connector. Inserisci il nome, incolla l’URL, spunta la casella sui rischi e scegli Add as plugin. Poi scegli Connect e accedi a MCPEmails.',
     perplexityNote: 'I connettori personalizzati richiedono un piano Perplexity a pagamento. Accedi prima a quell’account.',
-    museAfter: 'Incolla il messaggio in una nuova chat e invialo. Muse risponde con un link per accedere a MCPEmails.',
+    museAfter: 'Muse si apre con il messaggio già scritto. Invialo. Muse risponde con un link per accedere a MCPEmails.',
     workbuddyPrompt: `Aggiungi per me un connettore MCP remoto. Nome: ${INSTALL_SERVER_ID}. URL: {url}. Tipo: streamableHttp, accesso con OAuth, nessuna chiave API. Mantieni gli altri miei connettori. Avvisami quando è collegato.`,
     workbuddyAfter: 'Incolla il messaggio in una nuova attività di WorkBuddy e invialo. Per farlo a mano, apri Connectors, scegli Custom Connector e incolla il JSON nella configurazione MCP. Collegalo, approva l’accesso a MCPEmails e avvia una nuova attività.',
     doubaoAfter: 'Crea un connettore personalizzato nell’app desktop con questo nome e questo URL. Scegli HTTP come trasporto e lascia vuote le intestazioni. Salva, poi autorizza e accedi a MCPEmails.',
@@ -393,7 +395,7 @@ const COPY = {
     grokAfter: 'Grok에서 New Connector를 선택한 다음 Custom을 선택하세요. 이름을 입력하고 URL을 붙여넣은 뒤 Add MCP를 선택하세요. 그런 다음 MCPEmails에 로그인하세요.',
     perplexityAfter: 'Perplexity에서 Add custom을 선택한 다음 Add MCP connector를 선택하세요. 이름을 입력하고 URL을 붙여넣은 뒤 위험 안내 확인란을 선택하고 Add as plugin을 선택하세요. 그런 다음 Connect를 선택하고 MCPEmails에 로그인하세요.',
     perplexityNote: '사용자 지정 커넥터는 Perplexity 유료 요금제에서 쓸 수 있습니다. 먼저 해당 계정으로 로그인하세요.',
-    museAfter: '메시지를 새 채팅에 붙여넣고 보내세요. Muse가 MCPEmails 로그인 링크를 답으로 보내 줍니다.',
+    museAfter: '메시지가 입력된 상태로 Muse가 열립니다. 메시지를 보내세요. Muse가 MCPEmails 로그인 링크를 답으로 보내 줍니다.',
     workbuddyPrompt: `원격 MCP 커넥터를 추가해 주세요. 이름: ${INSTALL_SERVER_ID}. URL: {url}. 유형: streamableHttp, OAuth 로그인, API 키 없음. 다른 커넥터는 그대로 두세요. 연결되면 알려 주세요.`,
     workbuddyAfter: '메시지를 WorkBuddy의 새 작업에 붙여넣고 보내세요. 직접 하려면 Connectors를 열고 Custom Connector를 선택한 다음 MCP 구성에 JSON을 붙여넣으세요. 연결하고 MCPEmails 로그인을 승인한 뒤 새 작업을 시작하세요.',
     doubaoAfter: '데스크톱 앱에서 이 이름과 URL로 사용자 지정 커넥터를 만드세요. 전송 방식은 HTTP를 선택하고 헤더는 비워 두세요. 저장한 다음 인증을 진행하고 MCPEmails에 로그인하세요.',
@@ -445,7 +447,7 @@ const COPY = {
     grokAfter: 'Dans Grok, choisissez New Connector, puis Custom. Saisissez le nom, collez l’URL et choisissez Add MCP. Connectez-vous ensuite à MCPEmails.',
     perplexityAfter: 'Dans Perplexity, choisissez Add custom, puis Add MCP connector. Saisissez le nom, collez l’URL, cochez la case sur les risques et choisissez Add as plugin. Choisissez ensuite Connect et connectez-vous à MCPEmails.',
     perplexityNote: 'Les connecteurs personnalisés demandent une formule Perplexity payante. Connectez-vous d’abord à ce compte.',
-    museAfter: 'Collez le message dans une nouvelle conversation et envoyez-le. Muse répond avec un lien pour vous connecter à MCPEmails.',
+    museAfter: 'Muse s’ouvre avec le message déjà saisi. Envoyez-le. Muse répond avec un lien pour vous connecter à MCPEmails.',
     workbuddyPrompt: `Ajoute pour moi un connecteur MCP distant. Nom : ${INSTALL_SERVER_ID}. URL : {url}. Type : streamableHttp, connexion OAuth, sans clé API. Conserve mes autres connecteurs. Préviens-moi quand il est connecté.`,
     workbuddyAfter: 'Collez le message dans une nouvelle tâche WorkBuddy et envoyez-le. Pour le faire à la main, ouvrez Connectors, choisissez Custom Connector et collez le JSON dans la configuration MCP. Lancez la connexion, approuvez l’accès à MCPEmails, puis démarrez une nouvelle tâche.',
     doubaoAfter: 'Créez un connecteur personnalisé dans l’application de bureau avec ce nom et cette URL. Choisissez HTTP comme transport et laissez les en-têtes vides. Enregistrez, puis autorisez et connectez-vous à MCPEmails.',
@@ -497,7 +499,7 @@ const COPY = {
     grokAfter: 'En Grok, elige New Connector y luego Custom. Escribe el nombre, pega la URL y elige Add MCP. Después inicia sesión en MCPEmails.',
     perplexityAfter: 'En Perplexity, elige Add custom y luego Add MCP connector. Escribe el nombre, pega la URL, marca la casilla del aviso de riesgo y elige Add as plugin. Después elige Connect e inicia sesión en MCPEmails.',
     perplexityNote: 'Los conectores personalizados requieren un plan de pago de Perplexity. Inicia sesión primero en esa cuenta.',
-    museAfter: 'Pega el mensaje en un chat nuevo y envíalo. Muse responde con un enlace para iniciar sesión en MCPEmails.',
+    museAfter: 'Muse se abre con el mensaje ya escrito. Envíalo. Muse responde con un enlace para iniciar sesión en MCPEmails.',
     workbuddyPrompt: `Añade un conector MCP remoto por mí. Nombre: ${INSTALL_SERVER_ID}. URL: {url}. Tipo: streamableHttp, inicio de sesión con OAuth, sin clave de API. Conserva mis otros conectores. Avísame cuando esté conectado.`,
     workbuddyAfter: 'Pega el mensaje en una tarea nueva de WorkBuddy y envíalo. Para hacerlo a mano, abre Connectors, elige Custom Connector y pega el JSON en la configuración de MCP. Conéctalo, aprueba el inicio de sesión en MCPEmails y empieza una tarea nueva.',
     doubaoAfter: 'Crea un conector personalizado en la aplicación de escritorio con este nombre y esta URL. Elige HTTP como transporte y deja las cabeceras vacías. Guarda, autoriza e inicia sesión en MCPEmails.',
@@ -549,7 +551,7 @@ const COPY = {
     grokAfter: 'I Grok velger du New Connector og så Custom. Skriv inn navnet, lim inn URL-en og velg Add MCP. Logg deretter inn på MCPEmails.',
     perplexityAfter: 'I Perplexity velger du Add custom og så Add MCP connector. Skriv inn navnet, lim inn URL-en, kryss av i boksen om risiko og velg Add as plugin. Velg deretter Connect og logg inn på MCPEmails.',
     perplexityNote: 'Egendefinerte koblinger krever et betalt Perplexity-abonnement. Logg inn på den kontoen først.',
-    museAfter: 'Lim inn meldingen i en ny chat og send den. Muse svarer med en lenke for å logge inn på MCPEmails.',
+    museAfter: 'Muse åpnes med meldingen skrevet inn. Send den. Muse svarer med en lenke for å logge inn på MCPEmails.',
     workbuddyPrompt: `Legg til en ekstern MCP-kobling for meg. Navn: ${INSTALL_SERVER_ID}. URL: {url}. Type: streamableHttp, OAuth-innlogging, ingen API-nøkkel. Behold de andre koblingene mine. Si fra når den er tilkoblet.`,
     workbuddyAfter: 'Lim inn meldingen i en ny oppgave i WorkBuddy og send den. Vil du gjøre det selv, åpner du Connectors, velger Custom Connector og limer inn JSON-en i MCP-konfigurasjonen. Koble til, godkjenn innloggingen til MCPEmails og start en ny oppgave.',
     doubaoAfter: 'Opprett en egendefinert kobling i skrivebordsappen med dette navnet og denne URL-en. Velg HTTP som transport og la headerne stå tomme. Lagre, autoriser og logg inn på MCPEmails.',
@@ -602,7 +604,7 @@ const COPY = {
     grokAfter: '在 Grok 中点击“New Connector”，选择“Custom”。填入名称，粘贴地址，点击“Add MCP”，然后登录 MCPEmails。',
     perplexityAfter: '在 Perplexity 中点击“Add custom”，选择“Add MCP connector”。填入名称，粘贴地址，勾选风险提示，点击“Add as plugin”。然后点击“Connect”，登录 MCPEmails。',
     perplexityNote: '自定义连接器需要 Perplexity 付费套餐，请先登录对应的账户。',
-    museAfter: '把提示词粘贴到新对话中并发送。Muse 会回复一个链接，点击后登录 MCPEmails。',
+    museAfter: 'Muse 打开后，提示词已经填在输入框里，直接发送。Muse 会回复一个链接，点击后登录 MCPEmails。',
     workbuddyPrompt: `请帮我添加一个远程 MCP 连接器。名称：${INSTALL_SERVER_ID}。地址：{url}。类型：streamableHttp，用 OAuth 登录授权，不需要 API Key。请保留我已有的其他连接器配置，不要覆盖。完成后告诉我是否连接成功。`,
     workbuddyAfter: '把提示词粘贴到 WorkBuddy 的新任务中并发送。也可以手动添加：在“专家·技能·连接器”的“连接器”页签点击“自定义连接器”，或者进入“插件”→“MCP 服务器”→“配置 MCP”，粘贴这段 JSON。提示需要信任确认时点击“信任”，状态显示“需要认证”时点击“连接”，在浏览器中确认授权，然后新建任务。',
     doubaoAfter: '在豆包工作电脑版的“插件·技能·伙伴”页面点击“+ 添加”，选择“新建自定义连接器”，填入这里的名称和地址。传输类型选 HTTP，自定义 Headers 留空。点击“保存”，再点击“去授权”，登录 MCPEmails。',
@@ -706,6 +708,13 @@ const KIMI_SITES = Object.freeze({ international: 'www.kimi.ai', china: 'www.kim
 /** Kimi with a message typed into the chat box (not sent). */
 export function kimiInstallHref(prompt, { china = false } = {}) {
   return `https://${china ? KIMI_SITES.china : KIMI_SITES.international}/?prefill_prompt=${encodeURIComponent(prompt)}`;
+}
+
+const MUSE_CHAT = 'https://muse.ai/';
+
+/** Muse with a message typed into the chat box (not sent). */
+export function museInstallHref(prompt) {
+  return `${MUSE_CHAT}?prompt=${encodeURIComponent(prompt)}`;
 }
 
 const GROK_BOT_PROMPT = 'https://cursor.com/grok-bot/link/v1/prompt';
@@ -900,11 +909,9 @@ export function getInstallAction(clientSlug, { locale = 'en', mcpUrl = MCP_URL }
       const prompt = promptField(c.musePrompt);
       return {
         client: 'muse',
-        kind: 'copy',
-        href: 'https://muse.ai/',
-        label: c.open('Muse'),
-        openLabel: c.copyPromptAndOpen('Muse'),
-        copyOnOpen: prompt.value,
+        kind: 'link',
+        href: museInstallHref(prompt.value),
+        label: c.addTo('Muse'),
         copy: [prompt],
         after: c.museAfter,
       };
@@ -1020,6 +1027,7 @@ export function decodeInstallTarget(action) {
       return app === COPILOT_APP_INSTALL ? JSON.parse(decodeURIComponent(server)).url ?? null : null;
     }
     if (page === GROK_BOT_PROMPT) return urlInText(new URL(href).searchParams.get('text') ?? '');
+    if (page === MUSE_CHAT) return urlInText(new URL(href).searchParams.get('prompt') ?? '');
     if (href.startsWith('goose://')) return new URL(href).searchParams.get('url');
   } catch {
     return null;

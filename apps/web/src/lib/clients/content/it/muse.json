@@ -1,0 +1,111 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Meta Muse MCP per l'email: Yahoo, iCloud, Outlook, IMAP",
+    "description": "Collega Yahoo, iCloud, Outlook, Gmail o una casella IMAP a Meta Muse con un prompt e un accesso OAuth. Per l'app Muse, il web e Muse Code, non per Meta AI."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Collega la tua casella",
+    "titleLine2": "a Meta Muse",
+    "lead": "Muse, l'app di agenti di Meta, può lavorare nella tua casella di posta tramite un connettore personalizzato: incolla un prompt nell'app Muse o su muse.ai e accedi a MCPEmails. Muse ha i suoi connettori per Gmail e Outlook Mail, e MCPEmails aggiunge Yahoo, iCloud, la posta sul tuo dominio e le altre caselle IMAP, anche più di una insieme. Meta AI è un prodotto separato e non può aggiungere MCPEmails, e un connettore personalizzato non si può collegare dentro WhatsApp.",
+    "meta1": "Accesso con OAuth",
+    "answer": "Per collegare l'email a Meta Muse, apri l'app Muse o muse.ai e chiedi a Muse di creare un connettore personalizzato per https://mcpemails.com/api/mcp. Fai clic su Connect nella scheda che Muse pubblica, accedi a MCPEmails e seleziona le caselle che Muse può usare. Funziona nell'app Muse e sul web. Non funziona dentro WhatsApp né in Meta AI, che è un prodotto separato."
+  },
+  "method": {
+    "title": "Che cosa può fare Muse?",
+    "body": "Parti dall'accesso in sola lettura per leggere e cercare. Per inviare serve <code>send:email</code>. Puoi anche richiedere l'approvazione di una persona prima che un messaggio parta. Anche Muse ha un suo controllo: per impostazione predefinita chiede la tua approvazione prima di azioni importanti come l'invio di un'email."
+  },
+  "prompt": {
+    "intro": "Usa il prompt qui sotto in una chat di Muse. Per il terminale, passa a Muse Code.",
+    "label": "Incolla in Muse",
+    "text": "Crea un connettore personalizzato chiamato MCPEmails per il server MCP remoto all’indirizzo {url} con Streamable HTTP e OAuth. Mostrami il link di accesso. Dopo la connessione, elenca le mie caselle senza aprire o modificare i messaggi."
+  },
+  "setup": [
+    {
+      "h": "Collega una casella",
+      "p": "Accedi a MCPEmails e aggiungi una casella in Caselle."
+    },
+    {
+      "h": "Apri Muse",
+      "p": "Usa il pulsante in questa pagina, che apre <code>muse.ai</code> con il prompt già nel campo del messaggio: controlla di aver effettuato l'accesso e invialo. Oppure copia il prompt qui sotto in una nuova chat nell'app Muse. Un connettore personalizzato non si può collegare dentro WhatsApp, quindi fai questo passaggio in Muse."
+    },
+    {
+      "h": "Controlla l'accesso",
+      "p": "Fai clic su <b>Connect</b> nella scheda che Muse pubblica. Controlla che la pagina di accesso sia su <code>mcpemails.com</code>. Seleziona una sola casella e l'accesso in sola lettura."
+    },
+    {
+      "h": "Verifica il risultato",
+      "p": "Controlla che Muse elenchi la casella che ti aspetti. Poi chiedigli di trovare l'ultima fattura cercando per oggetto."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Configura l'email in Muse Code",
+    "sub": "Il terminale usa un collegamento separato.",
+    "steps": [
+      {
+        "h": "Apri un terminale",
+        "p": "Controlla la versione installata con <code>muse --version</code>."
+      },
+      {
+        "h": "Aggiungi il server",
+        "p": "Esegui il comando qui sotto. L'opzione <code>--user</code> salva il server nelle tue impostazioni utente."
+      },
+      {
+        "h": "Accedi",
+        "p": "Esegui <code>muse mcp login mcpemails --scope read:email</code> e approva l'accesso nel browser."
+      },
+      {
+        "h": "Controlla gli strumenti",
+        "p": "Esegui <code>/mcp</code> in Muse Code e cerca <code>inbox_list</code>."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse chiede una password o una chiave",
+      "p": "Non scrivere credenziali in chat. Chiedi un link di accesso OAuth per il server MCP remoto. Fermati se non riconosci il dominio della pagina di accesso. Se l'accesso si blocca, chiedi a Muse un nuovo link di accesso."
+    },
+    {
+      "h": "Muse Code segnala un errore 401",
+      "p": "Esegui di nuovo <code>muse mcp login mcpemails --scope read:email</code>. Se la registrazione non riesce, controlla se le tue impostazioni disattivano <code>mcp_oauth_dynamic_client_registration</code>."
+    },
+    {
+      "h": "Muse non è disponibile per tutti",
+      "p": "Meta offre Muse agli adulti, dai 18 anni in su, negli Stati Uniti, in Canada, nel Regno Unito, nell'UE, in Norvegia, Brasile, Giappone, Corea e negli altri paesi del suo elenco. Meta dice che i connettori possono variare secondo il mercato e l'account."
+    }
+  ],
+  "faq": [
+    {
+      "q": "Serve una scheda in una directory?",
+      "a": "No. Chiedi a Muse in chat di creare un connettore personalizzato. Meta non esamina i connettori personalizzati, quindi controlla i permessi richiesti prima di approvare."
+    },
+    {
+      "q": "Come scollego Muse?",
+      "a": "Revoca la voce OAuth corrispondente in Chiavi API nella dashboard di MCPEmails. In Muse, apri Settings, poi Connectors. In Muse Code, esegui <code>muse mcp logout mcpemails</code> per uscire in locale."
+    },
+    {
+      "q": "Posso collegare la mia email a Meta AI?",
+      "a": "Non con MCPEmails. Meta AI collega solo le app dell'elenco di Meta e non ha modo di aggiungere un connettore personalizzato, né nella sua app né in WhatsApp, Instagram e Messenger. Muse è un prodotto separato che invece lo accetta, e collegare un servizio in Muse non lo collega in Meta AI."
+    },
+    {
+      "q": "Posso configurare il connettore in WhatsApp?",
+      "a": "No. La pagina di assistenza di WhatsApp dice che per ora lì non si può collegare un connettore personalizzato. Collega MCPEmails nell'app Muse o su muse.ai."
+    }
+  ],
+  "ctaBand": {
+    "title": "Prova Muse con una casella",
+    "sub": "Parti da una ricerca in sola lettura. I permessi li puoi cambiare dopo."
+  }
+}

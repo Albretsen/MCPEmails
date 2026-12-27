@@ -59,7 +59,7 @@
     },
     {
       "h": "Los conectores de Microsoft 365 Copilot son otro camino",
-      "p": "Los conectores que un administrador crea en el centro de administración de Microsoft 365 registran OAuth con un client ID y un secreto fijos. El registro automático en MCPEmails no devuelve ningún secreto, así que esa vía necesita antes un client ID y un secreto que te damos nosotros: escribe a support@mcpemails.com. Copilot Cowork es una tercera vía, subiendo un plugin en <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, pero hoy MCPEmails no tiene un paquete de Cowork para subir. Un agente creado en Copilot Studio y publicado en Microsoft 365 Copilot no necesita ninguna de las dos cosas."
+      "p": "Los conectores que un administrador crea en el centro de administración de Microsoft 365 registran OAuth con un client ID y un secreto fijos. MCPEmails registra las aplicaciones automáticamente, y ese registro automático no devuelve ningún secreto. Copilot Cowork es una tercera vía, subiendo un plugin en <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, pero hoy MCPEmails no tiene un paquete de Cowork para subir. Por eso, para Microsoft 365 Copilot, crea el agente en Copilot Studio y publícalo: inicia sesión sin client ID ni secreto, y no necesita ningún paquete."
     },
     {
       "h": "El correo del trabajo puede necesitar a un administrador de TI una vez",
@@ -78,7 +78,7 @@
     },
     {
       "q": "¿Puedo usarlo en Microsoft 365 Copilot?",
-      "a": "Sí, a través de un agente: créalo en Copilot Studio con MCPEmails como herramienta y publícalo en Microsoft 365 Copilot. Los conectores del centro de administración para Microsoft 365 Copilot necesitan un client ID y un secreto de OAuth. El registro automático no devuelve ningún secreto, así que creamos ese par si nos lo pides: escribe a support@mcpemails.com."
+      "a": "Sí, a través de un agente: créalo en Copilot Studio con MCPEmails como herramienta y publícalo en Microsoft 365 Copilot. Inicia sesión sin client ID ni secreto. Los conectores del centro de administración para Microsoft 365 Copilot registran OAuth con un client ID y un secreto fijos, y el registro automático en MCPEmails no devuelve ningún secreto, así que la vía es el agente publicado."
     },
     {
       "q": "¿Qué plan encaja con una empresa?",

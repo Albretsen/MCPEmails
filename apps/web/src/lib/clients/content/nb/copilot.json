@@ -47,7 +47,7 @@
       {
         "label": "Microsoft 365 Copilot, jobb- eller skolekonto",
         "a": "Jobbpostkassen din i Microsoft 365. Microsofts pluginkatalog har også Gmail og Zoho Mail, hvis administratoren din tillater dem.",
-        "b": "Gjennom en agent i Copilot Studio, eller en kobling som en administrator oppretter med klient-ID og hemmelighet."
+        "b": "Gjennom en agent i Copilot Studio som du publiserer til Microsoft 365 Copilot."
       },
       {
         "label": "Copilot Cowork",
@@ -99,8 +99,8 @@
       "p": "Microsofts vei for en Gmail-, Yahoo- eller iCloud-konto er Copilot inne i nye Outlook for Windows. Det krever et abonnement på Microsoft 365 Personal, Family eller Premium på en Microsoft-konto som bruker den samme e-postadressen. Det er Copilot i Outlook, ikke Copilot-appen, og Microsoft oppgir det bare for nye Outlook for Windows."
     },
     {
-      "h": "Administratorkoblingen krever klient-ID og hemmelighet",
-      "p": "En administrator kan opprette en kobling for Microsoft 365 Copilot i administrasjonssenteret for Microsoft 365 under <b>Copilot</b>, <b>Connectors</b>, <b>Gallery</b>, <b>Create a new connector</b>. Den registrerer OAuth med en fast klient-ID og hemmelighet i Teams Developer Portal. Automatisk registrering hos MCPEmails gir ingen hemmelighet, så skriv først til support@mcpemails.com for å få en klient-ID og en hemmelighet. Oppsettet krever en Global Administrator eller AI Administrator."
+      "h": "Administratorkoblingen er ikke veien for MCPEmails",
+      "p": "En administrator kan opprette en kobling for Microsoft 365 Copilot i administrasjonssenteret for Microsoft 365 under <b>Copilot</b>, <b>Connectors</b>, <b>Gallery</b>, <b>Create a new connector</b>. Den registrerer OAuth med en fast klient-ID og hemmelighet i Teams Developer Portal. MCPEmails registrerer apper automatisk, og den automatiske registreringen gir ingen hemmelighet. For Microsoft 365 Copilot bygger du derfor en agent i Copilot Studio og publiserer den: den logger inn uten klient-ID og hemmelighet."
     },
     {
       "h": "Cowork tar imot plugins ved opplasting, på visse vilkår",
@@ -115,7 +115,7 @@
   "faq": [
     {
       "q": "Kan jeg legge til en egendefinert MCP-server i Microsoft Copilot?",
-      "a": "Ikke i den personlige Copilot på copilot.com eller i Copilot-appene: den har ikke noe valg for en egendefinert kobling eller MCP-server. En agent i Copilot Studio, en kobling som en administrator oppretter for Microsoft 365 Copilot, og GitHub Copilot tar imot en ekstern MCP-server som https://mcpemails.com/api/mcp."
+      "a": "Ikke i den personlige Copilot på copilot.com eller i Copilot-appene: den har ikke noe valg for en egendefinert kobling eller MCP-server. En agent i Copilot Studio, som du kan publisere til Microsoft 365 Copilot, og GitHub Copilot tar imot en ekstern MCP-server som https://mcpemails.com/api/mcp."
     },
     {
       "q": "Har Copilot tilgang til Gmail?",

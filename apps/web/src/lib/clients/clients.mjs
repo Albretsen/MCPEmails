@@ -221,7 +221,7 @@ export const ALL_CLIENTS = [
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
     fallbackCommand: (url) => `muse mcp add mcpemails --url ${url} --user`,
     fallbackGuide: 'https://dev.meta.ai/docs/muse-code/extending',
-    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'zh'],
+    locales: ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko', 'zh'],
   },
   {
     slug: 'perplexity',

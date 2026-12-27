@@ -47,7 +47,7 @@
       {
         "label": "Microsoft 365 Copilot, work or school account",
         "a": "Your Microsoft 365 work mailbox. Microsoft's plugin catalog also has Gmail and Zoho Mail, if your admin allows them.",
-        "b": "Through a Copilot Studio agent, or a connector that an admin creates with a client ID and secret."
+        "b": "Through a Copilot Studio agent that you publish to Microsoft 365 Copilot."
       },
       {
         "label": "Copilot Cowork",
@@ -99,8 +99,8 @@
       "p": "Microsoft's route for a Gmail, Yahoo or iCloud account is Copilot inside the new Outlook for Windows. It needs a Microsoft 365 Personal, Family or Premium subscription on a Microsoft account that uses the same email address. That is Copilot in Outlook, not the Copilot app, and Microsoft lists it for the new Outlook for Windows only."
     },
     {
-      "h": "The admin connector needs a client ID and secret",
-      "p": "An admin can create a connector for Microsoft 365 Copilot in the Microsoft 365 admin center under <b>Copilot</b>, <b>Connectors</b>, <b>Gallery</b>, <b>Create a new connector</b>. It registers OAuth with a fixed client ID and secret in the Teams Developer Portal. Automatic registration with MCPEmails returns no secret, so write to support@mcpemails.com for a client ID and secret first. The setup needs a Global Administrator or AI Administrator."
+      "h": "The admin connector is not the route for MCPEmails",
+      "p": "An admin can create a connector for Microsoft 365 Copilot in the Microsoft 365 admin center under <b>Copilot</b>, <b>Connectors</b>, <b>Gallery</b>, <b>Create a new connector</b>. It registers OAuth with a fixed client ID and secret in the Teams Developer Portal. MCPEmails registers apps automatically, and that automatic registration returns no secret. So for Microsoft 365 Copilot, build an agent in Copilot Studio and publish it: it signs in without a client ID and secret."
     },
     {
       "h": "Cowork takes plugins by upload, with conditions",
@@ -115,7 +115,7 @@
   "faq": [
     {
       "q": "Can I add a custom MCP server to Microsoft Copilot?",
-      "a": "Not to the personal Copilot on copilot.com or in the Copilot apps: it has no option for a custom connector or MCP server. A Copilot Studio agent, a connector that an admin creates for Microsoft 365 Copilot, and GitHub Copilot do take a remote MCP server such as https://mcpemails.com/api/mcp."
+      "a": "Not to the personal Copilot on copilot.com or in the Copilot apps: it has no option for a custom connector or MCP server. A Copilot Studio agent, which you can publish to Microsoft 365 Copilot, and GitHub Copilot do take a remote MCP server such as https://mcpemails.com/api/mcp."
     },
     {
       "q": "Can Copilot access Gmail?",

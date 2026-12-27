@@ -11,7 +11,7 @@
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "Koble e-post til Meta Muse: Yahoo, iCloud, Outlook, IMAP",
+    "title": "Meta Muse MCP for e-post: Yahoo, iCloud, Outlook, IMAP",
     "description": "Koble Yahoo, iCloud, Outlook, Gmail eller IMAP-post til Meta Muse med én melding og OAuth-innlogging. For Muse-appen, nettet og Muse Code, ikke Meta AI."
   },
   "hero": {
@@ -38,7 +38,7 @@
     },
     {
       "h": "Åpne Muse",
-      "p": "Kopier teksten nedenfor til en ny chat i Muse-appen eller på <code>muse.ai</code>. En egendefinert kobling kan ikke kobles til inne i WhatsApp, så gjør dette trinnet i selve Muse."
+      "p": "Bruk knappen på denne siden, som åpner <code>muse.ai</code> med teksten allerede i meldingsfeltet: sjekk at du er logget inn, og send den. Eller kopier teksten nedenfor til en ny chat i Muse-appen. En egendefinert kobling kan ikke kobles til inne i WhatsApp, så gjør dette trinnet i selve Muse."
     },
     {
       "h": "Sjekk tilgangen",

@@ -216,6 +216,17 @@ test('Gemini app: the form link, with the URL to copy beside it', () => {
   assert.deepEqual(a.copy.map((f) => f.value), [PRODUCTION_MCP_URL]);
 });
 
+test('Muse: the message is typed in on muse.ai, with the same text to copy beside it', () => {
+  for (const locale of ['en', 'de', 'pt', 'ja', 'it', 'ko', 'fr', 'es', 'nb', 'zh']) {
+    const a = getInstallAction('muse', { locale, mcpUrl: PRODUCTION_MCP_URL });
+    const url = new URL(a.href);
+    assert.equal(url.origin + url.pathname, 'https://muse.ai/', locale);
+    assert.deepEqual([...url.searchParams.keys()], ['prompt'], locale);
+    assert.deepEqual(a.copy.map((f) => f.value), [url.searchParams.get('prompt')], locale);
+    assert.ok(a.after.length > 40, locale);
+  }
+});
+
 test('copy actions: the values each app asks for', () => {
   const values = (slug, locale) => Object.fromEntries(getInstallAction(slug, { locale, mcpUrl: PRODUCTION_MCP_URL }).copy.map((f) => [f.key, f.value]));
   const server = (slug) => JSON.parse(values(slug).json).mcpServers.mcpemails;
@@ -226,10 +237,9 @@ test('copy actions: the values each app asks for', () => {
   assert.deepEqual(server('cherry-studio'), { type: 'streamableHttp', url: PRODUCTION_MCP_URL });
   assert.deepEqual(server('qwen'), { type: 'streamable-http', url: PRODUCTION_MCP_URL, headers: { Authorization: 'Bearer mcpe_YOUR_API_KEY' } });
   assert.match(values('workbuddy', 'zh').prompt, /^请帮我添加一个远程 MCP 连接器。名称：mcpemails。/);
-  // Only a page that takes the values is opened, and muse.ai without ?prompt=.
+  // Only a page that takes the values is opened.
   assert.equal(getInstallAction('grok').href, 'https://grok.com/connectors');
   assert.equal(getInstallAction('perplexity').href, 'https://www.perplexity.ai/plugins');
-  assert.equal(getInstallAction('muse').href, 'https://muse.ai/');
   for (const slug of ['workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'cherry-studio']) {
     const a = getInstallAction(slug);
     assert.equal(a.href, undefined, slug);
@@ -281,8 +291,8 @@ test('docs pages: an install action only where the page client really has one', 
   // The Gemini app page gets the app's link, never the Gemini CLI command.
   assert.equal(kinds.gemini, 'link');
   assert.equal(kinds.chatgpt, MCP_URL === PRODUCTION_MCP_URL ? 'link' : null);
-  for (const slug of ['kimi', 'trae', 'github-copilot', 'grok-bot']) assert.equal(kinds[slug], 'link', slug);
-  for (const slug of ['grok', 'perplexity', 'muse', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'cherry-studio']) assert.equal(kinds[slug], 'copy', slug);
+  for (const slug of ['kimi', 'trae', 'github-copilot', 'grok-bot', 'muse']) assert.equal(kinds[slug], 'link', slug);
+  for (const slug of ['grok', 'perplexity', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'cherry-studio']) assert.equal(kinds[slug], 'copy', slug);
   for (const slug of ['qwen-code', 'copilot-cli']) assert.equal(kinds[slug], 'command', slug);
   // The personal Microsoft Copilot takes no custom server, so its page offers no button.
   for (const slug of ['cline', 'windsurf', 'zed', 'jetbrains', 'curl', 'copilot', 'copilot-studio']) assert.equal(kinds[slug], null, slug);

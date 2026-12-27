@@ -51,6 +51,13 @@ export const ENTRIES = [
   },
   {
     date: '2026-12-27',
+    kind: 'improved',
+    title: '"Add to Muse" opens Muse with the message already typed',
+    body:
+      'The "Add to Muse" button in the Muse setup guides now opens Muse with the message that adds MCPEmails already typed in, so you check it and send it; before, you copied the message, opened Muse and pasted it. The Muse guide is now also in Italian and Korean.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'fixed',
     title: 'Saved drafts are shown in the chat where there is no draft card',
     body:

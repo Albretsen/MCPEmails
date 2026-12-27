@@ -59,7 +59,7 @@
     },
     {
       "h": "Microsoft 365 Copilot connectors are a different path",
-      "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. Automatic registration with MCPEmails returns no secret, so that route needs a client ID and secret from us first: write to support@mcpemails.com. Copilot Cowork is a third route, by plugin upload under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, but MCPEmails has no Cowork package to upload today. An agent built in Copilot Studio and published to Microsoft 365 Copilot needs neither."
+      "p": "The connectors an admin creates in the Microsoft 365 admin center register OAuth with a fixed client ID and secret. MCPEmails registers apps automatically, and that automatic registration returns no secret. Copilot Cowork is a third route, by plugin upload under <b>Plugins</b>, <b>Add</b>, <b>Upload</b>, but MCPEmails has no Cowork package to upload today. So for Microsoft 365 Copilot, build the agent in Copilot Studio and publish it: it signs in without a client ID and secret, and needs no package."
     },
     {
       "h": "Work mail may need an IT admin once",
@@ -78,7 +78,7 @@
     },
     {
       "q": "Can I use it in Microsoft 365 Copilot?",
-      "a": "Yes, through an agent: build it in Copilot Studio with MCPEmails as a tool, then publish the agent to Microsoft 365 Copilot. The admin-center connectors for Microsoft 365 Copilot need an OAuth client ID and secret. Automatic registration returns no secret, so we create that pair on request: write to support@mcpemails.com."
+      "a": "Yes, through an agent: build it in Copilot Studio with MCPEmails as a tool, then publish the agent to Microsoft 365 Copilot. It signs in without a client ID and secret. The admin-center connectors for Microsoft 365 Copilot register OAuth with a fixed client ID and secret, and automatic registration with MCPEmails returns no secret, so the published agent is the route."
     },
     {
       "q": "Which plan fits a company?",

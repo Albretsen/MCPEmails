@@ -11,7 +11,7 @@
     "apps/web/components/auth/AuthorizeApp.jsx"
   ],
   "meta": {
-    "title": "メールを Meta Muse に接続：Yahoo、iCloud、Outlook、IMAP",
+    "title": "Muse MCPサーバーでメール接続：iCloud、Outlook、IMAP",
     "description": "Yahoo、iCloud、Outlook、Gmail、IMAP のメールを、チャット用の文面 1 つと OAuth ログインで Meta Muse に接続できます。対象は Muse アプリ、ウェブ版、Muse Code です。Meta AI では使えません。"
   },
   "hero": {
@@ -38,7 +38,7 @@
     },
     {
       "h": "Muse を開く",
-      "p": "Muse アプリか <code>muse.ai</code> の新しいチャットに下の文面を貼り付けます。WhatsApp の中ではカスタムコネクタを接続できないため、この手順は Muse 本体で行ってください。"
+      "p": "このページのボタンを押すと、文面が入力された状態で <code>muse.ai</code> が開くので、ログイン済みであることを確認して送信してください。Muse アプリを使う場合は、新しいチャットに下の文面を貼り付けます。WhatsApp の中ではカスタムコネクタを接続できないため、この手順は Muse 本体で行ってください。"
     },
     {
       "h": "アクセス権を確認",
