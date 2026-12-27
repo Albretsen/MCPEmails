@@ -39,6 +39,87 @@ export type Database = {
   }
   public: {
     Tables: {
+      a2a_reply_handoffs: {
+        Row: {
+          agent: string
+          created_at: string
+          expires_at: string
+          id: string
+          inbox_id: string
+          reference: string | null
+          request_hash: string | null
+          source_hash: string
+          source_id: string
+          state: string
+          token_hash: string
+          updated_at: string
+          user_id: string
+          workspace_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          inbox_id: string
+          reference?: string | null
+          request_hash?: string | null
+          source_hash: string
+          source_id: string
+          state?: string
+          token_hash: string
+          updated_at?: string
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          agent?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          inbox_id?: string
+          reference?: string | null
+          request_hash?: string | null
+          source_hash?: string
+          source_id?: string
+          state?: string
+          token_hash?: string
+          updated_at?: string
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "a2a_reply_handoffs_inbox_id_fkey"
+            columns: ["inbox_id"]
+            isOneToOne: false
+            referencedRelation: "inboxes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "a2a_reply_handoffs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "a2a_reply_handoffs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "billing_funnel_by_workspace"
+            referencedColumns: ["workspace_id"]
+          },
+          {
+            foreignKeyName: "a2a_reply_handoffs_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       account_erasure_notices: {
         Row: {
           attempts: number

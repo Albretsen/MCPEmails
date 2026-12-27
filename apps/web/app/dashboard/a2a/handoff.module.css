@@ -1,0 +1,52 @@
+.page {
+  color: var(--fg-1);
+  max-width: 760px;
+  min-height: 100vh;
+  margin: 0 auto;
+  padding: 48px 24px 80px;
+  font: 14px/1.5 var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.page h1 { margin: 24px 0 10px; font: 600 clamp(24px, 4vw, 31px)/1.2 var(--font-sans); letter-spacing: -.035em; }
+.page h1 span { display: inline-block; vertical-align: middle; padding: 5px 9px; border-radius: 8px; background: var(--air-wash); color: var(--air-blue); font: 600 14px var(--font-mono); letter-spacing: normal; }
+.page h2 { margin: 0; font: 600 17px/1.3 var(--font-sans); }
+.page p { margin: 0; color: var(--fg-2); font-size: 14px; line-height: 1.5; }
+.page header p { max-width: 64ch; font-size: 16px; }
+.page header { margin-bottom: 28px; }
+.page section, .stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; margin: 16px 0; }
+.page section { padding: 24px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--border-1); box-shadow: var(--shadow-1); }
+.page label { font-weight: 550; color: var(--fg-2); font-size: 13px; min-width: 0; flex: 1 1 220px; }
+.page :is(input, select, textarea) {
+  display: block;
+  box-sizing: border-box;
+  border: 1px solid var(--border-2);
+  border-radius: 8px;
+  background: var(--bg-page);
+  color: var(--fg-1);
+  font: 400 14px/1.5 var(--font-sans);
+  width: 100%;
+  padding: 9px 12px;
+  margin-top: 6px;
+}
+.page textarea { resize: vertical; min-height: 110px; }
+.page :focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+.page button { white-space: normal; min-height: 38px; }
+.page button:disabled { opacity: .6; cursor: not-allowed; }
+.row, .history { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.row:has(label) { align-items: end; }
+.row h2, .history > div { flex: 1; min-width: 160px; }
+.page dl { display: grid; grid-template-columns: minmax(0, 30%) 1fr; gap: 4px 12px; margin: 0; }
+.page dt, .history p, .history code { color: var(--fg-2); font-size: 13px; }
+.page dd { margin: 0; }
+.history, .page details { border-top: 1px solid var(--border-1); padding-top: 16px; }
+.history code { font: 12px var(--font-mono); }
+.page summary { cursor: pointer; color: var(--air-blue); font-weight: 500; }
+.page pre { margin: 0; border-radius: 10px; background: var(--bg-sunken); padding: 16px; white-space: pre-wrap; font: 13px/1.5 var(--font-mono); }
+.status, .page [role="alert"] { background: var(--air-wash); padding: 12px; border-radius: 8px; color: var(--air-blue); }
+.page [role="alert"] { color: var(--fg-1); background: var(--red-100); }
+@media (max-width: 560px) {
+  .page { padding: 32px 14px 56px; }
+  .page section { padding: 16px; }
+  .page :is(input, select, textarea) { font-size: 16px; }
+  .history > div { flex-basis: 100%; }
+}

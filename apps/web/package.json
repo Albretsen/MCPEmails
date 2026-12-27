@@ -3,6 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test:a2a": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs src/lib/a2a/mail.test.ts src/lib/a2a/protocol.test.ts src/lib/a2a/service.test.ts",
+    "test:a2a-ui": "node --test --experimental-strip-types --import ./scripts/register-dom-tests.mjs app/dashboard/a2a/panel.test.mjs",
     "test:newsletters": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-ts-alias.mjs app/dashboard/newsletters/newsletters.test.mjs",
     "test:newsletters-ui": "node --test --experimental-strip-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs app/dashboard/newsletters/newsletters-ui.test.mjs",
     "test:newsletter-page": "node --test --experimental-transform-types --experimental-test-module-mocks --import ./scripts/register-dom-tests.mjs src/lib/newsletters/page.test.ts src/lib/newsletters/notices.test.ts",

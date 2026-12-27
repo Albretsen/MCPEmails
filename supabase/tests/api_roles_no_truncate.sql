@@ -38,7 +38,7 @@ CREATE TEMP VIEW _service_role_restricted AS
 SELECT unnest(ARRAY[
   'public.calendar_rollout', 'public.google_early_access',
   'public.growth_projections', 'public.growth_projection_days',
-  'public.newsletter_rollout', 'public.email_watches', 'public.email_watch_items'
+  'public.newsletter_rollout', 'public.a2a_reply_handoffs', 'public.email_watches', 'public.email_watch_items'
 ]::regclass[]) AS rel;
 
 SELECT is_empty(
