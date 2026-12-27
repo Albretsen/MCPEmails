@@ -9,9 +9,11 @@
  * of refusal the last attempt ended in. Never the password, never the provider's
  * own words. It stays in this browser and is sent nowhere.
  *
- * WHOSE IT IS. The record names the account that wrote it and is only given back
- * to that one. On a shared computer the next person must not see it, so a record
- * of somebody else's is removed on sight, as is a stale or malformed one.
+ * WHOSE IT IS. The record names the account that wrote it, and its workspace, and
+ * is only given back there. On a shared computer the next person must not see it,
+ * so a record of somebody else's is removed on sight, as is a stale or malformed
+ * one. In another workspace of the same account it is only left alone: a client's
+ * mailbox must not end up with the next client, and is still there on the way back.
  *
  * Every storage access is guarded: a browser with site data blocked has nothing
  * to continue, which is what the dialog did for everyone before.
@@ -38,6 +40,12 @@ export interface ConnectResume {
 
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'> | null | undefined;
 
+/** Whose record it is: the signed-in account's address, and the workspace it is in. */
+export interface ConnectResumeOwner {
+  account: string | null | undefined;
+  workspace: string | null | undefined;
+}
+
 const accountKey = (account: unknown): string => String(account ?? '').trim().toLowerCase();
 const addressKey = (address: unknown): string => String(address ?? '').trim().toLowerCase();
 
@@ -52,26 +60,27 @@ export function clearConnectResume(storage: Store): void {
 }
 
 /**
- * Keep where this account got to. `reason` left out means "nothing new": a
- * refusal stays with its address until the next attempt, and goes with another
- * one. False when nothing was stored, which is fine.
+ * Keep where they got to in this workspace. `reason` left out means "nothing
+ * new": a refusal stays with its address until the next attempt, and goes with
+ * another one. False when nothing was stored, which is fine.
  */
 export function rememberConnectResume(
   storage: Store,
-  account: string | null | undefined,
+  owner: ConnectResumeOwner,
   step: { address: string; kind?: InboxKind | null; reason?: ConnectResumeReason | null },
   now: number = Date.now(),
 ): boolean {
-  const owner = accountKey(account);
+  const account = accountKey(owner.account);
   const address = addressKey(step.address);
-  if (!storage || !owner || !isCompleteAddress(address) || isUnsupportedKind(step.kind)) return false;
+  if (!storage || !account || !owner.workspace || !isCompleteAddress(address) || isUnsupportedKind(step.kind)) return false;
   const before = step.reason === undefined ? readConnectResume(storage, owner, now) : null;
   const reason = step.reason === undefined ? (before?.address === address ? before.reason : null) : step.reason;
   try {
     storage.setItem(CONNECT_RESUME_KEY, JSON.stringify({
       v: CONNECT_RESUME_VERSION,
       at: now,
-      account: owner,
+      account,
+      workspace: owner.workspace,
       address,
       kind: known(INBOX_KINDS, step.kind),
       reason: known(CONNECT_RESUME_REASONS, reason),
@@ -82,10 +91,10 @@ export function rememberConnectResume(
   }
 }
 
-/** This account's record, or null. Anything that is not a live one of theirs is removed. */
+/** The record of this account in this workspace, or null. One that is stale, or not theirs, is removed. */
 export function readConnectResume(
   storage: Store,
-  account: string | null | undefined,
+  owner: ConnectResumeOwner,
   now: number = Date.now(),
 ): ConnectResume | null {
   let raw: string | null = null;
@@ -105,12 +114,13 @@ export function readConnectResume(
   const live = record !== null && typeof record === 'object'
     && record.v === CONNECT_RESUME_VERSION
     && age >= 0 && age < CONNECT_RESUME_TTL_MS
-    && accountKey(account) !== '' && record.account === accountKey(account)
+    && accountKey(owner.account) !== '' && record.account === accountKey(owner.account)
     && isCompleteAddress(record.address as string);
   if (!live || record === null) {
     clearConnectResume(storage);
     return null;
   }
+  if (!owner.workspace || record.workspace !== owner.workspace) return null;
   return {
     address: addressKey(record.address),
     kind: known(INBOX_KINDS, record.kind),

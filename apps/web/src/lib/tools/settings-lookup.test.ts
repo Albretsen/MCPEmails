@@ -209,6 +209,20 @@ test('a Google MX on a custom domain is Google Workspace', async () => {
   assert.equal(r.imap.host, 'imap.gmail.com');
 });
 
+test('Zoho: the servers of the data center the address or the MX names', async () => {
+  const imapOf = async (q: string, dns?: Record<string, string[]>) => {
+    const { r } = await run(q, dns);
+    return r.kind === 'found' ? r.imap.host : r.kind;
+  };
+  assert.equal(await imapOf('me@zohomail.eu'), 'imap.zoho.eu');
+  assert.equal(await imapOf('mx.zoho.eu'), 'imap.zoho.eu');
+  assert.equal(await imapOf('me@firm.example', { 'MX firm.example': ['10 mx.zoho.eu.'] }), 'imap.zoho.eu');
+  // Only half of it in the domain's own records.
+  assert.equal(await imapOf('me@firm.example', {
+    'MX firm.example': ['10 mx.zoho.in.'], 'SRV _submissions._tcp.firm.example': ['0 1 465 smtppro.zoho.in.'],
+  }), 'imap.zoho.in');
+});
+
 test('an MX the table does not know is matched to the registry by its domain', async () => {
   const { r } = await run('me@pm-customer.example', { 'MX pm-customer.example': ['50 mailserver.purelymail.com.'] });
   assert.equal(r.kind === 'found' && r.slug, 'purelymail');

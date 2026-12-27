@@ -14,22 +14,29 @@ function storage(seed: Record<string, string> = {}) {
   };
 }
 const NOW = Date.parse('2026-12-27T10:00:00Z');
-const ME = 'owner@firm.example';
+const ME = { account: 'owner@firm.example', workspace: 'ws-1' };
 
-test('kept for the account that wrote it, in lower case', () => {
+test('kept for the account and workspace that wrote it, in lower case', () => {
   const s = storage();
-  assert.equal(rememberConnectResume(s, ' Owner@Firm.example', { address: ' Post@Firm.example ', kind: 'imap' }, NOW), true);
+  assert.equal(rememberConnectResume(s, { ...ME, account: ' Owner@Firm.example' }, { address: ' Post@Firm.example ', kind: 'imap' }, NOW), true);
   assert.deepEqual(readConnectResume(s, ME, NOW + 1000), { address: 'post@firm.example', kind: 'imap', reason: null });
 });
 
 test('the next person on the computer does not get it, and it is gone', () => {
   const s = storage();
   rememberConnectResume(s, ME, { address: 'post@firm.example' }, NOW);
-  assert.equal(readConnectResume(s, 'someone@else.example', NOW), null);
+  assert.equal(readConnectResume(s, { ...ME, account: 'someone@else.example' }, NOW), null);
   assert.equal(s.held.size, 0);
   rememberConnectResume(s, ME, { address: 'post@firm.example' }, NOW);
-  assert.equal(readConnectResume(s, null, NOW), null, 'no account, no record');
+  assert.equal(readConnectResume(s, { ...ME, account: null }, NOW), null, 'no account, no record');
   assert.equal(s.held.size, 0);
+});
+
+test('another workspace of the same account does not get it, and it is still there on the way back', () => {
+  const s = storage();
+  rememberConnectResume(s, ME, { address: 'post@firm.example' }, NOW);
+  for (const workspace of ['ws-2', null]) assert.equal(readConnectResume(s, { ...ME, workspace }, NOW), null, String(workspace));
+  assert.equal(readConnectResume(s, ME, NOW)?.address, 'post@firm.example');
 });
 
 test('a week, and not from the future', () => {
@@ -53,28 +60,29 @@ test('a refusal stays with its address, and goes with another one or a new answe
   assert.equal(reason(), null);
 });
 
-test('nothing but the four fields is ever written', () => {
+test('nothing but these fields is ever written', () => {
   const s = storage();
   rememberConnectResume(s, ME, { address: 'post@firm.example', kind: 'imap', reason: 'password', password: 'secret', error: 'x' } as never, NOW);
-  assert.deepEqual(Object.keys(JSON.parse(s.held.get(CONNECT_RESUME_KEY)!)).sort(), ['account', 'address', 'at', 'kind', 'reason', 'v']);
+  assert.deepEqual(Object.keys(JSON.parse(s.held.get(CONNECT_RESUME_KEY)!)).sort(), ['account', 'address', 'at', 'kind', 'reason', 'v', 'workspace']);
 });
 
 test('not kept: half an address, a mailbox that can never connect, no account, no storage', () => {
   const s = storage();
   assert.equal(rememberConnectResume(s, ME, { address: 'post@' }, NOW), false);
   assert.equal(rememberConnectResume(s, ME, { address: 'me@proton.me', kind: 'proton' }, NOW), false);
-  assert.equal(rememberConnectResume(s, '', { address: 'post@firm.example' }, NOW), false);
+  assert.equal(rememberConnectResume(s, { ...ME, account: '' }, { address: 'post@firm.example' }, NOW), false);
+  assert.equal(rememberConnectResume(s, { ...ME, workspace: null }, { address: 'post@firm.example' }, NOW), false);
   assert.equal(rememberConnectResume(null, ME, { address: 'post@firm.example' }, NOW), false);
   assert.equal(s.held.size, 0);
 });
 
 test('nonsense in storage reads as nothing and is removed', () => {
-  for (const junk of ['{', 'null', '[]', '"x"', '{"v":2}', JSON.stringify({ v: 1, at: NOW, account: ME, address: 'nope' })]) {
+  for (const junk of ['{', 'null', '[]', '"x"', '{"v":2}', JSON.stringify({ v: 1, at: NOW, ...ME, address: 'nope' })]) {
     const s = storage({ [CONNECT_RESUME_KEY]: junk });
     assert.equal(readConnectResume(s, ME, NOW), null, junk);
     assert.equal(s.held.size, 0, junk);
   }
-  const odd = storage({ [CONNECT_RESUME_KEY]: JSON.stringify({ v: 1, at: NOW, account: ME, address: 'a@b.example', kind: '<img>', reason: 'x' }) });
+  const odd = storage({ [CONNECT_RESUME_KEY]: JSON.stringify({ v: 1, at: NOW, ...ME, address: 'a@b.example', kind: '<img>', reason: 'x' }) });
   assert.deepEqual(readConnectResume(odd, ME, NOW), { address: 'a@b.example', kind: null, reason: null });
 });
 

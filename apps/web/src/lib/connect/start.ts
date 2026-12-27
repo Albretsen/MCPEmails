@@ -42,8 +42,8 @@ export interface ConnectStart {
   source: string | null;
   zoho?: { region: string; accountType: string };
   yandexAccountType?: 'personal' | 'business';
-  /** One half only, when the mailbox it copies has only one. */
-  connectionMode?: string;
+  /** They chose this step themselves; the address did not (see followAddress in ConnectModal.jsx). */
+  picked?: boolean;
   /** The connected mailbox whose servers these are. */
   sameServersAs?: string;
   /** That mailbox signs in with another name than its address, so this one will too. */
@@ -93,9 +93,6 @@ export function noticeFor(detection: InboxDetection | null): 'proton' | 'microso
   return detection && isUnsupportedKind(detection.kind) ? (detection.kind as 'proton' | 'microsoft365_china') : null;
 }
 
-/** Zoho's own domains say which data centre the account is in. */
-const ZOHO_REGION_BY_DOMAIN: Readonly<Record<string, string>> = { 'zoho.eu': 'eu', 'zoho.in': 'in' };
-
 /** The step for an address, given what is known of it (null: nothing was found). */
 export function startFor(email: string, detection: InboxDetection | null): ConnectStart {
   const address = email.trim();
@@ -104,10 +101,9 @@ export function startFor(email: string, detection: InboxDetection | null): Conne
     ? CARD_BY_KIND[detection.kind]
     : undefined;
   if (card === 'zoho') {
-    const found = zohoSettingsFromHost(settings?.imapHost);
     return start(card, address, {
       zoho: {
-        region: ZOHO_REGION_BY_DOMAIN[emailDomain(address)] ?? found?.region ?? DEFAULT_ZOHO_REGION,
+        region: zohoSettingsFromHost(settings?.imapHost)?.region ?? DEFAULT_ZOHO_REGION,
         accountType: detection?.customDomain ? 'organization' : 'personal',
       },
     });
@@ -143,7 +139,7 @@ export function startForCard(card: string, typed = ''): ConnectStart {
   const address = typed.trim();
   if (!isCompleteAddress(address)) return start(card, '');
   const known = detectFromAddress(address);
-  if (!known) return start(card, address);
+  if (!known) return start(card, address, { picked: true });
   const own = startFor(address, known);
   if (own.card === card || own.provider?.startsWith(card) || (card === 'yahoo' && known.kind === 'aol')) return own;
   return start(card, '');
@@ -151,7 +147,7 @@ export function startForCard(card: string, typed = ''): ConnectStart {
 
 /** "Enter the servers yourself": the IMAP form, with the address if there is one. */
 export function startByHand(typed = ''): ConnectStart {
-  return start('generic', isCompleteAddress(typed) ? typed.trim() : '');
+  return start('generic', isCompleteAddress(typed) ? typed.trim() : '', { picked: true });
 }
 
 /** One row of the dashboard's inbox list (app/dashboard/[[...section]]/page.js). */
@@ -163,7 +159,6 @@ export interface ConnectedInbox {
   parked?: boolean;
   lastError?: string | null;
   username?: string | null;
-  connectionMode?: string | null;
   imapHost?: string | null;
   imapPort?: number | null;
   imapSecurity?: string | null;
@@ -175,8 +170,9 @@ export interface ConnectedInbox {
 /**
  * The step for a new address on a domain that already has a mailbox: the same
  * provider, or the same servers. Never the same login name, which is per
- * mailbox. Null when the row has nothing to go on: one connected a moment ago
- * is only an address until the page reloads.
+ * mailbox. Null when the row does not have both servers: a mailbox that only
+ * sends can be a newsletter service, which must not get the password of one that
+ * receives, and one connected a moment ago is only an address until a reload.
  */
 export function startLike(email: string, inbox: ConnectedInbox): ConnectStart | null {
   const address = email.trim();
@@ -189,20 +185,18 @@ export function startLike(email: string, inbox: ConnectedInbox): ConnectStart | 
   if (service === 'yandex') return start('yandex', address, { ...same, yandexAccountType: 'business' });
   if (service === 'gmail' || service === 'fastmail' || service === 'icloud' || service === 'yahoo') return start(service, address, same);
 
-  const mode = inbox.connectionMode ?? 'both';
-  if ((mode !== 'smtp' && !inbox.imapHost) || (mode !== 'imap' && !inbox.smtpHost)) return null;
-  const preset = findMailHostPreset({ email: address, host: inbox.imapHost ?? inbox.smtpHost });
+  if (!inbox.imapHost || !inbox.smtpHost) return null;
+  const preset = findMailHostPreset({ email: address, host: inbox.imapHost });
   return start('generic', address, {
     ...same,
     form: {
-      imapHost: inbox.imapHost ?? '',
+      imapHost: inbox.imapHost,
       imapPort: inbox.imapPort ?? 993,
       imapSecurity: inbox.imapSecurity ?? 'tls',
-      smtpHost: inbox.smtpHost ?? '',
+      smtpHost: inbox.smtpHost,
       smtpPort: inbox.smtpPort ?? 465,
       smtpSecurity: inbox.smtpSecurity ?? 'tls',
     },
-    connectionMode: mode,
     ownLogin: Boolean(inbox.username) && inbox.username?.trim().toLowerCase() !== inbox.address.toLowerCase(),
     label: preset?.label ?? null,
     provider: preset?.id ?? null,

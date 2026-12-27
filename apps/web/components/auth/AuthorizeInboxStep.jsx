@@ -21,7 +21,7 @@ const VARIANT = Object.freeze({ flow: 'new', convert: 'off' });
  * a Microsoft sign-in comes back to. `onConnected` is the step's goNext();
  * `onProof` runs when the connected inbox's proof card shows.
  */
-export default function AuthorizeInboxStep({ client = null, userEmail = '', returnTo, onConnected, onProof = null }) {
+export default function AuthorizeInboxStep({ client = null, userEmail = '', workspaceId = null, returnTo, onConnected, onProof = null }) {
   const [status, setStatus] = useState(null);
   const refreshStatus = useCallback(async () => {
     try {
@@ -47,6 +47,7 @@ export default function AuthorizeInboxStep({ client = null, userEmail = '', retu
         variant={VARIANT}
         mcpUrl=""
         userEmail={userEmail}
+        workspaceId={workspaceId}
         goNext={onConnected}
         goTo={noop}
         finish={onConnected}
