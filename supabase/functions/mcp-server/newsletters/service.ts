@@ -244,6 +244,13 @@ async function run(
       );
 
     case "newsletter_unsubscribe": {
+      const accountId = text(args.account_id);
+      const listId = text(args.list_id) ?? "";
+      const available = accounts.filter((a) => !accountId || accountId === a.id);
+      if (!available.length) return refuse(name, { ok: false, code: "not_connected" }, place);
+      const matches = available.filter((a) => a.lists.some((l) => l.id === listId));
+      if (matches.length > 1) return refuse(name, { ok: false, code: "ambiguous_list" }, place);
+      if (!matches.length) return refuse(name, { ok: false, code: "unknown_list" }, place);
       const ids = [...new Set((Array.isArray(args.message_ids) ? args.message_ids : []).flatMap((m) => text(m) ?? []))].slice(0, 20);
       const mails = (ids.length ? await host.emails(text(args.inbox_id) ?? "", ids) : [])
         .filter((m) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.address));
@@ -255,7 +262,7 @@ async function run(
         );
       }
       const leavers = mails.map((m) => ({ name: tidy(m.name ?? "", 120), email: m.address, quote: tidy(ownWords(m.text), 300) }));
-      const asked = await askForRemoval(deps, policy, actor, access, text(args.list_id) ?? "", leavers);
+      const asked = await askForRemoval(deps, policy, actor, [matches[0].id], listId, leavers);
       return asked.ok ? tellRemoval((asked as { view: RemovalView }).view, deps, accounts) : refuse(name, asked as Refusal, place);
     }
   }
@@ -547,7 +554,7 @@ const NOTHING: Record<string, string> = {
 
 /** Codes with a first sentence of their own, because "nothing" is not certain or not the point. */
 const UNSURE: Partial<Record<RefusalCode, string>> = {
-  unknown_outcome: "Not confirmed.", half_saved: "Not everything is confirmed as saved.", being_changed: "", nothing_to_cancel: "",
+  made_on_platform: "", unknown_outcome: "Not confirmed.", half_saved: "Not everything is confirmed as saved.", being_changed: "", nothing_to_cancel: "",
 };
 
 const STATUS: Partial<Record<RefusalCode, string>> = {

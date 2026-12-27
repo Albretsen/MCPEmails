@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1";
-import { approveNewsletter, approveRemoval, openRequest, rejectRequest } from "./core.ts";
+import { approveNewsletter, approveRemoval, connectAccount, openRequest, rejectRequest } from "./core.ts";
 import type { NewsletterAnswer, RemovalAnswer } from "./answers.ts";
 import { readNewsletterPolicy } from "./rollout.ts";
 import { newsletterCall, newsletterListing } from "./service.ts";
@@ -80,6 +80,29 @@ Deno.test("cached newsletter calls respect rollout and mail access before readin
   const denied = await newsletterCall(host(w, { emails }), { ...KEY, scopes: [] }, "newsletter_unsubscribe", args);
   assertEquals(why(denied), "no_access");
   assertEquals(reads, 0);
+});
+
+Deno.test("shared list IDs require the right account before any draft or mailbox read", async () => {
+  const w = await world();
+  const second = await connectAccount(w.deps, POLICY, OWNER, { platform: "practice", secret: { kind: "key", key: "other" }, canSchedule: true });
+  assert(second.ok && second.id !== w.connection);
+  let reads = 0;
+  const emails = () => {
+    reads++;
+    return Promise.resolve([{ name: "Ola", address: "ola@example.test", text: "Please take me off the list." }]);
+  };
+  const args = { list_id: DRAFT.list_id, inbox_id: "i1", message_ids: ["m1"] };
+  for (const [account_id, expected] of [[undefined, "ambiguous_list"], [crypto.randomUUID(), "not_connected"]] as const) {
+    const result = await call(w, "newsletter_create", { ...DRAFT, account_id });
+    assertEquals(why(result), expected);
+    if (!account_id) assert(say(result).includes("account_id"));
+    assertEquals(why(await call(w, "newsletter_unsubscribe", { ...args, account_id }, { emails })), expected);
+  }
+  assertEquals([reads, w.db.rows("newsletters").length, w.db.rows("newsletter_requests").length], [0, 0, 0]);
+  await draft(w, { account_id: second.id });
+  const request = await call(w, "newsletter_unsubscribe", { ...args, account_id: second.id }, { emails });
+  assertEquals(request.logStatus, "success");
+  assertEquals([reads, w.db.rows("newsletters")[0].connection_id, w.db.rows("newsletter_requests")[0].connection_id], [1, second.id, second.id]);
 });
 
 Deno.test("reading is marked as reading, and only that", () => {
@@ -278,7 +301,7 @@ Deno.test("a crash claims nothing", async () => {
 
 Deno.test("every refusal and every problem has its own words", () => {
   const codes: Record<RefusalCode, true> = {
-    not_enabled: true, plan_required: true, not_connected: true, no_access: true, not_allowed: true, reconnect: true, unknown_list: true,
+    not_enabled: true, plan_required: true, not_connected: true, no_access: true, not_allowed: true, reconnect: true, unknown_list: true, ambiguous_list: true,
     unknown_part: true, unknown_sender: true, no_sender: true, empty: true, too_long: true, too_large: true, placeholder: true, bad_link: true,
     bad_picture: true, not_found: true, gone: true, made_on_platform: true, edited_on_platform: true, is_scheduled: true, is_sending: true,
     is_sent: true, nothing_to_cancel: true, bad_time: true, not_quarter: true, too_soon: true, too_far: true, drafts_only: true, platform_plan: true,

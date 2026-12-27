@@ -53,7 +53,7 @@ export type RefusalCode =
   /** "Reconnect" with the key of another account. */
   | "other_account"
   // what was asked for
-  | "unknown_list" | "unknown_part" | "unknown_sender" | "no_sender"
+  | "unknown_list" | "ambiguous_list" | "unknown_part" | "unknown_sender" | "no_sender"
   | "empty" | "too_long" | "too_large" | "placeholder" | "bad_link" | "bad_picture"
   // state
   | "not_found" | "gone" | "made_on_platform" | "edited_on_platform" | "is_scheduled" | "is_sending" | "is_sent" | "nothing_to_cancel"

@@ -33,7 +33,7 @@ export function problemText(p: Pick<Problem, "code" | "detail">, at: Place): str
     case "placeholder":
       return `The text still has a placeholder${p.detail ? `: ${p.detail}` : "."}`;
     case "no_people":
-      return `Nobody is on ${p.detail ?? "this list"}.`;
+      return p.detail ? `Nobody is on ${p.detail}.` : "The selected audience has no eligible recipients.";
     case "list_gone":
       return `${p.detail ?? "The list"} no longer exists in ${at.platform}.`;
     case "list_unclear":
@@ -82,6 +82,8 @@ export function refusalText(r: Refusal, at: Place): string {
       return "Only an owner or admin of the workspace can do that.";
     case "reconnect":
       return `${at.platform} no longer accepts the connection. The drafts there are not touched. An owner or admin can reconnect it here: ${settings(at)}`;
+    case "ambiguous_list":
+      return "More than one account has this list ID. Use newsletter_list to identify the intended account and include its account_id.";
     case "unknown_list":
       return d ? `There is no such list. The lists are: ${d}. If it is not clear which one, ask the user.` : "There is no such list.";
     case "unknown_part":
@@ -107,7 +109,7 @@ export function refusalText(r: Refusal, at: Place): string {
     case "gone":
       return `It no longer exists in ${at.platform}.`;
     case "made_on_platform":
-      return `It was made in ${at.platform} itself, so it can only be read here.`;
+      return `This newsletter was created in ${d || at.platform}. You can read it here and manage it there.`;
     case "edited_on_platform":
       return `Somebody changed it in ${at.platform} after it was saved here. newsletter_read shows the text as it is now. ` +
         "Those changes are lost if it is replaced, so the user has to agree first; then set replace_platform_edits to true.";

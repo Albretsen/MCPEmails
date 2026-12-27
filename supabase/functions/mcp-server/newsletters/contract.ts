@@ -201,6 +201,7 @@ export type PlatformSecret =
  * - `not_found`: the draft or list is gone.
  * - `too_late`: sending has started, or it is no longer a draft.
  * - `refused`: the platform refused what we sent; `detail` says why.
+ * - `no_people`: the platform found no recipients for this audience.
  * - `busy`: rate limited; nothing was changed.
  * - `unavailable`: no answer to a question that changes nothing.
  * - `unknown_outcome`: no clear answer to a call that MAY have worked. Look
@@ -208,7 +209,7 @@ export type PlatformSecret =
  */
 export type PlatformErrorKind =
   | "reconnect" | "plan" | "not_found" | "too_late"
-  | "refused" | "busy" | "unavailable" | "unknown_outcome";
+  | "refused" | "no_people" | "busy" | "unavailable" | "unknown_outcome";
 
 export class PlatformError extends Error {
   readonly kind: PlatformErrorKind;

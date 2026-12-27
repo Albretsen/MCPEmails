@@ -599,7 +599,7 @@ const BLOCK_TAGS = new Set([
 
 const ANY_PLATFORM_TAG = /\*\|[^|*\n]{1,100}\|\*|\{\{[^{}\n]{1,100}\}\}|\{%[^{}\n]{1,100}%\}|\{\$[^{}\n]{1,100}\}|\[\[[^\[\]\n]{1,100}\]\]/g;
 
-export function htmlToText(html: string): string {
+export function htmlToText(html: string, readbackFrom?: PlatformId): string {
   const platforms = Object.keys(PLATFORM_INFO) as PlatformId[];
   let out = "";
   let link: { href: string; from: number; tag: boolean } | null = null;
@@ -609,7 +609,8 @@ export function htmlToText(html: string): string {
   const endLink = () => {
     if (!link) return;
     if (link.tag) out = out.slice(0, link.from);
-    else {
+    // Preserve the label but don't append the recipient merge tag as a literal address.
+    else if (readbackFrom !== "mailchimp" || link.href !== "mailto:*|EMAIL|*") {
       const words = out.slice(link.from).trim();
       const address = link.href.replace(/^(mailto|tel):/i, "");
       if (/^(https?|mailto|tel):/i.test(link.href) && words !== link.href && words !== address) {

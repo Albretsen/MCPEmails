@@ -181,14 +181,15 @@ export function brevo(secret: () => Promise<PlatformSecret>, deps: PlatformDeps)
     async unschedule(campaignId) {
       await orTooLate(
         "brevo",
-        () => call("PUT", `/emailCampaigns/${id(campaignId)}/status`, { json: { status: "draft" }, discard: true }),
+        () => call("PUT", `/emailCampaigns/${id(campaignId)}/status`, { json: { status: "suspended" }, discard: true }),
         state(campaignId),
         ["sending", "sent"],
       );
-      // Brevo does not say which status call unschedules, so the result is checked.
+      // Brevo rejects queued → draft. Suspension cancels the send but can
+      // retain scheduledAt. The caller checks for a pause after sending began.
       const after = await afterChange("brevo", state(campaignId));
       if (after === "sending" || after === "sent") throw new PlatformError("brevo", "too_late");
-      if (after !== "draft") throw new PlatformError("brevo", "unknown_outcome");
+      if (after !== "paused" && after !== "draft") throw new PlatformError("brevo", "unknown_outcome");
     },
 
     async results(campaignId) {

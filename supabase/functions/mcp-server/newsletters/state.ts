@@ -19,7 +19,7 @@ export function no(code: RefusalCode, detail: string | null = null, more: Partia
 
 const REFUSAL_FOR = {
   reconnect: "reconnect", plan: "platform_plan", not_found: "gone", too_late: "is_sending", refused: "platform_refused",
-  busy: "platform_busy", unavailable: "platform_unavailable", unknown_outcome: "unknown_outcome",
+  no_people: "no_people", busy: "platform_busy", unavailable: "platform_unavailable", unknown_outcome: "unknown_outcome",
 } as const;
 
 /** Opens the account and runs calls on it. The platform's "no" becomes a refusal, and a dead sign-in is remembered. */
@@ -394,7 +394,7 @@ export function problemsOf(
   const pictures = missingPictures(html);
   if (pictures.length) add("missing_pictures", true, String(pictures.length));
   for (const gap of findPlaceholders(words).slice(0, 5)) add("placeholder", true, gap);
-  for (const link of badLinks(findLinks(html, connection.platform)).slice(0, 5)) add("bad_link", true, link);
+  for (const link of badLinks(findLinks(html, connection.platform, { readback: true })).slice(0, 5)) add("bad_link", true, link);
   if (new TextEncoder().encode(html).length > LIMITS.html) add("too_large", false);
   // Edited in the platform since: only what the text still says.
   const unconfirmed = now.hash === row.platform_hash ? row.unconfirmed : stillSaid(row.unconfirmed, words);
@@ -408,7 +408,7 @@ export const textOf = (c: Campaign) => c.text?.trim() ? c.text : htmlToText(c.ht
 /** What somebody wrote, without the footer: a house number is not a fact to check. */
 function ownWords(connection: ConnectionRow, c: Campaign): string {
   const address = connection.postal_address?.trim();
-  const text = htmlToText(c.html ?? "") || textOf(c);
+  const text = htmlToText(c.html ?? "", connection.platform) || textOf(c);
   return [c.subject, c.previewText ?? "", address ? text.replaceAll(address, "") : text].join("\n");
 }
 
@@ -449,7 +449,7 @@ export async function viewOf(
   const live = request && (request.status === "waiting" || request.status === "scheduling" || request.status === "unknown" || request.status === "scheduled");
   const sendAt = c?.sendAt ?? row.send_at ?? (live ? request.send_at : null);
   const html = c?.html ?? "";
-  const links = findLinks(html, connection.platform);
+  const links = findLinks(html, connection.platform, { readback: true });
   const [consent, askedBy, decidedBy, twin, dead] = await Promise.all([
     open ? hasConsent(deps, connection.id, row.list_id) : true,
     nameOf(deps, request?.asked_by ?? null),
@@ -529,7 +529,7 @@ export function externalView(deps: Deps, connection: ConnectionRow, c: Campaign,
     },
     from: { name: c.fromName, email: c.fromEmail, replyTo: c.replyTo }, timeZone: connection.time_zone, sendAt: c.sendAt,
     decideBy: null, cancelUntil: null, sentAt: c.sentAt, content: { html: c.html ?? "", text: textOf(c), hash: c.id }, body: null, editedThere: false, changed: [],
-    links: findLinks(c.html ?? "", connection.platform), facts: [], picturesToAdd: [],
+    links: findLinks(c.html ?? "", connection.platform, { readback: true }), facts: [], picturesToAdd: [],
     checks: { unsubscribeLink: true, postalAddress: true, verifiedSender: true },
     problems: state === "stopped" ? [{ code: "stopped", blocks: true, detail: null }] : [], tickNeeded: false, test: null, asked: null,
     decided: null, totals, editUrl: c.editUrl, can: { test: false, schedule: false, cancel: false, addPictures: false },

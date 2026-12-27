@@ -71,6 +71,32 @@ const isSchedule = (method: string, path: string, body: any) => method === "PUT"
 const isUnschedule = (method: string, path: string) => method === "PUT" && path.endsWith("/status");
 const isRead = (method: string, path: string) => method === "GET" && /^\/emailCampaigns\/\d+$/.test(path);
 
+Deno.test("Brevo refuses a draft with no recipients without falling back to another list", async () => {
+  const b = await bakery();
+  const targets: number[][] = [];
+  b.brevo.before = (method, path, body) => {
+    if (method !== "POST" || path !== "/emailCampaigns") return;
+    targets.push(body?.recipients?.listIds ?? []);
+    return reply(400, { code: "invalid_parameter", message: "There are no contacts associated with the given recipients info" });
+  };
+  const { data, text } = await b.call("newsletter_create", { list_id: "3", subject: DRAFT.subject, body: DRAFT.body, preview_text: "", language: "en", unconfirmed: [] });
+  assertEquals([data.error_code, data.sent_to_list, targets, b.w.db.rows("newsletters").length], ["no_people", false, [[3]], 0]);
+  assertEquals(text, "Nothing was saved. The selected audience has no eligible recipients.");
+});
+
+Deno.test("an external campaign outside the cache names its platform without guessing its schedule", async () => {
+  const b = await bakery();
+  good(await connectAccount(b.w.deps, ALL, OWNER, { platform: "practice", secret: { kind: "key", key: "other" }, canSchedule: true }));
+  b.brevo.campaigns.set(6, { id: 6, status: "queued", scheduledAt: MONDAY });
+  const newsletter_id = `ext-${b.connection.slice(0, 8)}-6`;
+  for (const tool of ["newsletter_schedule", "newsletter_cancel"]) {
+    const { data, text } = await b.call(tool, { newsletter_id, send_at: FRIDAY });
+    assertEquals(data.error_code, "made_on_platform");
+    assert(text.includes("created in Brevo") && !text.includes("nothing is scheduled"));
+  }
+  assertEquals(b.there().status, "queued");
+});
+
 // ── Who may see it ──────────────────────────────────────────────────────────
 
 Deno.test("an app cannot open a newsletter of an account it may not use through its request", async () => {
@@ -112,7 +138,7 @@ Deno.test("text nobody approved is taken back, again at every look until that wo
   assert(!(await b.call("newsletter_read", { newsletter_id: view.id })).text.includes("Approved by"));
   busy = false;
   now = await b.page();
-  assertEquals([now.status, now.decided, b.there().status, b.request().status], ["draft", null, "draft", "failed"]);
+  assertEquals([now.status, now.decided, b.there().status, b.request().status], ["draft", null, "suspended", "failed"]);
   assertEquals(b.w.db.rows("workspace_audit_events").filter((e) => e.kind === "newsletter_approved").length, 0);
   assertEquals((await b.dispatch()).map((n) => n.kind), ["not_sent"]);
 });
@@ -207,7 +233,7 @@ Deno.test("scheduled in the platform while an app was writing: the new words do 
     if (method === "PUT" && body?.subject === "Something else" && /\d$/.test(path)) Object.assign(b.there(), { status: "queued", scheduledAt: FRIDAY });
   };
   assertEquals(code(await b.update({ subject: "Something else" })), "being_changed");
-  assertEquals([b.there().status, (await b.page()).status], ["draft", "draft"]);
+  assertEquals([b.there().status, (await b.page()).status], ["suspended", "draft"]);
 });
 
 // ── "Nothing will be sent" ──────────────────────────────────────────────────
@@ -217,7 +243,7 @@ Deno.test("cancel: a question is taken back, and what somebody scheduled in the 
   await b.ask();
   Object.assign(b.there(), { status: "queued", scheduledAt: FRIDAY });
   const done = good(await b.cancel());
-  assertEquals([done.was, done.checked, done.view.status, b.there().status], ["scheduled", true, "cancelled", "draft"]);
+  assertEquals([done.was, done.checked, done.view.status, b.there().status], ["scheduled", true, "cancelled", "suspended"]);
   assertEquals(await b.dispatch(), []);
 });
 
@@ -376,6 +402,18 @@ Deno.test("the same newsletter again after somebody scheduled it in the platform
   const { text, data } = await b.call("newsletter_create", { list_id, ...rest });
   assertEquals([data.status, b.brevo.campaigns.size, text.includes("Nothing is sent or scheduled")], ["scheduled", 1, false]);
   assert(text.startsWith("Not sent yet. Brevo sends it Friday 8 January 2027"));
+});
+
+Deno.test("Brevo keeps the old timestamp on suspension without keeping an active schedule", async () => {
+  const b = await bakery();
+  await b.ask();
+  good(await b.approve());
+  const before = b.there().scheduledAt;
+  assert(before);
+  const off = good(await b.cancel());
+  assertEquals([off.checked, b.there().status, b.there().scheduledAt], [true, "suspended", before]);
+  const page = await b.page();
+  assertEquals([page.status, page.sendAt, page.decided], ["cancelled", null, null]);
 });
 
 Deno.test("cancelled here, and the platform calls that paused: still a draft that can be approved again", async () => {

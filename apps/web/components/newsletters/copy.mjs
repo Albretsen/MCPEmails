@@ -224,6 +224,7 @@ const en = {
     no_access: 'You do not have access to this account. Ask an owner or admin.',
     not_allowed: 'Only an owner or admin of the workspace can do this. Ask one of them to open this page.',
     reconnect: '{platform} no longer accepts the connection. Reconnect it under Newsletters, then try again.',
+    ambiguous_list: 'Several accounts have this list ID. Choose the account in your AI app and try again.',
     unknown_list: 'The list is not in {platform} any more. Ask your AI app to pick another one.',
     unknown_part: 'That part of the list is not in {platform} any more. Ask your AI app to pick another one.',
     unknown_sender: 'The sender address is not in {platform} any more. Ask your AI app to pick another one.',

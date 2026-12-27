@@ -11,6 +11,7 @@ import type { NewsletterPolicy } from "./rollout.ts";
 const id = (description: string) => ({ type: "string", minLength: 1, maxLength: 240, description });
 const text = (description: string, maxLength: number) => ({ type: "string", maxLength, description });
 
+const account_id = id("From newsletter_list. Required when several connected accounts have the same list ID.");
 const newsletter_id = id("From newsletter_list or newsletter_create.");
 const WRITING = {
   subject: text("The subject line.", 400),
@@ -75,7 +76,7 @@ export const newsletterTools = [
         "Statements in the text about the business that neither the user nor their email gave, word for word. " +
           "The person who approves sees them marked. Empty when there are none.",
       ),
-      account_id: id("Needed only when two connected accounts have a list with the same id."),
+      account_id,
     },
     ["list_id", "subject", "preview_text", "language", "unconfirmed"],
   ),
@@ -125,6 +126,7 @@ export const newsletterTools = [
     "Asks for approval to take people off a list because they wrote an email asking for it. Takes those emails, never typed addresses. " +
       "Nobody is removed before an owner or admin approves in the browser.",
     {
+      account_id,
       list_id: id("From newsletter_list."),
       inbox_id: id("The inbox the emails are in, from inbox_list."),
       message_ids: {
