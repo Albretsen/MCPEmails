@@ -1,10 +1,12 @@
 const translation = {
-  title: 'Claude peut-il lire et envoyer mes e-mails ? Boîte par boîte',
+  title: 'Claude peut-il envoyer et lire mes e-mails ?',
   description:
-    "Oui pour Gmail et Outlook, via les connecteurs de Claude. Yahoo, iCloud, IMAP et plusieurs fournisseurs à la fois passent par un serveur MCP.",
+    'Claude peut lire et envoyer des e-mails dans Gmail et Outlook. Quand demande-t-il votre accord ? Comment connecter Yahoo ou iCloud ?',
   coverAlt:
     'Claude qui lit et envoie des e-mails depuis des boîtes Gmail, Microsoft 365, Yahoo, iCloud et IMAP',
-  content: `**Oui. Claude peut lire vos e-mails et en envoyer depuis n'importe quelle boîte que vous lui connectez.** Gmail et Outlook passent par les connecteurs intégrés de Claude, qui lisent, recherchent et envoient. Pour Yahoo, iCloud, une boîte d'entreprise chez un hébergeur IMAP ou plusieurs fournisseurs dans une même conversation, il faut un serveur MCP comme MCPEmails.
+  content: `**Oui. Claude peut lire et envoyer des e-mails avec ses connecteurs Gmail et Microsoft 365.** Avec Gmail, Claude demande généralement votre accord avant chaque envoi. Pour un compte Outlook professionnel ou scolaire, un administrateur doit activer les outils d’écriture pour que Claude puisse envoyer des e-mails.
+
+Découvrez [quand Claude peut envoyer un e-mail sans votre accord préalable](#claude-peut-il-envoyer-des-e-mails-sans-demander) ou [connectez Yahoo, iCloud ou une autre boîte IMAP](/docs/claude) avec MCPEmails.
 
 | Votre boîte | Comment Claude y accède | Claude peut-il envoyer ? |
 | --- | --- | --- |

@@ -1,9 +1,11 @@
 const translation = {
-  title: 'Conectores personalizados de Claude: planes y seguridad',
+  title: 'Cómo añadir un conector personalizado a Claude por URL',
   description:
-    'Qué son los conectores personalizados de Claude, qué planes los admiten, cómo añadir un servidor MCP por URL, controles de administrador y seguridad.',
+    'Encuentra la URL del servidor MCP, añade un conector en Claude Free y descubre qué hacer si falta el botón para añadirlo. Incluye un ejemplo con correo.',
   coverAlt: 'Conectores personalizados de Claude: un servidor MCP remoto añadido a Claude mediante su URL',
-  content: `**Un conector personalizado de Claude (custom connector) es un servidor remoto del [Model Context Protocol](https://modelcontextprotocol.io) que añades pegando su URL en [claude.ai/customize/connectors](https://claude.ai/customize/connectors), en + Add → Add custom connector.** El plan Free permite uno, Pro, Max y Ultra permiten más, y en Team y Enterprise lo añade un Owner para la organización. Una vez añadido, Claude puede llamar a las herramientas de ese servidor en tus chats: consultar una base de datos, abrir una incidencia o, en el ejemplo práctico del final de esta guía, leer y enviar tu correo.
+  content: `Abre [Customize → Connectors](https://claude.ai/customize/connectors) en Claude y elige **+ Add → Add custom connector**. Pega la URL del servidor MCP remoto del servicio que quieras conectar. [El plan Free](#cómo-añadir-un-conector-personalizado-en-free-pro-max-o-ultra) admite un conector personalizado. En [Team y Enterprise](#cómo-añaden-conectores-personalizados-las-organizaciones-en-team-y-enterprise), un propietario puede añadirlo para toda la organización.
+
+**¿Qué URL tengo que pegar?** Para el [ejemplo de correo](#ejemplo-práctico-el-correo-en-claude-con-mcpemails), usa \`https://mcpemails.com/api/mcp\`. La dirección \`claude.ai/customize/connectors\` abre la configuración de Claude. Para otros servicios, busca la URL del servidor remoto en la guía de [Model Context Protocol](https://modelcontextprotocol.io) del proveedor.
 
 Los detalles sobre planes y menús proceden de las páginas de ayuda de Anthropic. La interfaz de Claude cambia con frecuencia, y esas páginas muestran el formulario para añadir un conector en más de una versión, así que si una etiqueta no coincide, la referencia es la [guía de conectores personalizados de Anthropic](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp).
 

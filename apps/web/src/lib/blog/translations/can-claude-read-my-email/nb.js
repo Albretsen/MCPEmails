@@ -1,10 +1,12 @@
 const translation = {
-  title: 'Kan Claude lese og sende e-post? Postkasse for postkasse',
+  title: 'Kan Claude sende e-post og lese innboksen min?',
   description:
-    'Ja, for Gmail og Outlook, med Claudes egne koblinger. Yahoo, iCloud, IMAP og flere leverandører samtidig krever en MCP-server.',
+    'Claude kan lese og sende e-post i Gmail og Outlook. Se når du må godkjenne sending, hva administratoren styrer og hvordan du kobler til Yahoo eller iCloud.',
   coverAlt:
     'Claude leser og sender e-post fra Gmail, Microsoft 365, Yahoo, iCloud og IMAP-postkasser',
-  content: `**Ja. Claude kan lese e-posten din og sende e-post fra alle postkasser du kobler til.** Gmail og Outlook kobles til med Claudes egne koblinger (connectors), som leser, søker og sender. Yahoo, iCloud, en firmapostkasse hos en IMAP-leverandør eller flere leverandører i én samtale krever en MCP-server, for eksempel MCPEmails.
+  content: `**Ja. Claude kan lese og sende e-post via koblingene for Gmail og Microsoft 365.** Med Gmail ber Claude vanligvis om godkjenning før hver sending. For Outlook på jobb eller skole må en administrator aktivere skriveverktøyene før Claude kan sende.
+
+Se [når Claude kan sende uten å spørre](#kan-claude-sende-e-post-uten-å-spørre), eller [koble til Yahoo, iCloud eller en annen IMAP-konto](/docs/claude) med MCPEmails.
 
 | Postkassen din | Slik når Claude den | Kan Claude sende? |
 | --- | --- | --- |

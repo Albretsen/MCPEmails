@@ -1,9 +1,11 @@
 const translation = {
-  title: 'Claude custom connectors forklart: oppsett og sikkerhet',
+  title: 'Slik legger du til en egendefinert kobling i Claude',
   description:
-    'Hva egendefinerte koblinger i Claude er, hvilke abonnementer som støtter dem, og hvordan du legger til en ekstern MCP-server med URL og innlogging.',
+    'Finn URL-en til MCP-serveren, legg til en kobling i Claude Free og se hva du kan gjøre hvis knappen mangler. Vi viser et eksempel med e-post.',
   coverAlt: 'Claude custom connectors forklart: en ekstern MCP-server lagt til i Claude med URL',
-  content: `**En Claude custom connector, eller egendefinert kobling, er en ekstern [Model Context Protocol](https://modelcontextprotocol.io)-server du legger til ved å lime inn URL-en på [claude.ai/customize/connectors](https://claude.ai/customize/connectors), under + Add → Add custom connector.** Free-abonnementet tillater én, Pro, Max og Ultra tillater flere, og på Team og Enterprise legger en eier den til for organisasjonen. Når koblingen er lagt til, kan Claude kalle verktøyene til serveren i samtalene dine: lese en database, opprette en sak, eller, som i eksempelet på slutten av denne guiden, lese og sende e-posten din.
+  content: `Åpne [Customize → Connectors](https://claude.ai/customize/connectors) i Claude og velg **+ Add → Add custom connector**. Lim inn adressen til MCP-serveren som tjenesten oppgir. [På Free](#slik-legger-du-til-en-egendefinert-kobling-på-free-pro-max-eller-ultra) kan du legge til én egendefinert kobling. På [Team og Enterprise](#slik-legger-organisasjoner-til-egendefinerte-koblinger-på-team-og-enterprise) kan en eier legge den til for organisasjonen.
+
+**Hvilken URL skal jeg lime inn?** I [eksemplet med e-post](#eksempel-e-post-i-claude-gjennom-mcpemails) bruker du \`https://mcpemails.com/api/mcp\`. Adressen \`claude.ai/customize/connectors\` åpner innstillingene. For andre tjenester finner du serveradressen i veiledningen for [Model Context Protocol](https://modelcontextprotocol.io) hos leverandøren.
 
 Detaljene om abonnementer og menyer nedenfor er hentet fra Anthropics egne hjelpesider. Claude-grensesnittet endres ofte, og de sidene viser skjemaet for å legge til en kobling i mer enn én versjon, så hvis en etikett ser annerledes ut, er det Anthropics [veiledning for egendefinerte koblinger](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) som gjelder.
 

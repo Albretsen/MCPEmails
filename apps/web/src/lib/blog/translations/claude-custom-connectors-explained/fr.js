@@ -1,9 +1,11 @@
 const translation = {
-  title: 'Connecteurs personnalisés Claude : guide complet',
+  title: 'Comment ajouter un connecteur personnalisé à Claude par URL',
   description:
-    'Connecteurs personnalisés Claude : forfaits compatibles, ajout d’un serveur MCP distant par URL, options de connexion, contrôles admin et sécurité.',
+    'Trouvez l’URL du serveur MCP et ajoutez un connecteur dans Claude Free. Suivez l’exemple de la boîte mail et voyez quoi faire si le bouton Ajouter manque.',
   coverAlt: 'Les connecteurs personnalisés Claude expliqués : un serveur MCP distant ajouté à Claude par URL',
-  content: `**Un connecteur personnalisé Claude est un serveur [Model Context Protocol](https://modelcontextprotocol.io) distant que vous ajoutez en collant son URL sur [claude.ai/customize/connectors](https://claude.ai/customize/connectors), sous + Ajouter → Ajouter un connecteur personnalisé.** Le forfait Free en autorise un, Pro, Max et Ultra en autorisent davantage, et sur Team et Enterprise un propriétaire l’ajoute pour l’organisation. Une fois le connecteur ajouté, Claude peut appeler les outils de ce serveur dans vos conversations : interroger une base de données, créer un ticket ou, dans l’exemple complet à la fin de ce guide, lire et envoyer vos e-mails.
+  content: `Ouvrez [Personnaliser → Connecteurs](https://claude.ai/customize/connectors) dans Claude, puis cliquez sur **+ Ajouter → Ajouter un connecteur personnalisé**. Collez l’URL du serveur MCP distant du service à connecter. [Le forfait Free](#ajouter-un-connecteur-personnalisé-sur-free-pro-max-ou-ultra) autorise un seul connecteur personnalisé. Avec [Team ou Enterprise](#ajouter-un-connecteur-personnalisé-pour-une-organisation-sur-team-et-enterprise), un propriétaire peut l’ajouter pour toute l’organisation.
+
+**Quelle URL faut-il coller ?** Pour [l’exemple de messagerie](#exemple-complet-vos-e-mails-dans-claude-avec-mcpemails), utilisez \`https://mcpemails.com/api/mcp\`. L’adresse \`claude.ai/customize/connectors\` ouvre les paramètres de Claude. Pour un autre service, cherchez l’URL du serveur distant dans le guide [Model Context Protocol](https://modelcontextprotocol.io) du fournisseur.
 
 Les informations sur les forfaits et les menus ci-dessous proviennent des pages d’aide d’Anthropic. L’interface de Claude évolue souvent, et ces pages montrent le formulaire d’ajout dans plus d’une version : si un libellé diffère, le [guide des connecteurs personnalisés](https://support.claude.com/fr/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) d’Anthropic fait foi. Les libellés de l’interface sont donnés tels qu’ils apparaissent dans Claude en français, sauf les plus récents, laissés en anglais.
 

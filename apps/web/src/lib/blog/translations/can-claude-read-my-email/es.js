@@ -1,10 +1,12 @@
 const translation = {
-  title: '¿Puede Claude leer y enviar tu correo? Buzón por buzón',
+  title: '¿Puede Claude enviar correos y leer mi bandeja de entrada?',
   description:
-    'Sí, en Gmail y Outlook con los conectores de Claude. Yahoo, iCloud, IMAP y varios proveedores a la vez necesitan un servidor MCP.',
+    'Claude puede leer y enviar correos en Gmail y Outlook. Consulta cuándo pide permiso, qué controla el administrador y cómo conectar Yahoo o iCloud.',
   coverAlt:
     'Claude leyendo y enviando correo desde buzones de Gmail, Microsoft 365, Yahoo, iCloud e IMAP',
-  content: `**Sí. Claude puede leer tu correo y enviar emails desde cualquier buzón que le conectes.** Gmail y Outlook se conectan con los conectores propios de Claude, que leen, buscan y envían. Yahoo, iCloud, un buzón de empresa en un servidor IMAP o varios proveedores en un mismo chat necesitan un servidor MCP como MCPEmails.
+  content: `**Sí. Claude puede leer y enviar correos con sus conectores de Gmail y Microsoft 365.** En Gmail, Claude suele pedirte permiso antes de cada envío. En Outlook del trabajo o de un centro educativo, un administrador debe activar las herramientas de escritura para que Claude pueda enviar correos.
+
+Consulta [cuándo puede enviar Claude sin preguntar](#puede-claude-enviar-correos-sin-preguntar) o [conecta Yahoo, iCloud u otro buzón IMAP](/docs/claude) con MCPEmails.
 
 | Tu buzón | Cómo llega Claude a él | ¿Puede enviar Claude? |
 | --- | --- | --- |

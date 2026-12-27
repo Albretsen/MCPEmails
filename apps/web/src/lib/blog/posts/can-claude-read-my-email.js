@@ -65,18 +65,20 @@
 // sources before editing the Gmail or Microsoft 365 sections.
 const post = {
   slug: 'can-claude-read-my-email',
-  title: 'Can Claude Read My Email and Send Emails? Yes',
+  title: 'Can Claude Send Emails and Read My Inbox?',
   description:
-    'Yes. Claude reads and sends Gmail and Outlook mail through its own connectors. Yahoo, iCloud, IMAP or a mix of providers need an MCP server.',
+    'Claude can read and send email in Gmail and Outlook. See when it asks before sending, what your admin controls and how to connect Yahoo or iCloud.',
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'Claude reading and sending email from Gmail, Microsoft 365, Yahoo, iCloud and IMAP mailboxes',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-12-26T00:00:00.000Z',
+  updatedAt: '2026-12-27T00:00:00.000Z',
   tags: ['Claude', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
-  content: `**Yes. Claude can read your email and send emails from any mailbox you connect to it.** Gmail and Outlook connect through Claude's own connectors, which read, search and send. Yahoo, iCloud, a company mailbox on an IMAP host, or several providers in one chat need an MCP server such as MCPEmails.
+  content: `**Yes. Claude can read and send email through its Gmail and Microsoft 365 connectors.** With Gmail, Claude normally asks for your approval before each send. For work or school Outlook accounts, an administrator must enable write tools before Claude can send.
+
+Check [when Claude can send without asking](#can-claude-send-emails-without-asking) or [set up Yahoo, iCloud or another IMAP mailbox](/docs/claude) with MCPEmails.
 
 | Your mailbox | How Claude reaches it | Can Claude send? |
 | --- | --- | --- |

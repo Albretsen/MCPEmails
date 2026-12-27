@@ -1,16 +1,18 @@
 const post = {
   slug: 'claude-custom-connectors-explained',
-  title: 'Claude Custom Connectors: How to Add One by URL',
+  title: 'How to Add a Custom Connector to Claude by URL',
   description:
-    'A Claude custom connector is a remote MCP server you add by URL under Customize, Connectors. Plans, setup steps, sign-in options, admin controls and safety.',
+    'Find the MCP server URL, add a custom connector on Claude Free and see what to do if the Add button is missing. Follow the example to connect your email.',
   cover: '/blog/cover-claude-custom-connectors-explained.svg',
   coverAlt: 'Claude custom connectors explained: a remote MCP server added to Claude by URL',
   authorId: 'asgeir',
   publishedAt: '2026-10-20T09:00:00.000Z',
-  updatedAt: '2026-12-26T09:00:00.000Z',
+  updatedAt: '2026-12-27T00:00:00.000Z',
   tags: ['Claude', 'Connectors', 'MCP', 'OAuth'],
   featured: false,
-  content: `**A Claude custom connector is a remote [Model Context Protocol](https://modelcontextprotocol.io) server you add by pasting its URL at [claude.ai/customize/connectors](https://claude.ai/customize/connectors), under + Add → Add custom connector.** The Free plan allows one, Pro, Max and Ultra allow more, and on Team and Enterprise an Owner adds it for the organization. Once you add one, Claude can call that server's tools in your chats: read a database, file a ticket, or, in the worked example at the end of this guide, read and send your email.
+  content: `Open [Customize → Connectors](https://claude.ai/customize/connectors) in Claude, then choose **+ Add → Add custom connector**. Paste the remote MCP server URL from the service you want to connect. [Claude Free allows one custom connector](#how-to-add-a-custom-connector-on-free-pro-max-or-ultra). On [Team and Enterprise](#how-organizations-add-custom-connectors-on-team-and-enterprise), an owner can add it for the organization.
+
+**Which URL do I paste?** For the [email example](#worked-example-email-in-claude-through-mcpemails), use \`https://mcpemails.com/api/mcp\`. The address \`claude.ai/customize/connectors\` opens the settings page. For a different service, look for the remote server URL in its [Model Context Protocol](https://modelcontextprotocol.io) setup guide.
 
 Plan and menu details below come from Anthropic's own help pages. Claude's interface changes often, and those pages show the add form in more than one version, so if a label differs, Anthropic's [custom connector guide](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) is the reference.
 
