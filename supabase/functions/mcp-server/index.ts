@@ -438,6 +438,7 @@ import {
   loginRefusedAt,
   loginRefusedMarker,
 } from "./inbox-health.ts";
+import { RECENT_SIGN_IN_MINUTES, SIGN_IN_PROOF_TOOLS } from "./netease-login.ts";
 import { authFailedText } from "./auth-failed-text.ts";
 import {
   AUTOMATION_CARD_TOOL,
@@ -13266,6 +13267,25 @@ function noteOriginRefusal(err: unknown): void {
   if (store) store.originRefused = true;
 }
 
+/** Whether a mail call on this inbox succeeded in the last few minutes (netease-login.ts). */
+async function inboxSignedInRecently(inbox: InboxRow): Promise<boolean> {
+  const since = new Date(Date.now() - RECENT_SIGN_IN_MINUTES * 60_000).toISOString();
+  const { data, error } = await supabase.from("activity_log")
+    .select("id")
+    .eq("workspace_id", inbox.workspace_id)
+    .eq("inbox_id", inbox.id)
+    .eq("status", "success")
+    .in("tool_name", [...SIGN_IN_PROOF_TOOLS])
+    .gte("created_at", since)
+    .limit(1)
+    .abortSignal(AbortSignal.timeout(1500));
+  if (error) {
+    console.warn("[mcp-server] recent sign-in lookup failed", { inbox_id: inbox.id, error: error.message });
+    return false;
+  }
+  return (data?.length ?? 0) > 0;
+}
+
 /**
  * Open an IMAP session on an inbox's stored server, with its connection route.
  * Every tool's IMAP connect goes through here, so the route and the refusal
@@ -13285,6 +13305,7 @@ async function connectInboxImap(
       email: imapAuthUser(inbox),
       password,
       relayMode: await inboxRelayMode(inbox.id),
+      signedInRecently: () => inboxSignedInRecently(inbox),
     });
   } catch (err) {
     noteOriginRefusal(err);
