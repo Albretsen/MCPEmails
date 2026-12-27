@@ -1,7 +1,7 @@
 ---
 name: mcpemails
 description: Read, search, draft, send, reply to, forward and file email in any inbox (Gmail, Outlook, Microsoft 365, iCloud, Yahoo, QQ Mail, 163, any IMAP mailbox) through the hosted MCPEmails MCP server with OAuth. No mailbox password on this machine. 让智能体读取、搜索、起草、发送和整理 QQ邮箱、网易163邮箱、Outlook 等邮箱的邮件。
-version: 1.0.1
+version: 1.0.3
 homepage: https://mcpemails.com/docs/openclaw
 metadata:
   openclaw:
