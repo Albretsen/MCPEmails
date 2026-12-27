@@ -510,6 +510,8 @@ body { background: var(--bg-page); }
 .connect-row > .btn { flex: 1 0 auto; justify-content: center; height: 40px; }
 .connect-address { flex: 999 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .connect-address > span { min-width: 0; overflow-wrap: anywhere; }
+/* The server icon is drawn in near-black, for light pages. */
+.connect-address > svg[stroke] { stroke: currentColor; }
 /* Looks like one field: the part before the @ is typed, the domain stands there. */
 .connect-row > .connect-affix { flex-basis: 230px; display: flex; align-items: center; padding: 0 12px 0 0; }
 .connect-affix > input {
