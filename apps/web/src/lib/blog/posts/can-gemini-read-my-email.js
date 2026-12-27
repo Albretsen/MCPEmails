@@ -60,6 +60,10 @@
 // be listed among Google's connected apps; never claim a listing.
 const post = {
   slug: 'can-gemini-read-my-email',
+  // Keep links to the previous section headings working after the December update.
+  headingAliases: {
+    'what-gemini-can-read-in-gmail': 'gmail-what-gemini-does-on-its-own',
+  },
   title: 'Can Gemini Read My Email? What It Sees, How to Turn It Off',
   description:
     'Yes. Gemini can read Gmail on your Google account. See what it can see, where to turn it off, and how to connect Outlook, Yahoo, iCloud or IMAP mail.',

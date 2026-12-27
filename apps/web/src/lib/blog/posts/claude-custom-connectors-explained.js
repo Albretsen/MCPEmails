@@ -1,5 +1,15 @@
 const post = {
   slug: 'claude-custom-connectors-explained',
+  // Keep links to the previous section headings working after the December update.
+  headingAliases: {
+    'how-to-add-a-custom-connector-on-free-pro-max-or-ultra': 'how-to-add-a-custom-connector-on-free-pro-or-max',
+    'so-fügen-sie-in-free-pro-max-oder-ultra-einen-benutzerdefinierten-konnektor-hinzu': 'so-fügen-sie-in-free-pro-oder-max-einen-benutzerdefinierten-konnektor-hinzu',
+    'cómo-añadir-un-conector-personalizado-en-free-pro-max-o-ultra': 'cómo-añadir-un-conector-personalizado-en-free-pro-o-max',
+    'ajouter-un-connecteur-personnalisé-sur-free-pro-max-ou-ultra': 'ajouter-un-connecteur-personnalisé-sur-free-pro-ou-max',
+    'freepromaxultraでカスタムコネクタを追加する方法': 'freepromaxでカスタムコネクタを追加する方法',
+    'slik-legger-du-til-en-egendefinert-kobling-på-free-pro-max-eller-ultra': 'slik-legger-du-til-en-egendefinert-kobling-på-free-pro-eller-max',
+    'como-adicionar-um-conector-personalizado-no-free-pro-max-ou-ultra': 'como-adicionar-um-conector-personalizado-no-free-pro-ou-max',
+  },
   title: 'How to Add a Custom Connector to Claude by URL',
   description:
     'Find the MCP server URL, add a custom connector on Claude Free and see what to do if the Add button is missing. Follow the example to connect your email.',

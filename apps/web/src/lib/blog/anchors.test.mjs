@@ -59,11 +59,29 @@ test('renderMarkdown turns a pipe table into a scrollable table with a header ro
   assert.equal(renderMarkdown('| not | a table').html, '<p>| not | a table</p>');
 });
 
-for (const { slug } of getAllPosts()) {
+for (const { slug, headingAliases } of getAllPosts()) {
+  if (headingAliases) {
+    test(`${slug}: previous section links land on current headings without extra TOC entries`, () => {
+      const post = getLocalizedPost(slug, 'en');
+      const found = new Set();
+      for (const locale of post.locales) {
+        const { content } = getLocalizedPost(slug, locale);
+        const { html, headings } = renderMarkdown(content, { headingAliases });
+        for (const [id, previous] of Object.entries(headingAliases)) {
+          if (!headings.some(h => h.id === id)) continue;
+          assert.ok(html.includes(`id="${id}"><span id="${previous}">`), previous);
+          assert.ok(!headings.some(h => h.id === previous));
+          found.add(id);
+        }
+      }
+      assert.deepEqual(found, new Set(Object.keys(headingAliases)));
+    });
+  }
+
   for (const locale of LOCALES) {
     test(`${locale}/blog/${slug}: every id is non-empty and unique, every #anchor resolves`, () => {
       const post = getLocalizedPost(slug, locale);
-      const { html, headings } = renderMarkdown(post.content);
+      const { html, headings } = renderMarkdown(post.content, { headingAliases });
       const ids = attrs(html, 'id');
 
       assert.deepEqual(ids.filter((id) => id === ''), [], 'an element has an empty id');

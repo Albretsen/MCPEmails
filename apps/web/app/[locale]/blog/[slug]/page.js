@@ -124,6 +124,7 @@ export default async function BlogPostPage({ params }) {
   const t = await getTranslations({ locale, namespace: 'blog' });
   const author = getAuthor(post, locale);
   const { html, headings } = renderMarkdown(post.content, {
+    headingAliases: post.headingAliases,
     // Locale prefix where the target exists in this locale, and ?lang= on
     // signup and login links so the form opens in the language being read. A
     // guide that is not published yet is plain text until it is.

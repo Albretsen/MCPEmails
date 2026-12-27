@@ -96,7 +96,7 @@ function inline(text, hrefFor = (href) => href) {
  * links.mjs); without it, links render exactly as written. When it returns null
  * the link's text is kept and the link is dropped (isMissingGuide in links.mjs).
  */
-export function renderMarkdown(markdown, { hrefFor = (href) => href } = {}) {
+export function renderMarkdown(markdown, { hrefFor = (href) => href, headingAliases } = {}) {
   const lines = markdown.replace(/\r\n/g, '\n').split('\n');
   const html = [];
   const headings = [];
@@ -148,7 +148,12 @@ export function renderMarkdown(markdown, { hrefFor = (href) => href } = {}) {
       const text = h[2].trim();
       const id = uniqueId(text);
       if (level === 2 || level === 3) headings.push({ id, text, level });
-      html.push(`<h${level} id="${id}">${inline(text, hrefFor)}</h${level}>`);
+      // The TOC keeps the current id. A link with an older fragment still
+      // targets the same heading, even before the client hydrates.
+      const label = inline(text, hrefFor);
+      const previous = headingAliases && Object.hasOwn(headingAliases, id) ? slugify(headingAliases[id]) : '';
+      const body = previous ? `<span id="${previous}">${label}</span>` : label;
+      html.push(`<h${level} id="${id}">${body}</h${level}>`);
       i++;
       continue;
     }

@@ -356,6 +356,7 @@ export default function BlogPostClient({ post }) {
         .blog-prose { font-family: var(--font-sans); color: var(--fg-1); }
         .blog-prose > *:first-child { margin-top: 0; }
         .blog-prose p { font-size: 17px; line-height: 1.75; color: var(--fg-1); margin: 0 0 22px; }
+        .blog-prose :is(h2, h3) > span[id] { scroll-margin-top: inherit; }
         .blog-prose h2 {
           font-size: 26px; font-weight: 750; color: var(--fg-0); letter-spacing: -0.01em;
           margin: 48px 0 16px; scroll-margin-top: 88px;
