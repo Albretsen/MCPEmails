@@ -560,6 +560,7 @@ export interface NewsletterData {
   account: string;
   list: string;
   part: string;
+  audienceUnknown: boolean;
   people: number | null;
   asked: number | null;
   from: string;
@@ -586,9 +587,9 @@ export interface NewsletterData {
   totals: { nums: Array<[string, number]>; asOf: string } | null;
   editUrl: string;
   viewUrl: string;
-  can: { test: boolean; approve: boolean; cancel: boolean };
+  can: { edit: boolean | null; test: boolean; approve: boolean; cancel: boolean };
+  editBlockedBy: string;
   requestWithdrawn: boolean;
-  scheduleElsewhere: boolean;
   /** Unsubscribe requests only. */
   removed: boolean;
   /** Taken off so far; null when the answer does not say. */

@@ -89,6 +89,9 @@ Deno.test("an external campaign outside the cache names its platform without gue
   good(await connectAccount(b.w.deps, ALL, OWNER, { platform: "practice", secret: { kind: "key", key: "other" }, canSchedule: true }));
   b.brevo.campaigns.set(6, { id: 6, status: "queued", scheduledAt: MONDAY });
   const newsletter_id = `ext-${b.connection.slice(0, 8)}-6`;
+  const read = await b.call("newsletter_read", { newsletter_id });
+  assertEquals([read.data.list.audience_unknown, read.data.can.edit, read.data.edit_blocked_by], [true, false, "external"]);
+  assert(read.text.includes("audience unknown"));
   for (const tool of ["newsletter_schedule", "newsletter_cancel"]) {
     const { data, text } = await b.call(tool, { newsletter_id, send_at: FRIDAY });
     assertEquals(data.error_code, "made_on_platform");

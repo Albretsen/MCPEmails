@@ -61,6 +61,7 @@ export default function SettingsDialog({ t, workspaceId, account, apps, scheduli
   const platform = account.platform.name;
   const say = (template, more) => fill(template, { platform, account: account.accountName, ...more });
   const locked = planAllows === false;
+  const available = scheduling && account.schedulingBlockedBy !== 'platform_plan';
   const field = (key) => (event) => setLook((current) => ({ ...current, [key]: event.target.value }));
 
   async function run(name, work, onError) {
@@ -137,9 +138,9 @@ export default function SettingsDialog({ t, workspaceId, account, apps, scheduli
       <div className="modal-body">
         <div className="field">
           <label htmlFor={titleId + 'mode'}>{t.aiCanLabel}</label>
-          <select id={titleId + 'mode'} className="input" value={scheduling && canSchedule ? 'schedule' : 'drafts'} disabled={!scheduling || locked || !!busy}
+          <select id={titleId + 'mode'} className="input" value={available && canSchedule ? 'schedule' : 'drafts'} disabled={!available || locked || !!busy}
             onChange={(e) => setCanSchedule(e.target.value === 'schedule')}>
-            {scheduling && <option value="schedule">{t.aiCanSchedule}</option>}
+            {available && <option value="schedule">{t.aiCanSchedule}</option>}
             <option value="drafts">{t.aiCanDrafts}</option>
           </select>
           {account.schedulingBlockedBy && <p className="nl-hint">{say(account.schedulingBlockedBy === 'platform_plan' ? t.blockedPlan : t.blockedOff)}</p>}
@@ -154,6 +155,7 @@ export default function SettingsDialog({ t, workspaceId, account, apps, scheduli
 
         <fieldset className="nl-apps">
           <legend>{t.appsLabel}</legend>
+          <p className="nl-hint">{t.separateAccess}</p>
           {apps.length === 0 && <p className="nl-hint">{t.appsNone}</p>}
           <div>
             {apps.map((app) => <Switch key={app.id} label={<bdi>{app.label}</bdi>} checked={access[app.id] ?? newApps}

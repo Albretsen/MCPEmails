@@ -121,6 +121,15 @@ async function run(
   // One account: its name and time zone fit every sentence. Several: the view says which one it is.
   if (accounts.length === 1) Object.assign(place, { platform: accounts[0].platform.name, timeZone: accounts[0].timeZone });
 
+  // Reads and withdrawals must still work if entitlement lookup fails.
+  // The other operations have already passed their plan check.
+  async function forApp(view: NewsletterView): Promise<NewsletterView> {
+    if (!view.can.edit || (name !== "newsletter_read" && name !== "newsletter_cancel")) return view;
+    const allowed = await host.planAllows().catch(() => null);
+    if (allowed) return view;
+    return { ...view, can: { ...view.can, edit: false }, editBlockedBy: allowed === false ? "plan" : "unknown" };
+  }
+
   const answer = async <T extends { view: NewsletterView }>(
     result: Answer<T>, say: (view: NewsletterView, all: T) => Told, extra: (all: T) => Partial<NewsletterAnswer> = () => ({}),
   ): Promise<Outcome> => {
@@ -129,7 +138,7 @@ async function run(
       return refuse(name, result as Refusal, about ?? place);
     }
     const all = result as T;
-    return tell(all.view, deps, say(all.view, all), extra(all));
+    return tell(await forApp(all.view), deps, say(all.view, all), extra(all));
   };
 
   switch (name) {
@@ -146,7 +155,7 @@ async function run(
         }
         if (!("kind" in open)) return refuse(name, open, place);
         if (open.kind === "unsubscribe") return tellRemoval(open.view, deps, accounts);
-        return tell(open.view, deps, standing(open.view));
+        return tell(await forApp(open.view), deps, standing(open.view));
       }
       return await answer(
         await readNewsletter(deps, policy, key.workspace_id, access, newsletter),
@@ -238,8 +247,8 @@ async function run(
             : view.status === "gone"
             ? `Nothing will be sent. The newsletter no longer exists in ${view.platform.name}.`
             : was === "scheduled"
-            ? `Nothing was sent and nothing will be. ${view.platform.name} confirmed that the schedule is cancelled. The draft stays.`
-            : "Nothing was sent and nothing will be. The request for approval is withdrawn. The draft stays.",
+            ? `Nothing went to the list. ${view.platform.name} confirmed that the schedule is cancelled. The draft stays.`
+            : "Nothing went to the list. The approval request was withdrawn. The draft stays.",
         }),
       );
 
@@ -315,7 +324,7 @@ const viewUrl = (deps: Deps, view: NewsletterView) => `${deps.appUrl}/newsletter
 const placeFor = (view: NewsletterView, deps: Deps): Place =>
   ({ platform: view.platform.name, app: deps.appUrl, timeZone: view.timeZone, editUrl: view.editUrl });
 const at = (iso: string | null, view: { timeZone: string }) => iso ? timeLabel(new Date(iso), view.timeZone) : null;
-const audience = (view: NewsletterView) => [view.list.name, view.list.partName].filter(Boolean).join(", ") || "unclear";
+const audience = (view: NewsletterView) => view.list.audienceUnknown ? "audience unknown" : [view.list.name, view.list.partName].filter(Boolean).join(", ") || "unclear";
 
 const stateLine = (view: NewsletterView) =>
   view.status === "waiting_for_approval" ? "The newsletter still waits for approval." : "The newsletter is still a draft.";
@@ -344,7 +353,7 @@ export function standing(view: NewsletterView): Told {
     case "expired":
       return { first: "Not sent. Nobody approved it in time, so the request has closed. The draft stays and needs a new send time." };
     case "cancelled":
-      return { first: "Not sent. It was cancelled. The draft stays." };
+      return { first: "The list send was cancelled. The draft stays." };
     case "gone":
       return { first: `It no longer exists in ${platform}.` };
     case "unknown":
@@ -385,7 +394,7 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
     schema_version: NEWSLETTER_ANSWER_VERSION, card: "newsletter", kind: "newsletter",
     sent_to_list: view.status === "sent", status: view.status, say: told.first, checked_at: zonedIso(deps.now(), zone),
     newsletter_id: view.id, revision: view.content?.hash.slice(0, 16) ?? "", platform: view.platform, account_name: view.accountName, time_zone: zone,
-    list: { name: view.list.name, part_name: view.list.partName, people: view.list.people, people_when_asked: view.list.asked },
+    list: { name: view.list.name, audience_unknown: !!view.list.audienceUnknown, part_name: view.list.partName, people: view.list.people, people_when_asked: view.list.asked },
     from: { name: view.from.name, email: view.from.email }, subject: view.subject, preview_text: view.previewText,
     excerpt: excerptOf(view), words, facts_to_check: view.facts,
     links: view.links.map(({ label, host, url }) => ({ label, host, url })), pictures_to_add: view.picturesToAdd,
@@ -404,12 +413,21 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
       bounced: view.totals.bounced, complaints: view.totals.complaints, as_of_label: at(view.totals.asOf, view)!,
     },
     edit_url: view.editUrl, view_url: viewUrl(deps, view),
-    can: { test: view.can.test, approve: waiting && !problems.some((p) => p.blocks), cancel: view.can.cancel },
+    ...(view.editBlockedBy ? { edit_blocked_by: view.editBlockedBy } : {}),
+    can: { edit: !!view.can.edit && isOpen(view.status), test: view.can.test, approve: waiting && !problems.some((p) => p.blocks), cancel: view.can.cancel },
     ...extra,
   };
 
+  const editNote = structured.can.edit
+    ? "This saved draft is editable. No change is needed to verify this." + (waiting ? " Editing will withdraw the approval request." : "")
+    : view.editBlockedBy === "external" ? `This newsletter can only be edited in ${view.platform.name}.`
+    : view.editBlockedBy === "platform_edit" ? "The platform copy changed. Replacing those edits needs your permission."
+    : view.editBlockedBy === "plan" ? "Editing is unavailable on the current MCPEmails plan."
+    : view.editBlockedBy === "busy" || view.editBlockedBy === "unknown" ? "Editability could not be confirmed. Check again with newsletter_read."
+    : null;
   const lines = [
     told.first,
+    editNote,
     `Newsletter: ${view.id}`,
     `To: ${audience(view)}, ${people(view.list.people)}`,
     `From: ${view.from.name} (${view.from.email})`,
@@ -419,9 +437,11 @@ function tell(raw: NewsletterView, deps: Deps, told: Told, extra: Partial<Newsle
     ...problems.map((p) => (p.blocks ? "Has to be fixed: " : "Worth a look: ") + p.text),
     view.changed.length > 0 && `Changed since approval was asked for: ${view.changed.join(", ")}`,
     view.picturesToAdd.length > 0 && `Pictures without an address: ${view.picturesToAdd.join(", ")}`,
-    view.status !== "sent" && view.facts.length > 0 && `For the user to check: ${view.facts.map((f) => f.text).join("; ")}`,
+    view.status !== "sent" && view.facts.length > 0 && `Values to review in the draft: ${view.facts.map((f) =>
+      `${f.kind} “${f.text}”${f.context ? ` in “${f.context}”` : ""}`
+    ).join("; ")}`,
     view.links.length > 0 && `Links: ${view.links.map((l) => l.url).join(" ; ")}`,
-    view.test && `Last test: to ${view.test.to}, ${at(view.test.at, view)}${view.test.current ? "" : ", before the latest change"}`,
+    view.test && `Last test requested for ${view.test.to}, ${at(view.test.at, view)}${view.test.current ? "" : ", before the latest change"}. This does not confirm inbox delivery.`,
     told.next,
     waiting && review,
     waiting && decideBy && `The request closes ${at(decideBy, view)}.`,
@@ -501,6 +521,10 @@ async function overview(deps: Deps, key: NewsletterKey, accounts: AccountView[],
     accounts: accounts.map((a) => ({
       account_id: a.id, platform: a.platform.name, account_name: a.accountName, time_zone: a.timeZone,
       ...(a.status === "expired" ? { needs_reconnect: true } : {}),
+      schedule_blockers: [
+        ...(!a.canSchedule ? ["drafts_only"] : []),
+        ...(a.schedulingBlockedBy ? [a.schedulingBlockedBy] : []),
+      ],
       can_schedule: a.status === "active" && a.canSchedule && !a.schedulingBlockedBy,
       lists: a.lists.map((l) => ({
         list_id: l.id, name: l.name, people: l.people,
@@ -510,7 +534,9 @@ async function overview(deps: Deps, key: NewsletterKey, accounts: AccountView[],
     })),
     newsletters: rows.map((r) => ({
       newsletter_id: r.id, subject: r.subject, status: r.status, ...(r.stopped ? { stopped: true } : {}), list: [r.listName, r.partName].filter(Boolean).join(", ") || null, people: r.people,
-      platform: r.platform.name,
+      platform: r.platform.name, audience_unknown: !!r.audienceUnknown,
+      updated_at: r.madeHere && r.updatedAt ? zonedIso(new Date(r.updatedAt), zone) : null,
+      last_test_at: r.testAt ? zonedIso(new Date(r.testAt), zone) : null,
       ...(r.status === "sent" ? { sent_at: r.sentAt && zonedIso(new Date(r.sentAt), zone) } : r.sendAt ? { send_at: zonedIso(new Date(r.sendAt), zone) } : {}),
       ...(r.note ? { reason: r.note } : {}), ...(r.madeHere ? {} : { made_in_platform: true }),
     })),
@@ -522,17 +548,21 @@ async function overview(deps: Deps, key: NewsletterKey, accounts: AccountView[],
     ...structured.accounts.flatMap((a) => [
       `\n${a.platform}, ${a.account_name}${several ? ` (account_id ${a.account_id})` : ""}: ` +
         (a.needs_reconnect ? "no longer connected. An owner or admin can reconnect it on the Newsletters page."
-          : a.can_schedule ? "drafts, and scheduling after approval." : "drafts only."),
+          : a.can_schedule ? "drafts, and scheduling after approval."
+          : a.schedule_blockers.includes("platform_plan") ? `drafts only. The ${a.platform} plan does not support scheduling. MCPEmails settings alone cannot enable it.`
+          : "drafts only."),
       ...a.lists.flatMap((l) => [
         `- List ${l.name}: ${people(l.people)} (list_id ${l.list_id})`,
         ...l.parts.map((p) => `  - ${p.kind === "tag" ? "Tag" : "Segment"} ${p.name}: ${people(p.people)} (part_id ${p.part_id})`),
       ]),
       `- Senders: ${a.senders.map((s) => s.email + (s.verified === false ? " (not verified)" : "")).join(", ") || "the list's own"}`,
     ]),
-    structured.newsletters.length > 0 && "\nRecent newsletters:",
+    structured.newsletters.length > 0 && "\nRecent newsletters (changing a subject or reference code does not prevent duplicate delivery):",
     ...structured.newsletters.map((n) =>
       `- ${n.subject || "No subject"}: ${"stopped" in n ? "stopped on its way out, some people may have it" : n.status.replaceAll("_", " ")}${"sent_at" in n && n.sent_at ? `, ${n.sent_at}` : "send_at" in n && n.send_at ? `, ${n.send_at}` : ""}` +
-      `${n.list ? `, to ${n.list}` : ""} (${n.newsletter_id})`),
+      `${n.audience_unknown ? ", audience unknown" : n.list ? `, to ${n.list}` : ""} on ${n.platform}` +
+      `${n.updated_at ? `, updated ${n.updated_at}` : ""}` +
+      `${n.last_test_at ? `, separate test requested ${n.last_test_at}` : ""} (${n.newsletter_id})`),
     `\nNewsletters page: ${structured.newsletters_page}`,
   ];
   return {

@@ -68,8 +68,9 @@ function Row({ t, locale, row, canManage, now, onCancel }) {
   const waiting = row.status === 'waiting_for_approval';
   const [statusKey, tone] = row.stopped ? ['statusStopped', 'bad'] : waiting && canManage ? ['statusWaitingYou', 'waiting'] : STATUS[row.status] ?? STATUS.unknown;
   const href = row.madeHere ? `/newsletters/${row.id}` : row.editUrl;
-  const list = row.partName ? fill(t.listWithPart, { list: row.listName, part: row.partName }) : row.listName;
-  const line = row.people === null ? list
+  const listName = row.listName || t.audienceUnknown;
+  const list = row.partName ? fill(t.listWithPart, { list: listName, part: row.partName }) : listName;
+  const line = row.audienceUnknown && row.listName ? `${list} · ${t.audienceUnknown}` : row.people === null ? list
     : fill(row.people === 1 ? t.listPeopleOne : t.listPeople, { list, count: formatNumber(row.people, locale) });
   const done = row.status === 'sent' || row.status === 'sending';
   const date = done ? row.sentAt ?? row.sendAt : row.status === 'scheduled' || row.status === 'unknown' ? row.sendAt : null;
@@ -81,7 +82,7 @@ function Row({ t, locale, row, canManage, now, onCancel }) {
           ? <a href={href} {...(row.madeHere ? {} : { target: '_blank', rel: 'noreferrer' })}><bdi>{row.subject}</bdi></a>
           : <strong><bdi>{row.subject}</bdi></strong>}
         <small data-label={t.tableList}><bdi>{line}</bdi></small>
-        {!row.madeHere && <small>{fill(t.madeThere, { platform: row.platform.name })}</small>}
+        <small>{row.madeHere ? row.platform.name : fill(t.madeThere, { platform: row.platform.name })}</small>
       </td>
       <td className="nl-status">
         <span className={`nl-badge nl-${tone}`}><span aria-hidden="true" />{t[statusKey]}</span>
@@ -92,6 +93,8 @@ function Row({ t, locale, row, canManage, now, onCancel }) {
           <span>{fill(t.planned, { date: when(row.sendAt) })}</span>
           {row.decideBy && <small>{fill(t.approveBy, { date: when(row.decideBy) })}</small>}
         </> : <span>{date ? when(date) : t.notScheduled}</span>}
+        {row.madeHere && row.updatedAt && !date && !waiting && <small>{fill(t.updated, { date: when(row.updatedAt) })}</small>}
+        {row.testAt && <small>{fill(t.lastTest, { date: when(row.testAt) })}</small>}
         {totals && <small>{totals}</small>}
         {canManage && canCancel(row, now) && <small>{fill(t.cancelUntil, { date: when(row.cancelUntil) })}</small>}
       </td>

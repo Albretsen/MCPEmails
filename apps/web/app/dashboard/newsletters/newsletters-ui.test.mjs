@@ -57,7 +57,7 @@ test('owners review and cancel; cancelling asks first and names the newsletter',
   await press(root, 'Cancel newsletter');
   assert.deepEqual(calls.pop(), ['cancelScheduled', ['w1', '1']]);
   assert.equal(root.querySelector('dialog'), null);
-  assert.match(root.querySelector('[role="status"]').textContent, /Nothing will be sent/);
+  assert.match(root.querySelector('[role="status"]').textContent, /List send cancelled. Draft saved./);
 });
 
 test('a small plan sees the page and the plans link, and can connect nothing', async (t) => {
@@ -108,6 +108,7 @@ test('a first connection says that every connected AI app may use it; a reconnec
   const first = await openConnect(t, { accounts: [] });
   await flush(() => first.querySelector('.nl-platforms button').click());
   assert.match(first.querySelector('dialog').textContent, /All your connected AI apps can use it/);
+  assert.match(first.querySelector('dialog').textContent, /read-only email access/);
   const again = await openConnect(t, { accounts: [{ ...account, platform: { key: 'brevo', name: 'Brevo' }, status: 'expired' }] });
   await press(again, 'Reconnect');
   assert.doesNotMatch(again.querySelector('dialog').textContent, /All AI apps you connected/);
@@ -133,4 +134,26 @@ test('a cancel that met somebody else, or broke, says that it may still go out',
     await press(root, 'Cancel newsletter');
     assert.match(root.querySelector('[role="status"]').textContent, /^It may still go out\./, status);
   }
+});
+
+test('a blocked provider cannot offer scheduling and newsletter permissions are explicit', async (t) => {
+  const root = await openConnect(t, { accounts: [{ ...account, schedulingBlockedBy: 'platform_plan' }] });
+  await press(root, 'Manage');
+  const modal = root.querySelector('dialog');
+  assert.match(modal.textContent, /read-only email access/);
+  assert.match(modal.textContent, /Mailchimp plan has no scheduling/);
+  assert.equal(modal.querySelector('select').disabled, true);
+  assert.equal(modal.querySelector('select').value, 'drafts');
+});
+
+test('the dashboard puts provider, last update and test history next to a cancelled list send', async (t) => {
+  const root = await openConnect(t, { rows: [row('c', 'cancelled', {
+    listName: '', people: null, audienceUnknown: true, updatedAt: '2026-11-18T13:00:00Z', testAt: '2026-11-17T07:00:00Z',
+  })] });
+  const text = root.querySelector('tbody tr').textContent;
+  assert.match(text, /Mailchimp/);
+  assert.match(text, /List send cancelled/);
+  assert.match(text, /Audience unknown/);
+  assert.match(text, /Updated .*18 Nov 2026/);
+  assert.match(text, /Test accepted .*17 Nov 2026/);
 });

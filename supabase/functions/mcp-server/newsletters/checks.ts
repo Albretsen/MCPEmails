@@ -334,7 +334,7 @@ export function findFacts(text: string, language: string): Fact[] {
   }
   // Earliest first, the longest of those that start together; no overlaps.
   candidates.sort((a, b) => a.at - b.at || b.end - a.end);
-  const facts: { text: string; kind: Fact["kind"]; date: FoundDate | null }[] = [];
+  const facts: (Fact & { date: FoundDate | null })[] = [];
   let end = 0;
   for (const c of candidates) {
     if (c.at < end) continue;
@@ -351,10 +351,16 @@ export function findFacts(text: string, language: string): Fact[] {
       if (words.length > same.text.length) Object.assign(same, { text: words, date });
       continue;
     }
-    facts.push({ text: words, kind: c.kind, date });
+    // Quote just the local line, without URLs or email addresses. A bare
+    // digit such as the 2 in "revision 2" otherwise looks like a count.
+    const context = c.kind === "number"
+      ? (clean.slice(Math.max(0, c.at - 32), c.at).split(/\r?\n/).pop()! +
+        clean.slice(c.at, c.end + 32).split(/\r?\n/)[0]).replace(/\s+/g, " ").trim()
+      : null;
+    facts.push({ text: words, kind: c.kind, date, ...(context && context !== words ? { context } : {}) });
     if (facts.length === 20) break;
   }
-  return facts.map(({ text, kind }) => ({ text, kind }));
+  return facts.map(({ text, kind, context }) => ({ text, kind, ...(context ? { context } : {}) }));
 }
 
 const DAY_MS = 86_400_000;

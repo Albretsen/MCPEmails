@@ -15,7 +15,7 @@ export const metadata = {
   robots: { index: false, follow: false, nocache: true },
 };
 
-export default async function NewsletterPageRoute({ params }) {
+export default async function NewsletterPageRoute({ params, searchParams }) {
   const { id } = await params;
   if (!UUID_RE.test(id ?? '') && !EXTERNAL_RE.test(id ?? '')) notFound();
   const auth = await createClient();
@@ -24,5 +24,5 @@ export default async function NewsletterPageRoute({ params }) {
   } = await auth.auth.getUser();
   // The proxy guards /newsletters/ too; never rely on the proxy alone.
   if (!user) redirect(`/login?redirect=${encodeURIComponent(`/newsletters/${id}`)}`);
-  return newsletterPage(id);
+  return newsletterPage(id, (await searchParams)?.review === '1');
 }

@@ -236,6 +236,7 @@ export function newsletterData(sc: unknown): NewsletterData | null {
   const t = obj(p.test);
   const c = obj(p.checks);
   const totals = obj(p.totals);
+  const can = obj(p.can);
   const hosts = new Map<string, number>();
   for (const link of list(p.links, 100)) {
     // The real destination, from the address itself where it has a host.
@@ -267,6 +268,7 @@ export function newsletterData(sc: unknown): NewsletterData | null {
     account: s(p.account_name, 80),
     list: s(l.name, 100),
     part: s(l.part_name, 100),
+    audienceUnknown: l.audience_unknown === true || blocking.some((x) => x.code === "list_unclear"),
     people: num(l.people),
     asked: num(l.people_when_asked),
     from: [s(from.name, 80), s(from.email, 120)].filter(Boolean).join(" · "),
@@ -274,7 +276,11 @@ export function newsletterData(sc: unknown): NewsletterData | null {
     previewText: s(p.preview_text),
     // Blank lines would use up the clamped lines.
     excerpt: s(p.excerpt, 400).replace(/\n\s*\n/g, "\n"),
-    facts: list(p.facts_to_check, 100).map((f) => s(f?.text, 60)).filter(Boolean),
+    facts: list(p.facts_to_check, 100).map((f) => {
+      const text = s(f?.text, 60);
+      const context = s(f?.context, 120);
+      return text && `Review ${f.kind === "number" ? "number " : ""}“${text}”${context && context !== text ? ` in “${context}”` : ""}`;
+    }).filter(Boolean),
     hosts: [...hosts].map(([host, n]) => ({ host, n })),
     checks: p.checks
       ? { unsubscribe: c.unsubscribe_link === true, address: c.postal_address === true, sender: typeof c.verified_sender === "boolean" ? c.verified_sender : null }
@@ -294,9 +300,12 @@ export function newsletterData(sc: unknown): NewsletterData | null {
     totals: p.totals ? { nums, asOf: s(totals.as_of_label, 60) } : null,
     editUrl: url(p.edit_url),
     viewUrl: url(p.view_url),
-    can: { test: obj(p.can).test === true, approve: obj(p.can).approve === true, cancel: obj(p.can).cancel === true },
+    can: {
+      edit: typeof can.edit === "boolean" ? can.edit : null,
+      test: can.test === true, approve: can.approve === true, cancel: can.cancel === true,
+    },
+    editBlockedBy: s(p.edit_blocked_by, 24),
     requestWithdrawn: p.request_withdrawn === true,
-    scheduleElsewhere: !!p.not_asked_because,
     removed: p.removed === true,
     removedCount: unsub ? num(p.removed_count) : null,
     notFoundCount: (unsub && num(p.not_found_count)) || 0,

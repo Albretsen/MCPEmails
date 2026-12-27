@@ -72,8 +72,9 @@ export const lookHash = (look: Look) =>
 
 /** Why this account can only save drafts, or null. */
 export function schedulingBlock(policy: NewsletterPolicy, row: ConnectionRow): "drafts_only" | "platform_plan" | null {
-  if (!policy.scheduling || !row.can_schedule || !PLATFORM_INFO[row.platform].schedules) return "drafts_only";
-  return row.platform_can_schedule === false ? "platform_plan" : null;
+  // Switching on this account cannot override a provider restriction.
+  if (row.platform_can_schedule === false) return "platform_plan";
+  return !policy.scheduling || !row.can_schedule || !PLATFORM_INFO[row.platform].schedules ? "drafts_only" : null;
 }
 
 // ── Finding a newsletter ────────────────────────────────────────────────────
@@ -475,6 +476,11 @@ export async function viewOf(
   if (request?.status === "waiting" && !changed.includes("list") && listChanged(request.people, people)) changed.push("people");
 
   const active = connection.status === "active" && !!c;
+  const editedThere = !!now.hash && row.platform_hash !== now.hash && !isMark(row.platform_hash);
+  const editBlockedBy = !open ? "status"
+    : !active || !now.hash || request?.status === "unknown" ? "unknown"
+    : request?.status === "scheduling" || beingWritten(deps, row) ? "busy"
+    : editedThere ? "platform_edit" : undefined;
   // "Approved by" is only said of exactly what that person approved.
   const decided = request && (status === "rejected" ? request.status === "rejected"
     : !open && request.status === "scheduled" && standsAsApproved(request, now, row));
@@ -483,6 +489,7 @@ export async function viewOf(
     platform: { key: info.id, name: info.name }, accountName: connection.account_name,
     subject: c?.subject ?? row.subject, previewText: c?.previewText ?? row.preview_text,
     list: {
+      audienceUnknown: !!c && !c.audience,
       name: c && !c.audience ? c.audienceName ?? "" : row.list_name, partName: c && !c.audience ? null : row.part_name,
       people: c && !c.audience ? null : people, asked: request?.people ?? null, countedAt: now.audience ? now.at : null,
     },
@@ -494,7 +501,7 @@ export async function viewOf(
     content: c && now.hash ? { html, text: textOf(c), hash: now.hash } : null,
     // Only while the platform holds exactly this. Somebody may have edited it there, or our last write is not confirmed.
     body: row.own_html || row.platform_hash !== now.hash ? null : row.body,
-    editedThere: !!now.hash && row.platform_hash !== now.hash && !isMark(row.platform_hash),
+    editedThere, editBlockedBy,
     changed, links, facts: c ? findFacts(ownWords(connection, c), row.language) : [],
     picturesToAdd: missingPictures(html),
     checks: {
@@ -507,6 +514,7 @@ export async function viewOf(
     decided: decided && request.decided_at ? { by: decidedBy, at: request.decided_at, note: request.note } : null,
     totals: row.totals, editUrl: c?.editUrl ?? row.edit_url,
     can: {
+      edit: !editBlockedBy,
       test: active && open && info.tests,
       schedule: active && open && !schedulingBlock(policy, connection) && request?.status !== "scheduling",
       cancel: status === "waiting_for_approval" || status === "scheduled",
@@ -524,6 +532,7 @@ export function externalView(deps: Deps, connection: ConnectionRow, c: Campaign,
     id: externalId(connection.id, c.id), requestId: null, status: state === "stopped" ? "unknown" : state,
     platform: { key: info.id, name: info.name }, accountName: connection.account_name, subject: c.subject, previewText: c.previewText ?? "",
     list: {
+      audienceUnknown: !c.audience || !(c.audienceName || list?.name) || (!!c.audience.partId && !list?.parts.some((p) => p.id === c.audience?.partId)),
       name: c.audienceName ?? list?.name ?? "", partName: list?.parts.find((p) => p.id === c.audience?.partId)?.name ?? null,
       people: c.people, asked: null, countedAt: c.people === null ? null : deps.now().toISOString(),
     },
@@ -532,6 +541,6 @@ export function externalView(deps: Deps, connection: ConnectionRow, c: Campaign,
     links: findLinks(c.html ?? "", connection.platform, { readback: true }), facts: [], picturesToAdd: [],
     checks: { unsubscribeLink: true, postalAddress: true, verifiedSender: true },
     problems: state === "stopped" ? [{ code: "stopped", blocks: true, detail: null }] : [], tickNeeded: false, test: null, asked: null,
-    decided: null, totals, editUrl: c.editUrl, can: { test: false, schedule: false, cancel: false, addPictures: false },
+    decided: null, totals, editUrl: c.editUrl, editBlockedBy: "external", can: { edit: false, test: false, schedule: false, cancel: false, addPictures: false },
   };
 }

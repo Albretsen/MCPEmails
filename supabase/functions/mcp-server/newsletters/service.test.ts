@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertMatch } from "jsr:@std/assert@1";
-import { approveNewsletter, approveRemoval, connectAccount, openRequest, rejectRequest } from "./core.ts";
+import { approveNewsletter, approveRemoval, connectAccount, openRequest, rejectRequest, saveSettings } from "./core.ts";
 import type { NewsletterAnswer, RemovalAnswer } from "./answers.ts";
 import { readNewsletterPolicy } from "./rollout.ts";
 import { newsletterCall, newsletterListing } from "./service.ts";
@@ -138,7 +138,7 @@ Deno.test("a saved draft says first that nothing went out, in the text and in th
   assertEquals([d.list.name, d.list.people, d.from.email], ["Regular customers", 1842, "hello@harbourlane.example"]);
   assertEquals(d.facts_to_check.map((f) => f.text), ["Friday 8 January", "65 kr"]);
   assertEquals(d.view_url, `https://staging.mcpemails.com/newsletters/${d.newsletter_id}`);
-  assertEquals(d.can, { test: true, approve: false, cancel: false });
+  assertEquals(d.can, { edit: true, test: true, approve: false, cancel: false });
   for (const words of ["1,842 people", "Subject: New bread on Friday", "65 kr", "https://harbourlane.example/bread", d.view_url, d.newsletter_id]) {
     assert(say(o).includes(words), words);
   }
@@ -156,7 +156,7 @@ Deno.test("from asking to sent: each answer claims no more than the platform con
   assertMatch(say(asked), /^Not scheduled and not sent\. It waits for approval\./);
   assertEquals([a.status, a.sent_to_list, a.send_at], ["waiting_for_approval", false, FRIDAY]);
   assertEquals(a.send_at_label, "Friday 8 January 2027, 09:00 (Europe/Oslo)");
-  assertEquals(a.can, { test: true, approve: true, cancel: true });
+  assertEquals(a.can, { edit: true, test: true, approve: true, cancel: true });
   // The link stands alone on its line, whole, for apps that show only text.
   assert(say(asked).split("\n").includes(a.approval!.review_url));
   assert(!/\b(card|button|above|below)\b/i.test(say(asked)));
@@ -165,6 +165,7 @@ Deno.test("from asking to sent: each answer claims no more than the platform con
   const scheduled = await call(w, "newsletter_read", { newsletter_id });
   assertMatch(say(scheduled), /^Not sent yet\. .+ sends it Friday 8 January 2027, 09:00 \(Europe\/Oslo\)\. Approved by Maria Example\./);
   assertEquals([data(scheduled).status, data(scheduled).sent_to_list], ["scheduled", false]);
+  assertEquals([data(scheduled).can.edit, data(scheduled).edit_blocked_by], [false, "status"]);
   assert(say(scheduled).includes("We have a **new rye**"), "the text itself is there to be changed");
 
   w.pass(5 * 24 * 60);
@@ -191,7 +192,12 @@ Deno.test("a no, a withdrawal and a change are told as what they are", async () 
   assertMatch(say(await call(w, "newsletter_read", { newsletter_id })), /^Not sent\. Maria Example said no\. The reason: "Move the class up"/);
 
   await call(w, "newsletter_schedule", { newsletter_id, send_at: FRIDAY });
-  assertMatch(say(await call(w, "newsletter_cancel", { newsletter_id })), /^Nothing was sent and nothing will be\. The request for approval is withdrawn\./);
+  const cancelled = await call(w, "newsletter_cancel", { newsletter_id });
+  assertMatch(say(cancelled), /^Nothing went to the list\. The approval request was withdrawn\./);
+  assertEquals([data(cancelled).can.edit, data(cancelled).can.approve], [true, false]);
+  const reread = await call(w, "newsletter_read", { newsletter_id });
+  assertEquals([data(reread).status, data(reread).can.edit], ["cancelled", true]);
+  assertMatch(say(reread), /draft is editable/);
   assertEquals(why(await call(w, "newsletter_cancel", { newsletter_id })), "nothing_to_cancel");
 });
 
@@ -249,6 +255,42 @@ Deno.test("the test goes to the user's own inbox and never to a typed address", 
   assertEquals(why(await call(w, "newsletter_test", { newsletter_id }, { inboxes: () => Promise.resolve([]) })), "no_inbox");
 });
 
+Deno.test("a numeral is one literal value with local context, not a count of checks", async () => {
+  const w = await world();
+  const { newsletter_id } = await draft(w, { subject: "Review", body: "Proof revision 2" });
+  const result = await call(w, "newsletter_read", { newsletter_id });
+  assertEquals(data(result).facts_to_check, [{ text: "2", kind: "number", context: "Proof revision 2" }]);
+  assert(say(result).includes("number “2” in “Proof revision 2”"));
+});
+
+Deno.test("an unsupported provider plan is visible even with drafts only", async () => {
+  const w = await world("freeplan");
+  assert((await saveSettings(w.deps, POLICY, OWNER, w.connection, { canSchedule: false })).ok);
+  const { newsletter_id } = await draft(w);
+  const overview = await call(w, "newsletter_list", {});
+  assert(say(overview).includes("settings alone cannot enable it"));
+  assertEquals((overview.result.structuredContent.accounts as { schedule_blockers: string[] }[])[0].schedule_blockers, ["drafts_only", "platform_plan"]);
+  const detail = await call(w, "newsletter_read", { newsletter_id });
+  assert(data(detail).problems.some((p) => p.code === "platform_plan" && p.blocks));
+  assertEquals(data(detail).can.edit, true);
+});
+
+Deno.test("a cancelled list send preserves separate test history, with no delivery claim", async () => {
+  const w = await world();
+  const { newsletter_id } = await draft(w);
+  await call(w, "newsletter_test", { newsletter_id });
+  await call(w, "newsletter_schedule", { newsletter_id, send_at: FRIDAY });
+  await call(w, "newsletter_cancel", { newsletter_id });
+  const result = await call(w, "newsletter_read", { newsletter_id });
+  const d = data(result);
+  assertEquals([d.status, d.sent_to_list, d.test?.to, d.can.edit], ["cancelled", false, "maria@example.test", true]);
+  assertMatch(say(result), /list send was cancelled/);
+  assertMatch(say(result), /does not confirm inbox delivery/);
+  const overview = await call(w, "newsletter_list", {});
+  assertMatch(say(overview), /separate test requested/);
+  assertMatch(say(overview), /does not prevent duplicate delivery/);
+});
+
 Deno.test("a smaller plan can still read and stop, but not make or schedule", async () => {
   const w = await world();
   const { newsletter_id } = await draft(w);
@@ -257,7 +299,11 @@ Deno.test("a smaller plan can still read and stop, but not make or schedule", as
   assertEquals(why(await call(w, "newsletter_create", { ...DRAFT, subject: "Two" }, small)), "plan_required");
   assert(!/\$|price|pricing/i.test(say(await call(w, "newsletter_create", { ...DRAFT, subject: "Two" }, small))));
   assertEquals((await call(w, "newsletter_list", {}, small)).result.isError, undefined);
-  assertEquals((await call(w, "newsletter_cancel", { newsletter_id }, small)).result.isError, undefined);
+  const stopped = await call(w, "newsletter_cancel", { newsletter_id }, small);
+  assertEquals(stopped.result.isError, undefined);
+  assertEquals([data(stopped).can.edit, data(stopped).edit_blocked_by], [false, "plan"]);
+  const unknown = await call(w, "newsletter_read", { newsletter_id }, { planAllows: () => Promise.reject(new Error("offline")) });
+  assertEquals([data(unknown).status, data(unknown).can.edit, data(unknown).edit_blocked_by], ["cancelled", false, "unknown"]);
   // A plan that could not be read is no reason to tell somebody to upgrade.
   assertEquals(why(await call(w, "newsletter_create", DRAFT, { planAllows: () => Promise.resolve(null) })), "platform_unavailable");
 });

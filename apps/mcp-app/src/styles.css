@@ -1350,9 +1350,9 @@ body {
 .nl-ok { color: var(--fg-success); }
 .nl-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .nl-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(108px, 1fr)); gap: 8px; margin: 0; }
+.nl-nums > div { display: flex; flex-direction: column-reverse; }
+.nl-preview,
 .nl-nums > div {
-  display: flex;
-  flex-direction: column-reverse;
   padding: 8px;
   border: var(--bw) solid var(--bd);
   border-radius: var(--r-md);

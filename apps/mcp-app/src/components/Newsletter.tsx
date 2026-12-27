@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { errorText, type HostBridge } from "../bridge";
 import type { NewsletterData, NewsletterStatus } from "../contract";
 import { claimDraft, onDraftSignal, signalTag } from "../draft-signal";
+import { formatWhen } from "../format";
 import { newsletterData } from "../plain-result";
 import { REPLAY_AGE_MS } from "../store";
 import { Btn, Line, Notice, TextLink } from "./ui";
@@ -47,11 +48,7 @@ function statusWords(d: NewsletterData): string {
   const unsub = d.kind === "unsubscribe";
   switch (d.status) {
     case "draft":
-      return d.scheduleElsewhere
-        ? `Draft. Schedule it in ${d.platform}`
-        : d.test
-        ? "Draft. Test sent to you"
-        : "Draft. Not scheduled";
+      return "Draft. Not scheduled";
     case "waiting_for_approval":
       return "Waiting for your approval";
     case "scheduled":
@@ -63,14 +60,14 @@ function statusWords(d: NewsletterData): string {
     case "done":
       return d.removed ? "Taken off the list" : d.removedCount === 0 ? "Nobody removed" : "Not confirmed";
     case "rejected":
-      if (!unsub) return "Rejected. Nothing sent";
+      if (!unsub) return "Rejected. No list send";
       return d.removedCount ? `Rejected. ${people(d.removedCount)} removed` : "Rejected. Nobody removed";
     case "expired":
-      if (!unsub) return "Not approved in time. Nothing sent";
+      if (!unsub) return "Approval expired. No list send";
       // After a stop halfway it was approved once, so "not approved" would be wrong.
       return d.removedCount ? `Closed. ${people(d.removedCount)} removed` : "Not approved in time. Nobody removed";
     case "cancelled":
-      return "Cancelled. Nothing sent";
+      return "List send cancelled. Draft saved";
     case "gone":
       return `No longer in ${d.platform}`;
     default:
@@ -108,16 +105,13 @@ function notes(d: NewsletterData): string[] {
     out.push(d.say);
   } else if (d.status === "draft") {
     out.push(
-      d.requestWithdrawn && "The draft changed, so the old request no longer works.",
-      d.test
-        ? `Test to ${d.test.to}${d.test.at && `, ${d.test.at}`}. The list got nothing.`
-        : `Saved in ${d.platform}. Nothing is sent.`,
-      !!d.test && !d.test.current && "The newsletter changed after that test.",
+      d.requestWithdrawn && "Editing withdrew the old request.",
+      `Saved in ${d.platform}. Nothing went to the list.`,
     );
   } else if (d.status === "waiting_for_approval") {
     out.push(
       !!d.expires && `Approve by ${d.expires}.`,
-      "An owner or admin approves in the browser. Nothing is sent until then.",
+      "An owner or admin must approve in the browser.",
     );
   } else if (d.status === "scheduled") {
     out.push(
@@ -129,10 +123,29 @@ function notes(d: NewsletterData): string[] {
     out.push(!!d.note && `Note: ${d.note}`);
   } else if (d.status === "expired") {
     out.push("Nobody approved before the send time. The draft stays. Ask for a new time.");
-  } else if (d.status === "cancelled") {
-    out.push("The draft stays.");
   }
+  if (d.kind === "newsletter" && d.test) {
+    out.push(
+      `${d.platform} accepted the last test for ${d.test.to}${d.test.at && `, ${d.test.at}`}.`,
+      !d.test.current && "The newsletter changed after that test.",
+    );
+  }
+  if (d.kind === "newsletter" && d.can.edit !== null) out.push(editNote(d));
   return out.filter((x): x is string => !!x);
+}
+
+function editNote(d: NewsletterData): string {
+  if (d.can.edit) return d.status === "waiting_for_approval"
+    ? "Editing in chat withdraws this request."
+    : "You can edit this draft in chat.";
+  switch (d.editBlockedBy) {
+    case "external": return `Created in ${d.platform}. Read-only here.`;
+    case "platform_edit": return `Review edits in ${d.platform} first.`;
+    case "unknown":
+    case "busy": return "Editability unconfirmed.";
+    case "plan": return "Editing requires a different plan.";
+    default: return "Read-only in chat.";
+  }
 }
 
 /** A fact line for the model after a change: status only, no instructions. */
@@ -146,7 +159,8 @@ function contextLine(d: NewsletterData): string {
       : stopped(d)
       ? " It was stopped on its way out. Some people may already have it."
       : ` Sent to the list: ${d.sentToList ? "yes" : d.status === "unknown" ? "not known" : "no"}.` +
-        (d.test && d.status === "draft" ? " A test email went to the user only." : ""))
+        (d.test ? " Test accepted." : "") +
+        (d.can.edit === null ? "" : ` Editable in chat: ${d.can.edit ? "yes" : "no"}.`))
   );
 }
 
@@ -168,12 +182,12 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
   /** Take a tool answer about this same thing; false when it is not one. */
   const adopt = (sc: unknown): boolean => {
     const next = newsletterData(sc);
-    if (!next || next.id !== shown.current.id) return false;
+    if (!next || next.id !== shown.current.id || next.kind !== shown.current.kind) return false;
     const prev = shown.current;
     shown.current = next;
     setData(next);
     setRead("ok");
-    if (next.status !== prev.status || next.removedCount !== prev.removedCount || next.test?.at !== prev.test?.at) {
+    if (next.status !== prev.status || next.can.edit !== prev.can.edit || next.removedCount !== prev.removedCount || next.test?.at !== prev.test?.at) {
       void bridge.updateModelContext(contextLine(next));
     }
     return true;
@@ -235,16 +249,21 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
       }
     });
     claim();
-    const onFocus = () => reread();
     const onVisible = () => {
       if (document.visibilityState === "visible") reread();
     };
-    window.addEventListener("focus", onFocus);
+    window.addEventListener("focus", onVisible);
     document.addEventListener("visibilitychange", onVisible);
+    // A chat can scroll the frame back on screen without giving it focus.
+    const observer = window.IntersectionObserver && new window.IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) onVisible();
+    });
+    observer?.observe(document.documentElement);
     if (stale) reread();
     return () => {
+      observer?.disconnect();
       off();
-      window.removeEventListener("focus", onFocus);
+      window.removeEventListener("focus", onVisible);
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, []);
@@ -255,6 +274,7 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
         <div class="hdr-l">
           <span class="dot" data-tone="neutral" aria-hidden="true" />
           <b>Newer version below</b>
+          <span class="muted">{d.subject || d.list}</span>
         </div>
         <div class="hdr-r">
           <TextLink
@@ -303,18 +323,14 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
   else if (d.can.approve && d.reviewUrl && d.status === "waiting_for_approval") {
     actions = [button("Review and approve", d.reviewUrl, true), unsub ? null : testBtn()];
   } else if (unsub) actions = d.status === "unknown" ? [checkBtn] : [];
-  else if (stopped(d)) actions = [platformBtn()];
   else if (d.status === "draft" || d.status === "waiting_for_approval") actions = [testBtn(), platformBtn()];
   else if (d.status === "scheduled") actions = [d.can.cancel ? button("Cancel or change", d.viewUrl) : platformBtn()];
   else if (d.status === "sending") actions = [button("See status", d.viewUrl)];
   else if (d.status === "sent") actions = [button("See results", d.viewUrl)];
-  else if (d.status === "unknown") actions = [checkBtn, platformBtn()];
+  else if (d.status === "unknown" && !stopped(d)) actions = [checkBtn, platformBtn()];
   else actions = [platformBtn()];
 
-  const check = [
-    ...d.facts,
-    ...d.hosts.map((h) => `${h.n} ${h.n === 1 ? "link" : "links"} to ${h.host}`),
-  ];
+  const check = d.facts.concat(d.hosts.map(({ host, n }) => `${n} ${n === 1 ? "link" : "links"} to ${host}`));
   // Passed, the words, the words when it failed, the problem that says it.
   const checks: Array<[boolean | null, string, string, string]> = d.checks
     ? [
@@ -332,16 +348,23 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
           <span class="dot" data-tone={fresh ? tone : "neutral"} aria-hidden="true" />
           {unsub
             ? <b>Take {counted ? people(n) : "people"} off the list</b>
-            : <b>{results ? d.subject || "Newsletter" : "Newsletter"}</b>}
-          {!results && <span class="muted">{[d.platform, unsub ? d.list : d.account].filter(Boolean).join(" · ")}</span>}
+            : <b>Newsletter</b>}
+          <span class="muted">{[d.platform, unsub ? d.list : d.account].filter(Boolean).join(" · ")}</span>
         </div>
         <div class="hdr-r">
           <span class="muted" role="status">
-            {fresh ? statusWords(d) : read === "old" ? "Checking…" : "Not checked"}
+            {fresh ? statusWords(d) : read === "old" ? "Checking latest status…" : "Not checked"}
           </span>
         </div>
       </div>
 
+      {!unsub && (
+        <div class="nl-preview">
+          <b dir="auto">{d.from || "Sender not set"}</b>
+          <div dir="auto">{d.subject || "(no subject)"}</div>
+          {d.previewText && <p class="line" dir="auto">{d.previewText}</p>}
+        </div>
+      )}
       {results ? (
         d.totals?.nums.length ? (
           <>
@@ -375,22 +398,17 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
           <dl class="fields">
             <dt>To</dt>
             <dd dir="auto">
-              <b>{[d.list || "Not set", d.part].filter(Boolean).join(", ")}</b>
-              {d.people !== null && <span class="muted"> · {people(d.people)}</span>}
+              <b>{d.audienceUnknown ? "Audience unknown" : [d.list, d.part].filter(Boolean).join(", ") || "Not set"}</b>
+              {!d.audienceUnknown && d.people !== null && <span class="muted"> · {people(d.people)}</span>}
               {d.asked !== null && d.asked !== d.people && <span class="muted"> ({count(d.asked)} when asked)</span>}
             </dd>
-            <dt>From</dt>
-            <dd dir="auto">{d.from || "Not set"}</dd>
             <dt>Send</dt>
-            <dd>{d.sendAt || "Not set"}</dd>
-            <dt>Subject</dt>
-            <dd dir="auto"><b>{d.subject || "(no subject)"}</b></dd>
+            <dd>{d.status === "cancelled" ? "Not scheduled" : d.sendAt || "Not set"}</dd>
           </dl>
-          {d.previewText && <p class="line" dir="auto">{d.previewText}</p>}
           {d.excerpt && <p class="nl-excerpt" dir="auto">{d.excerpt}</p>}
           {check.length > 0 && (
             <Line>
-              Check: {check.slice(0, 4).join(" · ")}
+              {check.slice(0, 4).join(" · ")}
               {check.length > 4 && ` and ${check.length - 4} more on the review page`}
             </Line>
           )}
@@ -405,7 +423,8 @@ export function Newsletter(props: { seed: NewsletterData; bridge: HostBridge }) 
         </>
       )}
 
-      {notes(d).map((text) => <Line key={text}>{text}</Line>)}
+      {fresh && notes(d).map((text) => <Line key={text}>{text}</Line>)}
+      {!!d.checkedAt && !unsub && <Line>Last checked {formatWhen(new Date(d.checkedAt).toISOString())}</Line>}
       {read === "failed" && (
         <Notice tone="warning">Could not check this {unsub ? "request" : "newsletter"}.</Notice>
       )}
