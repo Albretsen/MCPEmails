@@ -78,7 +78,7 @@
     },
     {
       "q": "ここではurl、WindsurfではserverUrlとフィールド名が違うのはなぜですか？",
-      "a": "2つのクライアントが、同じものに別々の設定スキーマを選んだためです。CursorはmcpServersの下のurlを、WindsurfはserverUrlを読み、VS Codeはserversの下にtypeとurlを、Gemini CLIはhttpUrlを求めます。エンドポイントは4つとも同じで、違うのはキー名だけです。スニペットをクライアント間でコピーすることが、設定が何も言わずに機能しないよくある原因です。"
+      "a": "2つのクライアントが、同じものに別々の設定スキーマを選んだためです。CursorはmcpServersの下のurlを、WindsurfはserverUrlを読み、VS Codeは~/.copilot/mcp-config.jsonにtypeとurlを、Gemini CLIはhttpUrlを求めます。エンドポイントは4つとも同じで、違うのはキー名だけです。スニペットをクライアント間でコピーすることが、設定が何も言わずに機能しないよくある原因です。"
     },
     {
       "q": "この方法でCursorが使えるメールボックスは？",

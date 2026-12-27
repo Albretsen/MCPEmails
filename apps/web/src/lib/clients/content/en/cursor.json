@@ -78,7 +78,7 @@
     },
     {
       "q": "Why is the field called url here and serverUrl in Windsurf?",
-      "a": "Because the two clients chose different config schemas for the same idea. Cursor reads url under mcpServers, Windsurf reads serverUrl, VS Code wants type and url under servers, and Gemini CLI wants httpUrl. The endpoint is identical in all four; only the key name differs, and copying a snippet across clients is the usual reason a setup silently does nothing."
+      "a": "Because the two clients chose different config schemas for the same idea. Cursor reads url under mcpServers, Windsurf reads serverUrl, VS Code wants type and url in ~/.copilot/mcp-config.json, and Gemini CLI wants httpUrl. The endpoint is identical in all four; only the key name differs, and copying a snippet across clients is the usual reason a setup silently does nothing."
     },
     {
       "q": "Which mailboxes can Cursor reach this way?",

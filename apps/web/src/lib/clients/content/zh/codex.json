@@ -11,11 +11,13 @@
     "apps/web/app/.well-known/oauth-authorization-server/route.ts (DCR, PKCE S256, client_id_metadata_document_supported)",
     "apps/web/src/lib/oauth/consent-presets.ts (Codex observed in oauth_consents; default card per client)",
     "apps/web/messages/en/auth.json (consent card titles Read-only, Standard, Full access)",
-    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (open on 2026-10-27: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)"
+    "https://github.com/openai/codex/issues/20009, /29279 and /15122 (still open on 2026-12-26: desktop app OAuth for custom MCP servers; reporters sign in with codex mcp login)",
+    "https://learn.chatgpt.com/docs/plugins (plugins work in Codex in the ChatGPT desktop app and the CLI, not in the IDE extension; read 2026-12-26)",
+    "https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e (Any Mailbox, the MCPEmails listing in ChatGPT)"
   ],
   "meta": {
     "title": "Codex 连接邮箱：QQ邮箱、163 邮箱、Outlook 接入教程",
-    "description": "一条 codex mcp add 命令把邮箱接入 OpenAI Codex，浏览器登录，不需要 API 密钥。Codex 可以读取、搜索、整理和发送 QQ邮箱、163 邮箱、Outlook 里的邮件。"
+    "description": "Codex 接入邮箱：一条 codex mcp add 命令，浏览器登录，不需要 API 密钥，OpenAI Codex 就能读取、搜索、整理和收发 QQ邮箱、163 邮箱、Outlook 里的邮件。CLI、IDE 扩展和桌面应用都能用。"
   },
   "hero": {
     "eyebrow": "Codex + 邮箱",
@@ -25,7 +27,7 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "浏览器 OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "Codex 连接邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp，Codex 检测到服务器支持 OAuth 后会打开浏览器，你在 MCPEmails 的授权页面上允许访问，不需要 API 密钥。CLI、IDE 扩展和 ChatGPT 桌面应用共用同一份配置，设置一次，三处都能用。"
+    "answer": "Codex 连接邮箱分两步。先在 mcpemails.com 连接邮箱：QQ邮箱和 163 邮箱填授权码，Outlook 用 Microsoft 账户登录。再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp，Codex 检测到服务器支持 OAuth 后会打开浏览器，你在 MCPEmails 的授权页面上允许访问，不需要 API 密钥。CLI、IDE 扩展和 ChatGPT 桌面应用共用同一份配置；在桌面应用里，也可以在 Plugins 里安装 MCPEmails 的插件 Any Mailbox。"
   },
   "method": {
     "title": "Codex 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -42,7 +44,7 @@
     },
     {
       "h": "或者在桌面应用、IDE 扩展里添加",
-      "p": "在 ChatGPT 桌面应用里打开 <b>Settings</b> → <b>MCP servers</b>；在 IDE 扩展里打开齿轮菜单 → <b>MCP servers</b>。点击 <b>Add server</b>，填写名称，选择 <b>Streamable HTTP</b>，粘贴 <code>https://mcpemails.com/api/mcp</code> 并保存，然后点击 <b>Restart</b>（或 <b>Restart extension</b>），再点击 <b>Authenticate</b>。"
+      "p": "在 ChatGPT 桌面应用里打开 <b>Plugins</b>，搜索 <b>Any Mailbox</b>（MCPEmails 在插件目录里的名字），点击 <b>Connect</b>；如果先看到 <b>Install plugin</b>，就先点它。这样不用开终端。IDE 扩展不支持插件：在那里打开齿轮菜单 → <b>MCP servers</b>，点击 <b>Add server</b>，填写名称，选择 <b>Streamable HTTP</b>，粘贴 <code>https://mcpemails.com/api/mcp</code> 并保存，然后点击 <b>Restart extension</b>，再点击 <b>Authenticate</b>。"
     },
     {
       "h": "允许访问",
@@ -56,7 +58,7 @@
   "gotchas": [
     {
       "h": "桌面应用里没有出现 Authenticate",
-      "p": "桌面应用不一定能为手动添加的服务器完成登录（现在的版本里，入口在 <b>Plugins</b> → <b>Add</b> → <b>Add MCP server</b>）。表单里没有登录这一步，有的版本重启后不出现 <b>Authenticate</b> 按钮，或者工具始终进不了对话。OpenAI 那边有几条相关的问题报告还没有关闭。遇到这种情况，请改在终端登录：没有 CLI 就先用 <code>npm i -g @openai/codex</code> 安装，运行 <code>codex mcp login mcpemails</code>（名称用你在 <b>Name</b> 一栏填的那个），在浏览器里允许访问，然后重启应用，新建对话。应用和 CLI 共用一份配置，应用会直接使用这次登录。另一个办法是在桌面应用的 <b>Plugins</b> 里搜索 Any Mailbox，这是 MCPEmails 在 ChatGPT 里的名字；能搜到的话直接安装，不用终端。"
+      "p": "桌面应用不一定能为手动添加的服务器完成登录（现在的版本里，入口在 <b>Plugins</b> → <b>Add</b> → <b>Add MCP server</b>）。表单里没有登录这一步，有的版本重启后不出现 <b>Authenticate</b> 按钮，或者工具始终进不了对话。OpenAI 那边有几条相关的问题报告还没有关闭。不想开终端的话，改用 <b>Plugins</b> 里的 Any Mailbox 插件。想保留手动添加的服务器，就在终端登录：没有 CLI 就先用 <code>npm i -g @openai/codex</code> 安装，运行 <code>codex mcp login mcpemails</code>（名称用你在 <b>Name</b> 一栏填的那个），在浏览器里允许访问，然后重启应用，新建对话。应用和 CLI 共用一份配置，应用会直接使用这次登录。"
     },
     {
       "h": "留意授权页面默认选中的是哪一档",
@@ -83,7 +85,7 @@
   "faq": [
     {
       "q": "Codex 怎么连接邮箱？",
-      "a": "先在 mcpemails.com 连接邮箱，再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp。Codex 检测到 OAuth 后打开浏览器，你在 MCPEmails 的授权页面上允许访问。之后 Codex 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。Codex 一般用 ChatGPT 账户登录，OpenAI 公布的 ChatGPT 支持地区不包括中国大陆、香港和澳门。"
+      "a": "先在 mcpemails.com 连接邮箱，再运行 codex mcp add mcpemails --url https://mcpemails.com/api/mcp。Codex 检测到 OAuth 后打开浏览器，你在 MCPEmails 的授权页面上允许访问。之后 Codex 就有了读取、搜索、起草、发送、回复、转发、整理和定时发送邮件的工具。在 ChatGPT 桌面应用里，也可以改在 Plugins 里安装 Any Mailbox 插件。Codex 一般用 ChatGPT 账户登录，OpenAI 公布的 ChatGPT 支持地区不包括中国大陆、香港和澳门。"
     },
     {
       "q": "Codex 能连接 QQ邮箱和 163 邮箱吗？有 QQ邮箱插件吗？",

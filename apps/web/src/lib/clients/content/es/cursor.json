@@ -78,7 +78,7 @@
     },
     {
       "q": "¿Por qué aquí el campo se llama url y en Windsurf serverUrl?",
-      "a": "Porque los dos clientes eligieron esquemas de configuración distintos para la misma idea. Cursor lee url dentro de mcpServers, Windsurf lee serverUrl, VS Code quiere type y url dentro de servers, y Gemini CLI quiere httpUrl. El endpoint es idéntico en los cuatro; solo cambia el nombre de la clave, y copiar un fragmento de un cliente a otro es el motivo habitual de que una configuración no haga nada sin avisar."
+      "a": "Porque los dos clientes eligieron esquemas de configuración distintos para la misma idea. Cursor lee url dentro de mcpServers, Windsurf lee serverUrl, VS Code quiere type y url en ~/.copilot/mcp-config.json, y Gemini CLI quiere httpUrl. El endpoint es idéntico en los cuatro; solo cambia el nombre de la clave, y copiar un fragmento de un cliente a otro es el motivo habitual de que una configuración no haga nada sin avisar."
     },
     {
       "q": "¿Qué buzones puede alcanzar Cursor de esta forma?",

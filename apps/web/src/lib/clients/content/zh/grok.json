@@ -2,24 +2,29 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
-    "title": "Grok 连接邮箱：自定义 MCP 连接器设置",
-    "description": "把自己的邮箱添加为 Grok 的自定义 MCP 连接器。在 grok.com 粘贴一个地址，OAuth 登录后，Grok 就能读取、搜索、发送和定时发送 Outlook、Gmail、QQ邮箱和 163 邮箱里的邮件。1 个邮箱免费。"
+    "title": "Grok 连接邮箱：自定义 MCP 连接器接入教程",
+    "description": "Grok 接入邮箱：在 grok.com 把 MCPEmails 添加为自定义 MCP 连接器，OAuth 登录后，Grok 就能读取、搜索和收发 Outlook、Gmail、QQ邮箱、163 邮箱里的邮件。终端里的 Grok Build 也能用。"
   },
   "hero": {
     "eyebrow": "Grok + 邮箱",
     "titleLine1": "把邮箱连接到 Grok",
     "titleLine2": "用自定义 MCP 连接器",
-    "lead": "在 grok.com 的 Connectors 里添加一个地址，Grok 就能读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱和其他 IMAP 邮箱。",
+    "lead": "Grok 自带 Gmail 和 Outlook 连接器。MCPEmails 补上它们没有覆盖的邮箱，比如 QQ邮箱、163 邮箱、iCloud、Yahoo 和其他 IMAP 邮箱，并把多个邮箱放进同一个连接。在 grok.com 的 Connectors 里添加一个地址，Grok 就能读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”，填写名称，把 https://mcpemails.com/api/mcp 粘贴为服务器地址并保存。Grok 会弹出 MCPEmails 的登录窗口，登录后批准权限范围就可以了，不需要 API 密钥。在 Grok Business 和 Enterprise 里，要先由团队管理员在管理后台添加这个服务器。"
+    "answer": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”。在“Name”里填 MCPEmails，在“Server URL”里填 https://mcpemails.com/api/mcp，点击“Add MCP”。然后在 Grok 弹出的窗口里登录 MCPEmails，批准权限范围。在 Grok Business 和 Enterprise 里，要先由团队管理员在云端管理后台添加这个服务器。"
   },
   "method": {
     "title": "Grok 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -32,21 +37,40 @@
     },
     {
       "h": "打开 grok.com 的 Connectors",
-      "p": "登录 Grok，在电脑的浏览器里打开 <code>grok.com/connectors</code>。"
+      "p": "登录 Grok，打开 <code>grok.com/connectors</code>。Grok 的文档说明，连接器对所有 Grok 用户开放。"
     },
     {
       "h": "添加自定义连接器",
-      "p": "点击 <b>New Connector</b>，选择 <b>Custom</b>。填写名称（必填），比如 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到服务器地址一栏。Headers 是选填项，留空，然后点击 <b>Add MCP</b> 保存（有的版本里这个按钮叫 <b>Add Connector</b>）。"
+      "p": "点击 <b>New Connector</b>，选择 <b>Custom</b>。在 <b>Name</b> 里填 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到 <b>Server URL</b> 一栏。<b>Headers</b> 留空，点击 <b>Add MCP</b>。"
     },
     {
       "h": "登录并批准",
-      "p": "保存后 Grok 会弹出 MCPEmails 的登录窗口。登录，选好交给 Grok 的权限范围并允许。之后 Grok 会读取这个服务器提供的工具。如果没有看到窗口，请允许浏览器为 grok.com 弹出窗口。"
+      "p": "按 Grok 的提示完成登录：它会弹出 MCPEmails 的窗口，你在里面登录，选好交给 Grok 的权限范围并允许。之后 Grok 会读取这个服务器提供的工具。如果没有看到窗口，请允许浏览器为 grok.com 弹出窗口。"
     },
     {
       "h": "问问你的邮件",
       "p": "新建一个对话，问“我连接了哪些邮箱？”或者“总结一下我的未读邮件”。问题和某个连接器有关时，Grok 会使用它的工具。"
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "在终端里给 Grok Build 接入邮箱",
+    "sub": "Grok Build（<code>grok</code> 命令）从自己的配置里读取 MCP 服务器，所以要在那里再添加一次 MCPEmails。",
+    "steps": [
+      {
+        "h": "添加服务器",
+        "p": "运行 <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>。"
+      },
+      {
+        "h": "登录",
+        "p": "启动 <code>grok</code>，输入 <code>/mcps</code>，选中这个服务器，按 <code>i</code>，然后在浏览器里允许访问。"
+      },
+      {
+        "h": "检查连接",
+        "p": "运行 <code>grok mcp list</code> 查看服务器；连接不上时运行 <code>grok mcp doctor</code>。"
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "Business 和 Enterprise 要先由管理员添加",
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "Grok 怎么连接邮箱？",
-      "a": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”，填写名称，粘贴 https://mcpemails.com/api/mcp 并保存，然后在弹出的窗口里登录 MCPEmails，批准权限范围。之后 Grok 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
+      "a": "打开 grok.com/connectors，点击“New Connector”，选择“Custom”。在“Name”里填 MCPEmails，在“Server URL”里填 https://mcpemails.com/api/mcp，点击“Add MCP”，然后登录 MCPEmails，批准权限范围。之后 Grok 就有了读取、搜索、发送、回复、转发、整理和定时发送邮件的工具。"
     },
     {
       "q": "Grok 需要 API 密钥吗？",
@@ -77,7 +101,7 @@
     },
     {
       "q": "这和 Grok 自带的 Gmail 连接器是一回事吗？",
-      "a": "不是。Grok 自带的 Gmail 和 Outlook 连接器各自只连接这一家邮箱，按 Grok 的文档，Outlook 连接器面向工作或学校账户。MCPEmails 是自定义连接器，一个连接里可以有 Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、QQ邮箱、163 邮箱和任意 IMAP 邮箱，权限范围由你选择，发信还可以先等你批准。"
+      "a": "不是。Grok 自带的 Gmail 和 Outlook 连接器各自只连接这一家邮箱，Grok 文档里写的 Outlook 登录用的是 Microsoft 工作或学校账户。MCPEmails 是自定义连接器，一个连接里可以有 Outlook、Microsoft 365、Gmail、iCloud、Fastmail、Yahoo、Zoho、Yandex、QQ邮箱、163 邮箱和任意 IMAP 邮箱，权限范围由你选择，发信还可以先等人批准。"
     },
     {
       "q": "Grok 这样能用哪些邮箱？",
