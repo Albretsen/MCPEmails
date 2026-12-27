@@ -141,12 +141,19 @@ test('the ETag changes when the document changes', async () => {
   assert.notEqual(await tag(STAGING), await tag('https://mcpemails.com'));
 });
 
-test('nothing in front of the card swallows it', async () => {
+test('public MCP discovery routes skip session handling and the MCP rewrite', async () => {
   // proxy.ts: no session refresh, no visitor cookie.
   const matcher = new RegExp(`^${config.matcher[0]}$`);
   for (const path of ['/api/mcp', '/api/mcp/server-card', '/api/mcp/server-card/', '/.well-known/ai-catalog.json']) {
     assert.equal(matcher.test(path), false, path);
   }
+  for (const name of ['oauth-protected-resource', 'oauth-authorization-server']) {
+    const path = '/api/mcp/.well-known/' + name;
+    assert.equal(matcher.test(path), false);
+    assert.equal(matcher.test(path + '/'), false);
+    assert.equal(matcher.test(path + '/other'), true);
+  }
+  assert.equal(matcher.test('/api/oauth/authorize'), true);
   assert.equal(matcher.test('/api/mcp/server-cards'), true);
   // next.config.js: the rewrite to the MCP server is the exact path only.
   const previousCI = process.env.CI;
