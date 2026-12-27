@@ -3,33 +3,44 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { claudeInstallHref, setupInstallAction } from '@/lib/clients/install-links.mjs';
-import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { guidePath, startsWithAppList } from '@/lib/onboarding/clients.mjs';
+import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, offersApiKey, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { keyedSetup, setupAction, worksOnPhone } from '@/lib/onboarding/setup-action.mjs';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
+import { ClientList } from '../ClientChip';
 import { adaptiveCadence } from '../useOnboardingStatus';
-import { createOnboardingKey } from './assist-actions';
-import { CopyField, EmailMeButton } from './ConnectParts';
+import { createOnboardingKey, memory } from './assist-actions';
+import { CopyField, EmailMeButton, copyText } from './ConnectParts';
 
 /**
  * A6, add MCPEmails to the chosen AI app (plan A6, WP-F).
  *
- * One primary action per client, from install-links.mjs (WP-D): a link
- * (Claude, Cursor, VS Code), a command (Claude Code, Codex, Gemini CLI) or
- * ChatGPT's steps. Clients that take an API key (Cline, JetBrains, curl) get a
- * key created here with Standard scopes and shown once, filled into the setup.
- * On a phone, Claude gets the claude.ai browser path; other clients get
- * "Email me this link", which reopens this step on a computer.
+ * One primary action per client, from setup-action.mjs: a link (Claude,
+ * ChatGPT, Cursor), a command (Claude Code, Codex) or values to copy into the
+ * app (Grok, WorkBuddy), all drawn by InstallAction. Clients that take an API
+ * key (Cline, JetBrains, Qwen, curl) get a key created here with Standard
+ * scopes and shown once, filled into the setup; "Other app" and Qwen Code
+ * offer that beside the OAuth way. On a phone, what opens in the browser stays
+ * as it is; everything that needs a computer gets "Email me this link", which
+ * reopens this step there.
+ *
+ * `country` is where the workspace signed up. In mainland China, with no app
+ * known, this step starts on "Other app" with the list of apps open, and
+ * `onClientChange` swaps to the one picked.
  *
  * Links open in a new tab, so this dialog stays put. It polls the status and
  * moves on by itself once a connector grant or MCP handshake appears that is
  * newer than this step (addToAiDone); coming back to the tab checks at once.
  */
-export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcpUrl, goNext }) {
+export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcpUrl, goNext, country = null, onClientChange }) {
   const t = useTranslations('onboarding');
   const locale = useLocale();
   // Device class from the browser; the server render (and hydration) says desktop.
   const phone = useSyncExternalStore(subscribeNothing, phoneSnapshot, desktopSnapshot);
   const [showHere, setShowHere] = useState(false);
+  // The OAuth client this person asked an API key for, or null.
+  const [keyClient, setKeyClient] = useState(null);
+  const keyed = offersApiKey(client) && (keyClient === client || memory.revealedKeys.has(client));
   // On the server's clock: only signals newer than this move the step on.
   const [openedAt] = useState(() => Date.parse(status?.serverTime ?? ''));
   const advanced = useRef(false);
@@ -41,17 +52,25 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
 
   useEffect(() => {
     if (advanced.current) return;
-    if (addToAiDone(status, { client, openedAtMs: openedAt })) {
+    if (addToAiDone(status, { client, openedAtMs: openedAt, keyed })) {
       advanced.current = true;
       goNext();
     }
-  }, [status, client, goNext, openedAt]);
+  }, [status, client, goNext, openedAt, keyed]);
 
   const vars = { client: clientLabel };
+  const action = setupAction(client, { locale, mcpUrl });
+  const guide = guidePath(client, locale);
+  // Nothing to wait for: this app cannot connect, so offer the ones that can.
+  const unsupported = action?.kind === 'unsupported';
+  const appList = onClientChange && (
+    <div data-testid="onb-app-list">
+      <p className="onb-strong">{t('steps.add_to_ai.whichApp')}</p>
+      <ClientList client={client} country={country} onChoose={onClientChange} />
+    </div>
+  );
   let body;
-  if (phone && client === 'claude') {
-    body = <PhoneClaude mcpUrl={mcpUrl} />;
-  } else if (phone && client !== 'muse' && !showHere) {
+  if (phone && !showHere && !worksOnPhone(client, action)) {
     body = (
       <>
         <p className="onb-muted">{t('steps.add_to_ai.phone.otherBody', vars)}</p>
@@ -62,25 +81,45 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
       </>
     );
   } else if (usesApiKey(client)) {
-    body = <ApiKeySetup client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} />;
+    body = <ApiKeySetup key={client} client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} />;
   } else {
-    body = <InstallAction client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} locale={locale} />;
+    body = (
+      <>
+        {startsWithAppList(client, country) && appList}
+        <InstallAction client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} locale={locale} action={action} phone={phone} />
+        {unsupported && appList}
+        {offersApiKey(client) && (keyed
+          ? <ApiKeySetup key={client} client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} />
+          : (
+            <p className="onb-hint">
+              <button type="button" className="onb-link-btn" onClick={() => setKeyClient(client)} data-testid="onb-use-key">{t('steps.add_to_ai.key.use')}</button>
+            </p>
+          ))}
+      </>
+    );
   }
 
   return (
     <section className="onb-panel" data-step={step} data-testid="onb-add-to-ai">
       <h1 className="onb-title">{t('steps.add_to_ai.title', vars)}</h1>
-      <p className="onb-sub">{t('steps.add_to_ai.lead', vars)}</p>
+      {!unsupported && <p className="onb-sub">{t('steps.add_to_ai.lead', vars)}</p>}
       {body}
-      <div className="onb-listen">
-        <span className="onb-listen-status" role="status">
-          <span className="onb-pulse" aria-hidden="true" />
-          {t('ladder.waiting', vars)}
-        </span>
-        <button type="button" className="onb-link-btn" onClick={goNext} data-testid="onb-added">
-          {t('steps.add_to_ai.continue')}
-        </button>
-      </div>
+      {guide && (
+        <p className="onb-hint">
+          <a href={guide} target="_blank" rel="noopener noreferrer" data-testid="onb-guide">{t('steps.add_to_ai.fullGuide')}</a>
+        </p>
+      )}
+      {!unsupported && (
+        <div className="onb-listen">
+          <span className="onb-listen-status" role="status">
+            <span className="onb-pulse" aria-hidden="true" />
+            {t('ladder.waiting', vars)}
+          </span>
+          <button type="button" className="onb-link-btn" onClick={goNext} data-testid="onb-added">
+            {t('steps.add_to_ai.continue')}
+          </button>
+        </div>
+      )}
     </section>
   );
 }
@@ -97,25 +136,50 @@ function newTab(href) {
   return /^https?:/i.test(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 }
 
-function InstallAction({ client, clientLabel, mcpUrl, locale }) {
+/**
+ * Draws a setup action (setup-action.mjs) of any kind: a button, a command, or
+ * values to copy with a button that copies the main one and opens the app. A
+ * client without an action gets its config file or the plain URL.
+ */
+function InstallAction({ client, clientLabel, mcpUrl, locale, action, phone }) {
   const t = useTranslations('onboarding');
   const vars = { client: clientLabel };
-  const action = setupInstallAction(client, { locale, mcpUrl });
-  const urlField = <CopyField label={t('steps.add_to_ai.urlLabel')} value={mcpUrl} testId="onb-url" />;
   const clicked = () => recordActivationEvent('install_link_clicked', { client });
+  const urlField = <CopyField label={t('steps.add_to_ai.urlLabel')} value={mcpUrl} testId="onb-url" />;
+  const after = action?.after
+    ?? (action?.afterKey ? t(`steps.add_to_ai.apps.${action.afterKey}`)
+      : client === 'claude' || client === 'cowork' ? t('steps.add_to_ai.claudeAfter')
+        : action?.kind === 'command' ? null
+          : t('steps.add_to_ai.linkAfter', vars));
+  const values = action?.copy?.map((f) => (
+    <CopyField key={f.key} label={f.label} value={f.value} language={f.key === 'json' ? 'json' : undefined} multiline={f.key === 'json' || f.key === 'prompt'} onCopy={clicked} testId={`onb-${client}-${f.key}`} />
+  ));
 
   if (action?.kind === 'link') {
+    const hasUrl = action.copy?.some((f) => f.key === 'url');
+    // The Claude phone app cannot add connectors. The fragment keeps the link
+    // in the browser on an iPhone; the copied link is the way round elsewhere.
+    const claudePhone = phone && action.client === 'claude';
     return (
       <>
         <div className="onb-actions onb-actions-wide">
-          <a className="btn btn-primary" href={action.href} {...newTab(action.href)} onClick={clicked} data-testid="onb-install-link">{action.label}</a>
+          <a className="btn btn-primary" href={claudePhone ? `${action.href}#no_universal_links` : action.href} {...newTab(action.href)} onClick={clicked} data-testid="onb-install-link">{action.label}</a>
           {action.alt && <a className="btn btn-secondary" href={action.alt.href} {...newTab(action.alt.href)} onClick={clicked}>{action.alt.label}</a>}
         </div>
-        <p className="onb-hint onb-after">{client === 'claude' ? t('steps.add_to_ai.claudeAfter') : t('steps.add_to_ai.linkAfter', vars)}</p>
+        {claudePhone && (
+          <div data-testid="onb-phone-claude">
+            <p className="onb-hint onb-after">{t('steps.add_to_ai.phone.claudeBody')}</p>
+            <CopyField label={t('steps.add_to_ai.phone.copyLink')} value={action.href} onCopy={clicked} />
+          </div>
+        )}
+        <p className="onb-hint onb-after">{after}</p>
         {action.note && <p className="onb-hint">{action.note}</p>}
-        <details className="onb-details" open={client === 'claude'}>
+        <details className="onb-details" open={action.client === 'claude' || Boolean(action.copy)}>
           <summary>{t('steps.add_to_ai.manual')}</summary>
-          {urlField}
+          {client === 'chatgpt' && <ChatGPTSteps />}
+          {values}
+          {!hasUrl && urlField}
+          {client === 'chatgpt' && <p className="onb-note">{t('steps.add_to_ai.chatgpt.note')}</p>}
           {action.config && <CopyField label="~/.cursor/mcp.json" language="json" value={action.config} multiline testId="onb-config" />}
         </details>
       </>
@@ -124,26 +188,38 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
   if (action?.kind === 'command') {
     return (
       <>
-        <CopyField label={action.label} language="bash" value={action.command} testId="onb-command" onCopy={clicked} />
-        <p className="onb-hint onb-after">{action.note ?? t('steps.add_to_ai.commandAfter', vars)}</p>
+        <CopyField label={action.label} language="bash" value={action.command} multiline={action.command.includes('\n')} testId="onb-command" onCopy={clicked} />
+        <p className="onb-hint onb-after">{action.note ?? after ?? t('steps.add_to_ai.commandAfter', vars)}</p>
       </>
     );
   }
-  if (client === 'muse') {
-    const href = openClientHref(client);
+  if (action?.kind === 'copy') {
+    // Started before the new tab takes the focus, which would refuse the copy.
+    const copyAndOpen = () => { copyText(action.copyOnOpen); clicked(); };
     return (
       <>
-        <CopyField label={t('steps.add_to_ai.muse.label')} value={t('steps.add_to_ai.muse.prompt', { url: mcpUrl })} multiline testId="onb-muse-prompt" />
-        <div className="onb-actions">
-          <a className="btn btn-primary" href={href} {...newTab(href)}>{t('steps.first_prompt.open', vars)}</a>
-        </div>
-        <p className="onb-hint onb-after">{t('steps.add_to_ai.muse.after')}</p>
+        {action.facts?.map((f) => (
+          <div className="onb-copy" key={f.labelKey} data-testid="onb-fact">
+            <div className="onb-copy-label">{t(`steps.add_to_ai.facts.${f.labelKey}`)}</div>
+            {f.value ?? t(`steps.add_to_ai.facts.${f.valueKey}`)}
+          </div>
+        ))}
+        {values}
+        {action.href && (
+          <div className="onb-actions onb-actions-wide">
+            <a className="btn btn-primary" href={action.href} {...newTab(action.href)} onClick={copyAndOpen} data-testid="onb-copy-open">{action.openLabel}</a>
+          </div>
+        )}
+        <p className="onb-hint onb-after">{after}</p>
+        {action.note && <p className="onb-hint">{action.note}</p>}
       </>
     );
   }
-  if (client === 'chatgpt') {
-    const custom = customChatGPTSetup(client, mcpUrl, locale);
-    if (custom) return (
+  if (action?.kind === 'unsupported') return <p className="onb-note" data-testid="onb-unsupported">{after}</p>;
+
+  const custom = customChatGPTSetup(client, mcpUrl, locale);
+  if (custom) {
+    return (
       <>
         <div className="onb-actions">
           <a className="btn btn-primary" href={custom.href} {...newTab(custom.href)} onClick={clicked}>{custom.label}</a>
@@ -153,15 +229,6 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
           {custom.steps.map(step => <li key={step}>{step}</li>)}
         </ol>
         <p className="onb-note">{custom.note}</p>
-      </>
-    );
-    return (
-      <>
-        <ol className="onb-steps" data-testid="onb-chatgpt-steps">
-          {['step1', 'step2', 'step3', 'step4'].map((k) => <li key={k}>{t(`steps.add_to_ai.chatgpt.${k}`)}</li>)}
-        </ol>
-        {urlField}
-        <p className="onb-note">{t('steps.add_to_ai.chatgpt.note')}</p>
       </>
     );
   }
@@ -182,19 +249,12 @@ function InstallAction({ client, clientLabel, mcpUrl, locale }) {
   );
 }
 
-function PhoneClaude({ mcpUrl }) {
+function ChatGPTSteps() {
   const t = useTranslations('onboarding');
-  const locale = useLocale();
-  const note = setupInstallAction('claude', { locale, mcpUrl })?.note;
   return (
-    <div data-testid="onb-phone-claude">
-      <p className="onb-strong">{t('steps.add_to_ai.phone.claudeTitle')}</p>
-      <p className="onb-muted">{t('steps.add_to_ai.phone.claudeBody')}</p>
-      <CopyField label={t('steps.add_to_ai.phone.copyLink')} value={claudeInstallHref(mcpUrl)} onCopy={() => recordActivationEvent('install_link_clicked', { client: 'claude' })} />
-      <p className="onb-hint">{t('steps.add_to_ai.claudeAfter')}</p>
-      <CopyField label={t('steps.add_to_ai.urlLabel')} value={mcpUrl} testId="onb-url" />
-      {note && <p className="onb-note">{note}</p>}
-    </div>
+    <ol className="onb-steps" data-testid="onb-chatgpt-steps">
+      {['step1', 'step2', 'step3', 'step4'].map((k) => <li key={k}>{t(`steps.add_to_ai.chatgpt.${k}`)}</li>)}
+    </ol>
   );
 }
 
@@ -224,9 +284,22 @@ function ApiKeySetup({ client, clientLabel, mcpUrl }) {
     );
   }
   const header = `Authorization: Bearer ${state.key}`;
+  const ready = <p className="onb-note">{t('steps.add_to_ai.key.ready', { client: clientLabel })}</p>;
+  const keyedValue = keyedSetup(client, { mcpUrl, key: state.key });
+  if (keyedValue) {
+    // The key sits inside the command or the JSON, so there is one thing to copy.
+    return (
+      <div data-testid="onb-key-ready">
+        {ready}
+        <CopyField language={keyedValue.kind === 'command' ? 'bash' : 'json'} value={keyedValue.value} multiline testId="onb-key-value" />
+        {client === 'qwen' && <p className="onb-hint">{t('steps.add_to_ai.apps.qwen')}</p>}
+        {client === 'other' && <CopyField label={t('steps.add_to_ai.key.header')} value={header} testId="onb-key-header" />}
+      </div>
+    );
+  }
   return (
     <div data-testid="onb-key-ready">
-      <p className="onb-note">{t('steps.add_to_ai.key.ready', { client: clientLabel })}</p>
+      {ready}
       {client === 'curl' ? (
         <p className="onb-muted">{t('steps.add_to_ai.curl')}</p>
       ) : (

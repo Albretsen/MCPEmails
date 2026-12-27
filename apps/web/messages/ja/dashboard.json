@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "{name}を接続",
+    "connectOther": "別のアプリを接続",
     "subOauth": "URLを貼り付けて承認するだけです。APIキーは不要です。",
     "subBearer": "Bearerトークンで認証します。",
     "close": "閉じる",
     "mcpServerUrl": "MCPサーバーURL",
     "configuration": "設定",
     "needToken": "先にトークンが必要ですか？",
+    "keyFallback": "アプリがOAuthログインに対応していませんか？ Authorization: BearerヘッダーでAPIキーを送信してください。",
     "createKeyLink": "APIキーを作成 →",
     "officialGuide": "{name}の公式ガイド ↗",
+    "fullGuide": "詳しいガイド",
     "done": "完了",
+    "more": "その他のアプリ",
+    "otherApp": "別のアプリ",
     "claude": {
       "step1": "Claude でコネクタ一覧だけが開いたら、Add → Custom → Web を選びます。入力欄が空なら、名前に MCPEmails と入力し、MCP サーバーの URL を貼り付けます。",
       "step2": "名前と URL を確認して Continue を選びます。",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "ダッシュボード →「APIキー」でAPIキーを作成し、コピーします（表示は一度だけです）。",
       "step2": "Authorization: Bearerヘッダーを付けて、上のURLにリクエストを送信します。"
+    },
+    "facts": {
+      "transport": "トランスポート",
+      "auth": "認証",
+      "oauth": "OAuthログイン"
+    },
+    "apps": {
+      "openclaw": "Gatewayを起動したまま2行をまとめて貼り付け、表示されたリンクを開いてブラウザーで承認します。2026.12.1より前のバージョンでは、先に openclaw gateway stop を、あとで openclaw gateway start を実行します。",
+      "hermes": "コマンドを実行すると承認ページが開き、最初は「読み取り専用」になっています。Hermesに下書きや送信をさせるなら「標準」か「フルアクセス」を選んでから承認します。ターミナルでEnterを押してツールを有効にし、Hermesの新しいセッションを始めます。",
+      "copilot_cli": "次にCopilot CLIを起動し、/mcp auth mcpemails を実行して、MCPEmailsにログインします。",
+      "github_copilot": "GitHub Copilotアプリでサーバーを確認して追加し、MCPEmailsにログインします。アプリが開かない場合は、アプリ内でCustomize、MCPの順に選び、サーバーを手動で追加します。Visual Studioでは、追加後にツールをオンにしてください。最初はオフになっています。",
+      "grok_bot": "メッセージが入力された状態でGrok Botが開きます。送信し、Grok Botに求められたらMCPEmailsにログインします。Grok BotにはPremium、Super、Ultraのいずれかのプランが必要です。",
+      "copilot": "個人向けのMicrosoft CopilotアプリにはMCPEmailsを追加できません。職場では、Microsoft Copilot Studioで作成したエージェントから使えます。GitHub Copilotでも使えます。",
+      "other": "お使いのアプリで、このURLを使ってリモートMCPサーバーを追加するか、アプリのMCP設定にJSONを貼り付けます。アプリに求められたらMCPEmailsにログインします。"
     }
   },
   "guide": {

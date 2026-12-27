@@ -3,24 +3,46 @@ import { CLIENT_LOGOS } from '../dashboard/clientLogos';
 /**
  * Chip id -> the client's logo glyph and brand colour (the same pairs as
  * src/lib/clients/clients.mjs). `curl` has no product logo, so it gets a
- * terminal glyph.
+ * terminal glyph. A client whose logo we do not have gets a letter tile (LETTERS).
  */
 const CHIP_LOGOS = {
   claude: ['claude', '#D97757'],
   claude_code: ['claude', '#D97757'],
   chatgpt: ['chatgpt', '#000000'],
-  muse: ['muse', '#0866FF'],
+  muse: ['muse', '#1F2937'],
   cursor: ['cursor', '#000000'],
   vscode: ['vscode', '#0078D4'],
   cline: ['cline', '#18181B'],
   windsurf: ['windsurf', '#0B100F'],
   gemini: ['gemini', '#8E75B2'],
+  gemini_cli: ['gemini', '#8E75B2'],
   zed: ['zed', '#084CCF'],
   jetbrains: ['jetbrains', '#000000'],
   raycast: ['raycast', '#FF6363'],
   warp: ['warp', '#01A4FF'],
   curl: ['curl', '#073551'],
+  cowork: ['claude', '#D97757'],
+  codex: ['openai', '#000000'],
+  grok: ['grok', '#000000'],
+  grok_bot: ['grok', '#000000'],
+  perplexity: ['perplexity', '#1FB8CD'],
+  copilot: [null, '#0F6CBD'],
+  github_copilot: [null, '#1F2937'],
+  copilot_cli: [null, '#1F2937'],
+  kimi: ['kimi', '#000000'],
+  workbuddy: ['workbuddy', '#01C886'],
+  doubao: [null, '#1F2937'],
+  deepseek: ['deepseek', '#4D6BFE'],
+  qwenwork: ['qwen', '#615CED'],
+  qwen: ['qwen', '#615CED'],
+  qwen_code: ['qwen', '#615CED'],
+  trae: ['trae', '#000000'],
+  cherry_studio: ['cherrystudio', '#EA5E5D'],
+  openclaw: ['openclaw', '#E05540'],
+  hermes: [null, '#1F2937'],
 };
+
+const LETTERS = { copilot: 'C', github_copilot: 'C', copilot_cli: 'C', doubao: 'D', hermes: 'H', other: '…' };
 
 /** A white glyph on a tile in the client's colour. `round` makes it a circle. */
 export function ClientLogo({ client, size = 40, round = false }) {
@@ -37,6 +59,9 @@ export function ClientLogo({ client, size = 40, round = false }) {
         <svg width={inner} height={inner} viewBox={glyph.viewBox} fill="#fff">
           <path d={glyph.d} fillRule={glyph.fillRule} />
         </svg>
+      )}
+      {!glyph && LETTERS[client] && (
+        <span style={{ color: '#fff', fontSize: inner, fontWeight: 600, lineHeight: 1 }}>{LETTERS[client]}</span>
       )}
     </span>
   );

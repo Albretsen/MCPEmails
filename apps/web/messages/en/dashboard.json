@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "Connect {name}",
+    "connectOther": "Connect another app",
     "subOauth": "Paste the URL and authorize. No API key needed.",
     "subBearer": "Authenticate with a bearer token.",
     "close": "Close",
     "mcpServerUrl": "MCP server URL",
     "configuration": "Configuration",
     "needToken": "Need a token first?",
+    "keyFallback": "No OAuth sign-in in your app? Send an API key in the Authorization: Bearer header.",
     "createKeyLink": "Create an API key →",
     "officialGuide": "Official {name} guide ↗",
+    "fullGuide": "Full guide",
     "done": "Done",
+    "more": "More apps",
+    "otherApp": "Other app",
     "claude": {
       "step1": "If Claude only opens the Connectors list, select Add → Custom → Web. If the form is empty, enter MCPEmails and paste the MCP server URL.",
       "step2": "Check the name and URL, then click Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Create an API key in Dashboard → API Keys, then copy it (shown only once).",
       "step2": "Send requests to the URL above with an Authorization: Bearer header."
+    },
+    "facts": {
+      "transport": "Transport",
+      "auth": "Authentication",
+      "oauth": "OAuth sign-in"
+    },
+    "apps": {
+      "openclaw": "Paste both lines with the Gateway running, open the printed link and approve in the browser. On a version older than 2026.12.1, run openclaw gateway stop first and openclaw gateway start afterwards.",
+      "hermes": "The command opens the approval page, which starts on Read-only: choose Standard or Full access if Hermes should draft or send, then approve. Press Enter in the terminal to enable the tools and start a new Hermes session.",
+      "copilot_cli": "Then start Copilot CLI, run /mcp auth mcpemails and sign in to MCPEmails.",
+      "github_copilot": "Check the server in the GitHub Copilot app, add it and sign in to MCPEmails. If the app does not open, choose Customize, then MCP in it and add the server by hand. In Visual Studio, turn the tools on afterwards: they start switched off.",
+      "grok_bot": "Grok Bot opens with the message typed in. Send it, then sign in to MCPEmails when Grok Bot asks. Grok Bot needs a Premium, Super or Ultra plan.",
+      "copilot": "The personal Microsoft Copilot app cannot add MCPEmails. At work, an agent made in Microsoft Copilot Studio can use it. GitHub Copilot can too.",
+      "other": "Add a remote MCP server in your app with this URL, or paste the JSON into its MCP settings. Sign in to MCPEmails when the app asks."
     }
   },
   "guide": {

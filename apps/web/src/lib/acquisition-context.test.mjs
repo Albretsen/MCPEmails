@@ -416,6 +416,12 @@ const HOSTS_ADDED = {
   'grok.com': 'grok', 'www.grok.com': 'grok',
   'copilot.com': 'copilot', 'www.copilot.com': 'copilot',
   'claude.com': 'claude', 'www.claude.com': 'claude',
+  // Directories.
+  'modelscope.cn': 'modelscope', 'www.modelscope.cn': 'modelscope', 'modelscope.ai': 'modelscope',
+  'clawhub.ai': 'clawhub', 'www.clawhub.ai': 'clawhub',
+  'mcpmarket.cn': 'cn_directory', 'www.aibase.com': 'cn_directory', 'mcp.aibase.cn': 'cn_directory',
+  'www.aicpb.com': 'cn_directory', 'ai-bot.cn': 'cn_directory', 'watcha.cn': 'cn_directory',
+  'w2solo.com': 'cn_directory', 'www.oschina.net': 'cn_directory', 'hellogithub.com': 'cn_directory',
 };
 
 const LABELS_ADDED = [
@@ -423,6 +429,7 @@ const LABELS_ADDED = [
   'zhihu', 'csdn', 'juejin', 'xiaohongshu', 'wechat', 'bilibili', 'v2ex',
   'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin',
   'meta_ai', 'muse', 'grok',
+  'modelscope', 'clawhub', 'cn_directory',
 ];
 
 test('Chinese search engines, communities and AI apps each get their own label', () => {
@@ -476,6 +483,7 @@ test('look-alikes of the new hosts stay other', () => {
     'espresso.com', 'gsm.cn', 'ngrok.com', 'dashboard.ngrok.com', 'beta-meta.ai',
     // The right name on somebody else's domain.
     'baidu.example', 'kimi.example', 'deepseek.ai', 'grok.example',
+    'mcpmarket.com', 'myclawhub.ai', 'notmodelscope.cn',
   ]) {
     assert.equal(sourceFromHost(host), 'other', host);
   }
@@ -504,6 +512,9 @@ test('utm_source takes each new label and its common spellings', () => {
     meta_ai: ['meta.ai', 'www.meta.ai', 'meta-ai', 'MetaAI'],
     muse: ['muse.ai', 'Muse', 'agent.meta.ai'],
     grok: ['grok.com', 'Grok'],
+    modelscope: ['ModelScope', 'modelscope.cn', 'www.modelscope.cn'],
+    clawhub: ['ClawHub', 'clawhub.ai'],
+    cn_directory: ['aicpb', 'aibase', 'mcpmarket.cn', 'ai-bot', 'watcha', 'w2solo', 'oschina', 'HelloGitHub', 'awesome-tools-ysg'],
   };
   assert.deepEqual(Object.keys(spellings).sort(), [...LABELS_ADDED].sort());
   for (const [label, values] of Object.entries(spellings)) {
@@ -519,7 +530,7 @@ test('a tag that is the name of the host gives the same label as the host', () =
 test('short and everyday names count only as a whole name', () => {
   for (const value of [
     '360dialog', '360learning', 'so.company', 'espresso.com', 'quarkus', 'kimiko', 'museum', 'musescore',
-    'grokking', 'ngrok', 'ngrok.com', 'gsm.cn',
+    'grokking', 'ngrok', 'ngrok.com', 'gsm.cn', 'aibasement', 'ai-bots', 'mcpmarket.com',
     // Meta's ads, not its assistant.
     'meta', 'meta_ads', 'meta-ads',
   ]) {

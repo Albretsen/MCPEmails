@@ -2,20 +2,31 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { CHIP_CLIENTS, chipClientLabel } from '../../web/src/lib/onboarding/clients.mjs';
-import { cursorWebInstallHref, vscodeWebInstallHref, setupInstallAction } from '../../web/src/lib/clients/install-links.mjs';
+import { cursorWebInstallHref, vscodeWebInstallHref, getInstallAction } from '../../web/src/lib/clients/install-links.mjs';
 import { desktopLink, commands, stagingServer } from '../src/onboarding/assistantLinks.ts';
 import { clientIds, instructions, desktopInstructions } from '../src/onboarding/instructions.ts';
 import { assistants } from '../src/onboarding/model.ts';
 
-test('every web onboarding assistant has one native branded guide and a staging-only handoff', () => {
-  for (const id of CHIP_CLIENTS) {
-    const clients = assistants.filter(name => clientIds[name] === id);
-    assert.deepEqual(clients, [chipClientLabel(id)]);
-    assert.ok(instructions[clients[0]].steps.length);
-    assert.ok(desktopInstructions(clients[0]).includes(stagingServer));
+test('every assistant has a native guide or is explicitly web-only', () => {
+  // Keep the split exhaustive so removing a native guide or adding an unreviewed
+  // web client fails this test. The native picker calls the fallback “Other”.
+  const webOnly = [
+    'gemini', 'grok', 'perplexity', 'cowork', 'kimi', 'workbuddy', 'doubao', 'deepseek',
+    'qwenwork', 'qwen', 'cherry_studio', 'copilot', 'github_copilot', 'copilot_cli',
+    'qwen_code', 'grok_bot', 'trae', 'openclaw', 'hermes',
+  ];
+  // The mobile API keeps the released builds’ "gemini" ID for the CLI.
+  const webId = (name: typeof assistants[number]) => clientIds[name] === 'gemini' ? 'gemini_cli' : clientIds[name];
+  assert.deepEqual([...assistants.map(webId), ...webOnly].sort(), [...CHIP_CLIENTS].sort());
+  for (const name of assistants) {
+    const id = webId(name);
+    assert.equal(name, id === 'other' ? 'Other' : chipClientLabel(id));
+    assert.ok(instructions[name].steps.length);
+    assert.ok(desktopInstructions(name).includes(stagingServer));
   }
   for (const name of ['Claude Code', 'Codex', 'Gemini CLI'] as const) {
-    const action: { kind: string; command?: string } | null = setupInstallAction(clientIds[name], { mcpUrl: stagingServer });
+    const action: { kind: string; command?: string } | null = getInstallAction(webId(name), { mcpUrl: stagingServer });
+    assert.equal(action?.kind, 'command');
     assert.equal(commands[name], action?.command);
   }
   assert.equal(desktopLink('Cursor'), cursorWebInstallHref(stagingServer));

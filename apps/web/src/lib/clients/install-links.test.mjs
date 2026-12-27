@@ -6,7 +6,6 @@ import {
   claudeInstallHref, cursorInstallHref, vscodeInstallHref, gooseInstallHref, cursorWebInstallHref, vscodeWebInstallHref, INSTALL_COMMANDS,
   githubCopilotInstallHref, visualStudioInstallHref,
   LOCAL_NAMES,
-  setupInstallAction,
 } from './install-links.mjs';
 import { MCP_URL, PRODUCTION_MCP_URL } from './mcp-url.mjs';
 import { MCP_URL as CLIENTS_MCP_URL, CLIENTS, clientsForLocale, getClient, homeFirst, localizedClient } from './clients.mjs';
@@ -354,13 +353,4 @@ test('desktop fallback and CLI sign-in notes preserve the steps in all languages
     }
     assert.equal(notes.size, 10, client);
   }
-});
-
-test('setup keeps its own client list: gemini is the terminal tool, ChatGPT shows steps, Muse has its prompt', () => {
-  assert.equal(setupInstallAction('gemini').kind, 'command');
-  assert.equal(setupInstallAction('gemini').client, 'gemini-cli');
-  assert.deepEqual(setupInstallAction('chatgpt'), { client: 'chatgpt', kind: 'steps', stepsKey: 'clients.chatgpt', label: setupInstallAction('chatgpt').label });
-  assert.equal(setupInstallAction('muse'), null);
-  for (const client of ['claude', 'cursor', 'vscode', 'claude_code']) assert.deepEqual(setupInstallAction(client, { locale: 'zh' }), getInstallAction(client, { locale: 'zh' }), client);
-  for (const client of ['cline', 'zed', 'warp', 'curl', 'other']) assert.equal(setupInstallAction(client), null, client);
 });

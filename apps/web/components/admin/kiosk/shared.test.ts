@@ -308,6 +308,9 @@ const EXPECTED_LABELS: Record<string, string> = {
   meta_ai: 'Meta AI',
   muse: 'Muse',
   grok: 'Grok',
+  modelscope: 'ModelScope',
+  clawhub: 'ClawHub',
+  cn_directory: 'Chinese directories',
   other: 'Other',
 };
 
