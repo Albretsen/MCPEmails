@@ -195,6 +195,7 @@ import {
   CONFIRM_PAYMENT_DECLINE_CODE,
   type LifecyclePayload,
 } from '@/lib/email/billing-lifecycle';
+import { DUNNING_TEMPLATE_LIST, paymentMethodIdOf, recoveredBy } from '@/lib/billing/recovered-by';
 import { lifecycleQueueingEnabled } from '@/lib/billing/lifecycle-mode';
 import {
   clearPaymentIssue,
@@ -2425,74 +2426,6 @@ async function handleInvoiceVoided(invoice: Stripe.Invoice): Promise<void> {
 // Who fixed it: recovered_by on a recovered dunning sequence
 // ---------------------------------------------------------------------------
 
-const DUNNING_TEMPLATE_LIST = ['dunning_1', 'dunning_3', 'dunning_7', 'dunning_14'] as const;
-
-type RecoveredBy = 'customer' | 'retry' | 'unknown';
-
-/**
- * Did the customer act, or did Stripe's own retry get the money?
- *
- * THE HEURISTIC, from one invoice retrieve expanded through to the paying
- * charge (payments.data.payment.payment_intent.latest_charge):
- *
- *   1. The paying charge ran 3-D Secure (payment_method_details.card.
- *      three_d_secure is set) -> 'customer'. A 3DS check needs the cardholder
- *      in a browser, which an off-session retry never has; this is the bank
- *      approval (SCA) case and the hosted invoice page with a 3DS card.
- *   2. The paying payment method differs from the one on the failed attempt
- *      (failedPaymentMethodId, stored in the dunning payload at decline time)
- *      -> 'customer'. A card typed on the hosted invoice page or saved in the
- *      portal is a new pm_ id, even when it is the same physical card.
- *   3. Same payment method, no 3DS -> 'retry'.
- *   4. Anything not known (no stored failed method, no succeeded intent on the
- *      invoice, or a Stripe error) -> 'unknown'.
- *
- * Its one blind spot: a customer who tops up the account and waits for the
- * retry reads as 'retry'. Stripe records no "paid from the hosted page" flag
- * on the charge, so the payment method is the strongest signal one retrieve
- * gives. Never throws.
- */
-async function recoveredBy(
-  invoiceId: string,
-  failedPaymentMethodId: string | null,
-): Promise<RecoveredBy> {
-  try {
-    const full = await stripe.invoices.retrieve(invoiceId, {
-      expand: ['payments.data.payment.payment_intent.latest_charge'],
-    });
-    const payments = (full as unknown as { payments?: { data?: unknown[] } }).payments;
-    for (const entry of payments?.data ?? []) {
-      const intent = (entry as { payment?: { payment_intent?: unknown } })?.payment?.payment_intent;
-      if (!intent || typeof intent !== 'object') continue;
-      const pi = intent as {
-        status?: string;
-        payment_method?: unknown;
-        latest_charge?: unknown;
-      };
-      if (pi.status !== 'succeeded') continue;
-
-      const charge =
-        pi.latest_charge && typeof pi.latest_charge === 'object'
-          ? (pi.latest_charge as {
-              payment_method?: unknown;
-              payment_method_details?: { card?: { three_d_secure?: unknown } | null } | null;
-            })
-          : null;
-      if (charge?.payment_method_details?.card?.three_d_secure) return 'customer';
-
-      const paidWith = paymentMethodIdOf(charge?.payment_method) ?? paymentMethodIdOf(pi.payment_method);
-      if (!failedPaymentMethodId || !paidWith) return 'unknown';
-      return paidWith === failedPaymentMethodId ? 'retry' : 'customer';
-    }
-    return 'unknown';
-  } catch (err) {
-    console.error('[stripe-webhook] recovered_by lookup failed for %s:', invoiceId, {
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return 'unknown';
-  }
-}
-
 /**
  * Stamp recovered_by on every row of the dunning sequence for this invoice.
  * Measurement only: a failure is logged and swallowed, and the webhook acks.
@@ -2524,7 +2457,12 @@ async function recordRecoveredBy(
       }
     }
 
-    const by = await recoveredBy(invoiceId, failedPaymentMethodId);
+    const by = await recoveredBy(stripe, customerId, invoiceId, failedPaymentMethodId).catch((err) => {
+      console.error('[stripe-webhook] recovered_by lookup failed for %s:', invoiceId, {
+        error: err instanceof Error ? err.message : String(err),
+      });
+      return 'unknown' as const;
+    });
     const { error } = await db
       .from('billing_email_sends')
       .update({ recovered_by: by })
@@ -2741,16 +2679,6 @@ async function stripeCustomerEmail(customerId: string): Promise<string | null> {
     });
     return null;
   }
-}
-
-/** The pm_ id on a last_payment_error, whether Stripe expanded it or not. */
-function paymentMethodIdOf(value: unknown): string | null {
-  if (typeof value === 'string') return value || null;
-  if (value && typeof value === 'object' && 'id' in value) {
-    const id = (value as { id: unknown }).id;
-    return typeof id === 'string' && id ? id : null;
-  }
-  return null;
 }
 
 /**

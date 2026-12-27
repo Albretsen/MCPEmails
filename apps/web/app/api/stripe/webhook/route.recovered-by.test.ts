@@ -88,6 +88,12 @@ const stripeState = {
   threeDSecure: null as null | { result: string },
   recoveryLookupThrows: false,
   recoveryLookups: 0,
+  chargeLookups: [] as string[],
+  chargeLookupThrows: false,
+  chargeMissing: false,
+  ambiguous: false,
+  intentStatus: 'succeeded',
+  invoiceCustomer: 'cus_recovered_by',
 };
 
 nodeMock.module('@/lib/stripe/client', {
@@ -107,29 +113,46 @@ nodeMock.module('@/lib/stripe/client', {
       },
       invoices: {
         retrieve: async (id: string, params?: { expand?: string[] }) => {
-          const recovery = params?.expand?.includes('payments.data.payment.payment_intent.latest_charge');
-          if (!recovery) return { id, status: 'open' };
+          if (params?.expand?.some((path) => path.split('.').length > 4)) {
+            throw new Error('You cannot expand more than 4 levels of a property');
+          }
+          if (!params?.expand?.includes('payments.data.payment.payment_intent')) return { id, status: 'open' };
           stripeState.recoveryLookups += 1;
           if (stripeState.recoveryLookupThrows) throw new Error('Stripe API unavailable');
+          const paid = {
+            status: 'paid',
+            payment: {
+              payment_intent: {
+                status: stripeState.intentStatus,
+                payment_method: stripeState.paidPaymentMethod,
+                latest_charge: stripeState.chargeMissing ? null : 'ch_paid',
+              },
+            },
+          };
           return {
             id,
+            customer: stripeState.invoiceCustomer,
             status: 'paid',
             payments: {
+              has_more: false,
               data: [
-                {
-                  payment: {
-                    payment_intent: {
-                      status: 'succeeded',
-                      payment_method: stripeState.paidPaymentMethod,
-                      latest_charge: {
-                        payment_method: stripeState.paidPaymentMethod,
-                        payment_method_details: { card: { three_d_secure: stripeState.threeDSecure } },
-                      },
-                    },
-                  },
-                },
+                { status: 'canceled', payment: { payment_intent: { status: 'canceled', latest_charge: 'ch_old' } } },
+                paid,
+                ...(stripeState.ambiguous ? [paid] : []),
               ],
             },
+          };
+        },
+      },
+      charges: {
+        retrieve: async (id: string) => {
+          stripeState.chargeLookups.push(id);
+          if (stripeState.chargeLookupThrows) throw new Error('Stripe charge unavailable');
+          return {
+            id,
+            status: 'succeeded',
+            payment_method: stripeState.paidPaymentMethod,
+            payment_method_details: { card: { three_d_secure: stripeState.threeDSecure } },
           };
         },
       },
@@ -169,6 +192,12 @@ function seed() {
   stripeState.threeDSecure = null;
   stripeState.recoveryLookupThrows = false;
   stripeState.recoveryLookups = 0;
+  stripeState.chargeLookups = [];
+  stripeState.chargeLookupThrows = false;
+  stripeState.chargeMissing = false;
+  stripeState.ambiguous = false;
+  stripeState.intentStatus = 'succeeded';
+  stripeState.invoiceCustomer = CUSTOMER;
   db.seed('user_billing', [
     { user_id: OWNER, stripe_customer_id: CUSTOMER, plan: 'personal', subscription_status: 'active', last_decline_code: null },
   ]);
@@ -277,6 +306,43 @@ test('a Stripe error on the lookup is unknown, and the webhook still acks', asyn
   for (const row of sequence()) {
     assert.equal(row.cancel_reason, 'payment_recovered');
     assert.equal(row.recovered_by, 'unknown');
+  }
+});
+
+test('charge lookup failure preserves payment processing, stops reminders and does not retry on redelivery', async () => {
+  seed();
+  stripeState.chargeLookupThrows = true;
+  await deliver('invoice.payment_failed', failedInvoice());
+  const workspace = db.table('workspaces')[0];
+  assert.ok(workspace.payment_issue_since);
+  const winback: Record<string, unknown> = { ...sequence()[0], template: 'winback_14', scope_key: 'sub_old' };
+  db.table('billing_email_sends').push(winback);
+  const invoice = { id: INVOICE, customer: CUSTOMER };
+  const paid = await deliver('invoice.payment_succeeded', invoice);
+  assert.equal(paid.status, 200);
+  assert.ok(ledger.has(paid.id));
+  assert.equal(workspace.payment_issue_since, null);
+  assert.equal(winback.cancel_reason, 'subscription_reactivated');
+  assert.equal(sequence().length, 4);
+  for (const row of sequence()) {
+    assert.ok(row.cancelled_at);
+    assert.equal(row.cancel_reason, 'payment_recovered');
+    assert.equal(row.recovered_by, 'unknown');
+  }
+  assert.equal((await deliver('invoice.payment_succeeded', invoice)).status, 200);
+  assert.equal(stripeState.recoveryLookups, 1);
+  assert.deepEqual(stripeState.chargeLookups, ['ch_paid']);
+});
+
+test('missing, ambiguous, unsuccessful or mismatched payments cannot establish a retry', async () => {
+  for (const scenario of [
+    { chargeMissing: true }, { ambiguous: true }, { intentStatus: 'processing' }, { invoiceCustomer: 'cus_other' },
+  ]) {
+    seed();
+    Object.assign(stripeState, scenario);
+    assert.equal((await declineThenPay()).status, 200);
+    for (const row of sequence()) assert.equal(row.recovered_by, 'unknown');
+    assert.deepEqual(stripeState.chargeLookups, []);
   }
 });
 
