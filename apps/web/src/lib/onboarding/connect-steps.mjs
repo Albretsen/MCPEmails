@@ -10,7 +10,7 @@
  * Wait timings: .../11-live-first-call-detection.md (R2, R3).
  */
 import { deviceClass } from '../acquisition-device.mjs';
-import { chatgptInstallHref, kimiInstallHref } from '../clients/install-links.mjs';
+import { chatgptInstallHref, kimiInstallHref, museInstallHref } from '../clients/install-links.mjs';
 import { PRODUCTION_MCP_URL } from '../clients/mcp-url.mjs';
 
 // ── Vocabulary shared with the server (src/lib/onboarding/assist.ts) ────────
@@ -163,8 +163,8 @@ export function openClientHref(client) {
 /**
  * Where the first prompt goes: { href, typed }, or null for an app no web page
  * opens. `typed` means the link puts the prompt in the chat box, unsent
- * (Claude, ChatGPT, Grok, Kimi). Otherwise the button copies it first and the
- * person pastes it (Muse, Gemini, Perplexity).
+ * (Claude, ChatGPT, Grok, Kimi, Muse). Otherwise the button copies it first and the
+ * person pastes it (Gemini, Perplexity).
  *
  * ChatGPT goes through our listing, which installs the plugin when it is not
  * there yet. The listing connects to production, so on any other server
@@ -182,7 +182,7 @@ export function firstPromptLink(client, prompt, { locale = 'en', mcpUrl = PRODUC
     case 'kimi':
       return { href: kimiInstallHref(prompt, { china: String(locale).startsWith('zh') }), typed: true };
     case 'muse':
-      return { href: 'https://muse.ai/', typed: false };
+      return { href: museInstallHref(prompt), typed: true };
     case 'gemini':
       return { href: 'https://gemini.google.com/app', typed: false };
     case 'perplexity':

@@ -108,7 +108,8 @@ test('Muse gets a copyable connector prompt for the configured host and a web li
   const { view } = await render(t, AddToAiStep, props({ client: 'muse', clientLabel: 'Muse', mcpUrl }));
   const prompt = view.container.querySelector('[data-testid="onb-muse-prompt"] pre').textContent;
   assert.ok(prompt.includes(mcpUrl) && prompt.includes('OAuth') && prompt.includes('Streamable HTTP'));
-  assert.ok(view.container.querySelector('a[href="https://muse.ai/"][target="_blank"]'));
+  const link = view.container.querySelector('a[href^="https://muse.ai/?"][target="_blank"]');
+  assert.equal(new URL(link.href).searchParams.get('prompt'), prompt);
   assert.equal(calls.length, 0);
 });
 

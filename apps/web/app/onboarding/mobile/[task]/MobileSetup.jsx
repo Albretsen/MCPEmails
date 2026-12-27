@@ -7,7 +7,7 @@ import { assistantCopy } from './assistant-copy.mjs';
 import { MobileInbox } from './MobileInbox';
 import { ClientLogo } from '../../../../components/onboarding/ClientLogo';
 import { CopyField } from '../../../../components/onboarding/steps/ConnectParts';
-import { claudeInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
+import { claudeInstallHref, museInstallHref, cursorWebInstallHref, vscodeWebInstallHref } from '@/lib/clients/install-links.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { inboxCountCommand, clineCommand, mobileConfig, museSetupPrompt, desktopSteps, header, createKey, keyAdvice } from '@/lib/onboarding/mobile-guides.mjs';
 import { openClientHref, usesApiKey } from '@/lib/onboarding/connect-steps.mjs';
@@ -47,7 +47,7 @@ function Guide({ client, back, safari, server, existing }) {
   const chat = customChatGPTSetup(client, server, locale);
   const snippet = mobileConfig(client, server);
   const desktop = client === 'cursor' ? cursorWebInstallHref(server) : client === 'vscode' ? vscodeWebInstallHref(server) : null;
-  const link = client === 'claude' ? addClaude : chat?.href ?? openClientHref(client) ?? web;
+  const link = client === 'claude' ? addClaude : client === 'muse' ? museInstallHref(museSetupPrompt(server)) : chat?.href ?? openClientHref(client) ?? web;
   const cli = client === 'curl' ? inboxCountCommand(server) : client === 'cline' ? clineCommand(server) : action?.command;
   const command = cli ?? snippet?.text ?? desktop ?? json ?? server;
   const step = desktopSteps[client] ?? action?.after ?? (desktop ? 'Send this install link to your computer and open it there.' :

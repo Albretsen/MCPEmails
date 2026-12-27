@@ -74,11 +74,12 @@ test('the first prompt opens typed in where a link does that, and is copied for 
   assert.equal(typed('kimi').host, 'www.kimi.ai');
   assert.equal(typed('kimi', { locale: 'zh' }).host, 'www.kimi.com');
   assert.equal(typed('kimi').searchParams.get('prefill_prompt'), prompt);
+  assert.equal(typed('muse').searchParams.get('prompt'), prompt);
   // Nothing is ever sent for the person.
-  for (const id of ['claude', 'chatgpt', 'grok', 'kimi']) assert.doesNotMatch(firstPromptLink(id, prompt)!.href, /auto_?send|submit/i);
+  for (const id of ['claude', 'chatgpt', 'grok', 'kimi', 'muse']) assert.doesNotMatch(firstPromptLink(id, prompt)!.href, /auto_?send|submit/i);
   // The ChatGPT listing connects to production only.
   assert.deepEqual(firstPromptLink('chatgpt', prompt, { mcpUrl: 'https://staging.example.org/api/mcp' }), { href: 'https://chatgpt.com/', typed: false });
-  for (const id of ['muse', 'gemini', 'perplexity']) assert.equal(firstPromptLink(id, prompt)!.typed, false, id);
+  for (const id of ['gemini', 'perplexity']) assert.equal(firstPromptLink(id, prompt)!.typed, false, id);
   for (const id of ['cursor', 'claude_code', 'other', 'curl']) assert.equal(firstPromptLink(id, prompt), null, id);
 });
 
@@ -245,7 +246,7 @@ test('service emails: the right link, the prompt, the client, every locale', () 
   assert.ok(helpStepsEmail('en', 'gemini', app).text.includes(`${app}/docs/gemini\n`));
   const doubao = helpStepsEmail('zh', 'doubao', app);
   assert.ok(doubao.text.includes(`${app}/zh/docs/doubao\n`) && doubao.subject.includes('豆包'));
-  assert.ok(helpStepsEmail('en', 'grok_bot', app).text.includes(`${app}/docs/clients\n`));
+  assert.ok(helpStepsEmail('en', 'grok_bot', app).text.includes(`${app}/docs/grok-bot\n`));
   const morning = morningBriefEmail('de', 'chatgpt');
   assert.ok(morning.text.includes('MCPEmails'));
   assert.notEqual(morning.subject, morningBriefEmail('en', 'chatgpt').subject);
