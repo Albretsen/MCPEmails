@@ -2,7 +2,8 @@
   "_sources": [
     "https://open.work.weixin.qq.com/help2/pc/19886",
     "https://open.work.weixin.qq.com/help2/pc/19902",
-    "https://open.work.weixin.qq.com/help2/pc/19855"
+    "https://open.work.weixin.qq.com/help2/pc/19855",
+    "https://github.com/WecomTeam/wecom-cli"
   ],
   "auth": {
     "method": "mail-password",
@@ -19,8 +20,8 @@
     "eyebrow": "Tencent Exmail + IA",
     "titleLine1": "Connectez Tencent Exmail à Claude,",
     "titleLine2": "Cursor, ChatGPT, tout client MCP",
-    "lead": "Offrez à votre agent IA la boîte Tencent Exmail de votre entreprise. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les serveurs que Tencent publie pour 腾讯企业邮箱.",
-    "answer": "Claude ne peut pas accéder seul à Tencent Exmail. MCPEmails est un serveur MCP hébergé qui le connecte en IMAP sur imap.exmail.qq.com, port 993, en s'authentifiant avec l'adresse complète de votre boîte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Le mot de passe à utiliser dépend d'un seul réglage. Si la connexion sécurisée (安全登录) est activée, les logiciels de messagerie ont besoin d'un mot de passe réservé aux clients, généré dans le webmail. Si elle est désactivée, le mot de passe de la boîte fonctionne. Votre administrateur doit aussi autoriser le service IMAP. Une boîte est gratuite, pour toujours.",
+    "lead": "Offrez à votre agent IA la boîte Tencent Exmail de votre entreprise. Lisez, recherchez, envoyez, répondez, planifiez et organisez le courrier en IMAP avec les serveurs que Tencent publie pour 腾讯企业邮箱, que Tencent appelle aussi 企业微信邮箱.",
+    "answer": "En décembre 2026, l'outil de Tencent pour ce courrier est wecom-cli, l'outil en ligne de commande de WeCom, qui le lit et l'envoie ; si vous ne travaillez que dans un terminal ou un outil de développement, il suffit. MCPEmails est un serveur MCP hébergé indépendant qui connecte Tencent Exmail en IMAP sur imap.exmail.qq.com, port 993, en s'authentifiant avec l'adresse complète de votre boîte, pour que Claude, Cursor ou tout client MCP puisse lire, rechercher, envoyer et organiser ce courrier. Le mot de passe à utiliser dépend d'un seul réglage. Si la connexion sécurisée (安全登录) est activée, les logiciels de messagerie ont besoin d'un mot de passe réservé aux clients, généré dans le webmail. Si elle est désactivée, le mot de passe de la boîte fonctionne. Votre administrateur doit aussi autoriser le service IMAP. Une boîte est gratuite, pour toujours.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "Mot de passe de la boîte ou mot de passe réservé aux clients",
     "meta2": "E-mails récupérés en direct, jamais stockés"
@@ -67,13 +68,13 @@
   ],
   "limits": [
     "Tencent limite un message à 50 Mo, pièces jointes ordinaires comprises.",
-    "L'envoi vers l'extérieur est plafonné par organisation : 500 messages par jour avec l'édition de base, et 200 par jour multipliés par le nombre de comptes achetés avec l'édition professionnelle. Le quota est partagé entre tous les membres.",
+    "L'envoi vers l'extérieur est compté pour toute l'organisation, et le quota est partagé entre tous les membres : l'envoi en masse d'un seul membre consomme donc le quota de tous. Le courrier adressé aux collègues et aux contacts qui vous ont écrit n'est pas compté. Consultez votre administrateur avant un envoi en masse vers des adresses externes.",
     "Le serveur annonce MOVE et IDLE : déplacer un message ne prend donc qu'une commande."
   ],
   "faq": [
     {
       "q": "Claude fonctionne-t-il avec Tencent Exmail ?",
-      "a": "Pas seul. Claude n'a pas de connecteur Tencent Exmail intégré et ne peut pas ouvrir seul une connexion IMAP. Connecter un serveur MCP comme MCPEmails à la boîte en IMAP donne à Claude accès à ce courrier, et la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
+      "a": "Oui, par un serveur MCP. Claude n'a pas de connecteur Tencent Exmail intégré en décembre 2026. L'outil officiel de Tencent pour ce courrier est l'outil en ligne de commande de WeCom (github.com/WecomTeam/wecom-cli), qui le lit et l'envoie depuis un terminal ou un outil de développement, et il suffit si c'est là que vous travaillez. Pour utiliser la boîte dans Claude, connectez un serveur MCP comme MCPEmails en IMAP ; la même connexion fonctionne depuis Cursor, ChatGPT et les autres clients MCP."
     },
     {
       "q": "Quels sont les réglages IMAP et SMTP de Tencent Exmail ?",

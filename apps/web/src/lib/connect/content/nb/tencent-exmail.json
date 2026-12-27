@@ -2,7 +2,8 @@
   "_sources": [
     "https://open.work.weixin.qq.com/help2/pc/19886",
     "https://open.work.weixin.qq.com/help2/pc/19902",
-    "https://open.work.weixin.qq.com/help2/pc/19855"
+    "https://open.work.weixin.qq.com/help2/pc/19855",
+    "https://github.com/WecomTeam/wecom-cli"
   ],
   "auth": {
     "method": "mail-password",
@@ -19,8 +20,8 @@
     "eyebrow": "Tencent Exmail + AI",
     "titleLine1": "Koble Tencent Exmail til Claude,",
     "titleLine2": "Cursor, ChatGPT og enhver MCP-klient",
-    "lead": "Gi AI-agenten din firmaets Tencent Exmail-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med serverne Tencent publiserer for 腾讯企业邮箱.",
-    "answer": "Claude når ikke Tencent Exmail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.exmail.qq.com port 993 og autentiserer med hele adressen til postkassen din, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Hvilket passord som virker, avhenger av én innstilling. Er Secure Login (安全登录) på, trenger e-postprogrammer et klientspesifikt passord som genereres i nettpostkassen. Er den av, virker postkassepassordet. Administratoren din må også tillate IMAP-tjenesten. Én innboks er gratis, for alltid.",
+    "lead": "Gi AI-agenten din firmaets Tencent Exmail-innboks. Les, søk, send, svar, planlegg og organiser e-post via IMAP med serverne Tencent publiserer for 腾讯企业邮箱, som Tencent også kaller 企业微信邮箱.",
+    "answer": "Per desember 2026 er Tencents eget verktøy for denne e-posten WeComs kommandolinjeverktøy wecom-cli, som leser og sender den; jobber du bare i en terminal eller et utviklerverktøy, er det nok. MCPEmails er en uavhengig hostet MCP-server som kobler Tencent Exmail til via IMAP på imap.exmail.qq.com port 993 og autentiserer med hele adressen til postkassen din, slik at Claude, Cursor eller enhver MCP-klient kan lese, søke, sende og organisere den e-posten. Hvilket passord som virker, avhenger av én innstilling. Er Secure Login (安全登录) på, trenger e-postprogrammer et klientspesifikt passord som genereres i nettpostkassen. Er den av, virker postkassepassordet. Administratoren din må også tillate IMAP-tjenesten. Én innboks er gratis, for alltid.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Postkassepassord eller klientspesifikt passord",
     "meta2": "E-post hentes direkte, lagres aldri"
@@ -67,13 +68,13 @@
   ],
   "limits": [
     "Tencent begrenser en enkelt melding til 50 MB inkludert vanlige vedlegg.",
-    "Ekstern sending har et tak per organisasjon: 500 meldinger om dagen i basisutgaven, og 200 om dagen ganget med antall kjøpte kontoer i profesjonell utgave. Kvoten deles av alle medlemmer.",
+    "Ekstern sending telles for hele organisasjonen, og kvoten deles av alle medlemmer, så en massekjøring fra ett medlem bruker opp kvoten for alle. E-post til kolleger og til kontakter som har skrevet til deg, telles ikke. Spør administratoren din før en masseutsendelse til eksterne adresser.",
     "Serveren annonserer MOVE og IDLE, så flytting av en melding tar én kommando."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med Tencent Exmail?",
-      "a": "Ikke på egen hånd. Claude har ingen innebygd kobling for Tencent Exmail og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til postkassen via IMAP, får Claude tilgang til den e-posten, og samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
+      "a": "Ja, gjennom en MCP-server. Claude har ingen innebygd kobling for Tencent Exmail per desember 2026. Tencents offisielle verktøy for denne e-posten er WeComs kommandolinjeverktøy (github.com/WecomTeam/wecom-cli), som leser og sender den fra en terminal eller et utviklerverktøy, og det er nok hvis du jobber der. Vil du bruke postkassen i Claude, kobler du til en MCP-server som MCPEmails via IMAP; samme tilkobling fungerer fra Cursor, ChatGPT og andre MCP-klienter."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for Tencent Exmail?",

@@ -28,7 +28,7 @@
   },
   "method": {
     "title": "Cómo se conecta Sina Mail: IMAP, un código de autorización y un servidor muy callado",
-    "body": "Sina ofrece IMAP en <code>imap.sina.com</code> en el puerto 993 sobre TLS implícito, y SMTP en <code>smtp.sina.com</code> en el puerto 465. Los buzones gratuitos se reparten entre dominios, y los nombres de servidor siguen al dominio y no a la cuenta: Sina documenta <code>imap.sina.cn</code> para las direcciones <code>@sina.cn</code> y una familia de servidores <code>vip</code> aparte para los buzones VIP de pago. Aquí solo se confirmó mediante una conexión TLS real el par <code>sina.com</code> de arriba, así que toma los demás de las propias páginas de ayuda de Sina. La autenticación usa un <b>客户端授权码</b>, un código de autorización de cliente de 16 caracteres formado por letras y dígitos. Sina afirma sin rodeos que, una vez activado el código, la contraseña de inicio de sesión ya no se puede usar para la verificación POP, IMAP o SMTP en ningún cliente. El propio servidor es inusualmente escueto, lo que importa más de lo que parece y se explica más abajo."
+    "body": "Sina ofrece IMAP en <code>imap.sina.com</code> en el puerto 993 sobre TLS implícito, y SMTP en <code>smtp.sina.com</code> en el puerto 465. Los buzones gratuitos se reparten entre dominios, y los nombres de servidor siguen al dominio y no a la cuenta: Sina documenta <code>imap.sina.cn</code> para las direcciones <code>@sina.cn</code> y una familia de servidores <code>vip</code> aparte para los buzones VIP de pago. Aquí solo se confirmó mediante una conexión TLS real el par <code>sina.com</code> de arriba; los demás nombres de servidor, que figuran en las preguntas de más abajo, proceden de las propias páginas de ayuda de Sina. La autenticación usa un <b>客户端授权码</b>, un código de autorización de cliente de 16 caracteres formado por letras y dígitos. Sina afirma sin rodeos que, una vez activado el código, la contraseña de inicio de sesión ya no se puede usar para la verificación POP, IMAP o SMTP en ningún cliente. El propio servidor es inusualmente escueto, lo que importa más de lo que parece y se explica más abajo."
   },
   "setup": [
     {
@@ -51,7 +51,7 @@
   "gotchas": [
     {
       "h": "El servidor IMAP de Sina anuncia dos capacidades y nada más",
-      "p": "El saludo de <code>imap.sina.com</code> es <code>[CAPABILITY IMAP4rev1 ID]</code>. Esa es la lista completa. No se ofrece ningún mecanismo de autenticación antes del inicio de sesión y falta <code>SASL-IR</code>, así que la autenticación en un solo paso que envía las credenciales junto con el comando <code>AUTHENTICATE</code> se rechaza con un <code>BAD</code> a secas y sin explicación. Un cliente que lee la línea de capacidades para decidir cómo iniciar sesión concluye que no hay ninguna forma admitida de hacerlo y se detiene. Lo que funciona es el comando IMAP <code>LOGIN</code> normal con tu código de autorización, y un intercambio en dos pasos cuando hace falta un mecanismo. MCPEmails detecta el <code>BAD</code> a secas y reintenta en dos pasos, así que esto está resuelto, pero es la razón de que otras herramientas IMAP informen de un fallo con Sina que parece de credenciales incorrectas."
+      "p": "El saludo de <code>imap.sina.com</code> es <code>[CAPABILITY IMAP4rev1 ID]</code>. Esa es la lista completa. No se ofrece ningún mecanismo de autenticación, y el servidor rechaza de plano el comando <code>AUTHENTICATE</code> con <code>BAD AUTHENTICATE not support</code>, por muy correcto que sea el código. Un cliente que lee la línea de capacidades para decidir cómo iniciar sesión concluye que no hay ninguna forma admitida de hacerlo y se detiene. Lo único que funciona es el comando IMAP <code>LOGIN</code> normal sobre TLS con tu código de autorización. MCPEmails inicia sesión en Sina con <code>LOGIN</code>, así que esto está resuelto, pero es la razón de que otras herramientas IMAP informen de un fallo con Sina que parece de credenciales incorrectas."
     },
     {
       "h": "Generar el código no es lo mismo que activar el servicio",
@@ -63,7 +63,7 @@
     },
     {
       "h": "sina.com, sina.cn y los buzones VIP son tres familias de servidores distintas",
-      "p": "Sina publica un conjunto de servidores para las direcciones gratuitas <code>@sina.com</code>, otro para las direcciones gratuitas <code>@sina.cn</code> y un tercero para los buzones VIP de pago. Los nombres solo se diferencian por un sufijo, lo que hace fácil confundirlos y escribirlos mal. Apuntar una dirección <code>sina.cn</code> al servidor <code>sina.com</code> falla como un error de autenticación y no de enrutamiento, así que el síntoma te devuelve a revisar el código, que nunca fue el problema."
+      "p": "Sina publica un conjunto de servidores para las direcciones gratuitas <code>@sina.com</code>, otro para las direcciones gratuitas <code>@sina.cn</code> y un tercero para los buzones VIP de pago. Los nombres se parecen, lo que hace fácil confundirlos y escribirlos mal. Apuntar una dirección <code>sina.cn</code> al servidor <code>sina.com</code> falla como un error de autenticación y no de enrutamiento, así que el síntoma te devuelve a revisar el código, que nunca fue el problema."
     }
   ],
   "limits": [
@@ -90,7 +90,7 @@
     },
     {
       "q": "¿Usa una dirección sina.cn estos ajustes?",
-      "a": "No. Sina usa nombres de servidor distintos para los buzones gratuitos sina.cn y para los buzones VIP de pago, que se diferencian de los de sina.com por un sufijo. Toma los servidores exactos para tu dominio de las propias páginas de ayuda de Sina y luego conecta el buzón en MCPEmails como una cuenta IMAP y SMTP normal. El requisito del código de autorización es el mismo en los tres."
+      "a": "No. Un buzón sina.cn usa imap.sina.cn y smtp.sina.cn, y un buzón VIP de pago usa imap.vip.sina.com y smtp.vip.sina.com. Conecta el buzón en MCPEmails como una cuenta IMAP y SMTP normal con los servidores de su dominio. El requisito del código de autorización es el mismo en los tres."
     },
     {
       "q": "¿Se almacena mi correo de Sina en sus servidores?",

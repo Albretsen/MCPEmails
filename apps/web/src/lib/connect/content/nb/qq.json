@@ -2,7 +2,11 @@
   "_sources": [
     "https://help.mail.qq.com/detail/106/985",
     "https://cloud.tencent.com/developer/article/2457378",
-    "https://www.laifa.xin/en/youxiang/106-tengxun-qqyouxiang-tencent-personal-email"
+    "https://www.laifa.xin/en/youxiang/106-tengxun-qqyouxiang-tencent-personal-email",
+    "https://help.mail.qq.com/detail/108/1087",
+    "https://help.mail.qq.com/detail/108/1091",
+    "https://help.mail.qq.com/detail/0/1088",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector"
   ],
   "auth": {
     "method": "app-password",
@@ -20,14 +24,14 @@
     "titleLine1": "Koble QQ Mail til Claude,",
     "titleLine2": "Cursor, ChatGPT, enhver MCP-klient",
     "lead": "Gi AI-agenten din en ekte QQ-postkasse. Les, søk, send, svar, planlegg og organiser e-post via IMAP med en Tencent-autorisasjonskode, i alle MCP-klienter i stedet for bare én.",
-    "answer": "Claude når ikke QQ Mail på egen hånd. MCPEmails er en hostet MCP-server som kobler til via IMAP på imap.qq.com port 993 og autentiserer med autorisasjonskoden på 16 tegn (授权码) som Tencent utsteder for tredjepartsklienter, i stedet for QQ-passordet ditt. Du må slå på POP3/IMAP/SMTP-tjenesten i QQ Mail og generere den koden før noen klient kan logge inn, og samme kode dekker både @qq.com-adressen og @foxmail.com-aliaset ditt. Én innboks er gratis.",
+    "answer": "Tencent driver en offisiell MCP-server for personlige QQ-postkasser, og WorkBuddy har en QQ Mail-kobling som leser omtrent den siste måneden med e-post (per desember 2026). MCPEmails er en uavhengig hostet MCP-server som kobler QQ Mail til via IMAP på imap.qq.com port 993 og autentiserer med autorisasjonskoden på 16 tegn (授权码) som Tencent utsteder for tredjepartsklienter, i stedet for QQ-passordet ditt. Du må slå på POP3/IMAP/SMTP-tjenesten i QQ Mail og generere den koden før noen klient kan logge inn, og samme kode dekker både @qq.com-adressen og @foxmail.com-aliaset ditt. Én innboks er gratis.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "Autorisasjonskode på 16 tegn, ikke passordet ditt",
     "meta2": "E-post hentes direkte, lagres aldri"
   },
   "method": {
     "title": "Slik kobler QQ Mail seg til: IMAP og en autorisasjonskode på 16 tegn",
-    "body": "QQ Mail tilbyr IMAP på <code>imap.qq.com</code> port 993 over TLS, og SMTP på <code>smtp.qq.com</code> port 465, også med implisitt TLS. Tencent lar ikke en e-postklient autentisere med QQ-kontopassordet ditt. Du slår på POP3/IMAP/SMTP-tjenesten i QQ Mail, og Tencent genererer en <b>授权码</b>, en autorisasjonskode på 16 tegn som fungerer som passord for alle tredjepartsklienter og API-er du kobler til. Foxmail er ikke en egen tjeneste: et <code>@foxmail.com</code>-alias er den samme Tencent-postkassen, nådd på de samme to vertsnavnene med den samme koden."
+    "body": "QQ Mail tilbyr IMAP på <code>imap.qq.com</code> port 993 over TLS, og SMTP på <code>smtp.qq.com</code> port 465, også med implisitt TLS. Tencent lar ikke en e-postklient autentisere med QQ-kontopassordet ditt. Du slår på POP3/IMAP/SMTP-tjenesten i QQ Mail, og Tencent genererer en <b>授权码</b>, en autorisasjonskode på 16 tegn som fungerer som passord for alle tredjepartsklienter og API-er du kobler til. Foxmail er ikke en egen tjeneste: et <code>@foxmail.com</code>-alias er den samme Tencent-postkassen, nådd på de samme to vertsnavnene med den samme koden. Per desember 2026 finnes det også to offisielle veier. Tencent driver en MCP-server for personlige QQ-postkasser på <code>https://api.mail.qq.com/mcp</code> som leser, sender og sletter e-post etter at du har logget inn; vi har ikke funnet noen offentlig uttalelse fra Tencent om hvilke AI-apper som kan bruke den. WorkBuddy har en innebygd QQ Mail-kobling som leser omtrent den siste måneden med e-post. Fungerer en av dem i appen din, og én QQ-postkasse med nyere e-post er alt du trenger, er det nok. MCPEmails dekker eldre e-post, flere postkasser bak én adresse, godkjenning før sending, regler og påminnelser, i enhver app som støtter eksterne MCP-servere."
   },
   "setup": [
     {
@@ -40,7 +44,7 @@
     },
     {
       "h": "Generer 授权码 og lim den inn i MCPEmails",
-      "p": "Med tjenesten på klikker du 生成授权码 (generer autorisasjonskode) og fullfører identitetssjekken Tencent ber om, som er enten QQ-passordet ditt eller en skanning fra QQ- eller WeChat-appen. Tencent viser koden på 16 tegn én gang og viser den ikke igjen. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele QQ-adressen din og lim koden inn i passordfeltet. Vertene er forhåndsutfylt."
+      "p": "Med tjenesten på klikker du 生成授权码 (generer autorisasjonskode) og fullfører identitetssjekken QQ Mail viser. Tencents hjelp nevner en SMS fra den tilknyttede telefonen, QQ-passordet eller en skanning med mobil-QQ, og en WeChat-skanning for en postkasse som er knyttet til WeChat. Tencent viser koden på 16 tegn én gang og viser den ikke igjen. Kopier den, velg IMAP / SMTP i MCPEmails, skriv inn hele QQ-adressen din og lim koden inn i passordfeltet. Vertene er forhåndsutfylt."
     },
     {
       "h": "Test tilgangen",
@@ -50,7 +54,7 @@
   "gotchas": [
     {
       "h": "QQ-passordet ditt avvises med vilje, og feilen ser ut som en skrivefeil",
-      "p": "Tencent krever autorisasjonskoden for alle tredjepartsklienter, så sender du QQ-kontopassordet, får du en autentiseringsfeil som ser nøyaktig ut som et feil passord. På SMTP-siden kommer den tilbake som en <code>535</code>-feil. Dette er uten sammenligning den vanligste grunnen til at en QQ Mail-tilkobling feiler, og uansett hvor mange ganger du skriver kontopassordet på nytt, hjelper det ikke. Generer 授权码 og bruk den i stedet."
+      "p": "Tencent krever autorisasjonskoden for alle tredjepartsklienter, så sender du QQ-kontopassordet, får du en autentiseringsfeil som ser nøyaktig ut som et feil passord. På SMTP-siden kommer den tilbake som en <code>535</code>-feil. Dette er uten sammenligning den vanligste grunnen til at en QQ Mail-tilkobling feiler, og uansett hvor mange ganger du skriver kontopassordet på nytt, hjelper det ikke. Generer 授权码 og bruk den i stedet. En tilkobling som virket og så sluttet, har som regel en annen årsak: Tencents hjelp sier at alle autorisasjonskoder opphører samtidig når du endrer QQ-passordet. Generer en ny kode og koble innboksen til på nytt i MCPEmails."
     },
     {
       "h": "@qq.com og @foxmail.com er én postkasse og én kode",
@@ -64,12 +68,12 @@
   "limits": [
     "Tencent publiserer ingen SMTP-sendegrense per postkasse. En håndfull meldinger om dagen er helt vanlig, men en massekjøring fra en nygenerert autorisasjonskode kan utløse risikokontroller som setter utgående e-post på pause en stund.",
     "QQs SMTP-server annonserer en maksimal meldingsstørrelse på omtrent 70 MB, så en videresending med vedlegg større enn det avvises ved sending i stedet for å settes i kø.",
-    "imap.qq.com og smtp.qq.com betjenes fra det kinesiske fastlandet. Hver forespørsel agenten din gjør, krysser den forbindelsen, så et søk i en stor postkasse fra utenfor Kina er målbart tregere enn samme søk mot en europeisk eller nordamerikansk vert."
+    "收取选项 (hentealternativer) i QQ Mail kan begrense tredjepartsklienter til nyere e-post, og Tencents hjelp foreslår omtrent den siste måneden. Med den innstillingen på viser IMAP bare det tidsrommet, også til MCPEmails. Utvid det der hvis agenten din skal lese eldre e-post."
   ],
   "faq": [
     {
       "q": "Fungerer Claude med QQ Mail?",
-      "a": "Ikke direkte. Claude har ingen innebygd QQ Mail-kobling og kan ikke åpne en IMAP-tilkobling selv. Kobler du en MCP-server som MCPEmails til QQ-postkassen din, får Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer i Cursor og andre MCP-klienter."
+      "a": "Ja. Claude har ingen innebygd QQ Mail-kobling per desember 2026, så den når postkassen gjennom en MCP-server. Tencent driver en offisiell server for personlige QQ-postkasser på https://api.mail.qq.com/mcp; vi har ikke funnet noen offentlig uttalelse fra Tencent om hvilke AI-apper som kan bruke den. WorkBuddy har sin egen QQ Mail-kobling, som leser omtrent den siste måneden med e-post. MCPEmails er en uavhengig MCP-server: koblet til QQ-postkassen din via IMAP gir den Claude tilgang til å lese, søke, sende, svare, videresende, planlegge og organisere, og samme tilkobling fungerer i Cursor og andre MCP-klienter."
     },
     {
       "q": "Hva er IMAP- og SMTP-innstillingene for QQ Mail?",
@@ -77,11 +81,11 @@
     },
     {
       "q": "Hvor får jeg autorisasjonskoden for QQ Mail?",
-      "a": "I QQ Mail på nettet åpner du 设置, så 账号与安全 og 安全设置, og slår på POP3/IMAP/SMTP-tjenesten. Tencent tilbyr så 生成授权码 og ber deg bekrefte identiteten med QQ-passordet ditt eller en skanning fra QQ- eller WeChat-appen. Koden på 16 tegn vises én gang, så kopier den før du lukker dialogen."
+      "a": "I QQ Mail på nettet åpner du 设置, så 账号与安全 og 安全设置, og slår på POP3/IMAP/SMTP-tjenesten. Tencent tilbyr så 生成授权码 og ber deg bekrefte identiteten slik siden viser: en SMS fra den tilknyttede telefonen, QQ-passordet eller en skanning med mobil-QQ, eller en WeChat-skanning for en postkasse som er knyttet til WeChat. Koden på 16 tegn vises én gang, så kopier den før du lukker dialogen."
     },
     {
       "q": "Hvorfor blir QQ Mail-passordet mitt avvist?",
-      "a": "To grunner, i denne rekkefølgen: POP3/IMAP/SMTP-tjenesten er fortsatt slått av i innstillingene i QQ Mail, eller du bruker QQ-kontopassordet i stedet for autorisasjonskoden. Tencent blokkerer kontopassordet for tredjepartsklienter uansett sikkerhetsinnstillinger, og feilen som følger, ser identisk ut som et feilskrevet passord."
+      "a": "To grunner, i denne rekkefølgen: POP3/IMAP/SMTP-tjenesten er fortsatt slått av i innstillingene i QQ Mail, eller du bruker QQ-kontopassordet i stedet for autorisasjonskoden. Tencent blokkerer kontopassordet for tredjepartsklienter uansett sikkerhetsinnstillinger, og feilen som følger, ser identisk ut som et feilskrevet passord. Virket tilkoblingen før og sluttet så, sjekk om du har endret QQ-passordet: Tencents hjelp sier at det avslutter alle autorisasjonskoder samtidig, så generer en ny."
     },
     {
       "q": "Virker dette med en Foxmail-adresse?",

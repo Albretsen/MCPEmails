@@ -2,7 +2,11 @@
   "_sources": [
     "https://help.mail.qq.com/detail/106/985",
     "https://cloud.tencent.com/developer/article/2457378",
-    "https://www.laifa.xin/en/youxiang/106-tengxun-qqyouxiang-tencent-personal-email"
+    "https://www.laifa.xin/en/youxiang/106-tengxun-qqyouxiang-tencent-personal-email",
+    "https://help.mail.qq.com/detail/108/1087",
+    "https://help.mail.qq.com/detail/108/1091",
+    "https://help.mail.qq.com/detail/0/1088",
+    "https://www.workbuddy.cn/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector"
   ],
   "auth": {
     "method": "app-password",
@@ -20,14 +24,14 @@
     "titleLine1": "Conecta QQ Mail a Claude,",
     "titleLine2": "Cursor, ChatGPT, cualquier cliente MCP",
     "lead": "Dale a tu agente de IA un buzón de QQ real. Lee, busca, envía, responde, programa y organiza correo por IMAP con un código de autorización de Tencent, en todos los clientes MCP y no solo en uno.",
-    "answer": "Claude no puede acceder a QQ Mail por sí solo. MCPEmails es un servidor MCP alojado que lo conecta por IMAP en imap.qq.com, puerto 993, autenticándose con el código de autorización de 16 caracteres (授权码) que Tencent emite para clientes de terceros, y no con tu contraseña de QQ. Tienes que activar el servicio POP3/IMAP/SMTP dentro de QQ Mail y generar ese código antes de que ningún cliente pueda iniciar sesión, y el mismo código sirve tanto para tu dirección @qq.com como para tu alias @foxmail.com. Una bandeja es gratis.",
+    "answer": "Tencent tiene un servidor MCP oficial para los buzones personales de QQ, y WorkBuddy tiene un conector de correo de QQ que lee aproximadamente el último mes de correo (a diciembre de 2026). MCPEmails es un servidor MCP alojado e independiente que conecta QQ Mail por IMAP en imap.qq.com, puerto 993, autenticándose con el código de autorización de 16 caracteres (授权码) que Tencent emite para clientes de terceros, y no con tu contraseña de QQ. Tienes que activar el servicio POP3/IMAP/SMTP dentro de QQ Mail y generar ese código antes de que ningún cliente pueda iniciar sesión, y el mismo código sirve tanto para tu dirección @qq.com como para tu alias @foxmail.com. Una bandeja es gratis.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "Código de autorización de 16 caracteres, no tu contraseña",
     "meta2": "El correo se obtiene en vivo, nunca se almacena"
   },
   "method": {
     "title": "Cómo se conecta QQ Mail: IMAP y un código de autorización de 16 caracteres",
-    "body": "QQ Mail sirve IMAP en <code>imap.qq.com</code>, puerto 993, sobre TLS, y SMTP en <code>smtp.qq.com</code>, puerto 465, también con TLS implícito. Tencent no deja que un cliente de correo se autentique con la contraseña de tu cuenta de QQ. Activas el servicio POP3/IMAP/SMTP dentro de QQ Mail y Tencent genera un <b>授权码</b>, un código de autorización de 16 caracteres que hace de contraseña para cada cliente de terceros y cada API que conectes. Foxmail no es un servicio aparte: un alias <code>@foxmail.com</code> es el mismo buzón de Tencent, al que se llega por los mismos dos nombres de servidor y con el mismo código."
+    "body": "QQ Mail sirve IMAP en <code>imap.qq.com</code>, puerto 993, sobre TLS, y SMTP en <code>smtp.qq.com</code>, puerto 465, también con TLS implícito. Tencent no deja que un cliente de correo se autentique con la contraseña de tu cuenta de QQ. Activas el servicio POP3/IMAP/SMTP dentro de QQ Mail y Tencent genera un <b>授权码</b>, un código de autorización de 16 caracteres que hace de contraseña para cada cliente de terceros y cada API que conectes. Foxmail no es un servicio aparte: un alias <code>@foxmail.com</code> es el mismo buzón de Tencent, al que se llega por los mismos dos nombres de servidor y con el mismo código. A diciembre de 2026 hay además dos vías oficiales. Tencent tiene un servidor MCP para los buzones personales de QQ en <code>https://api.mail.qq.com/mcp</code> que lee, envía y elimina correo después de que inicies sesión; no encontramos ninguna declaración pública de Tencent sobre qué aplicaciones de IA pueden usarlo. WorkBuddy tiene un conector de correo de QQ integrado que lee aproximadamente el último mes de correo. Si alguno de los dos funciona en tu aplicación y solo necesitas un buzón de QQ con correo reciente, es suficiente. MCPEmails cubre el correo más antiguo, varios buzones tras una sola dirección, la aprobación antes de enviar, las reglas y los recordatorios, en cualquier aplicación que admita un servidor MCP remoto."
   },
   "setup": [
     {
@@ -40,7 +44,7 @@
     },
     {
       "h": "Genera el 授权码 y pégalo en MCPEmails",
-      "p": "Con el servicio activado, haz clic en 生成授权码 (generar código de autorización) y completa la verificación de identidad que pide Tencent, que es tu contraseña de QQ o un escaneo desde la app de QQ o de WeChat. Tencent muestra el código de 16 caracteres una sola vez y no vuelve a mostrarlo. Cópialo, elige IMAP / SMTP en MCPEmails, introduce tu dirección de QQ completa y pega el código en el campo de contraseña. Los servidores ya vienen rellenados."
+      "p": "Con el servicio activado, haz clic en 生成授权码 (generar código de autorización) y completa la verificación de identidad que muestra QQ Mail. La ayuda de Tencent menciona un SMS desde el teléfono vinculado, la contraseña de QQ o un escaneo con QQ móvil, y un escaneo con WeChat para un buzón vinculado a WeChat. Tencent muestra el código de 16 caracteres una sola vez y no vuelve a mostrarlo. Cópialo, elige IMAP / SMTP en MCPEmails, introduce tu dirección de QQ completa y pega el código en el campo de contraseña. Los servidores ya vienen rellenados."
     },
     {
       "h": "Prueba el acceso",
@@ -50,7 +54,7 @@
   "gotchas": [
     {
       "h": "Tu contraseña de QQ se rechaza a propósito, y el error parece una errata",
-      "p": "Tencent exige el código de autorización para todos los clientes de terceros, así que enviar la contraseña de tu cuenta de QQ produce un fallo de autenticación que parece exactamente una contraseña incorrecta. En el lado SMTP vuelve como un error <code>535</code>. Es con diferencia el motivo más común por el que falla una conexión con QQ Mail, y por mucho que vuelvas a escribir la contraseña de la cuenta no se va a arreglar. Genera el 授权码 y usa eso."
+      "p": "Tencent exige el código de autorización para todos los clientes de terceros, así que enviar la contraseña de tu cuenta de QQ produce un fallo de autenticación que parece exactamente una contraseña incorrecta. En el lado SMTP vuelve como un error <code>535</code>. Es con diferencia el motivo más común por el que falla una conexión con QQ Mail, y por mucho que vuelvas a escribir la contraseña de la cuenta no se va a arreglar. Genera el 授权码 y usa eso. Una conexión que funcionaba y dejó de hacerlo suele tener otra causa: la ayuda de Tencent dice que cambiar tu contraseña de QQ anula todos los códigos de autorización a la vez. Genera un código nuevo y vuelve a conectar la bandeja en MCPEmails."
     },
     {
       "h": "@qq.com y @foxmail.com son un solo buzón y un solo código",
@@ -64,12 +68,12 @@
   "limits": [
     "Tencent no publica un límite de envío SMTP por buzón. Unos pocos mensajes al día no llaman la atención, pero un envío masivo desde un código de autorización recién generado puede activar controles de riesgo que pausan el correo saliente durante un tiempo.",
     "El servidor SMTP de QQ anuncia un tamaño máximo de mensaje de unos 70 MB, así que un reenvío con adjuntos más grandes se rechaza en el momento del envío en lugar de quedar en cola.",
-    "imap.qq.com y smtp.qq.com se sirven desde China continental. Cada petición que hace tu agente cruza ese enlace, así que una búsqueda en un buzón grande desde fuera de China es notablemente más lenta que la misma búsqueda contra un servidor europeo o norteamericano."
+    "La opción 收取选项 (opciones de recepción) de QQ Mail puede limitar los clientes de terceros al correo reciente, y la ayuda de Tencent sugiere aproximadamente el último mes. Con ese ajuste activado, IMAP solo muestra ese intervalo, también a MCPEmails. Amplíalo ahí si tu agente debe leer correo más antiguo."
   ],
   "faq": [
     {
       "q": "¿Claude funciona con QQ Mail?",
-      "a": "No directamente. Claude no tiene un conector integrado para QQ Mail y no puede abrir una conexión IMAP por sí mismo. Conectar un servidor MCP como MCPEmails a tu buzón de QQ le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona en Cursor y otros clientes MCP."
+      "a": "Sí. Claude no tiene un conector integrado para QQ Mail a diciembre de 2026, así que llega al buzón a través de un servidor MCP. Tencent tiene uno oficial para los buzones personales de QQ en https://api.mail.qq.com/mcp; no encontramos ninguna declaración pública de Tencent sobre qué aplicaciones de IA pueden usarlo. WorkBuddy tiene su propio conector de correo de QQ, que lee aproximadamente el último mes de correo. MCPEmails es un servidor MCP independiente: conectado a tu buzón de QQ por IMAP, le da a Claude acceso para leer, buscar, enviar, responder, reenviar, programar y organizar, y la misma conexión funciona en Cursor y otros clientes MCP."
     },
     {
       "q": "¿Cuál es la configuración IMAP y SMTP de QQ Mail?",
@@ -77,11 +81,11 @@
     },
     {
       "q": "¿Dónde consigo el código de autorización de QQ Mail?",
-      "a": "En QQ Mail en la web, abre 设置, luego 账号与安全 y 安全设置, y activa el servicio POP3/IMAP/SMTP. Tencent te ofrece entonces 生成授权码 y te pide confirmar tu identidad con tu contraseña de QQ o un escaneo desde la app de QQ o de WeChat. El código de 16 caracteres aparece una sola vez, así que cópialo antes de cerrar el cuadro de diálogo."
+      "a": "En QQ Mail en la web, abre 设置, luego 账号与安全 y 安全设置, y activa el servicio POP3/IMAP/SMTP. Tencent te ofrece entonces 生成授权码 y te pide confirmar tu identidad de la forma que muestra la página: un SMS desde el teléfono vinculado, la contraseña de QQ o un escaneo con QQ móvil, o un escaneo con WeChat para un buzón vinculado a WeChat. El código de 16 caracteres aparece una sola vez, así que cópialo antes de cerrar el cuadro de diálogo."
     },
     {
       "q": "¿Por qué se rechaza mi contraseña de QQ Mail?",
-      "a": "Por dos motivos, en este orden: el servicio POP3/IMAP/SMTP sigue desactivado en la configuración de QQ Mail, o estás usando la contraseña de tu cuenta de QQ en lugar del código de autorización. Tencent bloquea la contraseña de la cuenta para los clientes de terceros sea cual sea tu configuración de seguridad, y el fallo resultante es idéntico al de una contraseña mal escrita."
+      "a": "Por dos motivos, en este orden: el servicio POP3/IMAP/SMTP sigue desactivado en la configuración de QQ Mail, o estás usando la contraseña de tu cuenta de QQ en lugar del código de autorización. Tencent bloquea la contraseña de la cuenta para los clientes de terceros sea cual sea tu configuración de seguridad, y el fallo resultante es idéntico al de una contraseña mal escrita. Si la conexión funcionaba y dejó de hacerlo, comprueba si cambiaste tu contraseña de QQ: la ayuda de Tencent dice que eso anula todos los códigos de autorización a la vez, así que genera uno nuevo."
     },
     {
       "q": "¿Funciona con una dirección de Foxmail?",

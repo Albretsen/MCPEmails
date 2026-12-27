@@ -49,7 +49,7 @@
     },
     {
       "h": "Connectez dans les deux minutes",
-      "p": "La fenêtre d'approbation MCPEmails peut s'ouvrir d'elle-même juste après l'installation. Sinon, cliquez sur <b>Connect</b>, dans la boîte de dialogue <b>MCPEmails installed</b> ou sur la page du plugin, dans la section <b>App</b>. Dans la fenêtre <code>mcpemails.com</code>, connectez-vous et choisissez la lecture seule ou un niveau plus large. Toutes vos boîtes connectées sont sélectionnées par défaut. Pour que Kimi n'en utilise qu'une, modifiez ce choix ici avant d'approuver, ou plus tard dans le tableau de bord MCPEmails, sous Clés API. Kimi attend deux minutes, puis affiche <b>Connection failed. Please try again.</b> Dans ce cas, cliquez une nouvelle fois sur <b>Connect</b>."
+      "p": "La fenêtre d'approbation MCPEmails peut s'ouvrir d'elle-même juste après l'installation. Sinon, cliquez sur <b>Connect</b>, dans la boîte de dialogue <b>MCPEmails installed</b> ou sur la page du plugin, dans la section <b>App</b>. Dans la fenêtre <code>mcpemails.com</code>, connectez-vous. Pour Kimi, la page s'ouvre sur <b>Accès complet</b>, qui inclut la suppression d'e-mails. <b>Standard</b> suffit pour rechercher, lire, rédiger des brouillons et envoyer, et <b>Lecture seule</b> pour rechercher et lire. Toutes vos boîtes connectées sont sélectionnées par défaut. Pour que Kimi n'en utilise qu'une, modifiez ce choix ici avant d'approuver, ou plus tard dans le tableau de bord MCPEmails, sous Clés API. Kimi attend deux minutes, puis affiche <b>Connection failed. Please try again.</b> Dans ce cas, cliquez une nouvelle fois sur <b>Connect</b>."
     },
     {
       "h": "Utilisez-le dans une conversation",

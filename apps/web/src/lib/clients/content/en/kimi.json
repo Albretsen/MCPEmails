@@ -49,7 +49,7 @@
     },
     {
       "h": "Connect within two minutes",
-      "p": "The MCPEmails approval window may open by itself right after you install. If it does not, click <b>Connect</b>, either in the <b>MCPEmails installed</b> dialog or under <b>App</b> on the plugin's page. In the window on <code>mcpemails.com</code>, sign in and choose read-only or a wider level. All your connected inboxes are selected by default: to let Kimi use only one mailbox, change that here before you approve, or later in the MCPEmails dashboard under API Keys. Kimi waits two minutes and then shows <b>Connection failed. Please try again.</b> If you see that, click <b>Connect</b> once more."
+      "p": "The MCPEmails approval window may open by itself right after you install. If it does not, click <b>Connect</b>, either in the <b>MCPEmails installed</b> dialog or under <b>App</b> on the plugin's page. In the window on <code>mcpemails.com</code>, sign in. For Kimi the page opens on <b>Full access</b>, which includes deleting mail. <b>Standard</b> is enough to search, read, draft and send, and <b>Read-only</b> to search and read. All your connected inboxes are selected by default: to let Kimi use only one mailbox, change that here before you approve, or later in the MCPEmails dashboard under API Keys. Kimi waits two minutes and then shows <b>Connection failed. Please try again.</b> If you see that, click <b>Connect</b> once more."
     },
     {
       "h": "Use it in a chat",
