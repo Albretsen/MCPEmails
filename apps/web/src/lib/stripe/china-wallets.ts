@@ -23,10 +23,12 @@
  * PERSONAL_PASS_ENABLED=off still wins: no pass on sale means nothing to pay
  * for.
  *
- * ONE CURRENCY PER SESSION. Stripe must not convert a wallet session to the
- * buyer's own currency. Converted to CNY for a buyer in China, or to NOK for
- * one behind a Norwegian VPN, the $29 page has no Alipay left on it (Stripe
- * sandbox, 2026-12-27), and nothing in the created session says so.
+ * ONE CURRENCY PER SESSION. A wallet session names its currency and is never
+ * converted, since a VPN can place the buyer in any country. Stripe refuses a
+ * price in yuan in a session that names EUR. And converted to CNY for a buyer
+ * in China, or to NOK for one behind a Norwegian VPN, the $29 page has no
+ * Alipay left on it, and nothing in the created session says so (both seen in
+ * the Stripe sandbox, 2026-12-27).
  *
  * WHY CNY IS NOT A CURRENCY OPTION, as BRL, JPY and INR are. An option can
  * never be removed from a Stripe price, and Stripe then localizes Chinese
@@ -204,11 +206,11 @@ export async function chinaPassSessionParams(
   // See ONE CURRENCY PER SESSION above.
   const adaptive_pricing = { enabled: false };
   if (!chargesCny(mode)) {
-    // The pass price also carries BRL, JPY and INR, hence the currency too.
     return { currency: 'usd', allowed_payment_method_types, adaptive_pricing };
   }
   const { product } = await stripe.prices.retrieve(priceId);
   return {
+    currency: 'cny',
     line_items: [
       {
         price_data: {

@@ -195,6 +195,8 @@ const BRL_PRICED = new Set<string>();
 const INR_PRICED = new Set<string>();
 /** Price ids the Stripe mock reports a JPY currency option for (Japan tests). */
 const JPY_PRICED = new Set<string>();
+/** Price ids the Stripe mock reports a EUR currency option for. */
+const EUR_PRICED = new Set<string>();
 
 /** The Stripe calls a successful checkout makes, so a test can prove one happened. */
 const sessionsCreated: Array<Record<string, unknown>> = [];
@@ -405,7 +407,7 @@ nodeMock.module('@/lib/stripe/client', {
           unit_amount: id.startsWith('price_addon') ? 300 : 1500,
           product: `prod_of_${id}`,
           // Brazil (brl.ts): a price in BRL_PRICED carries a BRL option.
-          ...(BRL_PRICED.has(id) || JPY_PRICED.has(id) || INR_PRICED.has(id)
+          ...(BRL_PRICED.has(id) || JPY_PRICED.has(id) || INR_PRICED.has(id) || EUR_PRICED.has(id)
             ? {
                 currency: 'usd',
                 currency_options: {
@@ -414,6 +416,7 @@ nodeMock.module('@/lib/stripe/client', {
                   ...(JPY_PRICED.has(id) ? { jpy: { unit_amount: 1480 } } : {}),
                   // India (inr.ts): paise.
                   ...(INR_PRICED.has(id) ? { inr: { unit_amount: 49900 } } : {}),
+                  ...(EUR_PRICED.has(id) ? { eur: { unit_amount: 2900 } } : {}),
                 },
               }
             : {}),
@@ -3411,7 +3414,7 @@ test('China, cny: CNY 199 on the pass product, both wallets, no adaptive pricing
     assert.deepEqual(params.adaptive_pricing, { enabled: false });
     // `allowed_payment_method_types` cannot be combined with a configuration.
     assert.equal('payment_method_configuration' in params, false);
-    assert.equal('currency' in params, false);
+    assert.equal(params.currency, 'cny');
     assert.equal((params.metadata as Record<string, string>).experiment_arm, 'china');
     assert.deepEqual(rows, [{ stage: 'pass_checkout_started', failure: undefined }]);
   });
@@ -3447,19 +3450,31 @@ test('China: the time zone alone is enough, and only a mainland one', async () =
   });
 });
 
-test('China wins over another local currency, so the fallback is always USD', async () => {
-  BRL_PRICED.clear();
-  BRL_PRICED.add('price_pass_3m');
-  activeMethods = { methods: ['card', 'pix'], inactive: 'refused' };
-  try {
-    await withSwitches({ STRIPE_CHINA_WALLETS: 'cny', STRIPE_BRL_PRICES: 'true' }, async () => {
-      const { result } = await captureLogs(() => passCheckout({ country: 'BR', timeZone: 'Asia/Shanghai' }));
-      assert.equal('currency' in result.sessionsCreated[0], false);
-      assert.deepEqual(result.sessionsCreated[0].allowed_payment_method_types, ['card']);
-    });
-  } finally {
-    BRL_PRICED.clear();
-    activeMethods = null;
+test('China wins over the currency of the country a VPN ends in, also in the fallback', async () => {
+  for (const [country, priced, priceSwitch] of [
+    ['BR', BRL_PRICED, 'STRIPE_BRL_PRICES'],
+    ['DE', EUR_PRICED, 'STRIPE_EUR_PRICES'],
+  ] as const) {
+    priced.clear();
+    priced.add('price_pass_3m');
+    const buyer = { country, timeZone: 'Asia/Shanghai' };
+    try {
+      for (const [mode, currency] of [['usd', 'usd'], ['wechat', 'cny'], ['cny', 'cny']]) {
+        await withSwitches({ STRIPE_CHINA_WALLETS: mode, [priceSwitch]: 'true' }, async () => {
+          // Stripe refuses a price in yuan in a session that names another currency.
+          assert.equal((await passCheckout(buyer)).sessionsCreated[0].currency, currency, `${country} ${mode}`);
+
+          activeMethods = { methods: ['card', 'pix'], inactive: 'refused' };
+          const { result } = await captureLogs(() => passCheckout(buyer));
+          activeMethods = null;
+          assert.equal('currency' in result.sessionsCreated[0], false, `${country} ${mode}: the fallback is USD`);
+          assert.deepEqual(result.sessionsCreated[0].allowed_payment_method_types, ['card']);
+        });
+      }
+    } finally {
+      priced.clear();
+      activeMethods = null;
+    }
   }
 });
 

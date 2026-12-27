@@ -158,6 +158,7 @@ test('usd keeps the price and adds Alipay, held in dollars, without asking Strip
 test('cny is inline price data on the pass product, with both wallets and no adaptive pricing', async () => {
   const fake = (product: unknown) => ({ prices: { retrieve: async (id: string) => ({ id, product }) } }) as never;
   const expected = {
+    currency: 'cny',
     line_items: [{ price_data: { currency: 'cny', unit_amount: 19900, product: 'prod_pass' }, quantity: 1 }],
     allowed_payment_method_types: ['card', 'alipay', 'wechat_pay'],
     payment_method_options: { wechat_pay: { client: 'web' } },
