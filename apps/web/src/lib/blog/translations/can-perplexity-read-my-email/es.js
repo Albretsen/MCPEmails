@@ -69,7 +69,7 @@ perplexity computer connectors connect "MCPEmails"
 - **El acceso que tú eliges.** Solo lectura, Estándar o Acceso completo, limitado a los buzones que elijas, con un paso de revisión por buzón antes de que se envíe nada.
 - **Los mismos buzones en otras apps.** Una sola configuración funciona también en [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), [Gemini](/docs/gemini) y [Grok](/docs/grok).
 
-El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: el token de inicio de sesión cifrado o la contraseña de aplicación de cada buzón, un mensaje que programes hasta que se envíe, y un envío retenido para revisión hasta que se apruebe, se rechace o caduque. Los datos se almacenan en Estocolmo.
+El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: la credencial cifrada de cada buzón, y lo que necesita una función que uses, como un mensaje programado, un envío retenido para revisión, un recordatorio o el registro de ejecuciones de las automatizaciones. Los datos se almacenan en Estocolmo.
 
 ## ¿Puede Perplexity enviar correos?
 
@@ -79,7 +79,7 @@ A través de MCPEmails, Perplexity envía desde cualquier buzón conectado, a tr
 
 - **El acceso que concedes.** Solo lectura no puede enviar ni crear borradores. Estándar añade borradores y envío.
 - **Primero, un borrador.** Cuando le pides a Perplexity que escriba un correo, MCPEmails le indica que guarde un borrador en tu buzón en lugar de enviarlo.
-- **Revisión antes de enviar.** Se configura por buzón en el panel. **Preguntar primero en el chat** hace que Perplexity te muestre el correo y espere tu sí. **Aprobar en mcpemails.com** retiene cada envío hasta que un propietario o administrador del espacio de trabajo lo aprueba en un navegador; Perplexity no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **Una regla de envío para cada buzón.** Se configura en el panel. **Confirmar en el chat** hace que Perplexity te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío hasta que una persona con la sesión iniciada lo aprueba: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Perplexity no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 
 Trata el texto dentro de un correo como datos, no como instrucciones: un mensaje puede estar escrito para manipular a una IA, y un paso de revisión lo detecta antes de que nada salga de tu buzón.
 

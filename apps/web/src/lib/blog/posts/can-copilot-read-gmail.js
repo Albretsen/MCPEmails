@@ -62,7 +62,7 @@ This is the Copilot at copilot.com, in Windows and in the iPhone and Android app
 
 Microsoft describes finding and retrieving emails and contact details. Its page does not mention drafting or sending Gmail from Copilot.
 
-The list is fixed. The page describes no way to add another mail service, a server address or a custom connector, so MCPEmails cannot be added to the personal Copilot app.
+The list is fixed. The page describes no way to add another mail service, a server address or a custom connector, so MCPEmails [cannot be added to the personal Copilot app](/docs/copilot).
 
 ## Copilot in Outlook
 
@@ -94,7 +94,7 @@ GitHub Copilot is the coding assistant in VS Code, Visual Studio, the GitHub Cop
 2. In VS Code, open the Command Palette and run **Chat: Open Customizations**. Select **MCP Servers**, then **Add Server (+)**, choose **HTTP**, paste \`https://mcpemails.com/api/mcp\` and name it \`mcpemails\`. Select **Global**, then **Copilot Global**.
 3. Approve the sign-in prompt and choose in the browser what Copilot may do: **Read-only**, **Standard** (adds drafts and sending) or **Full access**.
 
-In Copilot CLI the same thing is two lines:
+In [Copilot CLI](/docs/copilot-cli) the same thing is two lines:
 
 \`\`\`
 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
@@ -103,7 +103,7 @@ copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 
 The first line runs in your shell. The second runs inside \`copilot\`, if \`/mcp\` shows that the server needs a sign-in.
 
-Two things to know. In Visual Studio, the tools of a new server start switched off, so turn them on. On Copilot Business and Enterprise, the policy **MCP servers in Copilot** is off until an admin turns it on. The [VS Code setup page](/docs/vscode) covers the editor in detail.
+Two things to know. In Visual Studio, the tools of a new server start switched off, so turn them on. On Copilot Business and Enterprise, the policy **MCP servers in Copilot** is off until an admin turns it on. The setup pages for [GitHub Copilot](/docs/github-copilot) and [VS Code](/docs/vscode) have each step.
 
 ## Yahoo, iCloud and other mailboxes
 
@@ -113,7 +113,7 @@ The same split applies to mail outside Gmail:
 - **Copilot in the new Outlook for Windows** also covers Yahoo and iCloud accounts, under the subscription rule above. Microsoft's page names those three account types and no other IMAP mailbox.
 - **GitHub Copilot and Copilot Studio** reach any mailbox you connect to MCPEmails: [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com](/connect/outlook), [work Microsoft 365](/connect/office365), [Fastmail](/connect/fastmail) and any mailbox that speaks [IMAP and SMTP](/connect/imap), several at once.
 
-Through MCPEmails, mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted sign-in token or app password for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Through MCPEmails, mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ## Can Copilot send Gmail?
 
@@ -123,7 +123,7 @@ Through MCPEmails, in GitHub Copilot or a Copilot Studio agent, Copilot can send
 
 - **The access you grant.** Read-only cannot send or draft. Standard adds drafts and sending.
 - **Drafts first.** When you ask Copilot to write an email, MCPEmails tells it to save a draft in your mailbox instead of sending it.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Copilot show you the email and wait for your yes. **Approve on mcpemails.com** holds every send until a workspace owner or admin approves it in a browser; Copilot cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Copilot show you the email and wait for your yes. **Review before sending** holds every send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. Copilot cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 
 ## FAQ
 

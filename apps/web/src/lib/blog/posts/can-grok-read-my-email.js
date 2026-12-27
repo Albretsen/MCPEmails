@@ -120,7 +120,7 @@ Grok Bot is a separate product from the Grok chat. It is on the Premium, Super a
 - **Phone:** ask the Bot to add the MCP server by its URL, then tap **Authorize** and sign in.
 - **With a link:** [this prompt link](https://cursor.com/grok-bot/link/v1/prompt?text=Add%20this%20MCP%20server%20as%20a%20custom%20connector%20named%20MCPEmails%3A%20https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) opens a page with a button that opens Grok Bot with the request filled in as a message. Nothing is sent until you send it, and it needs the Grok Bot app and a primary Bot.
 
-On a team, an admin's MCP policy can block a server. In the terminal, Grok Build adds the same server with \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\`; then type \`/mcps\` inside \`grok\`, select the server and press \`i\` to sign in.
+The [Grok Bot setup page](/docs/grok-bot) has each step. On a team, an admin's MCP policy can block a server. In the terminal, Grok Build adds the same server with \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\`; then type \`/mcps\` inside \`grok\`, select the server and press \`i\` to sign in.
 
 ## Can Grok send emails?
 

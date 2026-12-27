@@ -66,7 +66,7 @@ Det finnes én guide per postkasse: [Yahoo Mail i Muse](/connect/yahoo/muse), [i
 - **Tilgang du velger.** Skrivebeskyttet, Standard eller Full tilgang, begrenset til postkassene du velger, med et gjennomgangssteg per postkasse før noe sendes.
 - **De samme postkassene i andre apper.** Ett oppsett fungerer også i [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), [Gemini](/docs/gemini) og [Grok](/docs/grok).
 
-E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: det krypterte innloggingstokenet eller app-passordet for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper. Data lagres i Stockholm.
+E-posten hentes direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, og det en funksjon du bruker, trenger, for eksempel en planlagt melding, en sending som venter på gjennomgang, en påminnelse eller kjøreloggen for automatiseringer. Data lagres i Stockholm.
 
 ## Kan Muse sende e-post?
 
@@ -74,7 +74,7 @@ Gjennom MCPEmails, ja, fra hvilken som helst tilkoblet postkasse, gjennom den po
 
 - **Tilgangen du gir.** Skrivebeskyttet kan ikke sende eller lage utkast. Standard legger til utkast og sending.
 - **Utkast først.** Når du ber Muse skrive en e-post, ber MCPEmails den lagre et utkast i postkassen din i stedet for å sende.
-- **Gjennomgang før sending.** Stilles inn per postkasse i dashbordet. **Spør i chatten først** får Muse til å vise deg e-posten og vente på ja fra deg. **Godkjenn på mcpemails.com** holder tilbake hver sending til en eier eller administrator av arbeidsområdet godkjenner den i en nettleser; Muse kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **En senderegel for hver postkasse.** Stilles inn i dashbordet. **Bekreft i chatten** får Muse til å vise deg e-posten og vente på ja fra deg. **Se gjennom før sending** holder tilbake hver sending til en innlogget person godkjenner den: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. Muse kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 - **Muses eget spørsmål.** Muse ber deg tillate hver verktøyforespørsel, med mindre du har valgt Always allow.
 
 Vil du vite hva Muses egne koblinger for Gmail og Outlook Mail får gjøre, åpner du koblingen i Muse under **Settings**, **Connectors**.

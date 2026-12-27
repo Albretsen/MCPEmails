@@ -20,7 +20,7 @@ Gemeint ist der Copilot auf copilot.com, in Windows und in den Apps für iPhone 
 
 Microsoft beschreibt das Finden und Abrufen von E-Mails und Kontaktdaten. Die Seite erwähnt nicht, dass Copilot Gmail-Entwürfe anlegt oder Gmail sendet.
 
-Die Liste ist fest. Die Seite beschreibt keinen Weg, einen weiteren E-Mail-Dienst, eine Serveradresse oder einen eigenen Konnektor hinzuzufügen. MCPEmails lässt sich der privaten Copilot-App also nicht hinzufügen.
+Die Liste ist fest. Die Seite beschreibt keinen Weg, einen weiteren E-Mail-Dienst, eine Serveradresse oder einen eigenen Konnektor hinzuzufügen. MCPEmails lässt sich [der privaten Copilot-App also nicht hinzufügen](/docs/copilot).
 
 ## Copilot in Outlook
 
@@ -52,7 +52,7 @@ GitHub Copilot ist der Coding-Assistent in VS Code, Visual Studio, der GitHub-Co
 2. Öffnen Sie in VS Code die Befehlspalette und führen Sie **Chat: Open Customizations** aus. Wählen Sie **MCP Servers**, dann **Add Server (+)**, wählen Sie **HTTP**, fügen Sie \`https://mcpemails.com/api/mcp\` ein und nennen Sie den Server \`mcpemails\`. Wählen Sie **Global**, dann **Copilot Global**.
 3. Bestätigen Sie die Anmeldeaufforderung und legen Sie im Browser fest, was Copilot darf: **Nur-Lese-Zugriff**, **Standard** (dazu Entwürfe und Senden) oder **Vollzugriff**.
 
-In der Copilot CLI sind das zwei Zeilen:
+In der [Copilot CLI](/docs/copilot-cli) sind das zwei Zeilen:
 
 \`\`\`
 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
@@ -61,7 +61,7 @@ copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 
 Die erste Zeile läuft in Ihrer Shell. Die zweite läuft in \`copilot\`, falls \`/mcp\` anzeigt, dass der Server eine Anmeldung braucht.
 
-Zwei Dinge sollten Sie wissen. In Visual Studio sind die Tools eines neuen Servers zunächst ausgeschaltet, schalten Sie sie also ein. In Copilot Business und Enterprise ist die Richtlinie **MCP servers in Copilot** aus, bis ein Admin sie einschaltet. Die [Einrichtungsseite für VS Code](/docs/vscode) behandelt den Editor im Detail.
+Zwei Dinge sollten Sie wissen. In Visual Studio sind die Tools eines neuen Servers zunächst ausgeschaltet, schalten Sie sie also ein. In Copilot Business und Enterprise ist die Richtlinie **MCP servers in Copilot** aus, bis ein Admin sie einschaltet. Auf den Einrichtungsseiten für [GitHub Copilot](/docs/github-copilot) und [VS Code](/docs/vscode) steht jeder Schritt.
 
 ## Yahoo, iCloud und andere Postfächer
 
@@ -71,7 +71,7 @@ Dieselbe Aufteilung gilt für E-Mails außerhalb von Gmail:
 - **Copilot im neuen Outlook für Windows** deckt auch Yahoo- und iCloud-Konten ab, nach der Abonnement-Regel oben. Microsofts Seite nennt diese drei Kontotypen und kein anderes IMAP-Postfach.
 - **GitHub Copilot und Copilot Studio** erreichen jedes Postfach, das Sie mit MCPEmails verbinden: [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com](/connect/outlook), [geschäftliches Microsoft 365](/connect/office365), [Fastmail](/connect/fastmail) und jedes Postfach, das [IMAP und SMTP](/connect/imap) spricht, auch mehrere gleichzeitig.
 
-Über MCPEmails werden E-Mails für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: das verschlüsselte Anmeldetoken oder App-Passwort jedes Postfachs, eine geplante Nachricht bis zu ihrem Versand und ein zur Prüfung zurückgehaltener Versand, bis er freigegeben oder abgelehnt wird oder abläuft. Die Daten werden in Stockholm gespeichert.
+Über MCPEmails werden E-Mails für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, ein zur Prüfung zurückgehaltener Versand, eine Erinnerung oder das Ausführungsprotokoll der Automatisierungen. Die Daten werden in Stockholm gespeichert.
 
 ## Kann Copilot Gmail senden?
 
@@ -81,7 +81,7 @@ Für die Copilot-App beschreibt Microsofts Seite das Finden und Abrufen von E-Ma
 
 - **Der Zugriff, den Sie gewähren.** Nur-Lese-Zugriff kann weder senden noch Entwürfe anlegen. Standard fügt Entwürfe und Senden hinzu.
 - **Zuerst ein Entwurf.** Wenn Sie Copilot bitten, eine E-Mail zu schreiben, weist MCPEmails es an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden.
-- **Vor dem Senden prüfen.** Wird im Dashboard pro Postfach eingestellt. **Zuerst im Chat fragen** lässt Copilot Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Auf mcpemails.com freigeben** hält jedes Senden zurück, bis ein Inhaber oder Admin des Workspace es im Browser freigibt; Copilot kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Wird im Dashboard eingestellt. **Im Chat bestätigen** lässt Copilot Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jedes Senden zurück, bis eine angemeldete Person es freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Copilot kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 
 ## FAQ
 

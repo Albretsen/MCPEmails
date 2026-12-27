@@ -20,7 +20,7 @@ Il s'agit du Copilot de copilot.com, de Windows et des applications iPhone et An
 
 Microsoft décrit la recherche et la récupération d'e-mails et de coordonnées. Sa page ne mentionne ni la rédaction ni l'envoi de messages Gmail depuis Copilot.
 
-La liste est fixe. La page ne décrit aucun moyen d'ajouter un autre service de messagerie, une adresse de serveur ou un connecteur personnalisé : MCPEmails ne peut donc pas être ajouté à l'application Copilot personnelle.
+La liste est fixe. La page ne décrit aucun moyen d'ajouter un autre service de messagerie, une adresse de serveur ou un connecteur personnalisé : MCPEmails [ne peut donc pas être ajouté à l'application Copilot personnelle](/docs/copilot).
 
 ## Copilot dans Outlook
 
@@ -52,7 +52,7 @@ GitHub Copilot est l'assistant de programmation de VS Code, de Visual Studio, de
 2. Dans VS Code, ouvrez la Command Palette et lancez **Chat: Open Customizations**. Sélectionnez **MCP Servers**, puis **Add Server (+)**, choisissez **HTTP**, collez \`https://mcpemails.com/api/mcp\` et nommez-le \`mcpemails\`. Sélectionnez **Global**, puis **Copilot Global**.
 3. Approuvez la demande de connexion et choisissez dans le navigateur ce que Copilot peut faire : **Lecture seule**, **Standard** (ajoute les brouillons et l'envoi) ou **Accès complet**.
 
-Dans Copilot CLI, la même chose tient en deux lignes :
+Dans [Copilot CLI](/docs/copilot-cli), la même chose tient en deux lignes :
 
 \`\`\`
 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
@@ -61,7 +61,7 @@ copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 
 La première ligne s'exécute dans votre shell. La seconde s'exécute dans \`copilot\`, si \`/mcp\` indique que le serveur a besoin d'une connexion.
 
-Deux choses à savoir. Dans Visual Studio, les outils d'un nouveau serveur sont désactivés au départ : activez-les. Sur Copilot Business et Enterprise, la stratégie **MCP servers in Copilot** est désactivée jusqu'à ce qu'un administrateur l'active. La [page de configuration de VS Code](/docs/vscode) couvre l'éditeur en détail.
+Deux choses à savoir. Dans Visual Studio, les outils d'un nouveau serveur sont désactivés au départ : activez-les. Sur Copilot Business et Enterprise, la stratégie **MCP servers in Copilot** est désactivée jusqu'à ce qu'un administrateur l'active. Les pages de configuration de [GitHub Copilot](/docs/github-copilot) et de [VS Code](/docs/vscode) détaillent chaque étape.
 
 ## Yahoo, iCloud et les autres boîtes
 
@@ -71,7 +71,7 @@ La même répartition vaut pour le courrier hors Gmail :
 - **Copilot dans le nouvel Outlook pour Windows** couvre aussi les comptes Yahoo et iCloud, avec la règle d'abonnement ci-dessus. La page de Microsoft nomme ces trois types de compte et aucune autre boîte IMAP.
 - **GitHub Copilot et Copilot Studio** atteignent toute boîte que vous connectez à MCPEmails : [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com](/connect/outlook), [Microsoft 365 au travail](/connect/office365), [Fastmail](/connect/fastmail) et toute boîte qui parle [IMAP et SMTP](/connect/imap), plusieurs à la fois.
 
-Avec MCPEmails, les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : le jeton de connexion chiffré ou le mot de passe d'application de chaque boîte, un message planifié jusqu'à son envoi, et un envoi en attente de validation jusqu'à ce qu'il soit approuvé, refusé ou qu'il expire. Les données sont stockées à Stockholm.
+Avec MCPEmails, les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, et ce dont a besoin une fonction que vous utilisez, par exemple un message programmé, un envoi en attente de validation, un rappel ou le journal d'exécution des automatisations. Les données sont stockées à Stockholm.
 
 ## Copilot peut-il envoyer depuis Gmail ?
 
@@ -81,7 +81,7 @@ Avec MCPEmails, dans GitHub Copilot ou un agent Copilot Studio, Copilot peut env
 
 - **L'accès que vous accordez.** Lecture seule ne permet ni d'envoyer ni de rédiger un brouillon. Standard ajoute les brouillons et l'envoi.
 - **Le brouillon d'abord.** Quand vous demandez à Copilot d'écrire un e-mail, MCPEmails lui indique de l'enregistrer comme brouillon dans votre boîte plutôt que de l'envoyer.
-- **Revue avant envoi.** Ce réglage se fait boîte par boîte dans le tableau de bord. **Demander d'abord dans le chat** oblige Copilot à vous montrer l'e-mail et à attendre votre accord. **Approuver sur mcpemails.com** retient chaque envoi jusqu'à ce qu'un propriétaire ou un administrateur de l'espace de travail l'approuve dans un navigateur ; Copilot ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
+- **Une règle d'envoi pour chaque boîte.** Elle se règle dans le tableau de bord. **Confirmer dans le chat** oblige Copilot à vous montrer l'e-mail et à attendre votre accord. **Vérifier avant l’envoi** retient chaque envoi jusqu'à ce qu'une personne connectée l'approuve : le propriétaire de la boîte pour une boîte privée, un propriétaire ou un administrateur de l'espace de travail pour une boîte d'entreprise. Copilot ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
 
 ## FAQ
 

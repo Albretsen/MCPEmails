@@ -1,7 +1,7 @@
 const translation = {
   title: 'Conecta Claude a tu correo: iCloud, Apple Mail, Yahoo, IMAP',
   description:
-    'Cómo conectar Claude a iCloud, Yahoo, Outlook o cualquier bandeja IMAP por MCP, incluidas las cuentas que lees en Apple Mail. Unos dos minutos, sin código, nada almacenado.',
+    'Conecta Claude a iCloud, Yahoo, Outlook o cualquier buzón IMAP por MCP, también las cuentas que lees en Apple Mail. Dos minutos, sin código, nada almacenado.',
   coverAlt:
     'Conecta Claude a Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho y correo IMAP con MCPEmails',
   content: `Para conectar Claude a tu correo, conecta el buzón a MCPEmails una vez, luego añade MCPEmails a Claude con un botón e inicia sesión. Funciona con iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho y cualquier otro buzón IMAP, incluidas las cuentas que lees en Apple Mail. Los conectores propios de Claude cubren Gmail y Microsoft 365; MCPEmails añade los demás proveedores, reúne varios buzones en un mismo chat y te deja exigir aprobación antes de un envío.

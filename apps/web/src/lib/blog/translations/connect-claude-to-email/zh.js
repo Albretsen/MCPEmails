@@ -26,7 +26,7 @@ const translation = {
 
 ## 第 1 步：将收件箱连接到 MCPEmails
 
-在 MCPEmails 控制台中，打开 **收件箱 → 连接收件箱**，然后选择你的服务商。
+在 MCPEmails 控制台中，打开 **邮箱 → 连接邮箱**，然后选择你的服务商。
 
 ### Gmail 与 Google Workspace
 

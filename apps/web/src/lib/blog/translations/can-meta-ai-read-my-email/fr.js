@@ -66,7 +66,7 @@ Il existe un guide par boîte : [Yahoo Mail dans Muse](/connect/yahoo/muse), [iC
 - **L'accès que vous choisissez.** Lecture seule, Standard ou Accès complet, limité aux boîtes que vous choisissez, avec une étape de validation par boîte avant tout envoi.
 - **Les mêmes boîtes dans d'autres applications.** Une seule configuration fonctionne aussi dans [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), [Gemini](/docs/gemini) et [Grok](/docs/grok).
 
-Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : le jeton de connexion chiffré ou le mot de passe d'application de chaque boîte, un message planifié jusqu'à son envoi, et un envoi en attente de validation jusqu'à ce qu'il soit approuvé, refusé ou qu'il expire. Les données sont stockées à Stockholm.
+Les e-mails sont récupérés en direct chez votre fournisseur à chaque requête et ne sont pas stockés. Ce qui est conservé : les identifiants de connexion chiffrés de chaque boîte, et ce dont a besoin une fonction que vous utilisez, par exemple un message programmé, un envoi en attente de validation, un rappel ou le journal d'exécution des automatisations. Les données sont stockées à Stockholm.
 
 ## Muse peut-il envoyer des e-mails ?
 
@@ -74,7 +74,7 @@ Avec MCPEmails, oui, depuis n'importe quelle boîte connectée, via le fournisse
 
 - **L'accès que vous accordez.** Lecture seule ne permet ni d'envoyer ni de rédiger un brouillon. Standard ajoute les brouillons et l'envoi.
 - **Le brouillon d'abord.** Quand vous demandez à Muse d'écrire un e-mail, MCPEmails lui indique de l'enregistrer comme brouillon dans votre boîte plutôt que de l'envoyer.
-- **Revue avant envoi.** Ce réglage se fait boîte par boîte dans le tableau de bord. **Demander d'abord dans le chat** oblige Muse à vous montrer l'e-mail et à attendre votre accord. **Approuver sur mcpemails.com** retient chaque envoi jusqu'à ce qu'un propriétaire ou un administrateur de l'espace de travail l'approuve dans un navigateur ; Muse ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
+- **Une règle d'envoi pour chaque boîte.** Elle se règle dans le tableau de bord. **Confirmer dans le chat** oblige Muse à vous montrer l'e-mail et à attendre votre accord. **Vérifier avant l’envoi** retient chaque envoi jusqu'à ce qu'une personne connectée l'approuve : le propriétaire de la boîte pour une boîte privée, un propriétaire ou un administrateur de l'espace de travail pour une boîte d'entreprise. Muse ne peut pas l'approuver lui-même. Consultez [la validation humaine des e-mails envoyés par une IA](/blog/approve-ai-agent-email-sends).
 - **La question de Muse.** Muse vous demande d'autoriser chaque demande d'outil, sauf si vous avez choisi Always allow.
 
 Pour savoir ce que les connecteurs Gmail et Outlook Mail de Muse peuvent faire, ouvrez le connecteur dans Muse, sous **Settings**, **Connectors**.

@@ -20,7 +20,7 @@ Es el Copilot de copilot.com, de Windows y de las apps para iPhone y Android, us
 
 Microsoft describe buscar y recuperar correos y datos de contacto. Su página no menciona redactar ni enviar correo de Gmail desde Copilot.
 
-La lista es fija. La página no describe ninguna forma de añadir otro servicio de correo, una dirección de servidor o un conector personalizado, así que MCPEmails no se puede añadir a la app personal de Copilot.
+La lista es fija. La página no describe ninguna forma de añadir otro servicio de correo, una dirección de servidor o un conector personalizado, así que MCPEmails [no se puede añadir a la app personal de Copilot](/docs/copilot).
 
 ## Copilot en Outlook
 
@@ -52,7 +52,7 @@ GitHub Copilot es el asistente de programación de VS Code, Visual Studio, la ap
 2. En VS Code, abre la Command Palette y ejecuta **Chat: Open Customizations**. Selecciona **MCP Servers** y luego **Add Server (+)**, elige **HTTP**, pega \`https://mcpemails.com/api/mcp\` y ponle el nombre \`mcpemails\`. Selecciona **Global** y luego **Copilot Global**.
 3. Aprueba el aviso de inicio de sesión y elige en el navegador qué puede hacer Copilot: **Solo lectura**, **Estándar** (añade borradores y envío) o **Acceso completo**.
 
-En Copilot CLI lo mismo son dos líneas:
+En [Copilot CLI](/docs/copilot-cli) lo mismo son dos líneas:
 
 \`\`\`
 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
@@ -61,7 +61,7 @@ copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 
 La primera línea se ejecuta en tu shell. La segunda se ejecuta dentro de \`copilot\`, si \`/mcp\` muestra que el servidor necesita un inicio de sesión.
 
-Dos cosas que conviene saber. En Visual Studio, las herramientas de un servidor nuevo empiezan desactivadas, así que actívalas. En Copilot Business y Enterprise, la directiva **MCP servers in Copilot** está desactivada hasta que un administrador la activa. La [página de configuración de VS Code](/docs/vscode) cubre el editor en detalle.
+Dos cosas que conviene saber. En Visual Studio, las herramientas de un servidor nuevo empiezan desactivadas, así que actívalas. En Copilot Business y Enterprise, la directiva **MCP servers in Copilot** está desactivada hasta que un administrador la activa. Las páginas de configuración de [GitHub Copilot](/docs/github-copilot) y [VS Code](/docs/vscode) tienen cada paso.
 
 ## Yahoo, iCloud y otros buzones
 
@@ -71,7 +71,7 @@ La misma división se aplica al correo que no es de Gmail:
 - **Copilot en el nuevo Outlook para Windows** también cubre las cuentas de Yahoo e iCloud, con la regla de suscripción de arriba. La página de Microsoft nombra esos tres tipos de cuenta y ningún otro buzón IMAP.
 - **GitHub Copilot y Copilot Studio** llegan a cualquier buzón que conectes a MCPEmails: [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com](/connect/outlook), [Microsoft 365 del trabajo](/connect/office365), [Fastmail](/connect/fastmail) y cualquier buzón que hable [IMAP y SMTP](/connect/imap), varios a la vez.
 
-Con MCPEmails, el correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: el token de inicio de sesión cifrado o la contraseña de aplicación de cada buzón, un mensaje que programes hasta que se envíe, y un envío retenido para revisión hasta que se apruebe, se rechace o caduque. Los datos se almacenan en Estocolmo.
+Con MCPEmails, el correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: la credencial cifrada de cada buzón, y lo que necesita una función que uses, como un mensaje programado, un envío retenido para revisión, un recordatorio o el registro de ejecuciones de las automatizaciones. Los datos se almacenan en Estocolmo.
 
 ## ¿Puede Copilot enviar desde Gmail?
 
@@ -81,7 +81,7 @@ A través de MCPEmails, en GitHub Copilot o en un agente de Copilot Studio, Copi
 
 - **El acceso que concedes.** Solo lectura no puede enviar ni crear borradores. Estándar añade borradores y envío.
 - **Primero, un borrador.** Cuando le pides a Copilot que escriba un correo, MCPEmails le indica que guarde un borrador en tu buzón en lugar de enviarlo.
-- **Revisión antes de enviar.** Se configura por buzón en el panel. **Preguntar primero en el chat** hace que Copilot te muestre el correo y espere tu sí. **Aprobar en mcpemails.com** retiene cada envío hasta que un propietario o administrador del espacio de trabajo lo aprueba en un navegador; Copilot no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **Una regla de envío para cada buzón.** Se configura en el panel. **Confirmar en el chat** hace que Copilot te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío hasta que una persona con la sesión iniciada lo aprueba: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Copilot no puede aprobarlo por sí mismo. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 
 ## Preguntas frecuentes
 

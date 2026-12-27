@@ -66,7 +66,7 @@ Há um guia por caixa de correio: [Yahoo Mail no Muse](/connect/yahoo/muse), [iC
 - **O acesso que você escolhe.** Somente leitura, Padrão ou Acesso total, limitado às caixas que você selecionar, com uma etapa de revisão por caixa antes de qualquer envio.
 - **As mesmas caixas em outros apps.** Uma única configuração também funciona no [Claude](/docs/claude), no [ChatGPT](/docs/chatgpt), no [Gemini](/docs/gemini) e no [Grok](/docs/grok).
 
-Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: o token de login ou a senha de app de cada caixa, criptografados, uma mensagem agendada até ser enviada, e um envio retido para revisão até ser aprovado, rejeitado ou expirar. Os dados ficam armazenados em Estocolmo.
+Os e-mails são buscados ao vivo no seu provedor a cada solicitação e não ficam armazenados. O que fica guardado: a credencial criptografada de cada caixa e o que um recurso que você usa precisa, como uma mensagem agendada, um envio retido para revisão, um lembrete ou o histórico de execuções das automações. Os dados ficam armazenados em Estocolmo.
 
 ## O Muse pode enviar e-mails?
 
@@ -74,7 +74,7 @@ Pelo MCPEmails, sim, de qualquer caixa conectada, pelo provedor da própria caix
 
 - **O acesso que você concede.** Somente leitura não envia nem cria rascunhos. Padrão inclui rascunhos e envio.
 - **Rascunho primeiro.** Quando você pede ao Muse para escrever um e-mail, o MCPEmails orienta o Muse a salvar um rascunho na sua caixa em vez de enviar.
-- **Revisar antes de enviar.** Configurado por caixa no painel. **Perguntar no chat primeiro** faz o Muse mostrar o e-mail e esperar o seu sim. **Aprovar no mcpemails.com** retém todo envio até que um proprietário ou administrador do espaço de trabalho aprove em um navegador; o Muse não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
+- **Uma regra de envio para cada caixa.** Definida no painel. **Confirmar no chat** faz o Muse mostrar o e-mail e esperar o seu sim. **Revisar antes de enviar** retém todo envio até que uma pessoa com login feito aprove: o dono da caixa, em uma caixa privada; um proprietário ou admin do espaço de trabalho, em uma caixa da empresa. O Muse não consegue aprovar sozinho. Veja [aprovação humana para envios de e-mail por IA](/blog/approve-ai-agent-email-sends).
 - **A pergunta do próprio Muse.** O Muse pede que você permita cada pedido de ferramenta, a menos que você tenha escolhido Always allow.
 
 Para saber o que os conectores próprios do Muse para Gmail e Outlook Mail podem fazer, abra o conector no Muse em **Settings**, **Connectors**.

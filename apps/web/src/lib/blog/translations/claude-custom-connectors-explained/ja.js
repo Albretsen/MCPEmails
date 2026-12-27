@@ -1,7 +1,7 @@
 const translation = {
   title: 'Claudeのカスタムコネクタとは：対応プラン、追加方法、OAuth、安全性',
   description:
-    'Claudeのカスタムコネクタの仕組み、対応するプランとアプリ、URLでリモートMCPサーバーを追加する手順、ログイン方式、管理者向けの設定、安全に使うための注意点を解説します。',
+    'Claudeのカスタムコネクタとは、「カスタマイズ → コネクタ」からURLで追加するリモートMCPサーバーです。対応するプランとアプリ、追加の手順、ログイン方式、管理者向けの設定、安全に使うための注意点を解説します。',
   coverAlt: 'Claudeのカスタムコネクタの解説：URLでClaudeに追加したリモートMCPサーバー',
   content: `**Claudeのカスタムコネクタとは、[claude.ai/customize/connectors](https://claude.ai/customize/connectors)の「+ 追加 → カスタムコネクタを追加」でURLを貼り付けて追加する、リモートの[Model Context Protocol](https://modelcontextprotocol.io)サーバーです。** Freeプランは1つまで、Pro、Max、Ultraはそれ以上追加でき、TeamとEnterpriseではOwnerが組織に追加します。追加すると、Claudeはチャットの中からそのサーバーのツールを呼び出せるようになります。データベースを読む、チケットを起票する、そしてこのガイドの最後の実例のようにメールを読んだり送ったりすることもできます。
 

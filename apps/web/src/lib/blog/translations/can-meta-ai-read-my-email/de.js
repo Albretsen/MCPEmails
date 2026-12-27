@@ -66,7 +66,7 @@ Für jedes Postfach gibt es eine eigene Anleitung: [Yahoo Mail in Muse](/connect
 - **Zugriff, den Sie festlegen.** Nur-Lese-Zugriff, Standard oder Vollzugriff, beschränkt auf die Postfächer, die Sie auswählen, mit einem Prüfschritt pro Postfach, bevor etwas gesendet wird.
 - **Dieselben Postfächer in anderen Apps.** Eine Einrichtung funktioniert auch in [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), [Gemini](/docs/gemini) und [Grok](/docs/grok).
 
-E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: das verschlüsselte Anmeldetoken oder App-Passwort jedes Postfachs, eine geplante Nachricht bis zu ihrem Versand und ein zur Prüfung zurückgehaltener Versand, bis er freigegeben oder abgelehnt wird oder abläuft. Die Daten werden in Stockholm gespeichert.
+E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, ein zur Prüfung zurückgehaltener Versand, eine Erinnerung oder das Ausführungsprotokoll der Automatisierungen. Die Daten werden in Stockholm gespeichert.
 
 ## Kann Muse E-Mails senden?
 
@@ -74,7 +74,7 @@ E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht ges
 
 - **Der Zugriff, den Sie gewähren.** Nur-Lese-Zugriff kann weder senden noch Entwürfe anlegen. Standard fügt Entwürfe und Senden hinzu.
 - **Zuerst ein Entwurf.** Wenn Sie Muse bitten, eine E-Mail zu schreiben, weist MCPEmails es an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden.
-- **Vor dem Senden prüfen.** Wird im Dashboard pro Postfach eingestellt. **Zuerst im Chat fragen** lässt Muse Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Auf mcpemails.com freigeben** hält jedes Senden zurück, bis ein Inhaber oder Admin des Workspace es im Browser freigibt; Muse kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Wird im Dashboard eingestellt. **Im Chat bestätigen** lässt Muse Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jedes Senden zurück, bis eine angemeldete Person es freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Muse kann es nicht selbst freigeben. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 - **Die eigene Rückfrage von Muse.** Muse bittet Sie, jede Tool-Anfrage zu erlauben, sofern Sie nicht Always allow gewählt haben.
 
 Was die eigenen Konnektoren von Muse für Gmail und Outlook Mail dürfen, sehen Sie, wenn Sie den Konnektor in Muse unter **Settings**, **Connectors** öffnen.

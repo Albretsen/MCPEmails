@@ -1,7 +1,7 @@
 const translation = {
   title: 'Claudeでメールを読む・送信することはできる？メールボックス別に解説',
   description:
-    'GmailとOutlookなら、Claude純正のコネクタで可能です。Yahoo、iCloud、IMAPのメールボックスや複数のプロバイダーをまとめて使うには、MCPサーバーが必要です。',
+    'Claudeでメールを読む・送信することはできます。GmailとOutlookはClaude純正のコネクタで使えます。Yahoo、iCloud、IMAPのメールボックスや、複数のプロバイダーをまとめて使う場合は、MCPサーバーが必要です。',
   coverAlt:
     'Gmail、Microsoft 365、Yahoo、iCloud、IMAPのメールボックスでメールを読み、送信するClaude',
   content: `**はい。Claudeは、接続したどのメールボックスでも、メールを読むことも送信することもできます。** GmailとOutlookはClaude純正のコネクタで接続でき、読み取り、検索、送信ができます。Yahoo、iCloud、IMAPホスト上の会社のメールボックス、または複数のプロバイダーを1つのチャットで使う場合は、MCPEmailsのようなMCPサーバーが必要です。

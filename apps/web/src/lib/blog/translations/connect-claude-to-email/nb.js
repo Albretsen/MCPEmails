@@ -1,7 +1,7 @@
 const translation = {
   title: 'Koble Claude til e-posten: iCloud, Apple Mail, Yahoo, IMAP',
   description:
-    'Slik kobler du Claude til iCloud, Yahoo, Outlook eller en hvilken som helst IMAP-innboks via MCP, også kontoene du leser i Apple Mail. Rundt to minutter, ingen kode, ingenting lagres.',
+    'Koble Claude til iCloud, Yahoo, Outlook eller en annen IMAP-innboks via MCP, også kontoene du leser i Apple Mail. To minutter, ingen kode, ingenting lagres.',
   coverAlt:
     'Koble Claude til Gmail, Outlook, iCloud, Fastmail, Yahoo, Zoho og IMAP-e-post med MCPEmails',
   content: `For å koble Claude til e-posten din kobler du postkassen til MCPEmails én gang, legger deretter MCPEmails til i Claude med én knapp og logger inn. Det fungerer med iCloud, Yahoo, Outlook, Gmail, Fastmail, Zoho og alle andre IMAP-postkasser, også kontoer du leser i Apple Mail. Claudes egne connectors dekker Gmail og Microsoft 365. MCPEmails legger til de andre leverandørene, samler flere postkasser i én samtale og lar deg kreve godkjenning før noe sendes.

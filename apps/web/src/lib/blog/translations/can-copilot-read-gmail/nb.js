@@ -20,7 +20,7 @@ Dette er Copilot på copilot.com, i Windows og i appene for iPhone og Android, b
 
 Microsoft beskriver å finne og hente e-poster og kontaktopplysninger. Siden nevner ikke å skrive utkast eller sende Gmail fra Copilot.
 
-Listen er fast. Siden beskriver ingen måte å legge til en annen e-posttjeneste, en serveradresse eller en egendefinert kobling, så MCPEmails kan ikke legges til i den personlige Copilot-appen.
+Listen er fast. Siden beskriver ingen måte å legge til en annen e-posttjeneste, en serveradresse eller en egendefinert kobling, så MCPEmails [kan ikke legges til i den personlige Copilot-appen](/docs/copilot).
 
 ## Copilot i Outlook
 
@@ -52,7 +52,7 @@ GitHub Copilot er kodeassistenten i VS Code, Visual Studio, GitHub Copilot-appen
 2. I VS Code åpner du Command Palette og kjører **Chat: Open Customizations**. Velg **MCP Servers** og deretter **Add Server (+)**, velg **HTTP**, lim inn \`https://mcpemails.com/api/mcp\` og gi den navnet \`mcpemails\`. Velg **Global** og deretter **Copilot Global**.
 3. Godkjenn innloggingsforespørselen og velg i nettleseren hva Copilot får gjøre: **Skrivebeskyttet**, **Standard** (legger til utkast og sending) eller **Full tilgang**.
 
-I Copilot CLI er det samme to linjer:
+I [Copilot CLI](/docs/copilot-cli) er det samme to linjer:
 
 \`\`\`
 copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
@@ -61,7 +61,7 @@ copilot mcp add --transport http mcpemails https://mcpemails.com/api/mcp
 
 Den første linjen kjører i skallet ditt. Den andre kjører inne i \`copilot\`, hvis \`/mcp\` viser at serveren trenger en innlogging.
 
-To ting å vite. I Visual Studio starter verktøyene til en ny server avslått, så slå dem på. På Copilot Business og Enterprise er policyen **MCP servers in Copilot** av til en administrator slår den på. [Oppsettsiden for VS Code](/docs/vscode) dekker editoren i detalj.
+To ting å vite. I Visual Studio starter verktøyene til en ny server avslått, så slå dem på. På Copilot Business og Enterprise er policyen **MCP servers in Copilot** av til en administrator slår den på. Oppsettsidene for [GitHub Copilot](/docs/github-copilot) og [VS Code](/docs/vscode) har hvert steg.
 
 ## Yahoo, iCloud og andre postkasser
 
@@ -71,7 +71,7 @@ Den samme inndelingen gjelder e-post utenfor Gmail:
 - **Copilot i nye Outlook for Windows** dekker også Yahoo- og iCloud-kontoer, etter abonnementsregelen over. Microsofts side nevner de tre kontotypene og ingen andre IMAP-postkasser.
 - **GitHub Copilot og Copilot Studio** når alle postkasser du kobler til MCPEmails: [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Outlook.com](/connect/outlook), [Microsoft 365 på jobb](/connect/office365), [Fastmail](/connect/fastmail) og alle postkasser som snakker [IMAP og SMTP](/connect/imap), flere på én gang.
 
-Gjennom MCPEmails hentes e-posten direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: det krypterte innloggingstokenet eller app-passordet for hver postkasse, en melding du har planlagt frem til den blir sendt, og en sending som venter på gjennomgang frem til den blir godkjent, avvist eller utløper. Data lagres i Stockholm.
+Gjennom MCPEmails hentes e-posten direkte fra leverandøren din for hver forespørsel og lagres ikke. Dette lagres: den krypterte legitimasjonen for hver postkasse, og det en funksjon du bruker, trenger, for eksempel en planlagt melding, en sending som venter på gjennomgang, en påminnelse eller kjøreloggen for automatiseringer. Data lagres i Stockholm.
 
 ## Kan Copilot sende fra Gmail?
 
@@ -81,7 +81,7 @@ Gjennom MCPEmails, i GitHub Copilot eller en Copilot Studio-agent, kan Copilot s
 
 - **Tilgangen du gir.** Skrivebeskyttet kan ikke sende eller lage utkast. Standard legger til utkast og sending.
 - **Utkast først.** Når du ber Copilot skrive en e-post, ber MCPEmails den lagre et utkast i postkassen din i stedet for å sende.
-- **Gjennomgang før sending.** Stilles inn per postkasse i dashbordet. **Spør i chatten først** får Copilot til å vise deg e-posten og vente på ja fra deg. **Godkjenn på mcpemails.com** holder tilbake hver sending til en eier eller administrator av arbeidsområdet godkjenner den i en nettleser; Copilot kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
+- **En senderegel for hver postkasse.** Stilles inn i dashbordet. **Bekreft i chatten** får Copilot til å vise deg e-posten og vente på ja fra deg. **Se gjennom før sending** holder tilbake hver sending til en innlogget person godkjenner den: eieren av postkassen for en privat postkasse, en eier eller administrator av arbeidsområdet for en firmapostkasse. Copilot kan ikke godkjenne den selv. Se [menneskelig godkjenning av e-post som KI sender](/blog/approve-ai-agent-email-sends).
 
 ## Vanlige spørsmål
 

@@ -49,13 +49,13 @@ Grok listet zuerst die verbundenen Adressen auf und nennt bei jeder Anfrage eine
 - **Welche Postfächer.** Mit **Bestimmte Postfächer** sieht Grok nur die, bei denen Sie den Haken gesetzt haben. **Alle Postfächer** schließt Postfächer ein, die Sie später hinzufügen.
 - **Wie viel Zugriff.** Nur-Lese-Zugriff kann weder senden noch Entwürfe anlegen. Standard fügt Entwürfe und Senden hinzu. Vollzugriff fügt Planen, Ordner und Löschen hinzu.
 - **Zuerst ein Entwurf.** Wenn Sie Grok bitten, eine E-Mail zu schreiben, weist MCPEmails es an, sie als Entwurf in Ihrem Postfach zu speichern, statt sie zu senden.
-- **Vor dem Senden prüfen, pro Postfach.** Im Dashboard lässt **Zuerst im Chat fragen** Grok Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Auf mcpemails.com freigeben** hält jedes Senden aus diesem Postfach zurück, bis ein Inhaber oder Admin des Workspace es im Browser freigibt. Eine gemeinsame Adresse kann auf Freigabe warten, während Ihre eigene es nicht tut. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
+- **Eine Versandregel für jedes Postfach.** Im Dashboard lässt **Im Chat bestätigen** Grok Ihnen die E-Mail zeigen und auf Ihr Ja warten. **Vor dem Senden prüfen** hält jedes Senden aus diesem Postfach zurück, bis eine angemeldete Person es freigibt: bei einem privaten Postfach der Inhaber des Postfachs, bei einem Firmenpostfach ein Inhaber oder Admin des Workspace. Eine gemeinsame Adresse kann auf Freigabe warten, während Ihre eigene es nicht tut. Siehe [menschliche Freigabe für E-Mails von KI-Agenten](/blog/approve-ai-agent-email-sends).
 
-E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: das verschlüsselte Anmeldetoken oder App-Passwort jedes Postfachs, eine geplante Nachricht bis zu ihrem Versand und ein zur Prüfung zurückgehaltener Versand, bis er freigegeben oder abgelehnt wird oder abläuft. Die Daten werden in Stockholm gespeichert.
+E-Mails werden für jede Anfrage live bei Ihrem Anbieter abgerufen und nicht gespeichert. Gespeichert bleiben: die verschlüsselten Zugangsdaten jedes Postfachs und das, was eine von Ihnen genutzte Funktion braucht, etwa eine geplante Nachricht, ein zur Prüfung zurückgehaltener Versand, eine Erinnerung oder das Ausführungsprotokoll der Automatisierungen. Die Daten werden in Stockholm gespeichert.
 
 ## Grok Bot
 
-Grok Bot ist ein eigenes Produkt neben dem Grok-Chat, in den Tarifen Premium, Super und Ultra. Manchen anderen Konten wird ein Testguthaben angeboten. Er nimmt denselben Konnektor an.
+Grok Bot ist ein eigenes Produkt neben dem Grok-Chat, in den Tarifen Premium, Super und Ultra. Manchen anderen Konten wird ein Testguthaben angeboten. Er nimmt denselben Konnektor an. Auf der [Einrichtungsseite für Grok Bot](/docs/grok-bot) steht jeder Schritt.
 
 - **Desktop-App:** Wählen Sie **Connect apps**, dann **Add a custom connector**. Tragen Sie MCPEmails als **Name** ein, stellen Sie **Type** auf **Remote HTTPS**, fügen Sie \`https://mcpemails.com/api/mcp\` als **Server URL** ein und klicken Sie auf **Add plugin**. Klicken Sie dann auf **Authenticate** und melden Sie sich an.
 - **Smartphone:** Bitten Sie den Bot, den MCP-Server über seine URL hinzuzufügen, tippen Sie dann auf **Authorize** und melden Sie sich an.

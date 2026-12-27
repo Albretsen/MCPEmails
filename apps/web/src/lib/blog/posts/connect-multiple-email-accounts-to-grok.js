@@ -92,13 +92,13 @@ Grok lists the connected addresses first and names one on each request, so a rep
 - **Which mailboxes.** With **Specific inboxes**, Grok sees only the ones you ticked. **All inboxes** includes mailboxes you add later.
 - **How much access.** Read-only cannot send or draft. Standard adds drafts and sending. Full access adds scheduling, folders and deleting.
 - **Drafts first.** When you ask Grok to write an email, MCPEmails tells it to save a draft in your mailbox instead of sending it.
-- **Review before sending, per mailbox.** In the dashboard, **Ask in the chat first** makes Grok show you the email and wait for your yes. **Approve on mcpemails.com** holds every send from that mailbox until a workspace owner or admin approves it in a browser. A shared address can be held for approval while your own is not. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** In the dashboard, **Confirm in chat** makes Grok show you the email and wait for your yes. **Review before sending** holds every send from that mailbox until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. A shared address can be held for approval while your own is not. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted sign-in token or app password for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ## Grok Bot
 
-Grok Bot is a separate product from the Grok chat, on the Premium, Super and Ultra plans. Some other accounts are offered a trial credit. It takes the same connector.
+Grok Bot is a separate product from the Grok chat, on the Premium, Super and Ultra plans. Some other accounts are offered a trial credit. It takes the same connector. The [Grok Bot setup page](/docs/grok-bot) has each step.
 
 - **Desktop app:** choose **Connect apps**, then **Add a custom connector**. Enter MCPEmails as the **Name**, set **Type** to **Remote HTTPS**, paste \`https://mcpemails.com/api/mcp\` as the **Server URL** and click **Add plugin**. Then click **Authenticate** and sign in.
 - **Phone:** ask the Bot to add the MCP server by its URL, then tap **Authorize** and sign in.

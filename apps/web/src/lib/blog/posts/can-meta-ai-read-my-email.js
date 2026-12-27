@@ -102,7 +102,7 @@ There is one guide per mailbox: [Yahoo Mail in Muse](/connect/yahoo/muse), [iClo
 - **Access you choose.** Read-only, Standard or Full access, limited to the mailboxes you pick, with a review step per mailbox before anything is sent.
 - **The same mailboxes in other apps.** One setup also works in [Claude](/docs/claude), [ChatGPT](/docs/chatgpt), [Gemini](/docs/gemini) and [Grok](/docs/grok).
 
-Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted sign-in token or app password for each mailbox, a message you schedule until it sends, and a send held for review until it is approved, rejected or expires. Data is stored in Stockholm.
+Mail is fetched live from your provider for each request and is not stored. What is kept: the encrypted credential for each mailbox, and what a feature you use needs, such as a scheduled message, a send held for review, a reminder or the automation run log. Data is stored in Stockholm.
 
 ## Can Muse send emails?
 
@@ -110,7 +110,7 @@ Through MCPEmails, yes, from any connected mailbox, through that mailbox's own p
 
 - **The access you grant.** Read-only cannot send or draft. Standard adds drafts and sending.
 - **Drafts first.** When you ask Muse to write an email, MCPEmails tells it to save a draft in your mailbox instead of sending it.
-- **Review before sending.** Set per mailbox in the dashboard. **Ask in the chat first** makes Muse show you the email and wait for your yes. **Approve on mcpemails.com** holds every send until a workspace owner or admin approves it in a browser; Muse cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
+- **A sending rule for each mailbox.** Set in the dashboard. **Confirm in chat** makes Muse show you the email and wait for your yes. **Review before sending** holds every send until a signed-in person approves it: the mailbox owner for a private mailbox, a workspace owner or admin for a company mailbox. Muse cannot approve it itself. See [human approval for AI email sends](/blog/approve-ai-agent-email-sends).
 - **Muse's own question.** Muse asks you to allow each tool request unless you chose Always allow.
 
 For what Muse's own Gmail and Outlook Mail connectors may do, open the connector in Muse under **Settings**, **Connectors**.

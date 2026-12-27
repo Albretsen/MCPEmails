@@ -49,13 +49,13 @@ Grok enumera primero las direcciones conectadas e indica una en cada solicitud, 
 - **Qué buzones.** Con bandejas concretas, Grok solo ve las que marcaste. Con todas las bandejas se incluyen los buzones que añadas más adelante.
 - **Cuánto acceso.** Solo lectura no puede enviar ni crear borradores. Estándar añade borradores y envío. Acceso completo añade programación, carpetas y eliminación.
 - **Primero, un borrador.** Cuando le pides a Grok que escriba un correo, MCPEmails le indica que guarde un borrador en tu buzón en lugar de enviarlo.
-- **Revisión antes de enviar, por buzón.** En el panel, **Preguntar primero en el chat** hace que Grok te muestre el correo y espere tu sí. **Aprobar en mcpemails.com** retiene cada envío de ese buzón hasta que un propietario o administrador del espacio de trabajo lo aprueba en un navegador. Una dirección compartida puede quedar retenida para aprobación mientras la tuya no. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
+- **Una regla de envío para cada buzón.** En el panel, **Confirmar en el chat** hace que Grok te muestre el correo y espere tu sí. **Revisar antes de enviar** retiene cada envío de ese buzón hasta que una persona con la sesión iniciada lo aprueba: el propietario del buzón en un buzón privado, un propietario o administrador del espacio de trabajo en un buzón de empresa. Una dirección compartida puede quedar retenida para aprobación mientras la tuya no. Consulta [aprobación humana de los envíos de correo de la IA](/blog/approve-ai-agent-email-sends).
 
-El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: el token de inicio de sesión cifrado o la contraseña de aplicación de cada buzón, un mensaje que programes hasta que se envíe, y un envío retenido para revisión hasta que se apruebe, se rechace o caduque. Los datos se almacenan en Estocolmo.
+El correo se obtiene en directo de tu proveedor en cada solicitud y no se almacena. Lo que se guarda: la credencial cifrada de cada buzón, y lo que necesita una función que uses, como un mensaje programado, un envío retenido para revisión, un recordatorio o el registro de ejecuciones de las automatizaciones. Los datos se almacenan en Estocolmo.
 
 ## Grok Bot
 
-Grok Bot es un producto distinto del chat de Grok, en los planes Premium, Super y Ultra. A algunas otras cuentas se les ofrece un crédito de prueba. Admite el mismo conector.
+Grok Bot es un producto distinto del chat de Grok, en los planes Premium, Super y Ultra. A algunas otras cuentas se les ofrece un crédito de prueba. Admite el mismo conector. La [página de configuración de Grok Bot](/docs/grok-bot) tiene cada paso.
 
 - **App de escritorio:** elige **Connect apps** y luego **Add a custom connector**. Escribe MCPEmails en **Name**, pon **Type** en **Remote HTTPS**, pega \`https://mcpemails.com/api/mcp\` en **Server URL** y haz clic en **Add plugin**. Después haz clic en **Authenticate** e inicia sesión.
 - **Móvil:** pide al Bot que añada el servidor MCP por su URL, toca **Authorize** e inicia sesión.

@@ -244,6 +244,21 @@ import t231 from './multiple-microsoft-365-accounts-in-claude/fr';
 import t232 from './approve-ai-agent-email-sends/nb';
 import t233 from './approve-ai-agent-email-sends/es';
 import t234 from './approve-ai-agent-email-sends/fr';
+import t235 from './can-copilot-read-gmail/nb';
+import t236 from './can-copilot-read-gmail/es';
+import t237 from './can-copilot-read-gmail/fr';
+import t238 from './can-copilot-read-gmail/de';
+import t239 from './can-meta-ai-read-my-email/nb';
+import t240 from './can-meta-ai-read-my-email/es';
+import t241 from './can-meta-ai-read-my-email/fr';
+import t242 from './can-meta-ai-read-my-email/de';
+import t243 from './can-meta-ai-read-my-email/pt';
+import t244 from './can-meta-ai-read-my-email/ja';
+import t245 from './can-perplexity-read-my-email/es';
+import t246 from './can-perplexity-read-my-email/fr';
+import t247 from './can-perplexity-read-my-email/de';
+import t248 from './connect-multiple-email-accounts-to-grok/es';
+import t249 from './connect-multiple-email-accounts-to-grok/de';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -291,6 +306,10 @@ const TRANSLATIONS = {
   'multiple-microsoft-365-accounts-in-claude': { nb: t229, es: t230, fr: t231 },
   'approve-ai-agent-email-sends': { nb: t232, es: t233, fr: t234 },
   'shared-inbox-chatgpt-claude': { nb: t226, es: t227, fr: t228 },
+  'can-copilot-read-gmail': { nb: t235, es: t236, fr: t237, de: t238 },
+  'can-meta-ai-read-my-email': { nb: t239, es: t240, fr: t241, de: t242, pt: t243, ja: t244 },
+  'can-perplexity-read-my-email': { es: t245, fr: t246, de: t247 },
+  'connect-multiple-email-accounts-to-grok': { es: t248, de: t249 },
 };
 
 export default TRANSLATIONS;

@@ -65,7 +65,7 @@ Grok Bot er et annet produkt enn Grok-chatten. Det er med i abonnementene Premiu
 - **Mobil:** be boten legge til MCP-serveren med URL-en, trykk **Authorize** og logg inn.
 - **Med en lenke:** [denne lenken](https://cursor.com/grok-bot/link/v1/prompt?text=Add%20this%20MCP%20server%20as%20a%20custom%20connector%20named%20MCPEmails%3A%20https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp) åpner en side med en knapp som åpner Grok Bot med forespørselen ferdig utfylt som en melding. Ingenting sendes før du sender den, og den krever Grok Bot-appen og en primær bot.
 
-I et team kan administratorens MCP-policy blokkere en server. I terminalen legger Grok Build til den samme serveren med \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\`; skriv deretter \`/mcps\` inne i \`grok\`, velg serveren og trykk \`i\` for å logge inn.
+[Oppsettsiden for Grok Bot](/docs/grok-bot) har hvert steg. I et team kan administratorens MCP-policy blokkere en server. I terminalen legger Grok Build til den samme serveren med \`grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp\`; skriv deretter \`/mcps\` inne i \`grok\`, velg serveren og trykk \`i\` for å logge inn.
 
 ## Kan Grok sende e-post?
 
