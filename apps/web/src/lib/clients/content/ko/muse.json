@@ -1,0 +1,111 @@
+{
+  "_sources": [
+    "https://www.meta.com/help/superintelligence/1687253048996149/ (read 2026-12-26: ask Muse to create a custom connector, Meta does not review it, approval before sending, Settings, Connectors)",
+    "https://faq.whatsapp.com/1135041965850388/ (custom connectors cannot be connected inside WhatsApp for now)",
+    "https://www.meta.com/help/ai-glasses/1391796469223757/ (Muse and Meta AI are separate products)",
+    "https://www.meta.com/help/artificial-intelligence/1066348732357744/ (Meta AI connects a fixed list of apps)",
+    "https://business.meta.com/news/more-ways-to-grow-your-small-business-with-muse/ (where Meta offers Muse)",
+    "https://dev.meta.ai/docs/muse-code/extending",
+    "Muse Code 1.4.28 CLI (2026-12-13), https://dev.meta.ai/docs/muse-code/changelog",
+    "apps/web/app/.well-known/oauth-authorization-server/route.ts",
+    "apps/web/components/auth/AuthorizeApp.jsx"
+  ],
+  "meta": {
+    "title": "Meta Muse MCP 이메일 서버: Yahoo, iCloud, Outlook, IMAP",
+    "description": "Yahoo, iCloud, Outlook, Gmail, Naver 등 IMAP 메일함을 프롬프트 하나와 OAuth 로그인으로 Meta Muse에 연결하세요. Muse 앱, 웹, Muse Code용이며 Meta AI는 제외됩니다."
+  },
+  "hero": {
+    "eyebrow": "Meta Muse",
+    "titleLine1": "Meta Muse에",
+    "titleLine2": "메일함 연결",
+    "lead": "Meta의 에이전트 앱 Muse는 커스텀 커넥터를 통해 메일함에서 작업할 수 있습니다. Muse 앱이나 muse.ai에 프롬프트 하나를 붙여 넣고 MCPEmails에 로그인하면 됩니다. Muse에는 자체 Gmail, Outlook Mail 커넥터가 있고, MCPEmails는 Yahoo, iCloud, Naver, 자체 도메인, 그 밖의 IMAP 메일함을 여러 개 동시에 연결합니다. Meta AI는 별개의 제품이라 MCPEmails를 추가할 수 없고, WhatsApp 안에서는 커스텀 커넥터를 연결할 수 없습니다.",
+    "meta1": "OAuth 로그인",
+    "answer": "Meta Muse에 이메일을 연결하려면 Muse 앱이나 muse.ai를 열고 Muse에게 https://mcpemails.com/api/mcp 용 커스텀 커넥터를 만들어 달라고 요청하세요. Muse가 올리는 카드에서 Connect를 클릭하고 MCPEmails에 로그인한 다음 Muse가 사용할 메일함을 선택하세요. Muse 앱과 웹에서 사용할 수 있습니다. WhatsApp 안에서는 되지 않고, 별개의 제품인 Meta AI에서도 되지 않습니다."
+  },
+  "method": {
+    "title": "Muse는 무엇을 할 수 있나요?",
+    "body": "읽기와 검색만 하려면 읽기 전용으로 시작하세요. 메일을 보내려면 <code>send:email</code> 권한이 필요합니다. 메일이 나가기 전에 사람의 승인을 거치도록 설정할 수도 있습니다. Muse에도 자체 확인 절차가 있어서, 기본적으로 이메일 발송 같은 중요한 작업 전에 승인을 요청합니다."
+  },
+  "prompt": {
+    "intro": "아래 프롬프트를 Muse 채팅에서 사용하세요. 터미널에서 쓰려면 Muse Code로 건너뛰세요.",
+    "label": "Muse에 붙여 넣기",
+    "text": "{url}의 원격 MCP 서버에 Streamable HTTP와 OAuth로 연결하는 MCPEmails라는 사용자 지정 커넥터를 만들고 로그인 링크를 보여 주세요. 연결되면 메일을 열거나 변경하지 않고 받은편지함 목록을 보여 주세요."
+  },
+  "setup": [
+    {
+      "h": "메일함 연결",
+      "p": "MCPEmails에 로그인하고 대시보드의 메일함에서 메일함을 추가하세요."
+    },
+    {
+      "h": "Muse 열기",
+      "p": "이 페이지의 버튼을 누르면 프롬프트가 메시지 입력란에 들어 있는 상태로 <code>muse.ai</code>가 열리니, 로그인되어 있는지 확인하고 보내세요. 또는 아래 프롬프트를 복사해 Muse 앱의 새 채팅에 붙여 넣으세요. WhatsApp 안에서는 커스텀 커넥터를 연결할 수 없으니 이 단계는 Muse에서 직접 하세요."
+    },
+    {
+      "h": "접근 권한 확인",
+      "p": "Muse가 올리는 카드에서 <b>Connect</b>를 클릭하세요. 로그인 페이지의 주소가 <code>mcpemails.com</code>인지 확인하세요. 메일함 하나와 읽기 전용을 선택하세요."
+    },
+    {
+      "h": "결과 확인",
+      "p": "Muse가 보여 주는 목록에 연결한 메일함이 있는지 확인하세요. 그런 다음 제목으로 최근 청구서를 찾아 달라고 요청해 보세요."
+    }
+  ],
+  "fallback": {
+    "eyebrow": "Muse Code",
+    "title": "Muse Code에서 이메일 설정",
+    "sub": "터미널은 별도의 연결을 사용합니다.",
+    "steps": [
+      {
+        "h": "터미널 열기",
+        "p": "<code>muse --version</code>으로 설치된 버전을 확인하세요."
+      },
+      {
+        "h": "서버 추가",
+        "p": "아래 명령을 실행하세요. <code>--user</code> 플래그는 서버를 사용자 설정에 저장합니다."
+      },
+      {
+        "h": "로그인",
+        "p": "<code>muse mcp login mcpemails --scope read:email</code>을 실행하고 브라우저에서 접근을 승인하세요."
+      },
+      {
+        "h": "도구 확인",
+        "p": "Muse Code에서 <code>/mcp</code>를 실행하고 <code>inbox_list</code>가 있는지 확인하세요."
+      }
+    ]
+  },
+  "gotchas": [
+    {
+      "h": "Muse가 비밀번호나 키를 요구합니다",
+      "p": "채팅에 인증 정보를 입력하지 마세요. 원격 MCP 서버용 OAuth 로그인 링크를 요청하세요. 로그인 페이지의 도메인이 낯설면 멈추세요. 로그인이 진행되지 않으면 Muse에게 새 로그인 링크를 요청하세요."
+    },
+    {
+      "h": "Muse Code에 401 오류가 표시됩니다",
+      "p": "<code>muse mcp login mcpemails --scope read:email</code>을 다시 실행하세요. 등록에 실패하면 설정에서 <code>mcp_oauth_dynamic_client_registration</code>이 꺼져 있지 않은지 확인하세요."
+    },
+    {
+      "h": "Muse를 누구나 쓸 수 있는 것은 아닙니다",
+      "p": "Meta는 미국, 캐나다, 영국, EU, 노르웨이, 브라질, 일본, 한국 등 자사 목록에 있는 국가의 만 18세 이상 성인에게 Muse를 제공합니다. Meta는 커넥터가 시장과 계정에 따라 다를 수 있다고 밝히고 있습니다."
+    }
+  ],
+  "faq": [
+    {
+      "q": "디렉터리에 등록된 커넥터가 필요한가요?",
+      "a": "아니요. 채팅에서 Muse에게 커스텀 커넥터를 만들어 달라고 요청하면 됩니다. Meta는 커스텀 커넥터를 검토하지 않으므로, 승인하기 전에 요청된 권한을 확인하세요."
+    },
+    {
+      "q": "Muse 연결은 어떻게 해제하나요?",
+      "a": "MCPEmails 대시보드의 API 키에서 해당 OAuth 항목을 폐기하세요. Muse에서는 Settings, Connectors를 차례로 여세요. Muse Code에서는 <code>muse mcp logout mcpemails</code>를 실행해 로컬에서 로그아웃하세요."
+    },
+    {
+      "q": "Meta AI에 이메일을 연결할 수 있나요?",
+      "a": "MCPEmails로는 안 됩니다. Meta AI는 Meta가 정한 목록의 앱만 연결하며, 자체 앱에서도 WhatsApp, Instagram, Messenger에서도 커스텀 커넥터를 추가할 방법이 없습니다. Muse는 커스텀 커넥터를 받는 별개의 제품이고, Muse에서 서비스를 연결해도 Meta AI에는 연결되지 않습니다."
+    },
+    {
+      "q": "WhatsApp에서 커넥터를 설정할 수 있나요?",
+      "a": "아니요. WhatsApp 도움말에 따르면 지금은 그곳에서 커스텀 커넥터를 연결할 수 없습니다. MCPEmails는 Muse 앱이나 muse.ai에서 연결하세요."
+    }
+  ],
+  "ctaBand": {
+    "title": "메일함 하나로 Muse를 써 보세요",
+    "sub": "읽기 전용 검색으로 시작하세요. 권한은 나중에 바꿀 수 있습니다."
+  }
+}

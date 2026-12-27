@@ -68,7 +68,7 @@ const MARKETING_PAGES: {
   { path: '/connect', lastModified: '2026-09-26', changeFrequency: 'weekly', priority: 0.9 },
   { path: '/blog', lastModified: '2026-08-02', changeFrequency: 'weekly', priority: 0.7 },
   // Bump lastModified whenever a changelog entry is added.
-  { path: '/changelog', lastModified: '2026-12-26', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/changelog', lastModified: '2026-12-27', changeFrequency: 'weekly', priority: 0.6 },
   // The monitor writes a new run every five minutes, so the page's content
   // changes daily even when nothing ships.
   { path: '/status', lastModified: '2026-09-08', changeFrequency: 'daily', priority: 0.6 },
@@ -91,10 +91,23 @@ function providerLastModified(p: ReturnType<typeof releasedProviders>[number]): 
   return [probed, edited ?? '', setupUpdated].sort().pop()!;
 }
 
-const CLIENTS_UPDATED_DEC_26 = new Set([
-  'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
-  'codex', 'openclaw', 'cowork', 'gemini', 'grok', 'perplexity', 'muse', 'hermes', 'chatgpt',
-]);
+/** When a client page's text last changed, for the pages changed after 2026-12-22. */
+const CLIENTS_UPDATED: Record<string, string[]> = {
+  // Four new pages, and corrected steps, links and plan names on the others.
+  '2026-12-27': [
+    'github-copilot', 'copilot-cli', 'copilot', 'grok-bot', 'copilot-studio',
+    'claude', 'claude-code', 'cowork', 'chatgpt', 'codex', 'gemini', 'gemini-cli', 'antigravity',
+    'grok', 'perplexity', 'muse', 'cursor', 'vscode',
+    'cline', 'windsurf', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
+  ],
+  // Nine new pages, two more in Chinese, and connect buttons.
+  '2026-12-26': [
+    'kimi', 'workbuddy', 'doubao', 'deepseek', 'qwenwork', 'qwen', 'qwen-code', 'trae', 'cherry-studio',
+    'openclaw', 'hermes',
+  ],
+};
+const clientLastModified = (slug: string) =>
+  Object.keys(CLIENTS_UPDATED).find((date) => CLIENTS_UPDATED[date].includes(slug)) ?? '2026-12-22';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   // The two hubs list their children, so their content changes whenever a
@@ -182,12 +195,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
   // comparison is English-only by design.
   const partialLocaleEntries: MetadataRoute.Sitemap = [
     ...organizerPaths.map(path => ({ path, lastModified: '2026-12-21', priority: 0.8, locales: organizerLocales })),
-    { path: '/docs/clients', lastModified: '2026-12-26', priority: 0.9, locales: clientHubLocales() },
-    // 2026-12-22: the client pages were corrected on webhooks and limits.
-    // 2026-12-26: nine new pages, eight now in Chinese too, and connect buttons.
+    { path: '/docs/clients', lastModified: '2026-12-27', priority: 0.9, locales: clientHubLocales() },
     ...CLIENTS.map((c) => ({
       path: `/docs/${c.slug}`,
-      lastModified: CLIENTS_UPDATED_DEC_26.has(c.slug) ? '2026-12-26' : '2026-12-22',
+      lastModified: clientLastModified(c.slug),
       priority: 0.8,
       locales: c.locales,
     })),

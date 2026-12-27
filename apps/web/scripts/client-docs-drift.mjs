@@ -142,8 +142,10 @@ export async function checkOwnLinks({ live = true } = {}) {
     if (action.kind === 'steps') continue;
     const target = decodeInstallTarget(action);
     if (target !== PRODUCTION_MCP_URL) problems.push(`${slug}: install ${action.kind} points at ${target ?? 'nothing'}, not ${PRODUCTION_MCP_URL}`);
-    if (action.alt && decodeInstallTarget({ kind: 'link', href: action.alt.href }) !== PRODUCTION_MCP_URL) {
-      problems.push(`${slug}: alternate link does not point at ${PRODUCTION_MCP_URL}`);
+    for (const { label, href } of [action.alt, ...(action.more ?? [])].filter(Boolean)) {
+      if (decodeInstallTarget({ kind: 'link', href }) !== PRODUCTION_MCP_URL) {
+        problems.push(`${slug}: the link "${label}" does not point at ${PRODUCTION_MCP_URL}`);
+      }
     }
   }
   if (!live) return problems;

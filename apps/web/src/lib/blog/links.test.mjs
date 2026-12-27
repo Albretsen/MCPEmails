@@ -162,5 +162,7 @@ test('IMAP guide links only use published assistant locales', () => {
   const chat = '/connect/imap/chatgpt';
   assert.equal(localizeHref(chat, 'de', opts), '/de' + chat);
   assert.equal(localizeHref(chat, 'nb', opts), chat);
-  assert.equal(localizeHref('/connect/imap/gemini', 'de', opts), '/connect/imap/gemini');
+  assert.equal(localizeHref('/connect/imap/gemini', 'de', opts), '/de/connect/imap/gemini');
+  // The Outlook guide for Gemini is English only.
+  assert.equal(localizeHref('/connect/outlook/gemini', 'de', opts), '/connect/outlook/gemini');
 });

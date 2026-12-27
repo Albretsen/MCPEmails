@@ -2,9 +2,14 @@
   "_sources": [
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
-    "https://docs.x.ai/grok/connectors",
-    "https://docs.x.ai/grok/connector-management",
-    "https://docs.x.ai/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors (read 2026-12-26: connectors are available to all Grok users; New Connector, Custom)",
+    "https://docs.grok.com/grok/connector-management",
+    "https://docs.grok.com/grok/connectors/custom-mcp-tunneling",
+    "https://docs.grok.com/grok/connectors/outlook (sign-in described for a Microsoft work or school account)",
+    "https://docs.grok.com/grok/connectors/gmail-google-calendar",
+    "https://docs.grok.com/build/features/mcp-servers (read 2026-12-26: grok mcp add --transport http, /mcps and i to authenticate, grok mcp list and doctor)",
+    "https://docs.grok.com/build/cli/reference",
+    "grok.com Custom Connector form, 2026-12-26: Name, Server URL, Headers, Add MCP",
     "Production oauth_clients rows: Grok registers itself by RFC 7591 with redirect URI https://grok.com/connectors-oauth-exchange-code/ and completes the token exchange (checked 2026-10-24)"
   ],
   "meta": {
@@ -15,11 +20,11 @@
     "eyebrow": "Grok + email",
     "titleLine1": "Connect your inbox to Grok",
     "titleLine2": "as a custom MCP connector",
-    "lead": "Add one URL under Connectors on grok.com and Grok can read, search, send, reply, forward, schedule and organize mail across every inbox you have connected.",
+    "lead": "Grok has built-in connectors for Gmail and Outlook. MCPEmails adds the mailboxes they do not cover, such as iCloud, Yahoo and any IMAP address, and puts several inboxes behind one connection. Add one URL under Connectors on grok.com and Grok can read, search, send, reply, forward, schedule and organize mail across every inbox you have connected.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "Go to grok.com/connectors, click New Connector, select Custom, paste https://mcpemails.com/api/mcp as the MCP server URL, then sign in to MCPEmails when Grok asks and approve the scopes. On Grok Business and Enterprise, a team admin adds the server in the cloud console first."
+    "answer": "Go to grok.com/connectors, click New Connector and select Custom. Enter MCPEmails as the Name and https://mcpemails.com/api/mcp as the Server URL, and click Add MCP. Then sign in to MCPEmails in the popup Grok opens and approve the scopes. On Grok Business and Enterprise, a team admin adds the server in the cloud console first."
   },
   "method": {
     "title": "How Grok connects: OAuth, no API key",
@@ -32,21 +37,40 @@
     },
     {
       "h": "Open Connectors on grok.com",
-      "p": "Go to <code>grok.com/connectors</code> while signed in to Grok."
+      "p": "Go to <code>grok.com/connectors</code> while signed in to Grok. Grok's docs say connectors are available to all Grok users."
     },
     {
       "h": "Add a custom connector",
-      "p": "Click <b>New Connector</b>, then select <b>Custom</b>. Paste <code>https://mcpemails.com/api/mcp</code> as the MCP server URL."
+      "p": "Click <b>New Connector</b>, then select <b>Custom</b>. Enter MCPEmails as the <b>Name</b> and paste <code>https://mcpemails.com/api/mcp</code> as the <b>Server URL</b>. Leave <b>Headers</b> empty and click <b>Add MCP</b>."
     },
     {
       "h": "Sign in and approve",
-      "p": "Complete the authentication Grok asks for: it sends you to MCPEmails, where you sign in and approve the scopes you want Grok to hold. Grok then discovers the tools the server exposes."
+      "p": "Complete the authentication Grok asks for: a popup opens MCPEmails, where you sign in and approve the scopes you want Grok to hold. Grok then discovers the tools the server exposes."
     },
     {
       "h": "Ask about your mail",
       "p": "Start a chat and ask something like \"which inboxes do I have?\" or \"summarize my unread mail\". Grok uses a connector's tools when your question relates to it."
     }
   ],
+  "fallback": {
+    "eyebrow": "Grok Build",
+    "title": "Add email to Grok Build in the terminal",
+    "sub": "Grok Build, the <code>grok</code> command, reads MCP servers from its own configuration, so add MCPEmails there too.",
+    "steps": [
+      {
+        "h": "Add the server",
+        "p": "Run <code>grok mcp add --transport http mcpemails https://mcpemails.com/api/mcp</code>."
+      },
+      {
+        "h": "Sign in",
+        "p": "Start <code>grok</code>, type <code>/mcps</code>, select the server and press <code>i</code>. Approve access in the browser."
+      },
+      {
+        "h": "Check the connection",
+        "p": "Run <code>grok mcp list</code> to see the server, or <code>grok mcp doctor</code> if it does not connect."
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "On Business and Enterprise, an admin adds it first",
@@ -54,7 +78,7 @@
     },
     {
       "h": "Set it up on the web",
-      "p": "xAI documents adding a custom connector only at <code>grok.com/connectors</code>, with no steps for the iOS or Android apps. Add the connector from a browser."
+      "p": "Grok's docs describe adding a custom connector only at <code>grok.com/connectors</code>, with no steps for the iOS or Android apps. Add the connector from a browser on a computer."
     },
     {
       "h": "Read-only is a real option and often the right first one",
@@ -69,7 +93,7 @@
   "faq": [
     {
       "q": "How do I connect email to Grok?",
-      "a": "Go to grok.com/connectors, click New Connector, select Custom, paste https://mcpemails.com/api/mcp, then sign in to MCPEmails and approve the scopes. Grok then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail."
+      "a": "Go to grok.com/connectors, click New Connector and select Custom. Enter MCPEmails as the Name and https://mcpemails.com/api/mcp as the Server URL, click Add MCP, then sign in to MCPEmails and approve the scopes. Grok then has tools for reading, searching, sending, replying, forwarding, organizing and scheduling mail."
     },
     {
       "q": "Do I need an API key for Grok?",
@@ -77,7 +101,7 @@
     },
     {
       "q": "Is Grok's built-in Gmail connector the same thing?",
-      "a": "No. Grok's built-in Gmail and Outlook connectors reach those two providers. MCPEmails is a custom connector that reaches Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex and any IMAP mailbox through one connection, with scopes you choose and optional human approval on sends."
+      "a": "No. Grok's built-in Gmail and Outlook connectors reach those two providers, and Grok's docs describe the Outlook sign-in for a Microsoft work or school account. MCPEmails is a custom connector that reaches Outlook, Microsoft 365, Gmail, iCloud, Fastmail, Yahoo, Zoho, Yandex and any IMAP mailbox through one connection, with scopes you choose and optional human approval on sends."
     },
     {
       "q": "Which mailboxes can Grok reach this way?",

@@ -3,26 +3,26 @@
     "apps/web/components/dashboard/Pages.jsx (MCP_CLIENTS) + apps/web/messages/en/dashboard.json (clients.*)",
     "apps/web/app/.well-known/oauth-authorization-server/route.ts",
     "apps/web/app/api/oauth/register/route.ts",
-    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors",
-    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity",
+    "https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors (read 2026-12-26: Plugins, Add custom, Add MCP connector, Remote, Name, MCP server URL, Advanced, Add as plugin, Connect)",
+    "https://www.perplexity.ai/help-center/en/articles/11502712-local-and-remote-mcps-for-perplexity (read 2026-12-26: Mac app path; perplexity computer connectors create and connect)",
+    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors (read 2026-12-26: plans, + then Use a plugin, @ mention, Academic view, pop-ups and cookies)",
+    "https://www.perplexity.ai/help-center/en/articles/10354759-why-can-t-i-see-focus-mode-on-my-search-bar (Focus mode and the source picker were removed)",
     "https://www.perplexity.ai/help-center/en/articles/2026100703-where-did-connectors-and-skills-go",
-    "https://www.perplexity.ai/help-center/en/articles/2026091802-troubleshooting-connectors",
-    "https://www.perplexity.ai/changelog/what-we-shipped---march-13-2026",
-    "https://www.perplexity.ai/help-center/en/articles/14818152-connecting-perplexity-with-morningstar"
+    "https://www.perplexity.ai/plugins (2026-12-26: no Add custom button signed out; no catalogue entry for Yahoo, iCloud, Fastmail or IMAP)"
   ],
   "meta": {
-    "title": "Perplexity 连接邮箱：自定义 MCP 连接器设置",
-    "description": "把自己的邮箱添加为 Perplexity 的自定义连接器。粘贴一个地址，登录一次，不需要 API 密钥，就能读取、搜索和发送 Outlook、Gmail、QQ邮箱里的邮件。适用于 Pro、Max 和 Enterprise 套餐。"
+    "title": "Perplexity 连接邮箱：自定义 MCP 连接器接入教程",
+    "description": "Perplexity 接入邮箱：登录付费账户，添加自定义 MCP 连接器，粘贴一个地址，不需要 API 密钥，就能读取、搜索和收发 Outlook、Gmail、QQ邮箱里的邮件。适用于 Pro、Max 和 Enterprise 套餐。"
   },
   "hero": {
     "eyebrow": "Perplexity + 邮箱",
     "titleLine1": "把邮箱连接到 Perplexity",
     "titleLine2": "用自定义连接器",
-    "lead": "在 Perplexity 里，除了问网上的信息，也可以问自己的邮件。它可以读取、搜索、发送、回复、转发、定时发送和整理你所有已连接邮箱里的邮件，包括 Outlook、Gmail、QQ邮箱、163 邮箱和其他 IMAP 邮箱。",
+    "lead": "Perplexity 自带 Gmail 和 Outlook 连接器，但它的目录里没有 Yahoo、iCloud、Fastmail 或普通 IMAP 邮箱的连接器。在 Pro、Max 和 Enterprise 套餐上，MCPEmails 可以作为自定义连接器补上这些邮箱，QQ邮箱和 163 邮箱也是这样接入：粘贴一个地址，登录一次，就能在 Perplexity 里一边查网上的信息，一边问自己的邮件。免费账户不能添加自定义连接器。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "Perplexity 的 Pro、Max 和 Enterprise 套餐可以添加自定义连接器。打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”，把 https://mcpemails.com/api/mcp 粘贴到“MCP server URL”一栏，勾选风险提示，点击“Add as plugin”，再点击“Connect”登录 MCPEmails。不需要 API 密钥，免费账户不能添加。"
+    "answer": "登录 Perplexity 的 Pro、Max 或 Enterprise 账户，打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”。在“Name”里填 MCPEmails，在“MCP server URL”里填 https://mcpemails.com/api/mcp，要你选类型时选“Remote”。勾选风险提示，点击“Add as plugin”，然后在插件页面点击“Connect”，登录 MCPEmails。"
   },
   "method": {
     "title": "Perplexity 怎样连接：OAuth 登录，不需要 API 密钥",
@@ -34,22 +34,41 @@
       "p": "在 mcpemails.com 注册，不需要银行卡，然后在控制台的“邮箱”页面连接你的邮箱：Outlook 用 Microsoft 账户登录，QQ邮箱和 163 邮箱填授权码。1 个邮箱永久免费。"
     },
     {
-      "h": "在 Perplexity 里打开 Add custom",
-      "p": "在 perplexity.ai 登录付费账户，打开侧边栏的 <b>Plugins</b>，选择 <b>Add custom</b>，再选择 <b>Add MCP connector</b>。在 Mac 应用里，选 <b>Add custom</b> 之后要先选 <b>Connector</b>。"
+      "h": "登录 Perplexity，打开 Add custom",
+      "p": "先登录 Perplexity 的付费账户：没有登录时，Plugins 页面上没有 <b>Add custom</b> 按钮。然后打开侧边栏的 <b>Plugins</b>，或者直接访问 <code>https://www.perplexity.ai/plugins</code>，选择 <b>Add custom</b>，再选择 <b>Add MCP connector</b>。在 Mac 应用里，路径是 <b>Add custom</b> → <b>Connector</b> → <b>Add MCP connector</b>。"
     },
     {
       "h": "填写服务器",
-      "p": "如果要你选择类型，选 <b>Remote</b>。在 <b>Name</b> 里填一个名称，比如 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到 <b>MCP server URL</b> 一栏。<b>Advanced</b> 下的设置保持默认，认证方式已经是 OAuth，传输方式已经是 Streamable HTTP。没有 Client ID 或 Client Secret 要填。"
+      "p": "如果窗口里有 Remote 和 Local 两个选项，选 <b>Remote</b>。在 <b>Name</b> 里填一个名称，比如 MCPEmails，把 <code>https://mcpemails.com/api/mcp</code> 粘贴到 <b>MCP server URL</b> 一栏。<b>Advanced</b> 保持原样：默认就是 OAuth、Streamable HTTP 和 Public，没有 Client ID 或 Client Secret 要填。"
     },
     {
       "h": "添加并登录",
-      "p": "勾选 <b>I understand custom connectors can introduce risks.</b>，点击 <b>Add as plugin</b>（有的版本里这个按钮是 <b>Add</b>）。然后在插件页面点击 <b>Connect</b>；如果刚才的按钮是 Add，就点击连接器卡片。登录 MCPEmails，选好交给 Perplexity 的权限范围并允许。"
+      "p": "勾选表示你了解自定义连接器可能带来风险的复选框，点击 <b>Add as plugin</b>。在随后打开的插件页面上点击 <b>Connect</b>，登录 MCPEmails，选好交给 Perplexity 的权限范围并允许。如果按钮写的是 <b>Add</b>，就点击连接器卡片来登录。"
     },
     {
       "h": "提问时选中它",
-      "p": "新建一个问题，输入 <code>@MCPEmails</code>；或者点击搜索框里的 <b>+</b>，选择 <b>Use a plugin</b>，再选 MCPEmails；也可以输入 /，在 Plugins 下选择。然后问你的邮件，例如今天收到了哪些邮件。"
+      "p": "新建一个问题，输入 <code>@MCPEmails</code>，或者点击搜索框里的 <b>+</b>，选择 <b>Use a plugin</b>。然后问你的邮件，例如今天收到了哪些邮件。"
     }
   ],
+  "fallback": {
+    "eyebrow": "Perplexity CLI",
+    "title": "用 Perplexity CLI 接入邮箱",
+    "sub": "Perplexity CLI 可以在终端里添加同一个自定义连接器。",
+    "steps": [
+      {
+        "h": "创建连接器",
+        "p": "运行 <code>perplexity computer connectors create \"MCPEmails\" --url https://mcpemails.com/api/mcp</code>。默认用 OAuth 登录。"
+      },
+      {
+        "h": "连接并登录",
+        "p": "运行 <code>perplexity computer connectors connect \"MCPEmails\"</code>，在浏览器打开的 MCPEmails 页面上允许访问。"
+      },
+      {
+        "h": "检查连接",
+        "p": "在会话里输入 <code>/connectors</code>，查看和管理你的连接器。"
+      }
+    ]
+  },
   "gotchas": [
     {
       "h": "免费账户不能添加自定义连接器",
@@ -57,11 +76,11 @@
     },
     {
       "h": "添加了连接器，不等于正在用它",
-      "p": "Perplexity 不一定会自己调用连接器，稳妥的做法是每次提问时用 + 菜单或 @ 选中它。另外，在 Academic 视图里，Perplexity 可能只根据学术来源回答，不调用已连接的应用，看起来像是读不到你的邮箱。怀疑连接有问题之前，先检查这两点。"
+      "p": "有些界面只会调用你在这次对话里选中的连接器。用 <b>+</b> → <b>Use a plugin</b> 或 @ 选中 MCPEmails。在 Computer 里，输入 <code>/</code>，在 Plugins 下选择它。单独的 Academic 视图可能完全不调用已连接的应用。怀疑连接有问题之前，先检查这几点。"
     },
     {
-      "h": "在电脑上添加，不要在手机上",
-      "p": "自定义连接器可以在 perplexity.ai 网页版或 Mac 应用里添加。Perplexity 没有说明手机 App 里怎样添加，所以请先在电脑上完成。如果授权一直完不成，请允许 perplexity.ai 弹出窗口和使用跨站 Cookie，广告拦截工具可能会拦住 OAuth 窗口。"
+      "h": "在电脑上设置，不要在手机上",
+      "p": "请在浏览器里打开 perplexity.ai、在 Mac 应用里，或者用 Perplexity CLI 添加 MCPEmails。Perplexity 的帮助文档没有说明怎样在手机 App 里添加自定义连接器，并且提到连接器可能在网页版可用、在手机上还不可用。如果授权一直完不成，请允许 perplexity.ai 弹出窗口和使用跨站 Cookie，广告拦截工具可能会拦住 OAuth 窗口。"
     }
   ],
   "limits": [
@@ -72,7 +91,7 @@
   "faq": [
     {
       "q": "Perplexity 怎么连接邮箱？",
-      "a": "打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”。把 https://mcpemails.com/api/mcp 粘贴到“MCP server URL”一栏，勾选风险提示，点击“Add as plugin”，再点击“Connect”并登录 MCPEmails。提问时输入 @MCPEmails，或者在“+”菜单的“Use a plugin”里选中它。"
+      "a": "登录付费账户，打开“Plugins”，选择“Add custom”，再选择“Add MCP connector”。填写 Name，把 https://mcpemails.com/api/mcp 粘贴到“MCP server URL”一栏，勾选风险提示，点击“Add as plugin”。然后在插件页面点击“Connect”，登录 MCPEmails。提问时输入 @MCPEmails，或者点击“+”，选择“Use a plugin”。"
     },
     {
       "q": "需要哪个 Perplexity 套餐？",

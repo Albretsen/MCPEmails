@@ -203,7 +203,8 @@ html[data-air="air"] .docs-setup {
 }
 
 html[data-air="air"] .docs-clients {
-  & .connect-silo-nav { justify-content: center; flex-wrap: wrap; }
+  & .connect-verified { justify-content: center; }
+  & .connect-silo-nav { justify-content: center; flex-wrap: wrap; margin-inline: auto; }
   & .connect-index { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(300px,100%),1fr)); gap: 0 32px; }
   & .connect-index a { border: 0; border-bottom: 1px solid var(--air-line); padding: 18px 8px; border-radius: 0; flex-wrap: wrap; }
   & .connect-index a:hover { background: var(--air-wash); }
