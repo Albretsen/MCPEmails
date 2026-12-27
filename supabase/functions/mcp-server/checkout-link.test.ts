@@ -416,7 +416,7 @@ Deno.test("the client label is a fixed family, never the raw name", () => {
   assertEquals(checkoutClientLabel("claude-code"), "claude_code");
   assertEquals(checkoutClientLabel("anthropic/toolbox"), "anthropic_toolbox");
   assertEquals(checkoutClientLabel("Cursor"), "cursor");
-  assertEquals(checkoutClientLabel("Visual Studio Code"), "unknown");
+  assertEquals(checkoutClientLabel("Visual Studio Code"), "vscode");
   assertEquals(checkoutClientLabel("my-homegrown agent v2 <script>"), "unknown");
   assertEquals(checkoutClientLabel(null), "unknown");
   for (const name of ["anthropic/claudeai", "claude-code", "cursor", "zed", "whatever"]) {

@@ -77,8 +77,9 @@ test('the scan finds the logo images', () => {
   assert.deepEqual(shared.map(image => image.src).sort(), [
     'logo-mark-dark.svg', 'logo-wordmark-dark.svg', 'logo-wordmark.svg',
   ]);
-  assert.ok(images.length >= 27, `only ${images.length} logo <img> tags found`);
-  for (const expected of ['components/Wordmark.jsx', 'app/not-found.js', 'app/error.js']) {
+  assert.ok(images.length >= 24, `only ${images.length} logo <img> tags found`);
+  // The 404 and error pages share one frame, so one pair of tags.
+  for (const expected of ['components/Wordmark.jsx', 'components/errors/ErrorPages.jsx']) {
     assert.ok(files.has(expected), `${expected} was not scanned`);
   }
 });

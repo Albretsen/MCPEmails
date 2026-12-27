@@ -20,7 +20,7 @@ export const ACQUISITION_QUERY_KEYS = Object.freeze({
  *
  * The same strings are pinned by three CHECK constraints and by the signup
  * trigger's own allowlist, newest in
- * supabase/migrations/20261025090000_referrals.sql. A value
+ * supabase/migrations/20261226214512_acquisition_sources_china.sql. A value
  * this file emits that the database has not been taught is not a soft failure:
  * the CHECK rejects the write, or the trigger silently NULLs it. The drift test
  * in acquisition-context.test.mjs reads that migration and compares the two
@@ -60,6 +60,17 @@ export const SOURCES = new Set([
   // A signup that started on a referral link (2026-10-25). /r/<code> redirects
   // to the home page with acq=referral; see referralSourceFromLocation.
   'referral',
+  // Chinese search engines, communities and AI apps, all of them `other` until
+  // 2026-12-26. so360 is 360 Search (so.com), shenma is sm.cn and the Quark
+  // browser's search, qwen is also Tongyi, wenxin is Baidu's AI chat (ERNIE).
+  'baidu', 'sogou', 'so360', 'shenma', 'toutiao',
+  'zhihu', 'csdn', 'juejin', 'xiaohongshu', 'wechat', 'bilibili', 'v2ex',
+  'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin',
+  // The assistants outside China that were still `other` on the same date.
+  'meta_ai', 'muse', 'grok',
+  // Directories (2026-12-27): Alibaba's ModelScope, ClawHub (OpenClaw skills),
+  // and one name for the smaller Chinese ones, too small to tell apart.
+  'modelscope', 'clawhub', 'cn_directory',
   'other',
 ]);
 export const LANDINGS = new Set(['home', 'blog', 'provider', 'docs', 'pricing', 'other']);
@@ -80,8 +91,9 @@ export const UTM_CAMPAIGNS = new Set([
  * Several hosts deliberately share one category (chat.openai.com and
  * openai.com, x.com and t.co, cursor.com and cursor.directory), because the
  * question the kiosk asks is "which channel", not "which hostname". The first
- * match wins. Only one entry sits under another: gemini.google.com, which has
- * to come before google.com or Gemini answers count as Google searches.
+ * match wins, so a host that sits under another entry has to come before it:
+ * gemini.google.com before google.com, or Gemini answers count as Google
+ * searches; Baidu's AI hosts before baidu.com; agent.meta.ai before meta.ai.
  */
 const HOST_SOURCES = Object.freeze([
   ['gemini.google.com', 'gemini'],
@@ -100,12 +112,15 @@ const HOST_SOURCES = Object.freeze([
   ['lnkd.in', 'linkedin'],
   ['github.com', 'github'],
   ['claude.ai', 'claude'],
+  ['claude.com', 'claude'],
   ['anthropic.com', 'claude'],
   ['chatgpt.com', 'chatgpt'],
   ['chat.openai.com', 'chatgpt'],
   ['openai.com', 'chatgpt'],
   ['perplexity.ai', 'perplexity'],
   ['copilot.microsoft.com', 'copilot'],
+  // copilot.microsoft.com redirects here.
+  ['copilot.com', 'copilot'],
   ['smithery.ai', 'smithery'],
   ['glama.ai', 'glama'],
   ['cursor.com', 'cursor'],
@@ -117,6 +132,61 @@ const HOST_SOURCES = Object.freeze([
   ['mcpservers.org', 'mcpservers'],
   ['mcp.so', 'mcp_so'],
   ['freemcp.space', 'freemcp'],
+  // Chinese search engines.
+  ['yiyan.baidu.com', 'wenxin'],
+  ['chat.baidu.com', 'wenxin'],
+  ['wenxin.baidu.com', 'wenxin'],
+  ['ernie.baidu.com', 'wenxin'],
+  ['baidu.com', 'baidu'],
+  ['sogou.com', 'sogou'],
+  ['so.com', 'so360'],
+  ['sm.cn', 'shenma'],
+  ['quark.cn', 'shenma'],
+  ['toutiao.com', 'toutiao'],
+  // Chinese communities. xiaohongshu.com redirects to rednote.com outside China.
+  ['zhihu.com', 'zhihu'],
+  ['csdn.net', 'csdn'],
+  ['juejin.cn', 'juejin'],
+  ['xiaohongshu.com', 'xiaohongshu'],
+  ['rednote.com', 'xiaohongshu'],
+  // Never qq.com itself: mail.qq.com is QQ Mail, not WeChat. weixin110 is the
+  // page WeChat can show before it opens a link to another site.
+  ['weixin.qq.com', 'wechat'],
+  ['weixin110.qq.com', 'wechat'],
+  ['wx.qq.com', 'wechat'],
+  ['wechat.com', 'wechat'],
+  ['bilibili.com', 'bilibili'],
+  ['bilibili.tv', 'bilibili'],
+  ['v2ex.com', 'v2ex'],
+  // Chinese AI apps.
+  ['doubao.com', 'doubao'],
+  ['kimi.com', 'kimi'],
+  ['kimi.ai', 'kimi'],
+  ['kimi.moonshot.cn', 'kimi'],
+  ['deepseek.com', 'deepseek'],
+  ['qwen.ai', 'qwen'],
+  ['qianwen.com', 'qwen'],
+  ['tongyi.com', 'qwen'],
+  ['tongyi.aliyun.com', 'qwen'],
+  ['yuanbao.tencent.com', 'yuanbao'],
+  // agent.meta.ai is Muse, as in src/lib/onboarding/clients.mjs.
+  ['agent.meta.ai', 'muse'],
+  ['muse.ai', 'muse'],
+  ['meta.ai', 'meta_ai'],
+  ['grok.com', 'grok'],
+  // Directories. mcpmarket.cn is not mcpmarket.com, a different site.
+  ['modelscope.cn', 'modelscope'],
+  ['modelscope.ai', 'modelscope'],
+  ['clawhub.ai', 'clawhub'],
+  ['mcpmarket.cn', 'cn_directory'],
+  ['aibase.com', 'cn_directory'],
+  ['aibase.cn', 'cn_directory'],
+  ['aicpb.com', 'cn_directory'],
+  ['ai-bot.cn', 'cn_directory'],
+  ['watcha.cn', 'cn_directory'],
+  ['w2solo.com', 'cn_directory'],
+  ['oschina.net', 'cn_directory'],
+  ['hellogithub.com', 'cn_directory'],
 ]);
 
 /**
@@ -210,7 +280,17 @@ export function safeLandingPath(pathname) {
  * the value, or straight after a non-alphanumeric character. Suffixes like
  * "openai-directory" and "chatgptplugin" still match, which is the point of
  * matching loosely in the first place.
+ *
+ * WHOLE_NAME anchors a needle on its right as well, for names too short or too
+ * ordinary to match loosely: `muse` is not `museum`, `kimi` is not `kimiko`.
+ *
+ * WHOLE_NAME_FIRST also wants the value to begin with the needle. A bare number
+ * ends many ids and product names: `360` is 360 Search, but `item-360` and
+ * Google's `display_video_360` are not, and as a `?ref=` they would replace the
+ * real referrer.
  */
+const WHOLE_NAME = 'whole-name';
+const WHOLE_NAME_FIRST = 'whole-name-first';
 const UTM_SOURCES = Object.freeze([
   // Before 'google', which would otherwise claim these first.
   ['google_ads', 'google_ads'],
@@ -255,11 +335,69 @@ const UTM_SOURCES = Object.freeze([
   ['docker', 'docker'],
   ['gemini', 'gemini'],
   ['copilot', 'copilot'],
+  // Added 2026-12-26, after everything above, so no value that already had a
+  // label changes it. Baidu's AI chat before Baidu, and Sogou before WeChat:
+  // weixin.sogou.com is Sogou's search over WeChat articles.
+  ['wenxin', 'wenxin'],
+  ['yiyan', 'wenxin'],
+  ['chat.baidu', 'wenxin'],
+  ['ernie.baidu', 'wenxin'],
+  ['baidu', 'baidu'],
+  ['sogou', 'sogou'],
+  ['so360', 'so360'],
+  ['360so', 'so360'],
+  ['360search', 'so360'],
+  ['360.cn', 'so360', WHOLE_NAME],
+  ['360', 'so360', WHOLE_NAME_FIRST],
+  ['so.com', 'so360', WHOLE_NAME],
+  ['shenma', 'shenma'],
+  ['sm.cn', 'shenma', WHOLE_NAME],
+  ['quark', 'shenma', WHOLE_NAME],
+  ['jinritoutiao', 'toutiao'],
+  ['toutiao', 'toutiao'],
+  ['zhihu', 'zhihu'],
+  ['csdn', 'csdn'],
+  ['juejin', 'juejin'],
+  ['xiaohongshu', 'xiaohongshu'],
+  ['xhs', 'xiaohongshu'],
+  ['rednote', 'xiaohongshu'],
+  ['weixin', 'wechat'],
+  ['wechat', 'wechat'],
+  ['wx.qq', 'wechat'],
+  ['bilibili', 'bilibili'],
+  ['v2ex', 'v2ex'],
+  ['doubao', 'doubao'],
+  ['kimi', 'kimi', WHOLE_NAME],
+  ['deepseek', 'deepseek'],
+  ['qwen', 'qwen'],
+  ['qianwen', 'qwen'],
+  ['tongyi', 'qwen'],
+  ['yuanbao', 'yuanbao'],
+  ['agent.meta.ai', 'muse', WHOLE_NAME],
+  ['muse', 'muse', WHOLE_NAME],
+  // Never a bare `meta`: that is also a tag for Facebook and Instagram ads.
+  ['meta_ai', 'meta_ai', WHOLE_NAME],
+  ['meta-ai', 'meta_ai', WHOLE_NAME],
+  ['meta.ai', 'meta_ai', WHOLE_NAME],
+  ['metaai', 'meta_ai', WHOLE_NAME],
+  ['grok', 'grok', WHOLE_NAME],
+  ['modelscope', 'modelscope'],
+  ['clawhub', 'clawhub'],
+  ['cn_directory', 'cn_directory'],
+  ['mcpmarket.cn', 'cn_directory', WHOLE_NAME],
+  ['aibase', 'cn_directory', WHOLE_NAME],
+  ['aicpb', 'cn_directory'],
+  ['ai-bot', 'cn_directory', WHOLE_NAME],
+  ['watcha', 'cn_directory', WHOLE_NAME],
+  ['w2solo', 'cn_directory'],
+  ['oschina', 'cn_directory'],
+  ['hellogithub', 'cn_directory'],
+  ['awesome-tools-ysg', 'cn_directory'],
 ]);
 
 /** `t.co` may begin the value or follow a separator, never a letter or digit. */
-const UTM_PATTERNS = UTM_SOURCES.map(([needle, category]) => [
-  new RegExp(`(?:^|[^a-z0-9])${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`),
+const UTM_PATTERNS = UTM_SOURCES.map(([needle, category, match]) => [
+  new RegExp(`${match === WHOLE_NAME_FIRST ? '^' : '(?:^|[^a-z0-9])'}${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${match ? '(?![a-z0-9])' : ''}`),
   category,
 ]);
 

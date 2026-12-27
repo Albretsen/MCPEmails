@@ -8,13 +8,25 @@ import { useAirDashboard } from '@/components/DashboardDesign';
 import RecentActivity from './RecentActivity';
 import { CallsTimeline, UsageInsights } from './UsageInsights';
 
-import { useState, useEffect, useRef } from 'react';
-import { useTranslations } from 'next-intl';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useLocale, useTranslations } from 'next-intl';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { Icon, Badge, Btn, Avatar, ProviderLogo } from '../Primitives';
 import { preferredAppLocale, useAppLocale } from '../i18n/AppLocaleProvider';
 import { routing } from '@/i18n/routing';
 import { languageTag } from '@/i18n/locale-policy.mjs';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
+import {
+  formatAuditTimestamp,
+  formatAxisDate,
+  formatBarDate,
+  formatCallAge,
+  formatDate,
+  formatLastUsed,
+  formatSessionAge,
+  formatUtcDate,
+} from './dates.mjs';
+import { WORKFLOW_ROUTINES, workflowRoutineCopy } from './workflow-routines-copy.mjs';
 import { Link } from '@/i18n/navigation';
 import { CLIENT_LOGOS } from './clientLogos';
 import { useToast } from './Toast';
@@ -28,7 +40,10 @@ import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { setupInstallAction } from '@/lib/clients/install-links.mjs';
+import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, clientSub, guidePath } from '@/lib/onboarding/clients.mjs';
+import { isPhone, offersApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { setupAction } from '@/lib/onboarding/setup-action.mjs';
 import {
   FIRST_CALL_POLL_MAX_MS,
   FIRST_CALL_POLL_MS,
@@ -294,7 +309,7 @@ function CopyField({ value, label, language, multiline = false, onCopy }) {
  * white on a rounded square tile in the client's brand colour. `logo` is a key
  * into CLIENT_LOGOS (official path data from Simple Icons / Codicons / Lobe).
  */
-export function ClientLogo({ color, logo, size = 34 }) {
+export function ClientLogo({ color, logo, letter = null, size = 34 }) {
   const g = CLIENT_LOGOS[logo];
   const glyph = Math.round(size * 0.56);
   return (
@@ -308,26 +323,30 @@ export function ClientLogo({ color, logo, size = 34 }) {
         <svg width={glyph} height={glyph} viewBox={g.viewBox} fill="#fff" aria-hidden="true">
           <path d={g.d} fillRule={g.fillRule} />
         </svg>
+      ) : letter ? (
+        <span aria-hidden="true" style={{ color: '#fff', fontFamily: 'var(--font-sans)', fontSize: glyph, fontWeight: 600, lineHeight: 1 }}>{letter}</span>
       ) : null}
     </div>
   );
 }
 
 /**
- * Supported MCP clients, ordered by real-world usage (Claude first).
+ * Supported MCP clients, one per chip id (lib/onboarding/clients.mjs, which
+ * also decides the order each reader sees them in).
  *
  * Only clients verified to support connecting to a REMOTE MCP server BY URL
  * are listed, each with steps read from the client's current official docs.
  *
  * `oauth: true`  → the client does the OAuth browser flow; no API key needed.
  * `oauth: false` → authenticate with a bearer API key (shows the key CTA).
- * `steps`  → imperative setup steps (the live MCP URL is shown above them).
+ * `stepKeys` → imperative setup steps (the live MCP URL is shown above them).
+ *            Left out when the install action (setup-action.mjs) says it all.
  * `config` → copyable config snippet built from the live MCP URL (when the
  *            client is configured via a file rather than a UI form).
  * `note`   → optional caveat shown beneath the steps.
  * `guide`  → official documentation URL for connecting a remote MCP server.
  */
-export const MCP_CLIENTS = [
+const CLIENT_SETUPS = [
   {
     k: 'claude',
     name: 'Claude',
@@ -358,7 +377,7 @@ export const MCP_CLIENTS = [
     oauth: true,
     guide: 'https://cursor.com/docs/mcp',
     stepKeys: ['clients.cursor.step1', 'clients.cursor.step2', 'clients.cursor.step3'],
-    config: (url) => setupInstallAction('cursor', { mcpUrl: url }).config,
+    config: (url) => getInstallAction('cursor', { mcpUrl: url }).config,
   },
   {
     k: 'vscode',
@@ -382,7 +401,7 @@ export const MCP_CLIENTS = [
     k: 'muse',
     name: 'Muse',
     sub: 'Meta',
-    color: '#0866FF',
+    color: '#1F2937',
     logo: 'muse',
     oauth: true,
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
@@ -417,7 +436,7 @@ export const MCP_CLIENTS = [
 }`,
   },
   {
-    k: 'gemini',
+    k: 'gemini_cli',
     name: 'Gemini CLI',
     sub: 'settings.json',
     color: '#8E75B2',
@@ -496,51 +515,94 @@ export const MCP_CLIENTS = [
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
+  { k: 'gemini', name: 'Gemini', sub: 'Gemini app', color: '#8E75B2', logo: 'gemini', oauth: true, guide: 'https://support.google.com/gemini/answer/17209137' },
+  { k: 'grok', name: 'Grok', sub: 'grok.com', color: '#000000', logo: 'grok', oauth: true, guide: 'https://docs.grok.com/grok/connectors' },
+  { k: 'perplexity', name: 'Perplexity', sub: 'Connectors', color: '#1FB8CD', logo: 'perplexity', oauth: true, guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors' },
+  { k: 'claude_code', name: 'Claude Code', sub: 'Terminal', color: '#D97757', logo: 'claude', oauth: true, guide: 'https://code.claude.com/docs/en/mcp' },
+  { k: 'codex', name: 'Codex', sub: 'CLI · IDE', color: '#000000', logo: 'openai', oauth: true, guide: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli' },
+  { k: 'cowork', name: 'Claude Cowork', sub: 'Desktop · Web', color: '#D97757', logo: 'claude', oauth: true, guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp' },
+  { k: 'kimi', name: 'Kimi', sub: 'Web · Kimi Work', color: '#000000', logo: 'kimi', oauth: true, guide: 'https://www.kimi.com/en/help/plugins-and-skills/create' },
+  { k: 'workbuddy', name: 'WorkBuddy', sub: 'Tencent', color: '#01C886', logo: 'workbuddy', oauth: true, guide: 'https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector' },
+  { k: 'doubao', name: 'Doubao', sub: 'Desktop', color: '#1F2937', logo: null, oauth: true, guide: 'https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins' },
+  { k: 'deepseek', name: 'DeepSeek', sub: 'DeepSeek Harness', color: '#4D6BFE', logo: 'deepseek', oauth: true, guide: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md' },
+  { k: 'qwenwork', name: 'QwenWork', sub: 'Desktop', color: '#615CED', logo: 'qwen', oauth: true, guide: 'https://docs.qwenwork.ai/desktop/connectors' },
+  { k: 'qwen', name: 'Qwen', sub: 'Desktop', color: '#615CED', logo: 'qwen', oauth: false, needsKey: true, guide: 'https://p.qianwen.com/connector-guide/custom-mcp' },
+  { k: 'qwen_code', name: 'Qwen Code', sub: 'Terminal', color: '#615CED', logo: 'qwen', oauth: true, guide: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/' },
+  { k: 'trae', name: 'TRAE', sub: 'IDE', color: '#000000', logo: 'trae', oauth: true, guide: 'https://docs.trae.ai/ide/add-mcp-servers' },
+  { k: 'cherry_studio', name: 'Cherry Studio', sub: 'Desktop', color: '#EA5E5D', logo: 'cherrystudio', oauth: true, guide: 'https://cherryai.com/docs/en/advanced-basic/extensions/mcp/' },
+  { k: 'copilot', name: 'Microsoft Copilot', sub: 'Microsoft', color: '#0F6CBD', logo: null, oauth: true, guide: 'https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services' },
+  { k: 'github_copilot', name: 'GitHub Copilot', sub: 'Copilot app', color: '#1F2937', logo: null, oauth: true, guide: 'https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app' },
+  { k: 'copilot_cli', name: 'GitHub Copilot CLI', sub: 'Terminal', color: '#1F2937', logo: null, oauth: true, guide: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers' },
+  { k: 'grok_bot', name: 'Grok Bot', sub: 'Grok', color: '#000000', logo: 'grok', oauth: true, guide: 'https://docs.grok.com/grok-bot/mcp' },
+  { k: 'openclaw', name: 'OpenClaw', sub: 'Agents', color: '#E05540', logo: 'openclaw', oauth: true, guide: 'https://docs.openclaw.ai/tools/mcp' },
+  { k: 'hermes', name: 'Hermes Agent', sub: 'Nous Research', color: '#1F2937', logo: null, oauth: true, guide: 'https://hermesagent.com/docs/user-guide/features/mcp' },
+  { k: 'other', name: 'Other app', sub: 'MCP', color: '#1F2937', logo: null, oauth: true, guide: null },
 ];
 
+/** CLIENT_SETUPS in the chip's order, for lists that show all of them. */
+export const MCP_CLIENTS = [...CLIENT_SETUPS].sort((a, b) => CHIP_CLIENTS.indexOf(onboardingClientOf(a)) - CHIP_CLIENTS.indexOf(onboardingClientOf(b)));
+
+/** The client's name for this reader: some apps go by another name in Chinese, and "Other app" is a phrase. */
+export function useClientName() {
+  const t = useTranslations('dashboard');
+  const locale = useAppLocale()?.locale ?? 'en';
+  return (c) => (c.k === 'other' && t.has('clients.otherApp') ? t('clients.otherApp') : CHIP_LOCAL_LABELS[locale]?.[c.k] ?? c.name);
+}
+
+const installHint = { fontFamily: 'var(--font-sans)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' };
+const subscribeNothing = () => () => {};
+
 /**
- * The one-click install action above a client's manual steps
- * (lib/clients/install-links.mjs): a deep-link button for Claude, Cursor and
- * VS Code, a copyable command for terminal clients, nothing otherwise. Every
- * click or copy writes an `install_link_clicked` funnel row for the client.
+ * The install action above a client's manual steps, any kind that
+ * lib/onboarding/setup-action.mjs returns: a button, a terminal command, or
+ * values to copy with a button that copies the main one and opens the app.
+ * Nothing for a client without one. Every click or copy writes an
+ * `install_link_clicked` funnel row for the client.
  */
 function InstallAction({ client, action }) {
+  const t = useTranslations('dashboard');
+  const phone = useSyncExternalStore(subscribeNothing, () => isPhone(navigator.userAgent), () => false);
   if (!action || action.kind === 'steps') return null;
   const clientId = onboardingClientOf(client);
   const record = () => {
     recordActivationEvent('install_link_clicked', { client: clientId });
     trackProductEvent('mcp_connection_started', { client: clientId });
   };
-  if (action.kind === 'command') {
-    return (
-      <div data-install-action={action.client}>
-        <CopyField language="bash" value={action.command} label={action.label} onCopy={record} />
-        {action.note && <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{action.note}</div>}
-      </div>
-    );
-  }
-  // claude.ai opens in a new tab; cursor:// and vscode: hand off to the app.
-  const external = action.href.startsWith('https:');
+  // Started before the new tab takes the focus, which would refuse the copy.
+  const open = () => {
+    if (action.copyOnOpen) navigator.clipboard?.writeText(action.copyOnOpen).catch(() => {});
+    record();
+  };
+  // Web pages open in a new tab; cursor://, vscode: and the like hand off to the app.
+  const newTab = (href) => (href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+  const after = action.after ?? (action.afterKey ? t(`clients.apps.${action.afterKey}`) : null);
   return (
-    <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <a
-          className="btn btn-primary"
-          href={action.href}
-          onClick={record}
-          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          {action.label}
-        </a>
-        {action.alt ? (
-          <a href={action.alt.href} onClick={record} style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)' }}>
-            {action.alt.label}
+    <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {phone && action.phoneNote ? <div style={installHint}>{action.phoneNote}</div> : null}
+      {action.kind === 'command' ? <CopyField language="bash" value={action.command} multiline={action.command.includes('\n')} label={action.label} onCopy={record} /> : null}
+      {action.facts?.map((f) => (
+        <div key={f.labelKey} style={{ ...installHint, color: 'var(--fg-1)' }}>
+          <span style={{ color: 'var(--fg-3)' }}>{t(`clients.facts.${f.labelKey}`)}: </span>
+          {f.value ?? t(`clients.facts.${f.valueKey}`)}
+        </div>
+      ))}
+      {action.copy?.map((f) => (
+        <CopyField key={f.key} label={f.label} value={f.value} language={f.key === 'json' ? 'json' : undefined} multiline={f.key === 'json' || f.key === 'prompt'} onCopy={record} />
+      ))}
+      {action.href ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <a className="btn btn-primary" href={action.href} onClick={open} {...newTab(action.href)}>
+            {action.openLabel ?? action.label}
           </a>
-        ) : null}
-      </div>
-      {action.note ? (
-        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>{action.note}</div>
+          {action.alt ? (
+            <a href={action.alt.href} onClick={record} {...newTab(action.alt.href)} style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)' }}>
+              {action.alt.label}
+            </a>
+          ) : null}
+        </div>
       ) : null}
+      {after ? <div style={installHint}>{after}</div> : null}
+      {action.note ? <div style={{ ...installHint, fontSize: 12, color: 'var(--fg-3)' }}>{action.note}</div> : null}
     </div>
   );
 }
@@ -555,9 +617,15 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
   const t = useTranslations('dashboard');
   const locale = useAppLocale()?.locale ?? 'en';
   const custom = customChatGPTSetup(client.k, mcpUrl, locale);
-  const action = custom ?? setupInstallAction(client.k, { locale, mcpUrl });
-  const steps = custom?.steps ?? client.stepKeys.map((k) => t(k));
+  const clientId = onboardingClientOf(client);
+  const name = useClientName()(client);
+  const action = custom ?? setupAction(clientId, { locale, mcpUrl });
+  const steps = custom?.steps ?? (client.stepKeys ?? []).map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
+  const unsupported = action?.kind === 'unsupported';
+  const showUrl = !unsupported && !action?.copy?.some((f) => f.key === 'url');
+  const keyFallback = offersApiKey(clientId);
+  const guide = guidePath(clientId, locale);
   const [checking, setChecking] = useState(false);
   const [verified, setVerified] = useState(false);
 
@@ -578,12 +646,14 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         <div className="modal-h">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <ClientLogo color={client.color} logo={client.logo} size={38} />
+              <ClientLogo color={client.color} logo={client.logo} letter={name[0]} size={38} />
               <div>
-                <h2 id="client-guide-title" style={{ margin: 0 }}>{t('clients.connectTitle', { name: client.name })}</h2>
-                <div className="sub" style={{ marginTop: 2 }}>
-                  {client.oauth ? t('clients.subOauth') : t('clients.subBearer')}
-                </div>
+                <h2 id="client-guide-title" style={{ margin: 0 }}>{client.k === 'other' ? t('clients.connectOther') : t('clients.connectTitle', { name })}</h2>
+                {!unsupported && (
+                  <div className="sub" style={{ marginTop: 2 }}>
+                    {client.oauth ? t('clients.subOauth') : t('clients.subBearer')}
+                  </div>
+                )}
               </div>
             </div>
             <button onClick={onClose} aria-label={t('clients.close')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--fg-3)', padding: 4, flexShrink: 0, lineHeight: 1 }}>
@@ -596,9 +666,9 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         <div className="modal-body">
           <InstallAction client={client} action={action} />
 
-          <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} />
+          {showUrl ? <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: clientId })} /> : null}
 
-          <ol style={{ margin: '4px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {steps.length > 0 ? <ol style={{ margin: '4px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {steps.map((s, i) => (
               <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <span style={{
@@ -610,7 +680,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, paddingTop: 1 }}>{s}</span>
               </li>
             ))}
-          </ol>
+          </ol> : null}
 
           {!custom && client.noteKey ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
@@ -619,13 +689,19 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
             </div>
           ) : null}
 
-          {config ? <CopyField language={client.k === 'api' ? 'bash' : 'json'} value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} /> : null}
+          {config ? <CopyField language={client.k === 'api' ? 'bash' : 'json'} value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: clientId })} /> : null}
 
-          {client.needsKey ? (
+          {guide ? (
+            <a data-full-guide href={guide} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--brand)' }}>
+              {t('clients.fullGuide')}
+            </a>
+          ) : null}
+
+          {client.needsKey || keyFallback ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--brand-soft)', border: '1px solid rgba(37,71,229,0.15)', borderRadius: 8 }}>
               <Icon name="key" size={15} color="var(--brand)" />
               <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-                {t('clients.needToken')}
+                {keyFallback ? t('clients.keyFallback') : t('clients.needToken')}
               </span>
               <button
                 onClick={() => { onGoToKeys?.(); onClose(); }}
@@ -657,7 +733,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
               rel="noopener noreferrer"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', height: 34, marginRight: 'auto', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', textDecoration: 'none' }}
             >
-              {t('clients.officialGuide', { name: client.name })}
+              {t('clients.officialGuide', { name })}
             </a>
           ) : null}
           <Btn variant="primary" onClick={onClose}>{t('clients.done')}</Btn>
@@ -672,10 +748,19 @@ function onboardingClientOf(c) {
   return c.k === 'api' ? 'curl' : c.k;
 }
 
-function ClientTiles({ waiting = false, client, pickClient }) {
+/** The apps this reader is most likely to use, then "More apps" for the rest. */
+function ClientTiles({ waiting = false, client, country = null, pickClient }) {
+  const t = useTranslations('dashboard');
+  const locale = useAppLocale()?.locale ?? 'en';
+  const nameOf = useClientName();
+  const { primary, more } = chipClientOrder({ locale, country });
+  const [opened, setOpened] = useState(false);
+  // The chosen app stays in sight when it is one of the rest.
+  const showMore = opened || (waiting && more.includes(client));
+  const shown = (showMore ? [...primary, ...more] : primary).map((id) => MCP_CLIENTS.find((c) => onboardingClientOf(c) === id));
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
-      {MCP_CLIENTS.map((c) => {
+      {shown.map((c) => {
         const selected = waiting && onboardingClientOf(c) === client;
         return (
           <button
@@ -692,21 +777,24 @@ function ClientTiles({ waiting = false, client, pickClient }) {
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--brand)'; }}
             onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-1)'; }}
           >
-            <ClientLogo color={c.color} logo={c.logo} />
+            <ClientLogo color={c.color} logo={c.logo} letter={nameOf(c)[0]} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.sub}</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(c)}</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{clientSub(c.sub, locale)}</div>
             </div>
           </button>
         );
       })}
+      {!showMore ? (
+        <button type="button" className="btn btn-ghost" data-client-more onClick={() => setOpened(true)}>{t('clients.more')}</button>
+      ) : null}
     </div>
   );
 }
 
 // The Overview card can be hidden by a welcome checklist, a credential, or
 // previous activity. An explicit request after connecting must always open.
-export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...guideProps }) {
+export function PostConnectGuide({ initialClient, country = null, onClientSelected, onClose, ...guideProps }) {
   const t = useTranslations('dashboard');
   const [client, setClient] = useState(() => MCP_CLIENTS.find(c => onboardingClientOf(c) === initialClient));
   const pickClient = (choice) => {
@@ -724,7 +812,7 @@ export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...
           <h2 id="choose-client-title">{t('guide.chooseClient')}</h2>
         </div>
         <div className="modal-body">
-          <ClientTiles pickClient={pickClient} />
+          <ClientTiles country={country} pickClient={pickClient} />
         </div>
         <div className="modal-foot">
           <button type="button" className="btn btn-secondary" autoFocus onClick={onClose}>{t('clients.close')}</button>
@@ -801,7 +889,7 @@ export function FirstCallPrompt({ text, client }) {
 export function GettingStartedGuide({
   inboxes, inboxCount, callsThisMonth, mcpUrl, onConnect, onGoToKeys,
   initialClient = null, onClientSelected, canCheckConnection = true,
-  apiKeys = [], firstToolUsed = false,
+  apiKeys = [], firstToolUsed = false, country = null,
   pollMs = FIRST_CALL_POLL_MS, pollMaxMs = FIRST_CALL_POLL_MAX_MS,
 }) {
   const t = useTranslations('dashboard');
@@ -890,7 +978,7 @@ export function GettingStartedGuide({
         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-3)', marginBottom: 8 }}>
           {t('guide.chooseClient')}
         </div>
-        <ClientTiles waiting={waiting} client={client} pickClient={pickClient} />
+        <ClientTiles waiting={waiting} client={client} country={country} pickClient={pickClient} />
       </div>
     </>
   );
@@ -1210,9 +1298,10 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices, country = null }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
   // this workspace is in the onb_convert arm and on Free. The clock is read
   // once per mount so a render stays pure.
@@ -1402,8 +1491,8 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
             </div>
             <div className="delta">
               {allowance.atLimit
-                ? t('overview.actionsCapReached', { date: formatUtcDate(actionAllowance.monthly.resets_at) })
-                : t('overview.actionsOfCap', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) })}
+                ? t('overview.actionsCapReached', { date: formatUtcDate(actionAllowance.monthly.resets_at, locale) })
+                : t('overview.actionsOfCap', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, locale) })}
             </div>
             <ActionAllowanceBar progress={allowance} height={3} style={{ marginTop: 6 }} />
           </div>
@@ -1417,7 +1506,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
             <div className="value">{callsThisMonth.toLocaleString()}</div>
             <div className="delta">
               {allowanceState === 'grace'
-                ? t('overview.actionsGrace', { date: formatUtcDate(actionAllowance.grace_ends_at) })
+                ? t('overview.actionsGrace', { date: formatUtcDate(actionAllowance.grace_ends_at, locale) })
                 : allowanceState === 'exempt'
                   ? t('overview.actionsExempt')
                   : t('overview.callsUtcMonth')}
@@ -1484,6 +1573,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onConnect={onConnect}
           onGoToKeys={onGoToKeys}
           initialClient={onboardingClient}
+          country={country}
           apiKeys={apiKeys}
           firstToolUsed={firstToolUsed}
           onClientSelected={onClientSelected}
@@ -1525,11 +1615,12 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
                 </div>
               ) : (
                 activity.map((a) => (
-                  <div className="act-row" key={a.id ?? a.tool + a.time}>
+                  <div className="act-row" key={a.id ?? a.tool + a.createdAt}>
                     <span className={"dot " + (a.ok ? "live" : "red")}></span>
                     <span className="tool">{a.tool}()</span>
                     <span className="meta">· {a.account ?? t('overview.recentActivityAllInboxes')}</span>
-                    <span className="time">{a.time}</span>
+                    {/* A minute can pass between the server render and this one. */}
+                    <span className="time" suppressHydrationWarning>{formatCallAge(a.createdAt, t)}</span>
                   </div>
                 ))
               )}
@@ -1594,16 +1685,8 @@ function ActionAllowanceBar({ progress, width = '100%', height = 4, style }) {
   );
 }
 
-/**
- * Formats a YYYY-MM-DD date string as "D Mon", e.g. "24 May", "1 Jun".
- * Used for bar chart axis labels and stat card sub-labels.
- */
-function formatBarDate(dateStr) {
-  if (!dateStr) return '';
-  const [, month, day] = dateStr.split('-');
-  const monthNames = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  return `${parseInt(day, 10)} ${monthNames[parseInt(month, 10) - 1]}`;
-}
+/** "3 calls", with the count written the way the browser writes numbers. */
+const callCount = (t, count) => t('usage.callCount', { count, n: count.toLocaleString() });
 
 /**
  * Compact bar chart used on the Overview page, rendering real daily call counts.
@@ -1614,6 +1697,7 @@ function formatBarDate(dateStr) {
  */
 function UsageBars({ dailyCounts }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!dailyCounts || dailyCounts.length === 0) {
     return (
       <div style={{
@@ -1636,7 +1720,7 @@ function UsageBars({ dailyCounts }) {
 
   // Show a date label on the first bar, then every 3rd bar, plus the last bar.
   const labels = dailyCounts.map((d, i) => {
-    if (i === 0 || i % 3 === 2 || i === total - 1) return formatBarDate(d.date);
+    if (i === 0 || i % 3 === 2 || i === total - 1) return formatAxisDate(d.date, locale);
     return '';
   });
 
@@ -1647,7 +1731,7 @@ function UsageBars({ dailyCounts }) {
           <div key={d.date}
                className={"bar" + (i >= total - 3 ? " hot" : "")}
                style={{ height: (d.count / max * 100) + "%" }}
-               title={`${formatBarDate(d.date)} · ${d.count.toLocaleString()} call${d.count !== 1 ? 's' : ''}`}></div>
+               title={`${formatBarDate(d.date, locale)} · ${callCount(t, d.count)}`}></div>
         ))}
       </div>
       <div className="bars-x">
@@ -1667,6 +1751,7 @@ function UsageBars({ dailyCounts }) {
  */
 function UsageChart30({ dailyCounts }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!dailyCounts || dailyCounts.length === 0) {
     return (
       <div style={{
@@ -1690,7 +1775,7 @@ function UsageChart30({ dailyCounts }) {
   // all so a long window does not print a hundred dates); always the last.
   const step = Math.max(5, Math.ceil(total / 8));
   const labels = dailyCounts.map((d, i) => {
-    if (i === 0 || i % step === step - 1 || i === total - 1) return formatBarDate(d.date);
+    if (i === 0 || i % step === step - 1 || i === total - 1) return formatAxisDate(d.date, locale);
     return '';
   });
 
@@ -1702,7 +1787,7 @@ function UsageChart30({ dailyCounts }) {
             key={d.date}
             className={'bar' + (i >= total - 7 ? ' hot' : '')}
             style={{ height: (d.count / max * 100) + '%' }}
-            title={`${formatBarDate(d.date)} · ${d.count.toLocaleString()} call${d.count !== 1 ? 's' : ''}`}
+            title={`${formatBarDate(d.date, locale)} · ${callCount(t, d.count)}`}
           />
         ))}
       </div>
@@ -1714,45 +1799,43 @@ function UsageChart30({ dailyCounts }) {
 }
 
 /* ---------------- Inboxes ---------------- */
-const WORKFLOW_CARDS = [
-  { title: 'Morning inbox triage', prompt: 'Run my morning inbox triage. Group unread messages into needs a reply today, FYI / can wait, and likely noise. Do not change anything.', scope: 'Read only' },
-  { title: 'Find and brief', prompt: 'Find the answer in my email: [your question]. Cite the sender, subject, and date that support your answer. Do not change anything.', scope: 'Read only' },
-  { title: 'Follow-up radar', prompt: 'Find conversations from the last 14 days where I owe someone a reply or they owe me one. Explain the evidence and rank by urgency. Do not change anything.', scope: 'Read only' },
-  { title: 'Decision tracker', prompt: 'Find recent emails containing decisions, commitments, owners, or deadlines. Give me a concise action list with evidence. Do not change anything.', scope: 'Read only' },
-  { title: 'Prepare reply drafts', prompt: 'Identify emails that need a reply and propose concise draft responses. Show each proposed recipient and summary before creating a draft. Never send.', scope: 'Requires draft access' },
-  { title: 'Clean up safely', prompt: 'Propose a safe organization plan for [receipts/newsletters/etc.]. Show selection criteria and affected count first. Do not change anything until I explicitly confirm.', scope: 'Proposal only' },
-  { title: 'Review scheduled sends', prompt: 'Review my pending scheduled sends. Highlight anything stale, ambiguous, or unusually broad. Do not create or cancel anything.', scope: 'Scheduled sends' },
-];
-
 export function WorkflowsPage({ mcpUrl, userRole, inboxes = [], onGoToAutomations }) {
+  const t = useTranslations('dashboard');
+  const routines = workflowRoutineCopy(useLocale());
   const { toast } = useToast();
   const [copied, setCopied] = useState('');
-  const copy = async (title, prompt) => {
+  const copy = async (id) => {
     try {
-      await navigator.clipboard.writeText(prompt);
-      setCopied(title);
-      toast({ message: 'Workflow prompt copied.', variant: 'success' });
+      await navigator.clipboard.writeText(routines[id].prompt);
+      setCopied(id);
+      toast({ message: t('workflows.promptCopied'), variant: 'success' });
       setTimeout(() => setCopied(''), 1800);
-    } catch { toast({ message: 'Could not copy the prompt.', variant: 'error' }); }
+    } catch { toast({ message: t('workflows.copyFailed'), variant: 'error' }); }
   };
   return (
     <main className="page">
-      <PageHeader title="Workflows" sub="Reliable email routines you can run in any MCP client. Prompts never add permissions; your connection’s scopes still control every action." />
+      <PageHeader title={t('workflows.title')} sub={t('workflows.sub')} />
       <div className="alert" role="note" style={{ marginBottom: 20, alignItems: 'flex-start' }}>
         <Icon name="zap" size={16} />
-        <span><strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code className="workflow-url">{mcpUrl}</code>.</span>
+        <span>
+          {t.rich('workflows.note', {
+            url: mcpUrl,
+            strong: (c) => <strong>{c}</strong>,
+            code: (c) => <code className="workflow-url">{c}</code>,
+          })}
+        </span>
       </div>
       <InboxMemory inboxes={inboxes} onGoToAutomations={onGoToAutomations} />
       <div className="workflow-grid">
-        {WORKFLOW_CARDS.map((card) => (
-          <article key={card.title} className="card workflow-card">
+        {WORKFLOW_ROUTINES.map(({ id, access }) => (
+          <article key={id} className="card workflow-card">
             <div className="workflow-card-head">
-              <h2>{card.title}</h2>
-              <Badge tone={card.scope === 'Read only' ? 'neutral' : 'brand'}>{card.scope}</Badge>
+              <h2>{routines[id].title}</h2>
+              <Badge tone={access === 'readOnly' ? 'neutral' : 'brand'}>{t(`workflows.access.${access}`)}</Badge>
             </div>
-            <p className="workflow-prompt">{card.prompt}</p>
+            <p className="workflow-prompt">{routines[id].prompt}</p>
             <div className="workflow-card-foot">
-              <Btn size="sm" variant="secondary" onClick={() => copy(card.title, card.prompt)} icon={copied === card.title ? 'check' : 'copy'}>{copied === card.title ? 'Copied' : 'Copy prompt'}</Btn>
+              <Btn size="sm" variant="secondary" onClick={() => copy(id)} icon={copied === id ? 'check' : 'copy'}>{copied === id ? t('workflows.copied') : t('workflows.copyPrompt')}</Btn>
             </div>
           </article>
         ))}
@@ -2597,12 +2680,12 @@ export function InboxesPage({ repairId = null, taskView = false, workspaceId = n
                   </div>
                   <div className="inbox-mobile-meta">
                     <span><ProviderLogo kind={ib.provider} size={16} /> {PROVIDER_LABELS[ib.provider] ?? ib.provider}</span>
-                    <span>{ib.calls.toLocaleString()} calls</span>
+                    <span>{callCount(t, ib.calls)}</span>
                   </div>
                   {ib.parked ? <p className="inbox-mobile-parked">{t('inboxes.parkedNote')}</p> : null}
                   {!ib.parked && isError && ib.lastError ? <p className="inbox-mobile-error">{lastErrorForDisplay(ib.lastError)}</p> : null}
                   <div className="inbox-mobile-actions" onClick={e => e.stopPropagation()}>
-                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>View details</Btn>
+                    <Btn variant="secondary" size="sm" onClick={() => openDetail(ib)}>{t('inboxes.openDetails')}</Btn>
                     {ib.parked && canSwap ? (
                       <Btn variant="secondary" size="sm" onClick={() => setSwapInbox(ib)}>{t('inboxes.makeActive')}</Btn>
                     ) : null}
@@ -2747,6 +2830,7 @@ export function InboxesPage({ repairId = null, taskView = false, workspaceId = n
  */
 function SwapParkedDialog({ inbox, activeInboxes, maxInboxes, onSwap, onClose }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const needsPick = maxInboxes !== null && activeInboxes.length >= maxInboxes;
   const [pick, setPick] = useState(needsPick && activeInboxes[0] ? activeInboxes[0].id : '');
   const [swapping, setSwapping] = useState(false);
@@ -2764,7 +2848,7 @@ function SwapParkedDialog({ inbox, activeInboxes, maxInboxes, onSwap, onClose })
       return;
     }
     if (result?.error === 'swap_limit' && result.nextSwapAt) {
-      setError(t('inboxes.swapDialog.errorLimit', { time: new Date(result.nextSwapAt).toLocaleString() }));
+      setError(t('inboxes.swapDialog.errorLimit', { time: new Date(result.nextSwapAt).toLocaleString(intlLocale(locale)) }));
     } else {
       setError(t('inboxes.swapDialog.errorFailed'));
     }
@@ -2974,13 +3058,13 @@ function SignaturePreview({ html, tooBig, state = 'ready', t }) {
           /* The sanitiser is still being fetched, so there is no HTML that is
              safe to render yet. Two shimmer lines, not an empty body: empty
              is what an inbox with no signature looks like. */
-          <div aria-busy="true" aria-label="Loading preview…">
+          <div aria-busy="true" aria-label={t('inboxes.detail.signature.previewLoading')}>
             <span className="sk sk-h14" style={{ width: '55%' }} />
             <span className="sk sk-h14" style={{ width: '35%', marginTop: 8 }} />
           </div>
         ) : state === 'unavailable' ? (
           <div className="sig-preview-empty">
-            Preview unavailable until the editor has loaded.
+            {t('inboxes.detail.signature.previewUnavailable')}
           </div>
         ) : tooBig ? (
           <div className="sig-preview-empty">
@@ -3129,11 +3213,12 @@ export function resolveReviewMode(inbox) {
  */
 export function FanoutHoldNotice({ until, provider = false }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!until) return null;
   const end = new Date(until);
   // The page loads only holds that are still active.
   if (isNaN(end.getTime())) return null;
-  const time = end.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const time = end.toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' });
   return (
     <div
       role="status"
@@ -3873,20 +3958,23 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
              happened instead of showing an empty frame. */
           <div className="sig-editor sig-editor--loading">
             <div className="sig-editor-error" role="alert" style={{ borderTop: 'none' }}>
-              The signature editor could not be loaded. Check your connection and{' '}
-              <button
-                type="button"
-                onClick={retryEditorLoad}
-                // pointerEvents: this box sits inside the wrapper that goes
-                // `pointer-events: none` when the signature is disabled, and
-                // the property is inherited. Without its own value the one
-                // control that can bring the editor back could not be clicked
-                // on a disabled signature. Only this button opts back in; the
-                // wrapper, and the editor once it loads, stay inert.
-                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textDecoration: 'underline', pointerEvents: 'auto' }}
-              >
-                try again
-              </button>.
+              {t.rich('inboxes.detail.signature.editorLoadFailed', {
+                retry: (c) => (
+                  <button
+                    type="button"
+                    onClick={retryEditorLoad}
+                    // pointerEvents: this box sits inside the wrapper that goes
+                    // `pointer-events: none` when the signature is disabled, and
+                    // the property is inherited. Without its own value the one
+                    // control that can bring the editor back could not be clicked
+                    // on a disabled signature. Only this button opts back in; the
+                    // wrapper, and the editor once it loads, stay inert.
+                    style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: 'inherit', font: 'inherit', textDecoration: 'underline', pointerEvents: 'auto' }}
+                  >
+                    {c}
+                  </button>
+                ),
+              })}
             </div>
           </div>
         ) : (
@@ -3919,7 +4007,7 @@ export function SignatureEditor({ inbox, onSave, t, readOnly = false, canManageR
            and style as the "too large" refusal above, because it is the same
            kind of event: Save was clicked and nothing was sent. */
         <div style={{ ...label, marginTop: 8, color: 'var(--red-500)' }} role="alert">
-          Not saved. The signature editor could not be loaded, so nothing was sent. Check your connection and save again.
+          {t('inboxes.detail.signature.notSaved')}
         </div>
       )}
 
@@ -4326,6 +4414,7 @@ export function InboxAdvancedSection({ inbox, t, onConnectionChanged, proFeature
 
 function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDisconnect, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, canManageInbox = true, canCheck = true, manageNote = null, canManageReview = true, historyDays = 30, visibilityEditable = false, onVisibilityChanged = null }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   if (!inbox) return null;
 
   // OAuth providers authenticate with a token; IMAP/Fastmail use an app
@@ -4395,14 +4484,14 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
                 {inbox.connectionMode === 'smtp' ? t('inboxes.detail.accessSendOnly') : t('inboxes.detail.accessReceiveOnly')}
               </InboxDetailRow>
             )}
-            <InboxDetailRow label={t('inboxes.detail.connectedOn')}>{formatDate(inbox.createdAt)}</InboxDetailRow>
+            <InboxDetailRow label={t('inboxes.detail.connectedOn')}>{formatDate(inbox.createdAt, locale)}</InboxDetailRow>
             {visibilityEditable && (inbox.visibility === 'private' || inbox.visibility === 'company') && (
               <InboxDetailRow label={t('inboxes.visibility.label')}>
                 <InboxVisibilityControl inbox={inbox} onChanged={onVisibilityChanged} t={t} />
               </InboxDetailRow>
             )}
             <InboxDetailRow label={t('inboxes.detail.lastCall')}>
-              {inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t) : t('inboxes.detail.lastCallNone', { days: historyDays })}
+              {inbox.lastCallAt ? formatLastUsed(inbox.lastCallAt, t, locale) : t('inboxes.detail.lastCallNone', { days: historyDays })}
             </InboxDetailRow>
           </div>
 
@@ -4433,12 +4522,12 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, marginBottom: 7 }}>
               <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)' }}>
-                Compatibility profile
+                {t('inboxes.settings.compatProfileTitle')}
               </span>
               <Badge tone={compatibility.tone}>{t('inboxes.settings.compatSupported')}</Badge>
             </div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 7 }}>
-              {compatibility.profile} · connector semantics
+              {t('inboxes.settings.compatProfile', { profile: compatibility.profile })}
             </div>
             <ul style={{ margin: 0, paddingLeft: 18, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.55 }}>
               {compatibility.noteKeys.map(n => <li key={n}>{t(`inboxes.settings.compat.${compatibility.key}.${n}`)}</li>)}
@@ -4458,10 +4547,10 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
           {onSaveSignature && inbox.status !== 'pending' && (
             <details className="inbox-sending-details">
               <summary>
-                <span>Signature &amp; sending</span>
+                <span>{t('inboxes.detail.sendingTitle')}</span>
                 <span>{t(inbox.sendingRuleV2 ? `approvals.mode.rule_${choiceFor(resolveReviewMode(inbox))}` : `approvals.mode.${resolveReviewMode(inbox)}`)}</span>
               </summary>
-              <p>Set the sender name and signature, and choose where a prepared send waits for a human decision.</p>
+              <p>{t('inboxes.detail.sendingDesc')}</p>
               {!canManageInbox ? (
                 <p className="review-mode-note" role="note">{manageNote || t('inboxes.viewerActionsNote')}</p>
               ) : null}
@@ -4516,59 +4605,6 @@ function InboxDetailModal({ inbox, checking, onClose, onReconnect, onCheck, onDi
 }
 
 /* ── API Keys helpers ─────────────────────────────────────────────────────── */
-
-/**
- * Formats a UTC ISO timestamp as a short absolute date, e.g. "24 May 2026".
- * Returns "–" for null/undefined values (e.g. last_used_at before first use).
- */
-export function formatDate(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-/**
- * The same short absolute date as formatDate, but read in UTC.
- *
- * Every boundary of the action allowance is a UTC instant: the counting window
- * ends at UTC month start, and the grace period ends three days after the
- * workspace row was created. formatDate renders in the viewer's own zone, which
- * anywhere west of Greenwich turns a reset at 2026-10-01T00:00:00Z into
- * "30 Sep", a day before it is true, on the one surface whose whole job is to
- * say when the customer gets their actions back. Only allowance dates use this;
- * every other date in this file is an event that happened at a local moment.
- */
-function formatUtcDate(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  return d.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
-}
-
-/**
- * Formats last_used_at as a relative time when recent, falling back to
- * absolute date for older entries. Returns "Never" when null.
- */
-export function formatLastUsed(iso, t) {
-  if (!iso) return t('apiKeys.never');
-  const diffMs = Date.now() - new Date(iso).getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return t('apiKeys.justNow');
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return t('apiKeys.minutesAgo', { n: diffMin });
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return t('apiKeys.hoursAgo', { n: diffHr });
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay === 1) return t('apiKeys.yesterday');
-  if (diffDay < 30) return t('apiKeys.daysAgo', { n: diffDay });
-  return formatDate(iso);
-}
 
 /**
  * How long a connection has actually sat idle, in whole days.
@@ -5452,6 +5488,7 @@ function RevokeDialog({ apiKey, revoking, onConfirm, onCancel }) {
 export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes = [], mcpUrl, onCreate, onKeyCreated, onRevoke, onUpdate, userRole, currentUserId, members = [] }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // Edit and Revoke are offered only on keys this person may change: any key
   // for an owner/admin, otherwise only their own. Same rule the two routes
   // enforce (lib/api-keys/key-authority.ts), so nobody is shown a button that
@@ -5599,11 +5636,11 @@ export function KeysPage({ taskView = false, keys, workspaceId = null, inboxes =
                     }
                   </td>}
                   <td data-label={t('apiKeys.colCreated')} style={{ whiteSpace: "nowrap", color: "var(--fg-2)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
-                    {formatDate(k.createdAt)}
+                    {formatDate(k.createdAt, locale)}
                   </td>
                   <td data-label={t('apiKeys.colLastUsed')} style={{ whiteSpace: "nowrap", color: k.lastUsedAt ? "var(--fg-2)" : "var(--fg-3)", fontFamily: "var(--font-sans)", fontSize: 13 }}>
                     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
-                      {formatLastUsed(k.lastUsedAt, t)}
+                      {formatLastUsed(k.lastUsedAt, t, locale)}
                       {idleDays(k) >= DORMANT_AFTER_DAYS && (
                         <Badge tone="amber" dot="amber">{t('apiKeys.dormant')}</Badge>
                       )}
@@ -5736,10 +5773,26 @@ export const BULK_RUNS_ACTIVE_POLL_MS = 5_000;
 export const BULK_RUNS_IDLE_POLL_MS = 60_000;
 const isActiveBulkRun = (run) => run.status === 'running' || run.status === 'cancelling';
 
-const BULK_RUNS_HEAD = <thead><tr><th>Action</th><th>Inbox</th><th>Progress</th><th>Status</th><th>Started</th><th /></tr></thead>;
+function BulkRunsHead({ t }) {
+  return (
+    <thead><tr>
+      {['colAction', 'colInbox', 'colProgress', 'colStatus', 'colStarted'].map((key) => <th key={key}>{t(`workflows.bulkRuns.${key}`)}</th>)}
+      <th />
+    </tr></thead>
+  );
+}
+
+/** What a run does or where it is, in words. A value without a text shows its own name. */
+function bulkRunLabel(t, group, value) {
+  const key = `workflows.bulkRuns.${group}.${value}`;
+  if (t.has(key)) return t(key);
+  const words = value.replaceAll('_', ' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
 
 function BulkRunsPanel({ userRole }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const canStop = canOperateWorkspace(userRole);
   const [actionError, setError] = useState('');
   const [cancelling, setCancelling] = useState(null);
@@ -5765,7 +5818,7 @@ function BulkRunsPanel({ userRole }) {
     if (actionError) setError('');
   }
   const error = actionError
-    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : 'Failed to load runs.') : '');
+    || (loadError ? (typeof loadError.body?.error === 'string' ? loadError.body.error : t('workflows.bulkRuns.loadFailed')) : '');
 
   const cancel = async (id) => {
     setCancelling(id);
@@ -5773,9 +5826,9 @@ function BulkRunsPanel({ userRole }) {
     try {
       const response = await fetch('/api/workflows/runs', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error || 'Could not request cancellation.');
+      if (!response.ok) throw new Error(payload.error || t('workflows.bulkRuns.stopFailed'));
       await mutate();
-    } catch (err) { setError(err instanceof Error ? err.message : 'Could not request cancellation.'); }
+    } catch (err) { setError(err instanceof Error ? err.message : t('workflows.bulkRuns.stopFailed')); }
     finally { setCancelling(null); }
   };
 
@@ -5785,8 +5838,8 @@ function BulkRunsPanel({ userRole }) {
     <div className="card">
       <div className="card-h">
         <div className="grow">
-          <div className="title">Large-work controls</div>
-          <div className="sub">See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.</div>
+          <div className="title">{t('workflows.bulkRuns.title')}</div>
+          <div className="sub">{t('workflows.bulkRuns.sub')}</div>
         </div>
       </div>
       {/* The card and its title never wait; only the rows do. While the
@@ -5796,14 +5849,20 @@ function BulkRunsPanel({ userRole }) {
         id="workflows-runs"
         className="tbl-wrap"
         loading={loading}
-        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton">{BULK_RUNS_HEAD}<SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
+        skeleton={<table className="tbl" data-testid="bulk-runs-skeleton"><BulkRunsHead t={t} /><SkeletonTableRows columns={['55%', '70%', '60%', '45%', '65%', null]} rows={3} cellHeight={20} /></table>}
       >
-      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>No large-work runs yet</h3><p>Bulk move and flag actions will appear here while they run.</p></div> :
-        <table className="tbl">{BULK_RUNS_HEAD}<tbody>{runs.map((run) => {
+      {data === undefined ? null : runs.length === 0 ? <div className="empty"><div className="ico"><Icon name="activity" size={20} /></div><h3>{t('workflows.bulkRuns.emptyTitle')}</h3><p>{t('workflows.bulkRuns.emptyDesc')}</p></div> :
+        <table className="tbl"><BulkRunsHead t={t} /><tbody>{runs.map((run) => {
           const active = isActiveBulkRun(run);
-          const label = run.operation.replaceAll('_', ' ');
-          const status = run.status.replaceAll('_', ' ');
-          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{label.charAt(0).toUpperCase() + label.slice(1).toLowerCase()}</td><td>{run.inbox}</td><td><span style={{ fontVariantNumeric: 'tabular-nums' }}>{run.processed} / {run.total}</span> <span className="sub">processed · {run.succeeded} changed{run.failed ? ` · ${run.failed} failed` : ''}</span></td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{status.charAt(0).toUpperCase() + status.slice(1)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString()}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? 'Stopping…' : 'Stop'}</Btn>}</td></tr>;
+          const progress = t.rich(run.failed ? 'workflows.bulkRuns.progressFailed' : 'workflows.bulkRuns.progress', {
+            processed: run.processed,
+            total: run.total,
+            succeeded: run.succeeded,
+            failed: run.failed,
+            count: (c) => <span style={{ fontVariantNumeric: 'tabular-nums' }}>{c}</span>,
+            sub: (c) => <span className="sub">{c}</span>,
+          });
+          return <tr key={run.id}><td style={{ fontWeight: 500 }}>{bulkRunLabel(t, 'operation', run.operation)}</td><td>{run.inbox}</td><td>{progress}</td><td><Badge tone={run.status === 'completed' ? 'live' : run.status === 'cancelled_partial' ? 'amber' : active ? 'brand' : 'red'}>{bulkRunLabel(t, 'status', run.status)}</Badge></td><td className="sub" style={{ whiteSpace: 'nowrap' }}>{new Date(run.createdAt).toLocaleString(intlLocale(locale))}</td><td className="right">{active && <Btn variant="secondary" size="sm" disabled={!canStop || !isFresh || run.status === 'cancelling' || cancelling === run.id} title={canStop ? undefined : t('workflows.bulkRuns.stopViewerTitle')} onClick={canStop ? () => cancel(run.id) : undefined}>{run.status === 'cancelling' ? t('workflows.bulkRuns.stopping') : t('workflows.bulkRuns.stop')}</Btn>}</td></tr>;
         })}</tbody></table>}
       </StableBlock>
     </div>
@@ -5843,6 +5902,8 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
   // a conditional and hooks cannot live inside it.
   const [capInterval, setCapInterval] = useState('month');
   const { locale } = useAppLocale();
+  // The language on screen, for dates. `locale` above is the one asked for.
+  const shownLocale = useLocale();
   const inCurrency = usePriceText();
   const allowanceState = allowanceTileState(actionAllowance);
   const allowance = allowanceProgress(actionAllowance);
@@ -5900,10 +5961,10 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
           <span>
             {allowanceState === 'counting'
               ? (allowance.atLimit
-                  ? t('usage.allowanceReached', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) })
-                  : t('usage.allowanceCounting', { used: allowance.used, cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at) }))
+                  ? t('usage.allowanceReached', { cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale) })
+                  : t('usage.allowanceCounting', { used: allowance.used, cap: allowance.cap, date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale) }))
               : allowanceState === 'grace'
-                ? t('usage.allowanceGrace', { date: formatUtcDate(actionAllowance.grace_ends_at) })
+                ? t('usage.allowanceGrace', { date: formatUtcDate(actionAllowance.grace_ends_at, shownLocale) })
                 : t('usage.allowanceExempt')}
           </span>
         </div>
@@ -5924,7 +5985,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
         const copyValues = {
           used: allowance.used,
           cap: allowance.cap,
-          date: formatUtcDate(actionAllowance.monthly.resets_at),
+          date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale),
         };
         return (
           <div style={{
@@ -6093,7 +6154,7 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
               <div className="label">{t('usage.busiestDay')}</div>
               <div className="value">{busiestDay.count.toLocaleString()}</div>
               <div className="delta">
-                {busiestDay.date ? formatBarDate(busiestDay.date) : '–'}
+                {busiestDay.date ? formatBarDate(busiestDay.date, shownLocale) : '–'}
               </div>
             </div>
           </div>
@@ -6799,9 +6860,7 @@ function formatMoney(cents, currency, locale) {
 /**
  * A Unix-seconds timestamp as a plain calendar date in the user's locale.
  *
- * Deliberately NOT named formatDate: this file already has one, taking an ISO
- * string, and a second module-level declaration of that name would silently
- * replace it everywhere.
+ * Deliberately NOT named formatDate: that one (dates.mjs) takes an ISO string.
  */
 function formatRenewalDate(unixSeconds, locale) {
   if (!unixSeconds) return null;
@@ -6880,6 +6939,8 @@ function BillingSection({
   const businessMinPeople = stripePrices?.pro?.perPerson?.minPeople ?? null;
   const automaticUpgradeStarted = useRef(false);
   const { locale } = useAppLocale();
+  // The language on screen, for dates. `locale` above is the one asked for.
+  const shownLocale = useLocale();
   const inCurrency = usePriceText();
   const paysInRupees = usePaysInRupees();
   // The quote an existing subscriber must accept before their live
@@ -7294,7 +7355,7 @@ function BillingSection({
   // their customer-facing names, never the internal ids ('solo' / 'pro').
   const planKey = currentPlan ?? 'free';
   const planDisplay = compedScale
-    ? `${PLAN_DISPLAY_NAMES.pro} (comped)`
+    ? t('billing.compedPlan', { plan: PLAN_DISPLAY_NAMES.pro })
     : planKey === 'free'
       ? t('billing.free')
       : planDisplayName(planKey);
@@ -7319,12 +7380,12 @@ function BillingSection({
       ? t('billing.actionsUsed', {
           used: billingAllowanceProgress.used,
           cap: billingAllowanceProgress.cap,
-          date: formatUtcDate(actionAllowance.monthly.resets_at),
+          date: formatUtcDate(actionAllowance.monthly.resets_at, shownLocale),
         })
       : billingAllowanceState === 'grace' && actionAllowance.monthly.cap != null
         ? t('billing.actionsGrace', {
             cap: actionAllowance.monthly.cap,
-            date: formatUtcDate(actionAllowance.grace_ends_at),
+            date: formatUtcDate(actionAllowance.grace_ends_at, shownLocale),
           })
         : billingAllowanceState === 'exempt'
           ? t('billing.actionsExempt')
@@ -7758,7 +7819,9 @@ function BillingSection({
               <PassOfferLine surface="cap_banner" workspaceId={workspaceId} />
             )}
             <p style={{ fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5, marginTop: 4 }}>
-              {t('billing.customNote')} <a href="mailto:sales@mcpemails.com" style={{ color: 'var(--brand)', fontWeight: 600 }}>{t('billing.contactUs')}</a>.
+              {t.rich('billing.customContact', {
+                contact: (c) => <a href="mailto:sales@mcpemails.com" style={{ color: 'var(--brand)', fontWeight: 600 }}>{c}</a>,
+              })}
             </p>
           </>
         )}
@@ -8177,11 +8240,11 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
     if (saving || !isDirty) return;
     const trimmed = name.trim();
     if (!trimmed) {
-      toast({ message: 'Workspace name cannot be empty.', variant: 'error' });
+      toast({ message: t('settings.workspace.errEmpty'), variant: 'error' });
       return;
     }
     if (trimmed.length > 60) {
-      toast({ message: 'Workspace name must be 60 characters or fewer.', variant: 'error' });
+      toast({ message: t('settings.workspace.errTooLong'), variant: 'error' });
       return;
     }
     setSaving(true);
@@ -8193,7 +8256,7 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast({ message: data.error ?? 'Failed to update workspace name.', variant: 'error' });
+        toast({ message: data.error ?? t('settings.workspace.errSaveFailed'), variant: 'error' });
         return;
       }
       // Update saved baseline so isDirty resets correctly.
@@ -8202,9 +8265,9 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
       if (onWorkspaceUpdate) {
         onWorkspaceUpdate({ ...workspace, displayName: trimmed, display_name: trimmed });
       }
-      toast({ message: 'Workspace name updated.', variant: 'success' });
+      toast({ message: t('settings.workspace.updated'), variant: 'success' });
     } catch {
-      toast({ message: 'Network error. Please try again.', variant: 'error' });
+      toast({ message: t('settings.profile.networkError'), variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -8249,7 +8312,7 @@ function WorkspaceSection({ workspace, onWorkspaceUpdate }) {
             {t('settings.workspace.cancel')}
           </Btn>
           <Btn variant="primary" onClick={handleSave} disabled={saving || !isDirty}>
-            {saving ? 'Saving…' : t('settings.workspace.saveChanges')}
+            {saving ? t('settings.profile.saving') : t('settings.workspace.saveChanges')}
           </Btn>
         </div>
       </div>
@@ -8840,26 +8903,6 @@ export function SettingsPage({ user, workspace, workspaces = [], userRole, inbox
 /* ── ActiveSessionsSection ───────────────────────────────────────────────── */
 
 /**
- * Formats an ISO timestamp as a compact relative label for "last active" display.
- * Falls back to an absolute date string for timestamps older than 7 days.
- */
-function formatSessionAge(iso, t) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  const diffMs = Date.now() - d.getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return t('security.justNow');
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return t('security.minutesAgo', { n: diffMin });
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return t('security.hoursAgo', { n: diffHr });
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay < 7) return t('security.daysAgo', { n: diffDay });
-  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-}
-
-/**
  * Returns a CSS class suffix for the device icon based on OS label.
  */
 function deviceIcon(os) {
@@ -8867,6 +8910,17 @@ function deviceIcon(os) {
   if (/android/i.test(os)) return 'smartphone';
   if (/windows|macos|linux|chrome os/i.test(os)) return 'monitor';
   return 'globe';
+}
+
+/** The words the sessions API uses when it cannot name a device. Anything else is a name (Chrome, macOS). */
+const DEVICE_WORDS = {
+  'Unknown client': 'unknownClient',
+  'API client': 'apiClient',
+  Browser: 'browser',
+  'Unknown OS': 'unknownOs',
+};
+function deviceLabel(label, t) {
+  return Object.hasOwn(DEVICE_WORDS, label) ? t(`security.deviceLabel.${DEVICE_WORDS[label]}`) : label;
 }
 
 /**
@@ -8924,6 +8978,7 @@ function SessionsSkeleton({ t }) {
 function ActiveSessionsSection() {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const [signingOut, setSigningOut] = useState(false);
   // Tracks which individual session IDs are currently being revoked.
   const [revokingIds, setRevokingIds] = useState(new Set());
@@ -8986,13 +9041,13 @@ function ActiveSessionsSection() {
         body: JSON.stringify({ sessionId }),
       });
       if (!res.ok) {
-        let msg = 'Failed to revoke session.';
+        let msg = t('security.errRevoke');
         try { const d = await res.json(); if (typeof d?.error === 'string') msg = d.error; } catch { /* ignore */ }
         toast({ message: msg, variant: 'error' });
         return;
       }
       setSessions(prev => prev.filter(s => s.id !== sessionId));
-      toast({ message: 'Session revoked.', variant: 'success' });
+      toast({ message: t('security.revoked'), variant: 'success' });
     } catch {
       toast({ message: t('security.networkError'), variant: 'error' });
     } finally {
@@ -9085,13 +9140,13 @@ function ActiveSessionsSection() {
                         fontFamily: 'var(--font-sans)', fontSize: 13.5,
                         fontWeight: 600, color: 'var(--fg-1)',
                       }}>
-                        {session.browser}
+                        {deviceLabel(session.browser, t)}
                       </div>
                       <div style={{
                         fontFamily: 'var(--font-sans)', fontSize: 12,
                         color: 'var(--fg-3)', marginTop: 1,
                       }}>
-                        {session.os}
+                        {deviceLabel(session.os, t)}
                       </div>
                     </div>
                   </div>
@@ -9113,7 +9168,7 @@ function ActiveSessionsSection() {
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
                   }}>
-                    {formatSessionAge(session.createdAt, t)}
+                    {formatSessionAge(session.createdAt, t, locale)}
                   </span>
                 </td>
 
@@ -9123,7 +9178,7 @@ function ActiveSessionsSection() {
                     fontFamily: 'var(--font-mono)', fontSize: 12,
                     color: 'var(--fg-3)',
                   }}>
-                    {formatSessionAge(session.lastActiveAt, t)}
+                    {formatSessionAge(session.lastActiveAt, t, locale)}
                   </span>
                 </td>
 
@@ -9140,7 +9195,7 @@ function ActiveSessionsSection() {
                         onClick={() => handleRevokeSession(session.id)}
                         disabled={!isFresh || revokingIds.has(session.id) || signingOut}
                       >
-                        {revokingIds.has(session.id) ? 'Revoking…' : 'Revoke'}
+                        {revokingIds.has(session.id) ? t('security.revoking') : t('security.revoke')}
                       </Btn>
                     </div>
                   )}
@@ -9159,33 +9214,13 @@ function ActiveSessionsSection() {
 const PAGE_SIZE = 25;
 
 /**
- * Formats an ISO timestamp as a compact absolute datetime.
- * e.g. "24 May 2026 · 14:32"
- */
-function formatAuditTimestamp(iso) {
-  if (!iso) return '–';
-  const d = new Date(iso);
-  if (isNaN(d.getTime())) return '–';
-  const datePart = d.toLocaleDateString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-  const timePart = d.toLocaleTimeString('en-GB', {
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  });
-  return `${datePart} · ${timePart}`;
-}
-
-/**
  * AuditTable: renders a page of audit log entries as a table.
  *
  * Columns: Tool, Inbox, API Key, Timestamp, Status
  */
 function AuditTable({ entries }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   // formatAuditTimestamp uses locale/timezone-dependent formatting, which
   // differs between the server (UTC) and the client (local TZ) and triggers a
   // React #418 hydration mismatch on the server-pre-rendered first page.
@@ -9296,7 +9331,7 @@ function AuditTable({ entries }) {
                 suppressHydrationWarning
                 style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--fg-3)' }}
               >
-                {mounted ? formatAuditTimestamp(entry.createdAt) : '–'}
+                {mounted ? formatAuditTimestamp(entry.createdAt, locale) : '–'}
               </span>
             </td>
 
@@ -9452,7 +9487,8 @@ export function SecurityPage({ auditLog, userRole, taskView = false }) {
         role={airDashboard ? 'region' : undefined}
         tabIndex={airDashboard ? -1 : undefined}
         aria-label={airDashboard ? t('security.auditTitle') : undefined}>
-        <div className="card-h">
+        {/* On a phone the page controls go under the title: next to it they leave it a few letters wide. */}
+        <div className="card-h" style={{ flexWrap: 'wrap' }}>
           <div>
             <div className="title">{t('security.auditTitle')}</div>
             <div className="sub">
@@ -9689,6 +9725,7 @@ export function MembersPage({
   onMakeMailboxPersonal = null,
 }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const { toast } = useToast();
 
   // Who-can-reach-what dialogs (MCPE-5): a member, or a company mailbox
@@ -10025,7 +10062,7 @@ export function MembersPage({
                       </td>
                     )}
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(m.joinedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                      {new Date(m.joinedAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric', year: 'numeric' })}
                     </td>
                     {canManage && (
                       <td className="right">
@@ -10115,10 +10152,10 @@ export function MembersPage({
                     </td>
                     <td><RoleBadge role={inv.role} /></td>
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(inv.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {new Date(inv.createdAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric' })}
                     </td>
                     <td style={{ color: 'var(--fg-3)', fontSize: 13 }}>
-                      {new Date(inv.expiresAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
+                      {new Date(inv.expiresAt).toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', day: 'numeric' })}
                     </td>
                     <td className="right" style={{ whiteSpace: 'nowrap' }}>
                       {onCopyInviteLink && (

@@ -8,33 +8,75 @@
  * "unknown", ...) may leave the request, in the first-use funnel marker and in
  * log lines that need to tell clients apart. The client IP is not read at all.
  */
-const CLIENT_NEEDLES: ReadonlyArray<readonly [string, string]> = [
-  ["claude", "claude"],
-  // Codex before the generic OpenAI needle: Codex can present as
+
+/**
+ * Client name (lower case) -> chip id, first match wins, so the order matters:
+ * a tool of a family comes before the family ("claude-code" before "claude",
+ * "gemini-cli" before "gemini", "qwenwork" before "qwen"), and "cursor" before
+ * "vscode" ("cursor-vscode").
+ *
+ * Twin: HANDSHAKE_NAMES in apps/web/src/lib/onboarding/clients.mjs, which also
+ * says which names were seen in production. Add a name to both. They differ in
+ * three places on purpose: "codex-mcp-client" is Codex here, because
+ * openAiClientFamily below settles it with the key name first; `curl` is a
+ * User-Agent only this side sees; and a bare "anthropic" (Anthropic's own
+ * tools) names no app here.
+ */
+const CLIENT_NAMES: ReadonlyArray<readonly [RegExp, string]> = [
+  [/claude[-_ ]code/, "claude_code"],
+  [/claude/, "claude"],
+  // Codex before the generic OpenAI name: Codex can present as
   // `openai-mcp (Codex)`, and that is Codex, not ChatGPT.
-  ["codex", "codex"],
-  ["chatgpt", "chatgpt"],
+  [/codex/, "codex"],
   // ChatGPT's connector User-Agent is `openai-mcp/<version>`, with no
   // "chatgpt" in it. Until 2026-11-16 that labelled every ChatGPT workspace
   // "unknown".
-  ["openai", "chatgpt"],
-  ["cursor", "cursor"],
-  ["vscode", "vscode"],
-  ["cline", "cline"],
-  ["windsurf", "windsurf"],
-  ["gemini", "gemini"],
-  ["zed", "zed"],
-  ["jetbrains", "jetbrains"],
-  ["raycast", "raycast"],
-  ["warp", "warp"],
-  ["curl", "curl"],
+  [/chatgpt|openai/, "chatgpt"],
+  [/^tbh$|\bmuse\b/, "muse"],
+  [/cursor/, "cursor"],
+  [/grok[-_ ]?bot/, "grok_bot"],
+  // Grok on the web calls itself connectors-manager.
+  [/^connectors-manager|\bgrok\b/, "grok"],
+  [/perplexity/, "perplexity"],
+  [/\bkimi\b/, "kimi"],
+  [/workbuddy|codebuddy/, "workbuddy"],
+  [/doubao|\bdola\b/, "doubao"],
+  [/qwen[-_ ]?work/, "qwenwork"],
+  [/qwen[-_ ]?code/, "qwen_code"],
+  [/qwen|qianwen/, "qwen"],
+  [/deepseek/, "deepseek"],
+  [/(^|[^a-z])trae($|[^a-z])/, "trae"],
+  [/cherry[-_ ]?studio/, "cherry_studio"],
+  [/openclaw/, "openclaw"],
+  [/\bhermes\b/, "hermes"],
+  [/windsurf|codeium/, "windsurf"],
+  [/cline/, "cline"],
+  [/visual studio code|vscode|vs code/, "vscode"],
+  [/(microsoft|m365|365)[-_ ]?copilot|copilot[-_ ]?studio/, "copilot"],
+  [/copilot|^github\/autopilot/, "github_copilot"],
+  [/gemini[-_ ]cli/, "gemini_cli"],
+  [/gemini/, "gemini"],
+  [/zed/, "zed"],
+  [/jetbrains|intellij/, "jetbrains"],
+  [/raycast/, "raycast"],
+  [/warp/, "warp"],
+  [/curl/, "curl"],
 ];
 
+/** The chip id a User-Agent, handshake name or key name names, or null. */
+export function namedClient(text: string | null | undefined): string | null {
+  const name = (text ?? "").trim().toLowerCase();
+  return CLIENT_NAMES.find(([pattern]) => pattern.test(name))?.[1] ?? null;
+}
+
+/**
+ * The label for flags, logs and the first-use marker. Claude Code stays
+ * "claude" here, as it always was: the per-client flags and the read-outs
+ * count the two together.
+ */
 export function clientLabel(userAgent: string | null): string {
-  const ua = (userAgent ?? "").toLowerCase();
-  if (/\bmuse\b/.test(ua)) return "muse";
-  for (const [needle, client] of CLIENT_NEEDLES) if (ua.includes(needle)) return client;
-  return "unknown";
+  const client = namedClient(userAgent) ?? "unknown";
+  return client === "claude_code" ? "claude" : client;
 }
 
 /**
@@ -89,15 +131,5 @@ export function firstUseClientLabel(
   // Muse Code 1.4.28 sends no User-Agent and initializes as "tbh".
   // Prefer the OAuth registration name when the header is absent.
   if (/^OAuth: Muse( Code)?( \(\d+\))?$/i.test((keyName ?? "").trim())) return "muse";
-  if (clientName === "tbh") return "muse";
   return clientName ? clientLabel(clientName) : "unknown";
-}
-
-/**
- * `workspaces.onboarding_client` takes only the chip ids allowed by
- * workspaces_onboarding_client_check, and there is no Codex chip. A Codex
- * first use records the OpenAI chip, `chatgpt`.
- */
-export function onboardingClientFor(label: string): string {
-  return label === "codex" ? "chatgpt" : label;
 }

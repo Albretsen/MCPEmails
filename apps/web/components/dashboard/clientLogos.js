@@ -40,21 +40,39 @@ export const CLIENT_LOGOS = {
 // Codex is an OpenAI product: the same Lobe Icons OpenAI glyph as ChatGPT.
 CLIENT_LOGOS.openai = CLIENT_LOGOS.chatgpt;
 
-// Brand metadata for every MCP client we support, in the same order as the
-// in-app setup guide. Shared by the dashboard guide and the marketing marquee
-// so the two stay in sync. Each `logo` is a key into CLIENT_LOGOS above.
+// The apps in the homepage strip (components/marketing/Sections.jsx), in its
+// order: the assistants, then coding tools. `id` is the /docs slug; `logo` is a
+// key into CLIENT_LOGOS above, null for an app whose logo we do not have (the
+// strip shows its first letter).
 export const MCP_CLIENT_BRANDS = [
-  { name: 'Claude',     logo: 'claude',    color: '#D97757' },
-  { name: 'ChatGPT',    logo: 'chatgpt',   color: '#000000' },
-  { name: 'Cursor',     logo: 'cursor',    color: '#000000' },
-  { name: 'VS Code',    logo: 'vscode',    color: '#0078D4' },
-  { name: 'Muse',       logo: 'muse',      color: '#1F2937' },
-  { name: 'Cline',      logo: 'cline',     color: '#18181B' },
-  { name: 'Windsurf',   logo: 'windsurf',  color: '#0B100F' },
-  { name: 'Gemini CLI', logo: 'gemini',    color: '#8E75B2' },
-  { name: 'Zed',        logo: 'zed',       color: '#084CCF' },
-  { name: 'JetBrains',  logo: 'jetbrains', color: '#000000' },
-  { name: 'Raycast',    logo: 'raycast',   color: '#FF6363' },
-  { name: 'Warp',       logo: 'warp',      color: '#01A4FF' },
-  { name: 'curl / API', logo: 'curl',      color: '#073551' },
+  { id: 'chatgpt',     name: 'ChatGPT',     logo: 'chatgpt',    color: '#000000' },
+  { id: 'claude',      name: 'Claude',      logo: 'claude',     color: '#D97757' },
+  { id: 'gemini',      name: 'Gemini',      logo: 'gemini',     color: '#8E75B2' },
+  { id: 'muse',        name: 'Muse',        logo: 'muse',       color: '#1F2937' },
+  { id: 'grok',        name: 'Grok',        logo: 'grok',       color: '#000000' },
+  { id: 'copilot',     name: 'Copilot',     logo: null,         color: '#0F6CBD' },
+  { id: 'perplexity',  name: 'Perplexity',  logo: 'perplexity', color: '#1FB8CD' },
+  { id: 'claude-code', name: 'Claude Code', logo: 'claude',     color: '#D97757' },
+  { id: 'cursor',      name: 'Cursor',      logo: 'cursor',     color: '#000000' },
+  { id: 'vscode',      name: 'VS Code',     logo: 'vscode',     color: '#0078D4' },
+  { id: 'codex',       name: 'Codex',       logo: 'openai',     color: '#000000' },
+  { id: 'gemini-cli',  name: 'Gemini CLI',  logo: 'gemini',     color: '#8E75B2' },
+  { id: 'cline',       name: 'Cline',       logo: 'cline',      color: '#18181B' },
+  { id: 'windsurf',    name: 'Windsurf',    logo: 'windsurf',   color: '#0B100F' },
+  { id: 'zed',         name: 'Zed',         logo: 'zed',        color: '#084CCF' },
+  { id: 'jetbrains',   name: 'JetBrains',   logo: 'jetbrains',  color: '#000000' },
+  { id: 'raycast',     name: 'Raycast',     logo: 'raycast',    color: '#FF6363' },
+  { id: 'warp',        name: 'Warp',        logo: 'warp',       color: '#01A4FF' },
+  { id: 'curl',        name: 'curl / API',  logo: 'curl',       color: '#073551' },
+];
+
+// Joined to the strip near the front on the Chinese site. Names come from
+// chipClientLabel, since two of them go by a Chinese name there.
+export const CHINA_CLIENT_BRANDS = [
+  { id: 'kimi',      logo: 'kimi',      color: '#000000' },
+  { id: 'workbuddy', logo: 'workbuddy', color: '#01C886' },
+  { id: 'doubao',    logo: null,        color: '#1F2937' },
+  { id: 'deepseek',  logo: 'deepseek',  color: '#4D6BFE' },
+  { id: 'qwenwork',  logo: 'qwen',      color: '#615CED' },
+  { id: 'trae',      logo: 'trae',      color: '#000000' },
 ];

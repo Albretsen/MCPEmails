@@ -38,6 +38,11 @@
   font-weight: 600;
   letter-spacing: -0.01em;
 }
+/* Chinese may break between any two characters (添 / 加到). These titles are
+   short and have spaces around the app name, so break there; a run wider than
+   the line still breaks, through overflow-wrap. Not for the long marketing
+   headings: one wide run there splits its last word. */
+:lang(zh) .onb-title { word-break: keep-all; overflow-wrap: anywhere; }
 
 .onb-sub { font-size: 14px; color: var(--fg-3); margin: 0 0 18px; line-height: 1.45; }
 .onb-muted { color: var(--fg-3); margin: 0 0 16px; }

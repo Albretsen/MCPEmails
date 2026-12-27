@@ -132,33 +132,15 @@ function computeInitials(displayName, email) {
 }
 
 /**
- * Formats a UTC ISO timestamp as a human-readable relative time string.
- * e.g. "just now", "5m ago", "2h ago", "3d ago"
- *
- * @param {string} isoTimestamp
- * @returns {string}
- */
-function formatRelativeTime(isoTimestamp) {
-  const diffMs = Date.now() - new Date(isoTimestamp).getTime();
-  const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 60) return 'just now';
-  const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
-  const diffDay = Math.floor(diffHr / 24);
-  if (diffDay === 1) return 'yesterday';
-  return `${diffDay}d ago`;
-}
-
-/**
  * Fetches the last 10 MCP tool calls from activity_log for the given workspace,
  * joined with the inbox's display name / email address.
  * Returns an empty array on any query error so the page always renders.
+ * "2h ago" is written in the browser, in the dashboard's language
+ * (formatCallAge in components/dashboard/dates.mjs).
  *
  * @param {SchemaTypedClient} supabase
  * @param {string} workspaceId
- * @returns {Promise<Array<{ id: string, tool: string, account: string, time: string, ok: boolean }>>}
+ * @returns {Promise<Array<{ id: string, tool: string, account: string|null, createdAt: string, ok: boolean }>>}
  */
 async function fetchActivityFeed(supabase, workspaceId) {
   const { data, error } = await supabase
@@ -182,7 +164,6 @@ async function fetchActivityFeed(supabase, workspaceId) {
       id: row.id,
       tool: row.tool_name,
       account,
-      time: formatRelativeTime(row.created_at),
       createdAt: row.created_at,
       ok: row.status === 'success',
     };
@@ -808,7 +789,7 @@ function fetchAccount(supabase, userId) {
     // ones they own (for the Pro "create workspace" gate).
     supabase
       .from('workspaces')
-      .select('id, slug, display_name, plan, owner_id, created_at, onboarding_completed_at, grandfathered, draft_editor_enabled, draft_editor_hidden, chat_send_confirm_enabled, referral_enabled, analytics_first_tool_name, analytics_first_tool_provider, analytics_first_tool_client, analytics_first_tool_path, analytics_first_tool_reported_at, analytics_first_tool_used_at, plan_summary_dismissed_at, grace_end_note_seen_at, onboarding_client, acquisition_source, acquisition_referrer')
+      .select('id, slug, display_name, plan, owner_id, created_at, onboarding_completed_at, grandfathered, draft_editor_enabled, draft_editor_hidden, chat_send_confirm_enabled, referral_enabled, analytics_first_tool_name, analytics_first_tool_provider, analytics_first_tool_client, analytics_first_tool_path, analytics_first_tool_reported_at, analytics_first_tool_used_at, plan_summary_dismissed_at, grace_end_note_seen_at, onboarding_client, acquisition_source, acquisition_referrer, acquisition_country')
       .is('deleted_at', null)
       .order('created_at', { ascending: true }),
     supabase
@@ -1434,7 +1415,9 @@ export default async function DashboardPage({ params, searchParams }) {
           stored: workspace.onboarding_client,
           acquisitionSource: workspace.acquisition_source,
           acquisitionReferrer: workspace.acquisition_referrer,
+          country: workspace.acquisition_country,
         }).client,
+        country: workspace.acquisition_country ?? null,
         provider: connectIntentSlugShape(queryOne(CONNECT_INTENT_PARAM)),
         requestedStep: isOnboardingStep(queryOne('step')) ? queryOne('step') : null,
         chatReturn,
@@ -1518,6 +1501,9 @@ export default async function DashboardPage({ params, searchParams }) {
           finishSetup: onboarding?.flow === 'new' && !workspace?.onboarding_completed_at && !workspace?.analytics_first_tool_used_at,
           canReset: onboarding?.internal === true && workspace?.owner_id === user.id,
         },
+        // Where the workspace signed up (ISO code): which AI apps the client
+        // picker lists first.
+        country: workspace?.acquisition_country ?? null,
         // Onboarding Flow B facts for the Overview (flow-b-server.ts), or null.
         flowB,
         // Whether this workspace has ever made a tool call. The Overview guide

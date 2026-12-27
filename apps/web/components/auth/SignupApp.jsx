@@ -30,7 +30,7 @@ import { useSocialSignIn } from './useSocialSignIn';
 export function SignupApp({ pilot = false, redirectTo = null, connectProvider = null, connectClient = null, authorizing = null, emailFirst = false }) {
   const t = useTranslations('auth');
   const locale = useLocale();
-  const airEnglish = useAir() && locale === 'en';
+  const air = useAir();
   useDocumentTitle(t('signup.title'));
   const SIGNUP_LOADING_MESSAGES = [
     t('signup.loading1'),
@@ -347,9 +347,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                 {authorizing.app ? t('signup.authorizeLead', { app: authorizing.app }) : t('signup.authorizeLeadAny')}
               </p>
             )}
-            {airEnglish && !authorizing && (
-              <p className="sub">One inbox free. Choose what your AI can do when you connect your mailbox.</p>
-            )}
+            {air && !authorizing && <p className="sub">{t('signup.airLead')}</p>}
             {!emailFirst && socialButtons}
             {serverError && (
               <div
@@ -444,7 +442,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
         {(step === 'form' || step === 'error') && (
           <div className="auth-microcopy">
             <MIcon name="shield" size={13} color="var(--mint-600)" />
-            {airEnglish ? 'You can revoke access from your dashboard.' : t('shared.microcopy')}
+            {t(air ? 'signup.airMicrocopy' : 'shared.microcopy')}
           </div>
         )}
       </div>

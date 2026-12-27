@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "Conectar {name}",
+    "connectOther": "Conectar otra app",
     "subOauth": "Pega la URL y autoriza. No se necesita clave de API.",
     "subBearer": "Autentícate con un token bearer.",
     "close": "Cerrar",
     "mcpServerUrl": "URL del servidor MCP",
     "configuration": "Configuración",
     "needToken": "¿Necesitas un token primero?",
+    "keyFallback": "¿Tu app no tiene inicio de sesión con OAuth? Envía una clave de API en la cabecera Authorization: Bearer.",
     "createKeyLink": "Crear una clave de API →",
     "officialGuide": "Guía oficial de {name} ↗",
+    "fullGuide": "Guía completa",
     "done": "Listo",
+    "more": "Más apps",
+    "otherApp": "Otra app",
     "claude": {
       "step1": "Si Claude solo muestra la lista de conectores, elige Add → Custom → Web. Si el formulario está vacío, escribe MCPEmails y pega la URL del servidor MCP.",
       "step2": "Comprueba el nombre y la URL y pulsa Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Crea una clave de API en Panel → Claves de API, luego cópiala (se muestra una sola vez).",
       "step2": "Envía peticiones a la URL de arriba con un encabezado Authorization: Bearer."
+    },
+    "facts": {
+      "transport": "Transporte",
+      "auth": "Autenticación",
+      "oauth": "Inicio de sesión con OAuth"
+    },
+    "apps": {
+      "openclaw": "Pega las dos líneas con el Gateway en marcha, abre el enlace que aparece y aprueba en el navegador. En una versión anterior a la 2026.12.1, ejecuta antes openclaw gateway stop y después openclaw gateway start.",
+      "hermes": "El comando abre la pantalla de consentimiento, que empieza en Solo lectura: elige Estándar o Acceso completo si Hermes debe redactar o enviar, y aprueba. Pulsa Intro en la terminal para activar las herramientas e inicia una sesión nueva de Hermes.",
+      "copilot_cli": "Después inicia Copilot CLI, ejecuta /mcp auth mcpemails e inicia sesión en MCPEmails.",
+      "github_copilot": "Revisa el servidor en la app de GitHub Copilot, añádelo e inicia sesión en MCPEmails. Si la app no se abre, elige en ella Customize y luego MCP, y añade el servidor a mano. En Visual Studio, activa después las herramientas: empiezan desactivadas.",
+      "grok_bot": "Grok Bot se abre con el mensaje ya escrito. Envíalo e inicia sesión en MCPEmails cuando Grok Bot te lo pida. Grok Bot requiere un plan Premium, Super o Ultra.",
+      "copilot": "La app personal de Microsoft Copilot no puede añadir MCPEmails. En el trabajo, un agente creado en Microsoft Copilot Studio sí puede usarlo. GitHub Copilot también.",
+      "other": "Añade un servidor MCP remoto en tu app con esta URL, o pega el JSON en sus ajustes de MCP. Inicia sesión en MCPEmails cuando la app te lo pida."
     }
   },
   "guide": {
@@ -258,6 +277,8 @@
     "recentActivityTitle": "Actividad reciente",
     "recentActivitySub": "Llamadas a herramientas MCP en vivo",
     "recentActivityAllInboxes": "todas las bandejas",
+    "justNow": "ahora mismo",
+    "yesterday": "ayer",
     "noActivityTitle": "Aún no hay actividad",
     "noActivityDesc": "Las llamadas a herramientas MCP aparecerán aquí en tiempo real.",
     "noCallData": "No hay datos de llamadas para este período."
@@ -284,6 +305,7 @@
     "colInbox": "Bandeja",
     "colActions": "Acciones",
     "viewDetails": "Detalles",
+    "openDetails": "Ver detalles",
     "colLabel": "Etiqueta",
     "colAddress": "Dirección",
     "colProvider": "Proveedor",
@@ -338,6 +360,8 @@
       "lastCall": "Última llamada correcta",
       "lastCallNone": "Sin llamadas correctas en los últimos {days} días",
       "disconnect": "Desconectar",
+      "sendingTitle": "Firma y envío",
+      "sendingDesc": "Define el nombre del remitente y la firma, y elige dónde espera un envío preparado a que una persona decida.",
       "draftEditor": {
         "title": "Tarjeta del editor de borradores",
         "help": "Muestra los borradores escritos para este buzón como una tarjeta editable en tu conversación con la IA.",
@@ -398,6 +422,28 @@
         "htmlSourcePlaceholder": "Pega aquí una firma HTML existente, por ejemplo exportada de otro cliente de correo o un generador de firmas.",
         "htmlSourceTableHint": "Las tablas y otras etiquetas avanzadas se conservan aquí, pero cambiar a Texto enriquecido las simplificará.",
         "htmlSourceTooLarge": "La firma es demasiado grande (máx. 100 KB). Acórtala antes de cambiar a Texto enriquecido.",
+        "toolbar": {
+          "label": "Formato de la firma",
+          "bold": "Negrita",
+          "italic": "Cursiva",
+          "underline": "Subrayado",
+          "heading": "Título",
+          "bulletList": "Lista con viñetas",
+          "numberedList": "Lista numerada",
+          "alignLeft": "Alinear a la izquierda",
+          "alignCenter": "Centrar",
+          "alignRight": "Alinear a la derecha",
+          "link": "Añadir o editar enlace",
+          "textColor": "Color del texto",
+          "image": "Insertar imagen"
+        },
+        "linkPrompt": "URL del enlace (http(s):// o mailto:)",
+        "linkInvalid": "Los enlaces deben empezar por http://, https:// o mailto:",
+        "imageType": "Tipo de imagen no admitido. Usa PNG, JPEG, GIF o WebP.",
+        "imageTooLarge": "La imagen es demasiado grande (máx. 2 MB).",
+        "imageFailed": "No se pudo subir la imagen.",
+        "imageFailedRetry": "No se pudo subir la imagen. Inténtalo de nuevo.",
+        "editorLoadFailed": "No se pudo cargar el editor de firmas. Revisa tu conexión y <retry>vuelve a intentarlo</retry>.",
         "replyModeLabel": "En respuestas y reenvíos:",
         "replyModeAlways": "Añadir siempre",
         "replyModeFirstOnly": "Solo en la primera respuesta",
@@ -405,9 +451,12 @@
         "save": "Guardar firma",
         "saving": "Guardando…",
         "tooLarge": "La firma es demasiado grande. Acórtala o usa una imagen más pequeña.",
+        "notSaved": "No se guardó. No se pudo cargar el editor de firmas, así que no se envió nada. Revisa tu conexión y guarda de nuevo.",
         "previewTitle": "Vista previa",
         "previewReplyQuote": "El lun, alguien '<alguien@ejemplo.com>' escribió:",
         "previewTooLarge": "La firma es demasiado grande para mostrar la vista previa.",
+        "previewLoading": "Cargando vista previa…",
+        "previewUnavailable": "La vista previa estará disponible cuando cargue el editor.",
         "imageNote": "Algunos clientes de correo (p. ej. Gmail) pueden ocultar las imágenes hasta que el destinatario haga clic en \"mostrar imágenes\". Esto es normal en las firmas con imágenes alojadas. Activa \"Incrustar las imágenes en el mensaje\" más abajo para enviarlas dentro del correo.",
         "embedImages": "Incrustar las imágenes en el mensaje",
         "embedImagesHint": "Envía tu logotipo dentro de cada correo en lugar de cargarlo desde su dirección web, para que se vea en los borradores y en las aplicaciones de correo que bloquean las imágenes remotas, como Outlook y Thunderbird. Imágenes de hasta 512 KB; las más grandes siguen enlazadas."
@@ -539,6 +588,8 @@
       "unsaved": "Aún no guardado",
       "aiTitle": "Asistente de IA",
       "compatTitle": "Cómo funciona {provider} con MCPEmails",
+      "compatProfileTitle": "Perfil de compatibilidad",
+      "compatProfile": "{profile} · comportamiento de este tipo de conexión",
       "short": {
         "sendAs": "Otras direcciones desde las que envías. Cada una se confirma con un código.",
         "imported": "Importada de Gmail.",
@@ -775,6 +826,7 @@
     "busiestDay": "Día más activo",
     "callsPerDayTitle": "Llamadas por día",
     "callsPerDaySub": "Últimos {days} días · todas las herramientas y bandejas",
+    "callCount": "{n} {count, plural, one {llamada} other {llamadas}}",
     "noCallData": "No hay datos de llamadas para este período.",
     "callsByToolTitle": "Llamadas por herramienta",
     "noToolCallsTitle": "No se registraron llamadas a herramientas",
@@ -854,7 +906,11 @@
       "sub": "Estos ajustes se aplican solo al espacio de trabajo {name}.",
       "name": "Nombre del espacio de trabajo",
       "cancel": "Cancelar",
-      "saveChanges": "Guardar cambios"
+      "saveChanges": "Guardar cambios",
+      "errEmpty": "El nombre del espacio de trabajo no puede estar vacío.",
+      "errTooLong": "El nombre del espacio de trabajo debe tener 60 caracteres o menos.",
+      "errSaveFailed": "No se pudo actualizar el nombre del espacio de trabajo.",
+      "updated": "Nombre del espacio de trabajo actualizado."
     },
     "draftEditor": {
       "title": "Tarjeta del editor de borradores",
@@ -1005,6 +1061,7 @@
     "sub": "Gestiona tu suscripción y consulta qué incluye tu plan.",
     "planBadge": "plan {plan}",
     "free": "Gratis",
+    "compedPlan": "{plan} (sin coste)",
     "onPlan": "Estás en el plan {plan}.",
     "portalDesc": "Gestiona tu suscripción, actualiza tu método de pago, descarga facturas o cancela, todo desde el portal de facturación de Stripe.",
     "openingPortal": "Abriendo portal…",
@@ -1027,8 +1084,7 @@
     "currentPlan": "Plan actual",
     "getPlan": "Obtener {plan}",
     "redirectNote": "Se te redirigirá a Stripe para completar el pago de forma segura. Cancela cuando quieras y conserva el acceso hasta el final de tu período de facturación.",
-    "customNote": "¿Necesitas algo a medida?",
-    "contactUs": "Contáctanos",
+    "customContact": "¿Necesitas algo a medida? <contact>Contáctanos</contact>.",
     "errPortalFailed": "No se pudo abrir el portal de facturación. Inténtalo de nuevo.",
     "errUnexpected": "Respuesta inesperada. Inténtalo de nuevo.",
     "errCheckoutFailed": "No se pudo iniciar el pago. Inténtalo de nuevo.",
@@ -1245,6 +1301,16 @@
     "colStatus": "Estado",
     "thisDevice": "Este dispositivo",
     "active": "Activa",
+    "revoke": "Cerrar sesión",
+    "revoking": "Cerrando sesión…",
+    "revoked": "Sesión cerrada.",
+    "errRevoke": "No se pudo cerrar la sesión.",
+    "deviceLabel": {
+      "unknownClient": "Cliente desconocido",
+      "apiClient": "Cliente de API",
+      "browser": "Navegador",
+      "unknownOs": "Sistema operativo desconocido"
+    },
     "justNow": "Justo ahora",
     "minutesAgo": "hace {n}m",
     "hoursAgo": "hace {n}h",
@@ -1482,6 +1548,7 @@
   },
   "approvals": {
     "review": {
+      "metaTitle": "Aprobaciones",
       "kicker": "Esperando tu aprobación",
       "title": "¿Enviar este correo?",
       "subtitle": "Tu asistente de IA preparó este correo. No se envía nada hasta que lo apruebes.",
@@ -1530,6 +1597,7 @@
       "readOnly": "Puedes revisar este envío, pero solo un propietario o administrador del espacio puede aprobarlo o rechazarlo.",
       "footnote": "Solo el propietario del buzón puede aprobar correo personal. Un propietario o administrador del espacio de trabajo aprueba el correo de la empresa.",
       "backToConversation": "Puedes cerrar esta pestaña y volver a tu conversación.",
+      "notFoundMetaTitle": "Esta revisión no está disponible",
       "notFoundTitle": "Esta revisión no está disponible",
       "notFoundBody": "Puede que el enlace esté obsoleto o que pertenezca a un espacio del que no eres miembro. Comprueba que has iniciado sesión con la cuenta correcta.",
       "operations": {
@@ -1960,7 +2028,6 @@
       "filterText": "Contiene en cualquier parte",
       "filterSince": "Recibido a partir de",
       "filterBefore": "Recibido antes de",
-      "filterFieldAnd": "y",
       "filterFieldQuoted": "«{label}»",
       "dialectGmail": "Gmail",
       "dialectOutlook": "Outlook",
@@ -2231,7 +2298,48 @@
     }
   },
   "workflows": {
+    "title": "Flujos de trabajo",
+    "sub": "Rutinas de correo fiables que puedes ejecutar en cualquier cliente MCP. Los prompts nunca añaden permisos: los permisos de tu conexión siguen controlando cada acción.",
+    "note": "<strong>Úsalas a tu manera.</strong> Copia hoy mismo una rutina en tu agente. Los clientes compatibles con prompts MCP también pueden descubrir la biblioteca inicial directamente desde <code>{url}</code>.",
+    "access": {
+      "readOnly": "Solo lectura",
+      "drafts": "Requiere acceso a borradores",
+      "proposal": "Solo propuesta",
+      "scheduled": "Envíos programados"
+    },
+    "copyPrompt": "Copiar prompt",
+    "copied": "Copiado",
+    "promptCopied": "Prompt del flujo copiado.",
+    "copyFailed": "No se pudo copiar el prompt.",
     "bulkRuns": {
+      "title": "Control de trabajos grandes",
+      "sub": "Sigue el trabajo masivo en tus bandejas mientras ocurre. Detener evita lo que aún no ha empezado; no deshace los mensajes ya cambiados.",
+      "colAction": "Acción",
+      "colInbox": "Bandeja",
+      "colProgress": "Progreso",
+      "colStatus": "Estado",
+      "colStarted": "Inicio",
+      "progress": "<count>{processed} / {total}</count> <sub>procesados · {succeeded} cambiados</sub>",
+      "progressFailed": "<count>{processed} / {total}</count> <sub>procesados · {succeeded} cambiados · {failed} fallidos</sub>",
+      "operation": {
+        "move_batch": "Mover en lote",
+        "flag": "Marcar",
+        "search_and_move": "Buscar y mover"
+      },
+      "status": {
+        "running": "En curso",
+        "cancelling": "Cancelando",
+        "completed": "Completado",
+        "completed_with_errors": "Completado con errores",
+        "cancelled_partial": "Cancelado a medias",
+        "failed": "Fallido"
+      },
+      "stop": "Detener",
+      "stopping": "Deteniendo…",
+      "emptyTitle": "Aún no hay trabajos grandes",
+      "emptyDesc": "Los movimientos y marcados masivos aparecerán aquí mientras se ejecutan.",
+      "loadFailed": "No se pudieron cargar los trabajos.",
+      "stopFailed": "No se pudo solicitar la cancelación.",
       "viewerNotice": "Puedes seguir aquí los trabajos grandes, pero solo un propietario, administrador o miembro del espacio puede detenerlos.",
       "stopViewerTitle": "Los lectores no pueden detener trabajos"
     }

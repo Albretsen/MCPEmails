@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
 
 export function formatBytes(bytes) {
   if (typeof bytes !== 'number' || bytes <= 0) return null;
@@ -24,6 +25,7 @@ const REASONS = new Set(['not_found', 'ambiguous', 'mailbox', 'unreadable']);
  */
 export function OriginalMessage({ approvalId, onLoaded }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const [view, setView] = useState(null);
 
   useEffect(() => {
@@ -63,7 +65,7 @@ export function OriginalMessage({ approvalId, onLoaded }) {
             {view.date ? (
               <div>
                 <dt>{t('approvals.original.date')}</dt>
-                <dd>{new Date(view.date).toLocaleString()}</dd>
+                <dd>{new Date(view.date).toLocaleString(intlLocale(locale))}</dd>
               </div>
             ) : null}
             <div>

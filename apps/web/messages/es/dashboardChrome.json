@@ -1,5 +1,7 @@
 {
   "app": {
+    "tabTitle": "Panel",
+    "loading": "Cargando el panel…",
     "connectedSuccess": "Bandeja de entrada de {provider} conectada correctamente.",
     "inboxLimitReached": "Has alcanzado el límite de bandejas en {plan}. Mejora tu plan para conectar más buzones.",
     "tokenExchangeFailed": "No se pudo conectar la bandeja de entrada. Falló el intercambio de token con el proveedor. Inténtalo de nuevo.",
@@ -162,6 +164,7 @@
     "signOut": "Cerrar sesión",
     "openMenu": "Abrir menú de navegación",
     "closeMenu": "Cerrar menú de navegación",
+    "navigationLabel": "Navegación del panel",
     "workspaceFallback": "espacio de trabajo",
     "searchPlaceholder": "Buscar páginas, bandejas de entrada, miembros…",
     "openSearch": "Abrir búsqueda (Command K)",
@@ -780,6 +783,7 @@
     "close": "Cerrar"
   },
   "adminConsentResult": {
+    "metaTitle": "Aprobación de Microsoft 365",
     "grantedTitle": "Aprobado",
     "grantedBody": "Tu equipo ya puede conectar Outlook en MCPEmails. Nadie tiene que aprobar nada más: cada persona inicia sesión con Microsoft cuando conecta su propio buzón.",
     "cancelledTitle": "No aprobado",

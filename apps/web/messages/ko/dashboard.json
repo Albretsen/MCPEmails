@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "{name} 연결",
+    "connectOther": "다른 앱 연결",
     "subOauth": "URL을 붙여넣고 승인하면 됩니다. API 키는 필요 없습니다.",
     "subBearer": "Bearer 토큰으로 인증합니다.",
     "close": "닫기",
     "mcpServerUrl": "MCP 서버 URL",
     "configuration": "구성",
     "needToken": "토큰이 먼저 필요하신가요?",
+    "keyFallback": "앱에 OAuth 로그인이 없나요? Authorization: Bearer 헤더에 API 키를 넣어 보내세요.",
     "createKeyLink": "API 키 만들기 →",
     "officialGuide": "{name} 공식 가이드 ↗",
+    "fullGuide": "전체 가이드",
     "done": "완료",
+    "more": "다른 앱",
+    "otherApp": "기타 앱",
     "claude": {
       "step1": "Claude에 커넥터 목록만 보이면 Add → Custom → Web을 선택하세요. 양식이 비어 있으면 이름에 MCPEmails를 입력하고 MCP 서버 URL을 붙여넣으세요.",
       "step2": "이름과 URL을 확인하고 Continue를 선택하세요.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "대시보드 → API 키에서 API 키를 만들고 복사하세요(한 번만 표시됩니다).",
       "step2": "Authorization: Bearer 헤더와 함께 위의 URL로 요청을 보내세요."
+    },
+    "facts": {
+      "transport": "전송 방식",
+      "auth": "인증",
+      "oauth": "OAuth 로그인"
+    },
+    "apps": {
+      "openclaw": "Gateway를 실행한 상태에서 두 줄을 함께 붙여넣고, 출력된 링크를 열어 브라우저에서 승인하세요. 2026.12.1보다 이전 버전에서는 먼저 openclaw gateway stop 명령을 실행하고, 로그인을 마친 뒤 openclaw gateway start 명령을 실행하세요.",
+      "hermes": "이 명령은 승인 페이지를 엽니다. 페이지는 읽기 전용으로 시작하므로, Hermes가 초안을 쓰거나 메일을 보내야 한다면 표준 또는 전체 접근을 선택한 뒤 승인하세요. 터미널에서 Enter 키를 눌러 도구를 활성화하고 새 Hermes 세션을 시작하세요.",
+      "copilot_cli": "그런 다음 Copilot CLI를 시작하고 /mcp auth mcpemails 명령을 실행한 뒤 MCPEmails에 로그인하세요.",
+      "github_copilot": "GitHub Copilot 앱에서 서버를 확인하고 추가한 다음 MCPEmails에 로그인하세요. 앱이 열리지 않으면 앱에서 Customize, MCP를 차례로 선택하고 서버를 직접 추가하세요. Visual Studio에서는 추가한 뒤 도구를 켜세요. 처음에는 꺼져 있습니다.",
+      "grok_bot": "메시지가 입력된 상태로 Grok Bot이 열립니다. 메시지를 보내고, Grok Bot이 요청하면 MCPEmails에 로그인하세요. Grok Bot은 Premium, Super 또는 Ultra 요금제에서 쓸 수 있습니다.",
+      "copilot": "개인용 Microsoft Copilot 앱에는 MCPEmails를 추가할 수 없습니다. 직장에서는 Microsoft Copilot Studio에서 만든 에이전트가 MCPEmails를 사용할 수 있습니다. GitHub Copilot도 가능합니다.",
+      "other": "사용하는 앱에 이 URL로 원격 MCP 서버를 추가하거나, 앱의 MCP 설정에 JSON을 붙여넣으세요. 앱에서 요청하면 MCPEmails에 로그인하세요."
     }
   },
   "guide": {
@@ -258,6 +277,8 @@
     "recentActivityTitle": "최근 활동",
     "recentActivitySub": "실시간 MCP 도구 호출",
     "recentActivityAllInboxes": "모든 메일함",
+    "justNow": "방금",
+    "yesterday": "어제",
     "noActivityTitle": "아직 활동이 없습니다",
     "noActivityDesc": "MCP 도구 호출이 여기에 실시간으로 표시됩니다.",
     "noCallData": "이 기간의 호출 데이터가 없습니다."
@@ -284,6 +305,7 @@
     "colInbox": "메일함",
     "colActions": "관리",
     "viewDetails": "세부 정보",
+    "openDetails": "상세 정보 보기",
     "colLabel": "이름",
     "colAddress": "주소",
     "colProvider": "서비스",
@@ -338,6 +360,8 @@
       "lastCall": "마지막 성공 호출",
       "lastCallNone": "최근 {days}일간 성공한 호출 없음",
       "disconnect": "연결 해제",
+      "sendingTitle": "서명 및 발송",
+      "sendingDesc": "보낸 사람 이름과 서명을 설정하고, 준비된 메일이 사람의 결정을 기다릴 위치를 선택하세요.",
       "draftEditor": {
         "title": "초안 편집 카드",
         "help": "이 메일함용으로 작성된 초안을 AI 대화에서 편집 가능한 카드로 표시합니다.",
@@ -398,6 +422,28 @@
         "htmlSourcePlaceholder": "다른 메일 앱이나 서명 생성기에서 내보낸 것과 같은 기존 HTML 서명을 여기에 붙여넣으세요.",
         "htmlSourceTableHint": "표와 같은 고급 마크업은 여기에서 그대로 유지되지만, 서식 있는 텍스트로 전환하면 단순하게 바뀝니다.",
         "htmlSourceTooLarge": "서명이 너무 큽니다(최대 100KB). 서식 있는 텍스트로 전환하기 전에 줄이세요.",
+        "toolbar": {
+          "label": "서명 서식",
+          "bold": "굵게",
+          "italic": "기울임꼴",
+          "underline": "밑줄",
+          "heading": "제목",
+          "bulletList": "글머리 기호 목록",
+          "numberedList": "번호 매기기 목록",
+          "alignLeft": "왼쪽 맞춤",
+          "alignCenter": "가운데 맞춤",
+          "alignRight": "오른쪽 맞춤",
+          "link": "링크 추가/편집",
+          "textColor": "글자 색",
+          "image": "이미지 삽입"
+        },
+        "linkPrompt": "링크 URL(http(s):// 또는 mailto:)",
+        "linkInvalid": "링크는 http://, https:// 또는 mailto:로 시작해야 합니다",
+        "imageType": "지원하지 않는 이미지 형식입니다. PNG, JPEG, GIF 또는 WebP를 사용하세요.",
+        "imageTooLarge": "이미지가 너무 큽니다(최대 2 MB).",
+        "imageFailed": "이미지를 업로드하지 못했습니다.",
+        "imageFailedRetry": "이미지를 업로드하지 못했습니다. 다시 시도하세요.",
+        "editorLoadFailed": "서명 편집기를 불러오지 못했습니다. 연결 상태를 확인하고 <retry>다시 시도</retry>하세요.",
         "replyModeLabel": "답장 및 전달 시:",
         "replyModeAlways": "항상 추가",
         "replyModeFirstOnly": "첫 답장에만",
@@ -405,9 +451,12 @@
         "save": "서명 저장",
         "saving": "저장 중…",
         "tooLarge": "서명이 너무 큽니다. 줄이거나 더 작은 이미지를 사용하세요.",
+        "notSaved": "저장되지 않았습니다. 서명 편집기를 불러오지 못해 아무것도 전송되지 않았습니다. 연결 상태를 확인하고 다시 저장하세요.",
         "previewTitle": "미리보기",
         "previewReplyQuote": "월요일에 someone '<someone@example.com>' 님이 작성:",
         "previewTooLarge": "서명이 너무 커서 미리 볼 수 없습니다.",
+        "previewLoading": "미리보기 불러오는 중…",
+        "previewUnavailable": "편집기를 불러온 뒤에 미리 볼 수 있습니다.",
         "imageNote": "일부 메일 앱(예: Gmail)은 받는 사람이 \"이미지 표시\"를 클릭하기 전까지 이미지를 숨길 수 있습니다. 호스팅된 이미지를 쓰는 서명에서는 정상적인 동작입니다. 이미지를 이메일 안에 담아 보내려면 아래의 \"메일에 이미지 포함\"을 켜세요.",
         "embedImages": "메일에 이미지 포함",
         "embedImagesHint": "로고를 웹 주소에서 불러오지 않고 각 이메일 안에 담아 보냅니다. 초안에서도, Outlook이나 Thunderbird처럼 원격 이미지를 차단하는 메일 앱에서도 로고가 표시됩니다. 512 KB 이하 이미지에 적용되며, 더 큰 이미지는 링크로 유지됩니다."
@@ -539,6 +588,8 @@
       "unsaved": "아직 저장하지 않았습니다",
       "aiTitle": "AI 어시스턴트",
       "compatTitle": "MCPEmails에서 {provider} 동작 방식",
+      "compatProfileTitle": "호환성 프로필",
+      "compatProfile": "{profile} · 이 연결 유형의 동작 방식",
       "short": {
         "sendAs": "메일을 보낼 때 쓰는 다른 주소입니다. 각 주소는 코드로 확인합니다.",
         "imported": "Gmail에서 가져왔습니다.",
@@ -775,6 +826,7 @@
     "busiestDay": "가장 많았던 날",
     "callsPerDayTitle": "일별 호출",
     "callsPerDaySub": "최근 {days}일 · 모든 도구 및 메일함",
+    "callCount": "{n}{count, plural, other {회 호출}}",
     "noCallData": "이 기간의 호출 데이터가 없습니다.",
     "callsByToolTitle": "도구별 호출",
     "noToolCallsTitle": "기록된 도구 호출이 없습니다",
@@ -854,7 +906,11 @@
       "sub": "이 설정은 {name} 워크스페이스에만 적용됩니다.",
       "name": "워크스페이스 이름",
       "cancel": "취소",
-      "saveChanges": "변경 사항 저장"
+      "saveChanges": "변경 사항 저장",
+      "errEmpty": "워크스페이스 이름을 입력하세요.",
+      "errTooLong": "워크스페이스 이름은 60자 이하여야 합니다.",
+      "errSaveFailed": "워크스페이스 이름을 업데이트하지 못했습니다.",
+      "updated": "워크스페이스 이름을 업데이트했습니다."
     },
     "draftEditor": {
       "title": "초안 편집 카드",
@@ -1005,6 +1061,7 @@
     "sub": "구독을 관리하고 요금제에 포함된 내용을 확인하세요.",
     "planBadge": "{plan} 요금제",
     "free": "Free",
+    "compedPlan": "{plan}(무료)",
     "onPlan": "현재 {plan} 요금제를 이용 중입니다.",
     "portalDesc": "Stripe 결제 포털에서 구독 관리, 결제 수단 변경, 청구서 다운로드, 해지를 모두 할 수 있습니다.",
     "openingPortal": "포털 여는 중…",
@@ -1027,8 +1084,7 @@
     "currentPlan": "현재 요금제",
     "getPlan": "{plan} 시작하기",
     "redirectNote": "안전한 결제를 위해 Stripe로 이동합니다. 언제든지 해지할 수 있으며, 결제 기간이 끝날 때까지 계속 이용할 수 있습니다.",
-    "customNote": "맞춤 구성이 필요하신가요?",
-    "contactUs": "문의하기",
+    "customContact": "맞춤 구성이 필요하신가요? <contact>문의해 주세요</contact>.",
     "errPortalFailed": "결제 포털을 열지 못했습니다. 다시 시도해 주세요.",
     "errUnexpected": "예상치 못한 응답입니다. 다시 시도해 주세요.",
     "errCheckoutFailed": "결제를 시작하지 못했습니다. 다시 시도해 주세요.",
@@ -1245,6 +1301,16 @@
     "colStatus": "상태",
     "thisDevice": "이 기기",
     "active": "활성",
+    "revoke": "로그아웃",
+    "revoking": "로그아웃 중…",
+    "revoked": "세션을 로그아웃했습니다.",
+    "errRevoke": "세션을 로그아웃하지 못했습니다.",
+    "deviceLabel": {
+      "unknownClient": "알 수 없는 클라이언트",
+      "apiClient": "API 클라이언트",
+      "browser": "브라우저",
+      "unknownOs": "알 수 없는 운영체제"
+    },
     "justNow": "방금 전",
     "minutesAgo": "{n}분 전",
     "hoursAgo": "{n}시간 전",
@@ -1482,6 +1548,7 @@
   },
   "approvals": {
     "review": {
+      "metaTitle": "승인",
       "kicker": "승인 대기 중",
       "title": "이 이메일을 보낼까요?",
       "subtitle": "AI 어시스턴트가 준비한 이메일입니다. 승인하기 전에는 아무것도 발송되지 않습니다.",
@@ -1530,6 +1597,7 @@
       "readOnly": "이 발송 건을 검토할 수 있지만, 승인하거나 거부할 수 있는 사람은 워크스페이스 소유자와 관리자뿐입니다.",
       "footnote": "개인 메일은 메일함 소유자만 승인할 수 있습니다. 회사 메일은 워크스페이스 소유자 또는 관리자가 승인합니다.",
       "backToConversation": "이 탭을 닫고 대화로 돌아가셔도 됩니다.",
+      "notFoundMetaTitle": "이 검토 페이지를 이용할 수 없습니다",
       "notFoundTitle": "이 검토 페이지를 이용할 수 없습니다",
       "notFoundBody": "링크가 오래되었거나, 본인이 멤버가 아닌 워크스페이스의 링크일 수 있습니다. 올바른 계정으로 로그인했는지 확인하세요.",
       "operations": {
@@ -1960,7 +2028,6 @@
       "filterText": "어느 부분에든 포함",
       "filterSince": "수신일(이 날짜부터)",
       "filterBefore": "수신일(이 날짜 이전)",
-      "filterFieldAnd": "및",
       "filterFieldQuoted": "\"{label}\"",
       "dialectGmail": "Gmail",
       "dialectOutlook": "Outlook",
@@ -2231,7 +2298,48 @@
     }
   },
   "workflows": {
+    "title": "워크플로",
+    "sub": "어떤 MCP 클라이언트에서든 실행할 수 있는 믿을 만한 이메일 루틴입니다. 프롬프트는 권한을 추가하지 않습니다. 모든 작업은 여전히 연결의 권한 범위에 따라 제어됩니다.",
+    "note": "<strong>원하는 방식으로 사용하세요.</strong> 오늘 바로 루틴을 에이전트에 복사해 쓸 수 있습니다. MCP 프롬프트를 지원하는 클라이언트는 <code>{url}</code>에서 기본 라이브러리를 직접 찾을 수도 있습니다.",
+    "access": {
+      "readOnly": "읽기 전용",
+      "drafts": "초안 접근 권한 필요",
+      "proposal": "제안만",
+      "scheduled": "예약 발송"
+    },
+    "copyPrompt": "프롬프트 복사",
+    "copied": "복사됨",
+    "promptCopied": "워크플로 프롬프트를 복사했습니다.",
+    "copyFailed": "프롬프트를 복사하지 못했습니다.",
     "bulkRuns": {
+      "title": "대량 작업 관리",
+      "sub": "메일함의 대량 작업을 진행되는 대로 확인하세요. 중지하면 아직 시작하지 않은 작업만 막으며, 이미 변경된 메일은 되돌리지 않습니다.",
+      "colAction": "작업",
+      "colInbox": "메일함",
+      "colProgress": "진행률",
+      "colStatus": "상태",
+      "colStarted": "시작",
+      "progress": "<count>{processed} / {total}</count> <sub>처리됨 · {succeeded}개 변경</sub>",
+      "progressFailed": "<count>{processed} / {total}</count> <sub>처리됨 · {succeeded}개 변경 · {failed}개 실패</sub>",
+      "operation": {
+        "move_batch": "일괄 이동",
+        "flag": "플래그 지정",
+        "search_and_move": "검색 후 이동"
+      },
+      "status": {
+        "running": "실행 중",
+        "cancelling": "취소 중",
+        "completed": "완료",
+        "completed_with_errors": "오류와 함께 완료",
+        "cancelled_partial": "일부 처리 후 취소됨",
+        "failed": "실패"
+      },
+      "stop": "중지",
+      "stopping": "중지 중…",
+      "emptyTitle": "아직 대량 작업 실행이 없습니다",
+      "emptyDesc": "일괄 이동과 플래그 지정 작업은 실행되는 동안 여기에 표시됩니다.",
+      "loadFailed": "실행 목록을 불러오지 못했습니다.",
+      "stopFailed": "취소를 요청하지 못했습니다.",
       "viewerNotice": "여기에서 대량 작업 실행을 지켜볼 수 있지만, 중지할 수 있는 사람은 워크스페이스 소유자, 관리자, 멤버뿐입니다.",
       "stopViewerTitle": "뷰어는 실행을 중지할 수 없습니다"
     }

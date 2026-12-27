@@ -11,7 +11,8 @@
     "using": "Con {client}",
     "change": "Cambiar",
     "label": "La app de IA que usas con MCPEmails",
-    "more": "Más apps"
+    "more": "Más apps",
+    "other": "Otra app"
   },
   "steps": {
     "inbox": {
@@ -257,6 +258,7 @@
     "add_to_ai": {
       "title": "Añade MCPEmails a {client}",
       "lead": "Esto avanza solo cuando {client} se conecte.",
+      "whichApp": "¿Qué app de IA usas?",
       "urlLabel": "URL del servidor de MCPEmails",
       "linkAfter": "Confirma en {client} e inicia sesión en MCPEmails.",
       "claudeAfter": "Si Claude solo muestra la lista de conectores, elige Add → Custom → Web. Si el formulario está vacío, escribe MCPEmails y pega la URL del servidor MCP. En Claude, haz clic en Continuar, luego en Añadir y luego en Conectar.",
@@ -269,6 +271,7 @@
       },
       "genericOauth": "En {client}, añade un servidor MCP de tipo HTTP, pega la URL de abajo e inicia sesión en MCPEmails cuando te lo pida.",
       "manual": "Configurarlo a mano",
+      "fullGuide": "Guía completa",
       "continue": "Ya lo añadí",
       "chatgpt": {
         "step1": "En ChatGPT, abre Plugins en la barra lateral y busca Any Mailbox, de MCPEmails.",
@@ -284,7 +287,8 @@
         "limit": "Tu plan no tiene sitio para otra clave API. Elimina una en el panel y recarga esta página.",
         "retry": "Reintentar",
         "header": "Cabecera",
-        "label": "Clave API"
+        "label": "Clave API",
+        "use": "Usar una clave API en su lugar"
       },
       "cline": {
         "step1": "En Cline, abre MCP Servers y luego la pestaña Remote Servers.",
@@ -299,18 +303,35 @@
       "curl": "Llama al servidor con esta clave. El siguiente paso te da una primera petición para enviar.",
       "phone": {
         "claudeTitle": "En el móvil, añádelo desde el navegador",
-        "claudeBody": "Copia este enlace y pégalo en Safari o Chrome. Si lo tocas, puede abrirse la app de Claude, que no permite añadir conectores. Una vez añadido, MCPEmails también funciona en la app.",
+        "claudeBody": "Si el botón abre la app de Claude en vez del navegador, copia este enlace y pégalo en Safari o Chrome. La app no puede añadir conectores. Una vez añadido, MCPEmails también funciona en la app.",
         "copyLink": "Copiar enlace",
         "otherBody": "{client} se configura en un ordenador. Podemos enviarte este paso por email para que lo abras allí.",
         "showHere": "Mostrar los pasos aquí de todos modos"
+      },
+      "facts": {
+        "transport": "Transporte",
+        "auth": "Autenticación",
+        "oauth": "Inicio de sesión con OAuth"
+      },
+      "apps": {
+        "openclaw": "Pega las dos líneas con el Gateway en marcha, abre el enlace que aparece y aprueba en el navegador. En una versión anterior a la 2026.12.1, ejecuta antes openclaw gateway stop y después openclaw gateway start.",
+        "hermes": "El comando abre la pantalla de consentimiento, que empieza en Solo lectura: elige Estándar o Acceso completo si Hermes debe redactar o enviar, y aprueba. Pulsa Intro en la terminal para activar las herramientas e inicia una sesión nueva de Hermes.",
+        "copilot_cli": "Después inicia Copilot CLI, ejecuta /mcp auth mcpemails e inicia sesión en MCPEmails.",
+        "github_copilot": "Revisa el servidor en la app de GitHub Copilot, añádelo e inicia sesión en MCPEmails. Si la app no se abre, elige en ella Customize y luego MCP, y añade el servidor a mano. En Visual Studio, activa después las herramientas: empiezan desactivadas.",
+        "grok_bot": "Grok Bot se abre con el mensaje ya escrito. Envíalo e inicia sesión en MCPEmails cuando Grok Bot te lo pida. Grok Bot requiere un plan Premium, Super o Ultra.",
+        "copilot": "La app personal de Microsoft Copilot no puede añadir MCPEmails. En el trabajo, un agente creado en Microsoft Copilot Studio sí puede usarlo. GitHub Copilot también.",
+        "other": "Añade un servidor MCP remoto en tu app con esta URL, o pega el JSON en sus ajustes de MCP. Inicia sesión en MCPEmails cuando la app te lo pida.",
+        "qwen": "En la aplicación de escritorio de Qwen Chat, abre Settings, luego MCP y luego My MCP. Elige Add MCP, luego Add using JSON, pega esto y elige Save and enable. Tu clave API ya está incluida."
       }
     },
     "first_prompt": {
       "title": "Pruébalo en {client}",
       "lead": "Pega esto en un chat nuevo.",
       "leadCode": "Pega esto en {client}.",
+      "leadTyped": "El botón abre {client} con esto ya escrito. Léelo y pulsa enviar.",
       "leadApi": "Envía tu primera petición:",
-      "open": "Abrir {client}"
+      "open": "Abrir {client}",
+      "copyOpen": "Copiar y abrir {client}"
     },
     "wait": {
       "title": "Esperando a {client}"
@@ -361,6 +382,7 @@
       "claude": "Recarga claude.ai y abre un chat nuevo. En Claude Desktop, cierra la app del todo y vuelve a abrirla.",
       "chatgpt": "Abre un chat nuevo en ChatGPT, escribe @ y elige Any Mailbox (o MCPEmails, si lo añadiste como servidor MCP personalizado).",
       "muse": "Vuelve a pedir a Muse el enlace de acceso a MCPEmails y termina de iniciar sesión en mcpemails.com.",
+      "web": "Recarga {client} y comprueba que MCPEmails aparece allí como conectado. Si no, añádelo de nuevo y termina de iniciar sesión.",
       "editor": "Recarga la ventana de {client} y comprueba que MCPEmails aparece como conectado en su lista MCP. Si no, vuelve a pegar la URL.",
       "cli": "Cierra y vuelve a abrir {client}, y comprueba que MCPEmails aparece en la lista y conectado.",
       "api": "Vuelve a enviar la petición y comprueba que la cabecera Authorization lleva tu clave."
@@ -391,6 +413,7 @@
   "prompts": {
     "replyRadar": {
       "chat": "Usando MCPEmails, mira mi bandeja de entrada de los últimos 2 días y dime qué emails necesitan una respuesta mía hoy. Una línea por email: quién, qué quiere y para cuándo. No envíes, redactes, muevas ni borres nada.",
+      "chatgpt": "Mira mi correo de los últimos 2 días y dime qué mensajes necesitan una respuesta mía hoy. Una línea por mensaje: quién, qué quiere y para cuándo. No envíes, redactes, muevas ni borres nada.",
       "code": "Usa las herramientas de MCPEmails para mirar mi bandeja de entrada de los últimos 2 días y dime qué emails necesitan una respuesta mía hoy. Una línea por email: quién, qué quiere y para cuándo. No envíes, redactes, muevas ni borres nada."
     },
     "draftReplies": {

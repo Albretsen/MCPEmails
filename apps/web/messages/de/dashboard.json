@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "{name} verbinden",
+    "connectOther": "Andere App verbinden",
     "subOauth": "URL einfügen und autorisieren. Kein API-Schlüssel nötig.",
     "subBearer": "Authentifizierung mit einem Bearer-Token.",
     "close": "Schließen",
     "mcpServerUrl": "MCP-Server-URL",
     "configuration": "Konfiguration",
     "needToken": "Noch kein Token?",
+    "keyFallback": "Keine OAuth-Anmeldung in Ihrer App? Senden Sie einen API-Schlüssel im Header Authorization: Bearer.",
     "createKeyLink": "API-Schlüssel erstellen →",
     "officialGuide": "Offizielle Anleitung für {name} ↗",
+    "fullGuide": "Vollständige Anleitung",
     "done": "Fertig",
+    "more": "Weitere Apps",
+    "otherApp": "Andere App",
     "claude": {
       "step1": "Wenn Claude nur die Konnektoren anzeigt, wählen Sie Add → Custom → Web. Ist das Formular leer, geben Sie MCPEmails ein und fügen Sie die MCP-Server-URL ein.",
       "step2": "Prüfen Sie Name und URL und klicken Sie auf Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Erstellen Sie unter Dashboard → API-Schlüssel einen API-Schlüssel und kopieren Sie ihn (er wird nur einmal angezeigt).",
       "step2": "Senden Sie Anfragen an die obige URL mit einem Header Authorization: Bearer."
+    },
+    "facts": {
+      "transport": "Transport",
+      "auth": "Authentifizierung",
+      "oauth": "OAuth-Anmeldung"
+    },
+    "apps": {
+      "openclaw": "Fügen Sie beide Zeilen bei laufendem Gateway ein, öffnen Sie den ausgegebenen Link und bestätigen Sie im Browser. Bei einer Version vor 2026.12.1 führen Sie vorher openclaw gateway stop und danach openclaw gateway start aus.",
+      "hermes": "Der Befehl öffnet die Zustimmungsseite, die auf Nur-Lese-Zugriff steht: Wählen Sie Standard oder Vollzugriff, wenn Hermes entwerfen oder senden soll, und bestätigen Sie dann. Drücken Sie im Terminal die Eingabetaste, um die Tools zu aktivieren, und starten Sie eine neue Hermes-Sitzung.",
+      "copilot_cli": "Starten Sie dann Copilot CLI, führen Sie /mcp auth mcpemails aus und melden Sie sich bei MCPEmails an.",
+      "github_copilot": "Prüfen Sie den Server in der GitHub-Copilot-App, fügen Sie ihn hinzu und melden Sie sich bei MCPEmails an. Falls die App nicht startet, wählen Sie dort Customize, dann MCP, und fügen Sie den Server von Hand hinzu. In Visual Studio schalten Sie die Tools danach ein: Anfangs sind sie ausgeschaltet.",
+      "grok_bot": "Grok Bot öffnet sich mit der eingetippten Nachricht. Senden Sie sie und melden Sie sich bei MCPEmails an, wenn Grok Bot danach fragt. Grok Bot braucht einen Tarif Premium, Super oder Ultra.",
+      "copilot": "Die private Microsoft-Copilot-App kann MCPEmails nicht hinzufügen. Bei der Arbeit kann ein in Microsoft Copilot Studio erstellter Agent es nutzen. GitHub Copilot kann es auch.",
+      "other": "Fügen Sie in Ihrer App einen Remote-MCP-Server mit dieser URL hinzu oder fügen Sie das JSON in die MCP-Einstellungen der App ein. Melden Sie sich bei MCPEmails an, wenn die App danach fragt."
     }
   },
   "guide": {
@@ -258,6 +277,8 @@
     "recentActivityTitle": "Letzte Aktivität",
     "recentActivitySub": "MCP-Tool-Aufrufe live",
     "recentActivityAllInboxes": "alle Postfächer",
+    "justNow": "gerade eben",
+    "yesterday": "gestern",
     "noActivityTitle": "Noch keine Aktivität",
     "noActivityDesc": "MCP-Tool-Aufrufe erscheinen hier in Echtzeit.",
     "noCallData": "Keine Aufrufdaten für diesen Zeitraum."
@@ -284,6 +305,7 @@
     "colInbox": "Postfach",
     "colActions": "Aktionen",
     "viewDetails": "Details",
+    "openDetails": "Details anzeigen",
     "colLabel": "Bezeichnung",
     "colAddress": "Adresse",
     "colProvider": "Anbieter",
@@ -338,6 +360,8 @@
       "lastCall": "Letzter erfolgreicher Aufruf",
       "lastCallNone": "Keine erfolgreichen Aufrufe in den letzten {days} Tagen",
       "disconnect": "Trennen",
+      "sendingTitle": "Signatur & Versand",
+      "sendingDesc": "Legen Sie Absendernamen und Signatur fest und wählen Sie, wo eine vorbereitete E-Mail auf die Entscheidung eines Menschen wartet.",
       "draftEditor": {
         "title": "Entwurfskarte",
         "help": "Entwürfe für dieses Postfach als bearbeitbare Karte in Ihrer KI-Unterhaltung anzeigen.",
@@ -398,6 +422,28 @@
         "htmlSourcePlaceholder": "Fügen Sie hier eine vorhandene HTML-Signatur ein, z. B. aus einem anderen E-Mail-Programm oder einem Signatur-Generator exportiert.",
         "htmlSourceTableHint": "Tabellen und anderes komplexes Markup bleiben hier erhalten, werden beim Wechsel zu formatiertem Text aber vereinfacht.",
         "htmlSourceTooLarge": "Die Signatur ist zu groß (max. 100 KB). Kürzen Sie sie, bevor Sie zu formatiertem Text wechseln.",
+        "toolbar": {
+          "label": "Signatur formatieren",
+          "bold": "Fett",
+          "italic": "Kursiv",
+          "underline": "Unterstrichen",
+          "heading": "Überschrift",
+          "bulletList": "Aufzählung",
+          "numberedList": "Nummerierte Liste",
+          "alignLeft": "Linksbündig",
+          "alignCenter": "Zentriert",
+          "alignRight": "Rechtsbündig",
+          "link": "Link hinzufügen / bearbeiten",
+          "textColor": "Textfarbe",
+          "image": "Bild einfügen"
+        },
+        "linkPrompt": "Link-URL (http(s):// oder mailto:)",
+        "linkInvalid": "Links müssen mit http://, https:// oder mailto: beginnen",
+        "imageType": "Nicht unterstütztes Bildformat. Verwenden Sie PNG, JPEG, GIF oder WebP.",
+        "imageTooLarge": "Das Bild ist zu groß (max. 2 MB).",
+        "imageFailed": "Das Bild konnte nicht hochgeladen werden.",
+        "imageFailedRetry": "Das Bild konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+        "editorLoadFailed": "Der Signatur-Editor konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und <retry>versuchen Sie es erneut</retry>.",
         "replyModeLabel": "Bei Antworten und Weiterleitungen:",
         "replyModeAlways": "Immer hinzufügen",
         "replyModeFirstOnly": "Nur bei erster Antwort",
@@ -405,9 +451,12 @@
         "save": "Signatur speichern",
         "saving": "Wird gespeichert…",
         "tooLarge": "Die Signatur ist zu groß. Kürzen Sie sie oder verwenden Sie ein kleineres Bild.",
+        "notSaved": "Nicht gespeichert. Der Signatur-Editor konnte nicht geladen werden, deshalb wurde nichts gesendet. Prüfen Sie Ihre Verbindung und speichern Sie erneut.",
         "previewTitle": "Vorschau",
         "previewReplyQuote": "Am Mo. schrieb jemand '<jemand@example.com>':",
         "previewTooLarge": "Die Signatur ist für eine Vorschau zu groß.",
+        "previewLoading": "Vorschau wird geladen…",
+        "previewUnavailable": "Die Vorschau gibt es erst, wenn der Editor geladen ist.",
         "imageNote": "Manche E-Mail-Programme (z. B. Gmail) blenden Bilder aus, bis der Empfänger auf „Bilder anzeigen“ klickt. Das ist bei Signaturen mit gehosteten Bildern normal. Aktivieren Sie unten „Bilder in die Nachricht einbetten“, um sie stattdessen in der E-Mail mitzusenden.",
         "embedImages": "Bilder in die Nachricht einbetten",
         "embedImagesHint": "Sendet Ihr Logo in jeder E-Mail mit, statt es von seiner Webadresse zu laden. So erscheint es auch in Entwürfen und in Mail-Apps, die externe Bilder blockieren, etwa Outlook und Thunderbird. Bilder bis 512 KB, größere bleiben verlinkt."
@@ -539,6 +588,8 @@
       "unsaved": "Noch nicht gespeichert",
       "aiTitle": "KI-Assistent",
       "compatTitle": "So funktioniert {provider} mit MCPEmails",
+      "compatProfileTitle": "Kompatibilitätsprofil",
+      "compatProfile": "{profile} · Verhalten dieses Verbindungstyps",
       "short": {
         "sendAs": "Weitere Adressen, von denen Sie senden. Jede bestätigen Sie mit einem Code.",
         "imported": "Aus Gmail importiert.",
@@ -775,6 +826,7 @@
     "busiestDay": "Aktivster Tag",
     "callsPerDayTitle": "Aufrufe pro Tag",
     "callsPerDaySub": "Letzte {days} Tage · alle Tools und Postfächer",
+    "callCount": "{n} {count, plural, one {Aufruf} other {Aufrufe}}",
     "noCallData": "Keine Aufrufdaten für diesen Zeitraum.",
     "callsByToolTitle": "Aufrufe nach Tool",
     "noToolCallsTitle": "Keine Tool-Aufrufe erfasst",
@@ -854,7 +906,11 @@
       "sub": "Diese Einstellungen gelten nur für den Workspace {name}.",
       "name": "Name des Workspace",
       "cancel": "Abbrechen",
-      "saveChanges": "Änderungen speichern"
+      "saveChanges": "Änderungen speichern",
+      "errEmpty": "Der Name des Workspace darf nicht leer sein.",
+      "errTooLong": "Der Name des Workspace darf höchstens 60 Zeichen lang sein.",
+      "errSaveFailed": "Der Name des Workspace konnte nicht aktualisiert werden.",
+      "updated": "Name des Workspace aktualisiert."
     },
     "draftEditor": {
       "title": "Entwurfskarte",
@@ -1005,6 +1061,7 @@
     "sub": "Verwalten Sie Ihr Abonnement und sehen Sie, was Ihr Tarif enthält.",
     "planBadge": "Tarif {plan}",
     "free": "Free",
+    "compedPlan": "{plan} (kostenlos)",
     "onPlan": "Sie nutzen den Tarif {plan}.",
     "portalDesc": "Verwalten Sie Ihr Abonnement, ändern Sie Ihre Zahlungsmethode, laden Sie Rechnungen herunter oder kündigen Sie, alles im Stripe-Abrechnungsportal.",
     "openingPortal": "Portal wird geöffnet…",
@@ -1027,8 +1084,7 @@
     "currentPlan": "Aktueller Tarif",
     "getPlan": "{plan} wählen",
     "redirectNote": "Sie werden zu Stripe weitergeleitet, um sicher zu bezahlen. Sie können jederzeit kündigen und behalten den Zugriff bis zum Ende Ihres Abrechnungszeitraums.",
-    "customNote": "Brauchen Sie eine individuelle Lösung?",
-    "contactUs": "Kontakt",
+    "customContact": "Brauchen Sie eine individuelle Lösung? <contact>Kontaktieren Sie uns</contact>.",
     "errPortalFailed": "Abrechnungsportal konnte nicht geöffnet werden. Bitte versuchen Sie es erneut.",
     "errUnexpected": "Unerwartete Antwort. Bitte versuchen Sie es erneut.",
     "errCheckoutFailed": "Bezahlvorgang konnte nicht gestartet werden. Bitte versuchen Sie es erneut.",
@@ -1245,6 +1301,16 @@
     "colStatus": "Status",
     "thisDevice": "Dieses Gerät",
     "active": "Aktiv",
+    "revoke": "Abmelden",
+    "revoking": "Wird abgemeldet…",
+    "revoked": "Sitzung abgemeldet.",
+    "errRevoke": "Die Sitzung konnte nicht abgemeldet werden.",
+    "deviceLabel": {
+      "unknownClient": "Unbekannter Client",
+      "apiClient": "API-Client",
+      "browser": "Browser",
+      "unknownOs": "Unbekanntes Betriebssystem"
+    },
     "justNow": "Gerade eben",
     "minutesAgo": "vor {n} Min.",
     "hoursAgo": "vor {n} Std.",
@@ -1482,6 +1548,7 @@
   },
   "approvals": {
     "review": {
+      "metaTitle": "Freigaben",
       "kicker": "Wartet auf deine Freigabe",
       "title": "Diese E-Mail senden?",
       "subtitle": "Dein KI-Assistent hat diese E-Mail vorbereitet. Nichts wird gesendet, bevor du sie freigibst.",
@@ -1530,6 +1597,7 @@
       "readOnly": "Sie können diese Sendung prüfen, aber nur ein Inhaber oder Admin des Workspace kann sie freigeben oder ablehnen.",
       "footnote": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "backToConversation": "Sie können diesen Tab schließen und zu Ihrer Unterhaltung zurückkehren.",
+      "notFoundMetaTitle": "Diese Prüfung ist nicht verfügbar",
       "notFoundTitle": "Diese Prüfung ist nicht verfügbar",
       "notFoundBody": "Der Link ist möglicherweise veraltet oder gehört zu einem Workspace, in dem Sie kein Mitglied sind. Prüfen Sie, ob Sie mit dem richtigen Konto angemeldet sind.",
       "operations": {
@@ -1960,7 +2028,6 @@
       "filterText": "Beliebiger Teil enthält",
       "filterSince": "Empfangen am oder nach",
       "filterBefore": "Empfangen vor",
-      "filterFieldAnd": "und",
       "filterFieldQuoted": "„{label}“",
       "dialectGmail": "Gmail",
       "dialectOutlook": "Outlook",
@@ -2231,7 +2298,48 @@
     }
   },
   "workflows": {
+    "title": "Workflows",
+    "sub": "Verlässliche E-Mail-Routinen für jeden MCP-Client. Prompts geben nie zusätzliche Berechtigungen: Die Berechtigungen Ihrer Verbindung bestimmen weiterhin jede Aktion.",
+    "note": "<strong>Nutzen Sie sie auf Ihre Art.</strong> Kopieren Sie noch heute eine Routine in Ihren Agenten. Clients, die MCP-Prompts unterstützen, finden die Startbibliothek auch direkt unter <code>{url}</code>.",
+    "access": {
+      "readOnly": "Nur Lesen",
+      "drafts": "Braucht Entwurfszugriff",
+      "proposal": "Nur Vorschlag",
+      "scheduled": "Geplante Sendungen"
+    },
+    "copyPrompt": "Prompt kopieren",
+    "copied": "Kopiert",
+    "promptCopied": "Workflow-Prompt kopiert.",
+    "copyFailed": "Der Prompt konnte nicht kopiert werden.",
     "bulkRuns": {
+      "title": "Große Aufgaben steuern",
+      "sub": "Verfolgen Sie große Postfachaufgaben, während sie laufen. Stoppen verhindert Arbeit, die noch nicht begonnen hat; bereits geänderte Nachrichten werden nicht zurückgesetzt.",
+      "colAction": "Aktion",
+      "colInbox": "Postfach",
+      "colProgress": "Fortschritt",
+      "colStatus": "Status",
+      "colStarted": "Gestartet",
+      "progress": "<count>{processed} / {total}</count> <sub>verarbeitet · {succeeded} geändert</sub>",
+      "progressFailed": "<count>{processed} / {total}</count> <sub>verarbeitet · {succeeded} geändert · {failed} fehlgeschlagen</sub>",
+      "operation": {
+        "move_batch": "Massenhaft verschieben",
+        "flag": "Markieren",
+        "search_and_move": "Suchen und verschieben"
+      },
+      "status": {
+        "running": "Läuft",
+        "cancelling": "Wird abgebrochen",
+        "completed": "Abgeschlossen",
+        "completed_with_errors": "Mit Fehlern abgeschlossen",
+        "cancelled_partial": "Teilweise abgebrochen",
+        "failed": "Fehlgeschlagen"
+      },
+      "stop": "Stoppen",
+      "stopping": "Stoppt…",
+      "emptyTitle": "Noch keine großen Aufgaben",
+      "emptyDesc": "Massenhaftes Verschieben und Markieren erscheint hier, solange es läuft.",
+      "loadFailed": "Läufe konnten nicht geladen werden.",
+      "stopFailed": "Der Abbruch konnte nicht angefordert werden.",
       "viewerNotice": "Sie können Läufe großer Aufgaben hier verfolgen, aber nur ein Inhaber, Admin oder Mitglied des Workspace kann einen stoppen.",
       "stopViewerTitle": "Betrachter können keine Läufe stoppen"
     }

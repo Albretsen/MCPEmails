@@ -3,9 +3,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
 import { useTranslations } from 'next-intl';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 
 export function MobileConsent({ scheme, intent, client, fallback, path }) {
   const t = useTranslations('auth.connector');
+  useDocumentTitle(useTranslations('auth')('authorize.metaTitle'));
   const [waiting, setWaiting] = useState(false);
   const name = client === 'claude' ? 'Claude' : 'ChatGPT';
   const [ticket, setTicket] = useState('');

@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { Btn, Icon } from '../Primitives';
 import { hasSenderWarning } from '@/lib/approvals/no-approval';
 import { LocalTime, useScheduledSend } from './ApprovalTime';
@@ -66,6 +67,7 @@ function StatusBanner({ tone, icon, title, children }) {
  */
 export function ApprovalReview({ review, csrfToken, linkToken = null, intent = null, linkDead = false }) {
   const t = useTranslations('dashboard');
+  useDocumentTitle(t('approvals.review.metaTitle'));
   const router = useRouter();
   const scheduled = useScheduledSend(review.send_at);
   const [submitting, setSubmitting] = useState(null);

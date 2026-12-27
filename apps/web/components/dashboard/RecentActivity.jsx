@@ -37,10 +37,10 @@ export default function RecentActivity({ activity }) {
         <span>UTC</span>
       </div>
       {(more ? rows : rows.slice(0, 5)).map(item => {
-        const when = item.createdAt && new Date(item.createdAt);
+        const when = new Date(item.createdAt);
         const label = ['email_read','email_compose','email_organize','inbox_list','email_search'].includes(item.tool)
           ? t('feed.' + item.tool) : item.tool.replaceAll('_', ' ');
-        return <details key={item.id ?? item.tool + item.time} className="recent-event">
+        return <details key={item.id ?? item.tool + item.createdAt} className="recent-event">
           <summary>
             <span role="img" aria-label={item.ok ? t('feed.success') : t('feed.failure')} data-success={item.ok}>
               <Icon name={item.ok ? 'check' : 'x'} size={15}/>
@@ -48,13 +48,13 @@ export default function RecentActivity({ activity }) {
             <span className="recent-action"><strong>{label}</strong>
               <span>{item.account ?? t('recentActivityAllInboxes')}</span>
             </span>
-            <time dateTime={item.createdAt}>{when ? clock.format(when) : item.time}</time>
+            <time dateTime={item.createdAt}>{clock.format(when)}</time>
           </summary>
           <div>
             <strong>{item.ok ? t('feed.success') : t('feed.failure')}</strong>
             <code>{item.tool}()</code>
             <span>{item.account ?? t('recentActivityAllInboxes')}</span>
-            {when && <time dateTime={item.createdAt}>{date.format(when)} UTC</time>}
+            <time dateTime={item.createdAt}>{date.format(when)} UTC</time>
           </div>
         </details>;
       })}

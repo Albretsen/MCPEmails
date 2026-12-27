@@ -1,15 +1,22 @@
 import { LANG_PARAM, readingLangFromParam } from './reading-lang.mjs';
 import enAuth from '../../messages/en/auth.json';
 
-type AuthScreen = 'signup' | 'login';
+type AuthScreen = 'signup' | 'login' | 'authorize';
 
-type AuthCatalog = Record<AuthScreen, { title: string; metaDescription: string }>;
+type ScreenTexts = { title: string; metaTitle?: string; metaDescription: string };
+
+type AuthCatalog = Record<AuthScreen, ScreenTexts>;
+
+/** The heading of /authorize names the app that asks, so its tab has a text of its own. */
+function tabTitle(texts: ScreenTexts, screen: AuthScreen): string | undefined {
+  return screen === 'authorize' ? texts.metaTitle : texts.title;
+}
 
 /**
- * `<title>` and description for /signup and /login in the language the visitor
- * was reading.
+ * `<title>` and description for /signup, /login and /authorize in the language
+ * the visitor was reading.
  *
- * Both pages sit outside app/[locale], so their metadata used to be a fixed
+ * The pages sit outside app/[locale], so their metadata used to be a fixed
  * English string: a visitor who pressed "Konto erstellen" on /de/pricing got a
  * German form under a tab that said "Create your account". The marketing links
  * carry the language as `?lang=` (src/i18n/reading-lang.mjs), the same
@@ -34,9 +41,10 @@ export async function authPageMetadata(
       // A catalog that fails to load leaves the English title, never an error page.
     }
   }
-  const entry = catalog[screen] ?? (enAuth as unknown as AuthCatalog)[screen];
+  const english = (enAuth as unknown as AuthCatalog)[screen];
+  const entry = catalog[screen] ?? english;
   return {
-    title: entry.title,
-    description: entry.metaDescription ?? (enAuth as unknown as AuthCatalog)[screen].metaDescription,
+    title: tabTitle(entry, screen) ?? (tabTitle(english, screen) as string),
+    description: entry.metaDescription ?? english.metaDescription,
   };
 }

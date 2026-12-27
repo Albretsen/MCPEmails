@@ -80,6 +80,32 @@ test('map only known client names and never echo handshake text', async () => {
     assert.deepEqual(await (await read()).json(), { ...data, ...(input && {initialized:[client]}), assistant: { client, connectedAt } });
   }
 });
+test('released apps keep the Gemini CLI ID and receive generic activity for newer assistants', async () => {
+  for (const [input, client] of [
+    ['gemini-cli-mcp-client', 'gemini'], ['Gemini CLI', 'gemini'], ['Gemini', 'other'],
+    ['Kimi', 'other'], ['DeepSeek Harness', 'other'], ['Cherry Studio', 'other'],
+  ]) {
+    name = input;
+    assert.deepEqual(await (await read()).json(), { ...data, initialized: [client], assistant: { client, connectedAt } });
+  }
+});
+
+test('a web-only grant remains connected without corrupting named profiles or disconnects', async () => {
+  name = call = null;
+  const grant = (id, host) => ({ id, created_at: connectedAt, inbox_ids: [],
+    oauth_refresh_tokens: [{ created_at: connectedAt, client_id: 'https://' + host + '/oauth/client.json' }] });
+  for (const host of ['gemini.google.com', 'kimi.ai', 'perplexity.ai']) {
+    keys = [grant('new', host), grant('known', 'claude.ai'), { ...grant('gone', 'grok.com'), deleted_at: connectedAt }];
+    const result = await (await read()).json();
+    assert.equal(result.connection.client, 'other');
+    assert.equal(result.connection.connectedAt, connectedAt);
+    assert.deepEqual(result.profiles.map(profile => profile.client), ['claude']);
+    assert.equal(result.disconnected, undefined);
+    keys = [{ ...grant('gone', host), deleted_at: connectedAt }];
+    assert.deepEqual(await (await read()).json(), data);
+  }
+});
+
 test('reject untrusted workspace selectors, anonymous requests, fixtures and failed reads', async () => {
   assert.equal((await GET(new Request(origin))).status, 401);
   assert.equal((await read('?workspace=other')).status, 400);

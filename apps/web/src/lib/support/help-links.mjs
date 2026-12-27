@@ -9,8 +9,8 @@ import { LOCALES as INVOICE_LOCALES, PATH as INVOICE_PATH } from '../invoices/la
 
 /**
  * Guides that do not exist in every language, with the languages they do exist
- * in: the provider pages the help articles link, and the setup guides of the
- * apps the onboarding offers (docsPath in ../onboarding/connect-steps.mjs).
+ * in: the provider pages and the setup guides of AI apps the help articles
+ * link. (Setup has its own list, guidePath in ../onboarding/clients.mjs.)
  * The registries themselves (providers.mjs, clients.mjs) are too large to send
  * to every browser. help-links.test.mjs compares this list with them and walks
  * every help link in every language, so a page added or translated later fails

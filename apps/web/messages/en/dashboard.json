@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "Connect {name}",
+    "connectOther": "Connect another app",
     "subOauth": "Paste the URL and authorize. No API key needed.",
     "subBearer": "Authenticate with a bearer token.",
     "close": "Close",
     "mcpServerUrl": "MCP server URL",
     "configuration": "Configuration",
     "needToken": "Need a token first?",
+    "keyFallback": "No OAuth sign-in in your app? Send an API key in the Authorization: Bearer header.",
     "createKeyLink": "Create an API key →",
     "officialGuide": "Official {name} guide ↗",
+    "fullGuide": "Full guide",
     "done": "Done",
+    "more": "More apps",
+    "otherApp": "Other app",
     "claude": {
       "step1": "If Claude only opens the Connectors list, select Add → Custom → Web. If the form is empty, enter MCPEmails and paste the MCP server URL.",
       "step2": "Check the name and URL, then click Continue.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "Create an API key in Dashboard → API Keys, then copy it (shown only once).",
       "step2": "Send requests to the URL above with an Authorization: Bearer header."
+    },
+    "facts": {
+      "transport": "Transport",
+      "auth": "Authentication",
+      "oauth": "OAuth sign-in"
+    },
+    "apps": {
+      "openclaw": "Paste both lines with the Gateway running, open the printed link and approve in the browser. On a version older than 2026.12.1, run openclaw gateway stop first and openclaw gateway start afterwards.",
+      "hermes": "The command opens the approval page, which starts on Read-only: choose Standard or Full access if Hermes should draft or send, then approve. Press Enter in the terminal to enable the tools and start a new Hermes session.",
+      "copilot_cli": "Then start Copilot CLI, run /mcp auth mcpemails and sign in to MCPEmails.",
+      "github_copilot": "Check the server in the GitHub Copilot app, add it and sign in to MCPEmails. If the app does not open, choose Customize, then MCP in it and add the server by hand. In Visual Studio, turn the tools on afterwards: they start switched off.",
+      "grok_bot": "Grok Bot opens with the message typed in. Send it, then sign in to MCPEmails when Grok Bot asks. Grok Bot needs a Premium, Super or Ultra plan.",
+      "copilot": "The personal Microsoft Copilot app cannot add MCPEmails. At work, an agent made in Microsoft Copilot Studio can use it. GitHub Copilot can too.",
+      "other": "Add a remote MCP server in your app with this URL, or paste the JSON into its MCP settings. Sign in to MCPEmails when the app asks."
     }
   },
   "guide": {
@@ -258,6 +277,8 @@
     "recentActivityTitle": "Recent activity",
     "recentActivitySub": "Live MCP tool calls",
     "recentActivityAllInboxes": "all inboxes",
+    "justNow": "just now",
+    "yesterday": "yesterday",
     "noActivityTitle": "No activity yet",
     "noActivityDesc": "MCP tool calls will appear here in real time.",
     "noCallData": "No call data for this period."
@@ -284,6 +305,7 @@
     "colInbox": "Inbox",
     "colActions": "Actions",
     "viewDetails": "Details",
+    "openDetails": "View details",
     "colLabel": "Label",
     "colAddress": "Address",
     "colProvider": "Provider",
@@ -338,6 +360,8 @@
       "lastCall": "Last successful call",
       "lastCallNone": "No successful calls in the last {days} days",
       "disconnect": "Disconnect",
+      "sendingTitle": "Signature & sending",
+      "sendingDesc": "Set the sender name and signature, and choose where a prepared send waits for a human decision.",
       "draftEditor": {
         "title": "Draft editor card",
         "help": "Show drafts written for this mailbox as an editable card in your AI conversation.",
@@ -398,6 +422,28 @@
         "htmlSourcePlaceholder": "Paste an existing HTML signature here, e.g. exported from another email client or a signature generator.",
         "htmlSourceTableHint": "Tables and other advanced markup are preserved here, but switching to Rich text will simplify them.",
         "htmlSourceTooLarge": "Signature is too large (max 100KB). Shorten it before switching to Rich text.",
+        "toolbar": {
+          "label": "Signature formatting",
+          "bold": "Bold",
+          "italic": "Italic",
+          "underline": "Underline",
+          "heading": "Heading",
+          "bulletList": "Bullet list",
+          "numberedList": "Numbered list",
+          "alignLeft": "Align left",
+          "alignCenter": "Align center",
+          "alignRight": "Align right",
+          "link": "Add / edit link",
+          "textColor": "Text color",
+          "image": "Insert image"
+        },
+        "linkPrompt": "Link URL (http(s):// or mailto:)",
+        "linkInvalid": "Links must start with http://, https:// or mailto:",
+        "imageType": "Unsupported image type. Use PNG, JPEG, GIF or WebP.",
+        "imageTooLarge": "Image is too large (max 2 MB).",
+        "imageFailed": "Image upload failed.",
+        "imageFailedRetry": "Image upload failed. Please try again.",
+        "editorLoadFailed": "The signature editor could not be loaded. Check your connection and <retry>try again</retry>.",
         "replyModeLabel": "On replies & forwards:",
         "replyModeAlways": "Always add",
         "replyModeFirstOnly": "First reply only",
@@ -405,9 +451,12 @@
         "save": "Save signature",
         "saving": "Saving…",
         "tooLarge": "Signature is too large. Please shorten it or use a smaller image.",
+        "notSaved": "Not saved. The signature editor could not be loaded, so nothing was sent. Check your connection and save again.",
         "previewTitle": "Preview",
         "previewReplyQuote": "On Mon, someone '<someone@example.com>' wrote:",
         "previewTooLarge": "Signature is too large to preview.",
+        "previewLoading": "Loading preview…",
+        "previewUnavailable": "Preview unavailable until the editor has loaded.",
         "imageNote": "Some email clients (e.g. Gmail) may hide images until the recipient clicks \"display images\". This is normal for signatures with hosted images. Turn on \"Embed images in the message\" below to send them inside the email instead.",
         "embedImages": "Embed images in the message",
         "embedImagesHint": "Sends your logo inside each email instead of loading it from its web address, so it shows in drafts and in mail apps that block remote images, such as Outlook and Thunderbird. Images up to 512 KB; larger ones stay linked."
@@ -539,6 +588,8 @@
       "unsaved": "Not saved yet",
       "aiTitle": "AI assistant",
       "compatTitle": "How {provider} works with MCPEmails",
+      "compatProfileTitle": "Compatibility profile",
+      "compatProfile": "{profile} · connector semantics",
       "short": {
         "sendAs": "Other addresses you send from. Each gets a code to confirm it.",
         "imported": "Imported from Gmail.",
@@ -775,6 +826,7 @@
     "busiestDay": "Busiest day",
     "callsPerDayTitle": "Calls per day",
     "callsPerDaySub": "Last {days} days · all tools and inboxes",
+    "callCount": "{n} {count, plural, one {call} other {calls}}",
     "noCallData": "No call data for this period.",
     "callsByToolTitle": "Calls by tool",
     "noToolCallsTitle": "No tool calls recorded",
@@ -854,7 +906,11 @@
       "sub": "These settings apply only to the {name} workspace.",
       "name": "Workspace name",
       "cancel": "Cancel",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "errEmpty": "Workspace name cannot be empty.",
+      "errTooLong": "Workspace name must be 60 characters or fewer.",
+      "errSaveFailed": "Failed to update workspace name.",
+      "updated": "Workspace name updated."
     },
     "draftEditor": {
       "title": "Draft editor card",
@@ -1005,6 +1061,7 @@
     "sub": "Manage your subscription and see what your plan includes.",
     "planBadge": "{plan} plan",
     "free": "Free",
+    "compedPlan": "{plan} (comped)",
     "onPlan": "You're on the {plan} plan.",
     "portalDesc": "Manage your subscription, update your payment method, download invoices, or cancel, all from the Stripe billing portal.",
     "openingPortal": "Opening portal…",
@@ -1027,8 +1084,7 @@
     "currentPlan": "Current plan",
     "getPlan": "Get {plan}",
     "redirectNote": "You'll be redirected to Stripe to complete payment securely. Cancel any time and keep access until the end of your billing period.",
-    "customNote": "Need something custom?",
-    "contactUs": "Contact us",
+    "customContact": "Need something custom? <contact>Contact us</contact>.",
     "errPortalFailed": "Failed to open billing portal. Please try again.",
     "errUnexpected": "Unexpected response. Please try again.",
     "errCheckoutFailed": "Failed to start checkout. Please try again.",
@@ -1245,6 +1301,16 @@
     "colStatus": "Status",
     "thisDevice": "This device",
     "active": "Active",
+    "revoke": "Revoke",
+    "revoking": "Revoking…",
+    "revoked": "Session revoked.",
+    "errRevoke": "Failed to revoke session.",
+    "deviceLabel": {
+      "unknownClient": "Unknown client",
+      "apiClient": "API client",
+      "browser": "Browser",
+      "unknownOs": "Unknown OS"
+    },
     "justNow": "Just now",
     "minutesAgo": "{n}m ago",
     "hoursAgo": "{n}h ago",
@@ -1482,6 +1548,7 @@
   },
   "approvals": {
     "review": {
+      "metaTitle": "Review send",
       "kicker": "Waiting for your approval",
       "title": "Send this email?",
       "subtitle": "Your AI assistant prepared this email. Nothing is sent until you approve it.",
@@ -1530,6 +1597,7 @@
       "readOnly": "You can review this send, but only a workspace owner or admin can approve or reject it.",
       "footnote": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "backToConversation": "You can close this tab and go back to your conversation.",
+      "notFoundMetaTitle": "Review unavailable",
       "notFoundTitle": "This review is not available",
       "notFoundBody": "The link may be out of date, or it may belong to a workspace you are not a member of. Check that you are signed in with the right account.",
       "operations": {
@@ -1960,7 +2028,6 @@
       "filterText": "Any part contains",
       "filterSince": "Received on or after",
       "filterBefore": "Received before",
-      "filterFieldAnd": "and",
       "filterFieldQuoted": "\"{label}\"",
       "dialectGmail": "Gmail",
       "dialectOutlook": "Outlook",
@@ -2231,7 +2298,48 @@
     }
   },
   "workflows": {
+    "title": "Workflows",
+    "sub": "Reliable email routines you can run in any MCP client. Prompts never add permissions; your connection's scopes still control every action.",
+    "note": "<strong>Use them your way.</strong> Copy a routine into your agent today. Clients that support MCP prompts can also discover the starter library directly from <code>{url}</code>.",
+    "access": {
+      "readOnly": "Read only",
+      "drafts": "Requires draft access",
+      "proposal": "Proposal only",
+      "scheduled": "Scheduled sends"
+    },
+    "copyPrompt": "Copy prompt",
+    "copied": "Copied",
+    "promptCopied": "Workflow prompt copied.",
+    "copyFailed": "Could not copy the prompt.",
     "bulkRuns": {
+      "title": "Large-work controls",
+      "sub": "See bulk inbox work as it happens. Stop prevents work that has not started; it does not undo messages already changed.",
+      "colAction": "Action",
+      "colInbox": "Inbox",
+      "colProgress": "Progress",
+      "colStatus": "Status",
+      "colStarted": "Started",
+      "progress": "<count>{processed} / {total}</count> <sub>processed · {succeeded} changed</sub>",
+      "progressFailed": "<count>{processed} / {total}</count> <sub>processed · {succeeded} changed · {failed} failed</sub>",
+      "operation": {
+        "move_batch": "Move batch",
+        "flag": "Flag",
+        "search_and_move": "Search and move"
+      },
+      "status": {
+        "running": "Running",
+        "cancelling": "Cancelling",
+        "completed": "Completed",
+        "completed_with_errors": "Completed with errors",
+        "cancelled_partial": "Cancelled partial",
+        "failed": "Failed"
+      },
+      "stop": "Stop",
+      "stopping": "Stopping…",
+      "emptyTitle": "No large-work runs yet",
+      "emptyDesc": "Bulk move and flag actions will appear here while they run.",
+      "loadFailed": "Failed to load runs.",
+      "stopFailed": "Could not request cancellation.",
       "viewerNotice": "You can watch large-work runs here, but only a workspace owner, admin or member can stop one.",
       "stopViewerTitle": "Viewers cannot stop runs"
     }

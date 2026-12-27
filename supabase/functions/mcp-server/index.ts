@@ -354,7 +354,7 @@ import {
 } from "./card-build-notify.ts";
 import { dispatchFrankfurt, needsFrankfurt } from "./workspace-region.ts";
 import { handleWebIngress, isWebIngress } from "./web-ingress.ts";
-import { clientLabel, firstUseClientLabel, onboardingClientFor } from "./client-label.ts";
+import { clientLabel, firstUseClientLabel } from "./client-label.ts";
 import {
   cardEnvelopeIn,
   stampDiagnostics,
@@ -5585,7 +5585,7 @@ async function markFirstProductUse(apiKey: ApiKeyRow, inboxId: string | null, to
   const occurredAt = new Date().toISOString();
   const client = firstUseClientLabel(userAgent, handshakeName ?? null, apiKey.name);
   const { data: claimed, error } = await supabase.from("workspaces")
-    .update({ analytics_first_tool_name: toolName, analytics_first_tool_provider: provider, analytics_first_tool_client: client, analytics_first_tool_path: oauthToken ? "oauth" : "api_key", analytics_first_tool_used_at: occurredAt, onboarding_technical_activated_at: occurredAt, onboarding_client: onboardingClientFor(client), onboarding_stage: "technical_activation" })
+    .update({ analytics_first_tool_name: toolName, analytics_first_tool_provider: provider, analytics_first_tool_client: client, analytics_first_tool_path: oauthToken ? "oauth" : "api_key", analytics_first_tool_used_at: occurredAt, onboarding_technical_activated_at: occurredAt, onboarding_client: client, onboarding_stage: "technical_activation" })
     .eq("id", workspaceId)
     .is("analytics_first_tool_used_at", null)
     .select("id");

@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useDocumentTitle } from '../../../components/i18n/useDocumentTitle';
 
 /**
  * The card every /invite/[token] screen sits in, and the screens for links
@@ -10,6 +11,7 @@ import { useTranslations } from 'next-intl';
  */
 
 export function InviteCard({ icon = '✉', tone = 'brand', children }) {
+  useDocumentTitle(useTranslations('auth')('invite.metaTitle'));
   const iconBg = tone === 'warn' ? 'var(--amber-50, #fffbeb)' : tone === 'muted' ? 'var(--bg-subtle, #f1f5f9)' : 'var(--brand-soft, #eef1fd)';
   return (
     <div style={{

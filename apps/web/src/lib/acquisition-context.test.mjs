@@ -379,6 +379,263 @@ test('plain product referrals and loose spellings keep their old buckets', () =>
   assert.equal(sourceFromUtm('snpm'), 'other');
 });
 
+/* -------------------------------- Chinese sites and the last assistants */
+
+// Every host the 2026-12-26 additions name, with the subdomains people actually
+// land on. All of them were `other` before, except cn.bing.com.
+const HOSTS_ADDED = {
+  // Search engines.
+  'baidu.com': 'baidu', 'www.baidu.com': 'baidu', 'm.baidu.com': 'baidu', 'tieba.baidu.com': 'baidu',
+  'sogou.com': 'sogou', 'www.sogou.com': 'sogou', 'm.sogou.com': 'sogou', 'weixin.sogou.com': 'sogou',
+  'so.com': 'so360', 'www.so.com': 'so360', 'm.so.com': 'so360',
+  'sm.cn': 'shenma', 'm.sm.cn': 'shenma', 'quark.sm.cn': 'shenma', 'quark.cn': 'shenma', 'www.quark.cn': 'shenma',
+  'toutiao.com': 'toutiao', 'www.toutiao.com': 'toutiao', 'm.toutiao.com': 'toutiao', 'so.toutiao.com': 'toutiao',
+  'cn.bing.com': 'organic_bing',
+  // Communities.
+  'zhihu.com': 'zhihu', 'www.zhihu.com': 'zhihu', 'zhuanlan.zhihu.com': 'zhihu', 'link.zhihu.com': 'zhihu',
+  'csdn.net': 'csdn', 'www.csdn.net': 'csdn', 'blog.csdn.net': 'csdn', 'link.csdn.net': 'csdn',
+  'juejin.cn': 'juejin', 'www.juejin.cn': 'juejin', 'link.juejin.cn': 'juejin',
+  'xiaohongshu.com': 'xiaohongshu', 'www.xiaohongshu.com': 'xiaohongshu', 'm.xiaohongshu.com': 'xiaohongshu',
+  'rednote.com': 'xiaohongshu', 'www.rednote.com': 'xiaohongshu',
+  'weixin.qq.com': 'wechat', 'mp.weixin.qq.com': 'wechat', 'weixin110.qq.com': 'wechat', 'wx.qq.com': 'wechat',
+  'wechat.com': 'wechat', 'www.wechat.com': 'wechat', 'web.wechat.com': 'wechat',
+  'bilibili.com': 'bilibili', 'www.bilibili.com': 'bilibili', 'm.bilibili.com': 'bilibili',
+  'space.bilibili.com': 'bilibili', 'www.bilibili.tv': 'bilibili',
+  'v2ex.com': 'v2ex', 'www.v2ex.com': 'v2ex',
+  // Chinese AI apps.
+  'doubao.com': 'doubao', 'www.doubao.com': 'doubao',
+  'kimi.com': 'kimi', 'www.kimi.com': 'kimi', 'kimi.ai': 'kimi', 'www.kimi.ai': 'kimi', 'kimi.moonshot.cn': 'kimi',
+  'deepseek.com': 'deepseek', 'www.deepseek.com': 'deepseek', 'chat.deepseek.com': 'deepseek',
+  'qwen.ai': 'qwen', 'chat.qwen.ai': 'qwen', 'qianwen.com': 'qwen', 'www.qianwen.com': 'qwen',
+  'tongyi.com': 'qwen', 'www.tongyi.com': 'qwen', 'tongyi.aliyun.com': 'qwen',
+  'yuanbao.tencent.com': 'yuanbao',
+  'yiyan.baidu.com': 'wenxin', 'chat.baidu.com': 'wenxin', 'wenxin.baidu.com': 'wenxin', 'ernie.baidu.com': 'wenxin',
+  // Assistants outside China: three new names, and hosts of two old ones.
+  'meta.ai': 'meta_ai', 'www.meta.ai': 'meta_ai',
+  'muse.ai': 'muse', 'www.muse.ai': 'muse', 'agent.meta.ai': 'muse',
+  'grok.com': 'grok', 'www.grok.com': 'grok',
+  'copilot.com': 'copilot', 'www.copilot.com': 'copilot',
+  'claude.com': 'claude', 'www.claude.com': 'claude',
+  // Directories.
+  'modelscope.cn': 'modelscope', 'www.modelscope.cn': 'modelscope', 'modelscope.ai': 'modelscope',
+  'clawhub.ai': 'clawhub', 'www.clawhub.ai': 'clawhub',
+  'mcpmarket.cn': 'cn_directory', 'www.aibase.com': 'cn_directory', 'mcp.aibase.cn': 'cn_directory',
+  'www.aicpb.com': 'cn_directory', 'ai-bot.cn': 'cn_directory', 'watcha.cn': 'cn_directory',
+  'w2solo.com': 'cn_directory', 'www.oschina.net': 'cn_directory', 'hellogithub.com': 'cn_directory',
+};
+
+const LABELS_ADDED = [
+  'baidu', 'sogou', 'so360', 'shenma', 'toutiao',
+  'zhihu', 'csdn', 'juejin', 'xiaohongshu', 'wechat', 'bilibili', 'v2ex',
+  'doubao', 'kimi', 'deepseek', 'qwen', 'yuanbao', 'wenxin',
+  'meta_ai', 'muse', 'grok',
+  'modelscope', 'clawhub', 'cn_directory',
+];
+
+test('Chinese search engines, communities and AI apps each get their own label', () => {
+  for (const [host, label] of Object.entries(HOSTS_ADDED)) {
+    assert.equal(sourceFromHost(host), label, host);
+    assert.equal(sourceFromHost(`${host.toUpperCase()}.`), label, `${host} in capitals with a trailing dot`);
+    assert.equal(SOURCES.has(label), true, label);
+  }
+  const reached = new Set(Object.values(HOSTS_ADDED));
+  for (const label of LABELS_ADDED) assert.equal(reached.has(label), true, `no host gives ${label}`);
+});
+
+test('every assistant we know by name has a label', () => {
+  for (const [host, label] of Object.entries({
+    'chatgpt.com': 'chatgpt', 'gemini.google.com': 'gemini', 'www.meta.ai': 'meta_ai', 'muse.ai': 'muse',
+    'claude.ai': 'claude', 'grok.com': 'grok', 'copilot.microsoft.com': 'copilot', 'www.perplexity.ai': 'perplexity',
+  })) assert.equal(sourceFromHost(host), label, host);
+});
+
+test('a specific host beats the general one it sits under', () => {
+  for (const [specific, label, general, generalLabel] of [
+    ['yiyan.baidu.com', 'wenxin', 'www.baidu.com', 'baidu'],
+    ['chat.baidu.com', 'wenxin', 'm.baidu.com', 'baidu'],
+    ['wenxin.baidu.com', 'wenxin', 'baidu.com', 'baidu'],
+    ['agent.meta.ai', 'muse', 'www.meta.ai', 'meta_ai'],
+    ['gemini.google.com', 'gemini', 'www.google.com', 'organic_google'],
+    // Only one product of the company is a channel; the company site is not.
+    ['yuanbao.tencent.com', 'yuanbao', 'cloud.tencent.com', 'other'],
+    ['tongyi.aliyun.com', 'qwen', 'www.aliyun.com', 'other'],
+    ['kimi.moonshot.cn', 'kimi', 'platform.moonshot.cn', 'other'],
+    ['mp.weixin.qq.com', 'wechat', 'www.qq.com', 'other'],
+  ]) {
+    assert.equal(sourceFromHost(specific), label, specific);
+    assert.equal(sourceFromHost(general), generalLabel, general);
+  }
+});
+
+test('QQ Mail and other Tencent sites are not WeChat', () => {
+  // All of qq.com is Tencent, only a few hosts of it are WeChat. The `wx` in
+  // wx.mail.qq.com is no exception: that is QQ Mail.
+  for (const host of ['mail.qq.com', 'wx.mail.qq.com', 'exmail.qq.com', 'qq.com', 'im.qq.com', 'tencent.com']) {
+    assert.equal(sourceFromHost(host), 'other', host);
+  }
+});
+
+test('look-alikes of the new hosts stay other', () => {
+  for (const host of [
+    'baidu.com.evil.example', 'yiyan.baidu.com.evil.example', 'www.zhihu.com.evil.example', 'mp.weixin.qq.com.evil.example',
+    'notbaidu.com', 'fakezhihu.com', 'mydoubao.com', 'evil-kimi.com', 'notdeepseek.com', 'xqwen.ai',
+    // Real sites whose names merely end the same way.
+    'espresso.com', 'gsm.cn', 'ngrok.com', 'dashboard.ngrok.com', 'beta-meta.ai',
+    // The right name on somebody else's domain.
+    'baidu.example', 'kimi.example', 'deepseek.ai', 'grok.example',
+    'mcpmarket.com', 'myclawhub.ai', 'notmodelscope.cn',
+  ]) {
+    assert.equal(sourceFromHost(host), 'other', host);
+  }
+});
+
+test('utm_source takes each new label and its common spellings', () => {
+  const spellings = {
+    baidu: ['Baidu', 'baidu.com', 'baidu_sem'],
+    sogou: ['sogou.com', 'weixin.sogou.com'],
+    so360: ['360', 'so.com', 'www.so.com', '360so', '360search', '360_search', '360-sem', 'so.360.cn', 'www.360.cn'],
+    shenma: ['sm.cn', 'm.sm.cn', 'quark', 'quark.cn'],
+    toutiao: ['toutiao.com', 'jinritoutiao', 'so.toutiao.com'],
+    zhihu: ['Zhihu', 'zhihu.com', 'zhuanlan.zhihu.com'],
+    csdn: ['CSDN', 'csdn.net', 'blog.csdn.net'],
+    juejin: ['juejin.cn', 'juejin.im'],
+    xiaohongshu: ['xhs', 'XHS', 'xiaohongshu.com', 'rednote', 'rednote.com'],
+    wechat: ['weixin', 'WeChat', 'mp.weixin.qq.com', 'wechat_article', 'wx.qq.com'],
+    bilibili: ['bilibili.com', 'www.bilibili.com'],
+    v2ex: ['V2EX', 'v2ex.com'],
+    doubao: ['doubao.com', 'www.doubao.com'],
+    kimi: ['Kimi', 'kimi.com', 'kimi.ai', 'kimi.moonshot.cn', 'kimi-chat'],
+    deepseek: ['DeepSeek', 'chat.deepseek.com'],
+    qwen: ['chat.qwen.ai', 'qwen3', 'qianwen', 'tongyi', 'tongyi.aliyun.com'],
+    yuanbao: ['yuanbao.tencent.com'],
+    wenxin: ['yiyan', 'yiyan.baidu.com', 'chat.baidu.com', 'wenxin.baidu.com', 'wenxinyiyan', 'ernie.baidu.com'],
+    meta_ai: ['meta.ai', 'www.meta.ai', 'meta-ai', 'MetaAI'],
+    muse: ['muse.ai', 'Muse', 'agent.meta.ai'],
+    grok: ['grok.com', 'Grok'],
+    modelscope: ['ModelScope', 'modelscope.cn', 'www.modelscope.cn'],
+    clawhub: ['ClawHub', 'clawhub.ai'],
+    cn_directory: ['aicpb', 'aibase', 'mcpmarket.cn', 'ai-bot', 'watcha', 'w2solo', 'oschina', 'HelloGitHub', 'awesome-tools-ysg'],
+  };
+  assert.deepEqual(Object.keys(spellings).sort(), [...LABELS_ADDED].sort());
+  for (const [label, values] of Object.entries(spellings)) {
+    for (const value of [label, ...values]) assert.equal(sourceFromUtm(value), label, value);
+  }
+});
+
+test('a tag that is the name of the host gives the same label as the host', () => {
+  // The way ChatGPT tags its links: utm_source=chatgpt.com.
+  for (const [host, label] of Object.entries(HOSTS_ADDED)) assert.equal(sourceFromUtm(host), label, host);
+});
+
+test('short and everyday names count only as a whole name', () => {
+  for (const value of [
+    '360dialog', '360learning', 'so.company', 'espresso.com', 'quarkus', 'kimiko', 'museum', 'musescore',
+    'grokking', 'ngrok', 'ngrok.com', 'gsm.cn', 'aibasement', 'ai-bots', 'mcpmarket.com',
+    // Meta's ads, not its assistant.
+    'meta', 'meta_ads', 'meta-ads',
+  ]) {
+    assert.equal(sourceFromUtm(value), 'other', value);
+    // ?ref= is free text, often somebody's name, and must not become a channel.
+    assert.equal(sourceFromRefParams(new URLSearchParams({ ref: value })), null, value);
+  }
+});
+
+test('360 further into a value is an id or another product, not 360 Search', () => {
+  // The last two are Google's ad products.
+  for (const value of ['item-360', 'order_12-360-7', 'crm 360', '1.360', 'display_video_360', 'search_ads_360']) {
+    assert.equal(sourceFromUtm(value), 'other', value);
+    // As a ?ref= it is ignored, so the site the visitor came from still counts.
+    const url = new URL('https://mcpemails.com/');
+    url.searchParams.set('ref', value);
+    assert.equal(acquisitionFromLocation(url, new URL('https://www.google.com/')).source, 'organic_google', value);
+  }
+});
+
+test('a visit from a Chinese site is recorded by label only, never by its URL', () => {
+  const fromSearch = acquisitionFromLocation(
+    new URL('https://mcpemails.com/zh/docs/clients'),
+    new URL('https://www.baidu.com/link?url=private-click-id&wd=private-query'),
+  );
+  assert.equal(fromSearch.source, 'baidu');
+  assert.equal(fromSearch.referrer, 'baidu');
+  assert.equal(fromSearch.locale, 'zh');
+  assert.equal(fromSearch.landing, 'docs');
+  assert.equal(JSON.stringify(fromSearch).includes('private'), false);
+
+  const tagged = acquisitionFromLocation(
+    new URL('https://mcpemails.com/zh?utm_source=weixin&utm_medium=social&utm_campaign=content'),
+    new URL('https://mail.qq.com/'),
+  );
+  assert.equal(tagged.source, 'wechat');
+  assert.equal(tagged.utmSource, 'wechat');
+  assert.equal(tagged.referrer, 'other');
+});
+
+test('every label survives the OAuth query round trip in all three columns', () => {
+  // Google and GitHub signups carry the labels through this, and a value the
+  // reader does not know would come back as `direct`.
+  for (const label of SOURCES) {
+    const params = new URLSearchParams();
+    appendAcquisitionParams(params, {
+      source: label, referrer: label, utmSource: label, landing: 'home', landingPath: '/', locale: 'zh',
+    });
+    const back = acquisitionFromParams(params);
+    assert.deepEqual([back.source, back.referrer, back.utmSource], [label, label, label]);
+  }
+});
+
+/**
+ * The host and tag tables as they stood before the 2026-12-26 additions, entry
+ * by entry. New entries are only ever added around these: a label that moves
+ * breaks every comparison with an earlier month.
+ */
+const HOSTS_BEFORE = {
+  'gemini.google.com': 'gemini', 'google.com': 'organic_google', 'www.google.com': 'organic_google',
+  'com.google.android.googlequicksearchbox': 'organic_google', 'www.google.no': 'organic_google',
+  'www.google.com.hk': 'organic_google', 'bing.com': 'organic_bing', 'www.bing.com': 'organic_bing',
+  'duckduckgo.com': 'organic_duckduckgo', 'reddit.com': 'reddit', 'news.ycombinator.com': 'hacker_news',
+  'x.com': 'x_twitter', 'twitter.com': 'x_twitter', 't.co': 'x_twitter',
+  'linkedin.com': 'linkedin', 'lnkd.in': 'linkedin', 'github.com': 'github',
+  'claude.ai': 'claude', 'anthropic.com': 'claude',
+  'chatgpt.com': 'chatgpt', 'chat.openai.com': 'chatgpt', 'openai.com': 'chatgpt',
+  'perplexity.ai': 'perplexity', 'copilot.microsoft.com': 'copilot',
+  'smithery.ai': 'smithery', 'glama.ai': 'glama', 'cursor.com': 'cursor', 'cursor.directory': 'cursor',
+  'lobehub.com': 'lobehub', 'pulsemcp.com': 'pulsemcp', 'mcpservers.org': 'mcpservers', 'mcp.so': 'mcp_so',
+  'freemcp.space': 'freemcp',
+};
+const UTMS_BEFORE = {
+  google_ads: 'google_ads', googleads: 'google_ads', adwords: 'google_ads', google: 'organic_google',
+  bing: 'organic_bing', duckduckgo: 'organic_duckduckgo', reddit: 'reddit',
+  ycombinator: 'hacker_news', hacker_news: 'hacker_news', hackernews: 'hacker_news',
+  twitter: 'x_twitter', 'x.com': 'x_twitter', 't.co': 'x_twitter', linkedin: 'linkedin', lnkd: 'linkedin',
+  github_punkpeye: 'github_punkpeye', github_tensorblock: 'github_tensorblock', github_bestof: 'github_bestof',
+  github: 'github', claude_directory: 'claude_directory', claude: 'claude', anthropic: 'claude',
+  chatgpt_directory: 'chatgpt_directory', chatgpt: 'chatgpt', 'chatgpt.com': 'chatgpt', openai: 'chatgpt',
+  perplexity: 'perplexity', smithery: 'smithery', glama: 'glama',
+  cursor_directory: 'cursor_directory', cursor: 'cursor', lobehub: 'lobehub', pulsemcp: 'pulsemcp',
+  mcpservers: 'mcpservers', 'mcp.so': 'mcp_so', freemcp: 'freemcp', npm: 'npm', mcp_registry: 'mcp_registry',
+  docker: 'docker', gemini: 'gemini', copilot: 'copilot',
+};
+
+test('every label from before the additions still maps as before', () => {
+  for (const [host, label] of Object.entries(HOSTS_BEFORE)) assert.equal(sourceFromHost(host), label, host);
+  for (const [utm, label] of Object.entries(UTMS_BEFORE)) assert.equal(sourceFromUtm(utm), label, utm);
+  // An old name next to a new one: the old one still decides.
+  assert.equal(sourceFromUtm('google_baidu'), 'organic_google');
+  assert.equal(sourceFromUtm('github-weixin'), 'github');
+  assert.equal(sourceFromUtm('x.com/i/grok'), 'x_twitter');
+
+  // The two tables leave no old label out. The rest come from no host or tag:
+  // an absent referrer, an authorize request, a referral link, an unknown site.
+  const elsewhere = [
+    'direct', 'other', 'referral',
+    'connector_claude', 'connector_chatgpt', 'connector_cursor', 'connector_vscode', 'connector_other',
+  ];
+  const before = new Set([...Object.values(HOSTS_BEFORE), ...Object.values(UTMS_BEFORE), ...elsewhere]);
+  assert.equal(before.size, 39);
+  assert.deepEqual([...before, ...LABELS_ADDED].sort(), [...SOURCES].sort());
+});
+
 /* --------------------------------------------------------- SQL/JS drift */
 
 /**
@@ -392,15 +649,16 @@ test('plain product referrals and loose spellings keep their old buckets', () =>
  */
 test('the SQL allowlists and the JS SOURCES set hold exactly the same members', () => {
   const sql = readFileSync(
-    fileURLToPath(new URL('../../../../supabase/migrations/20261025090000_referrals.sql', import.meta.url)),
+    fileURLToPath(new URL('../../../../supabase/migrations/20261226214512_acquisition_sources_china.sql', import.meta.url)),
     'utf8',
   );
 
   // Every `IN ( ... )` list in the newest allowlist migration that mentions
   // 'direct' is an acquisition-source allowlist: three CHECK constraints plus
-  // the trigger's three guards.
+  // the trigger's three guards. Whatever is quoted counts as a member: a
+  // pattern of letters and underscores would skip so360 and v2ex.
   const lists = [...sql.matchAll(/IN \(([^)]*)\)/g)]
-    .map((match) => match[1].match(/'([a-z_]+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [])
+    .map((match) => match[1].match(/'([^']+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [])
     .filter((members) => members.includes('direct'));
 
   assert.ok(lists.length >= 6, `expected at least 6 allowlists in the migration, found ${lists.length}`);
@@ -471,7 +729,7 @@ const DIRECTORY_MIGRATION = '20261019130000_directory_listing_attribution.sql';
 
 function inLists(sql, marker) {
   return [...sql.matchAll(/IN \(([^)]*)\)/g)]
-    .map((match) => match[1].match(/'([a-z_]+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [])
+    .map((match) => match[1].match(/'([^']+)'/g)?.map((quoted) => quoted.slice(1, -1)) ?? [])
     .filter((members) => members.includes(marker));
 }
 
@@ -662,6 +920,44 @@ test('the ko locale migration only re-pins the locale CHECK and the trigger, and
   const code = migration(LOCALE_KO_MIGRATION).split('\n').filter((line) => !line.trimStart().startsWith('--')).join('\n');
   assert.equal(/\b(UPDATE|DELETE|INSERT INTO public\.workspaces)\b/.test(code.slice(0, code.indexOf('CREATE OR REPLACE'))), false);
   assert.equal(inLists(migration(LOCALE_KO_MIGRATION), 'direct').length, 3);
+});
+
+/* ------------------------------------ Chinese and AI sources, SQL/JS */
+
+const CHINA_MIGRATION = '20261226214512_acquisition_sources_china.sql';
+
+test('the China sources migration copies the ko trigger and changes only its three source lines', () => {
+  const body = (sql) => {
+    const from = sql.indexOf('CREATE OR REPLACE FUNCTION public.handle_new_user()');
+    return sql.slice(from, sql.indexOf('\n$$;', from) + 4).split('\n');
+  };
+  const before = body(migration(LOCALE_KO_MIGRATION));
+  const after = body(migration(CHINA_MIGRATION));
+
+  assert.equal(after.length, before.length);
+  const changed = before.flatMap((line, index) => (line === after[index] ? [] : [index]));
+  assert.deepEqual(
+    changed.map((index) => before[index].match(/^ {2}IF (v_[a-z_]+) NOT IN /)?.[1]),
+    ['v_source', 'v_referrer', 'v_utm_source'],
+  );
+  const added = LABELS_ADDED.map((label) => `'${label}'`).join(', ');
+  for (const index of changed) {
+    assert.equal(after[index], before[index].replace("'referral', 'other')", `'referral', ${added}, 'other')`));
+  }
+});
+
+test('the China sources migration re-pins three CHECKs and the trigger in one transaction, and changes no row', () => {
+  const sql = migration(CHINA_MIGRATION);
+  const code = sql.split('\n').filter((line) => !line.trimStart().startsWith('--')).join('\n');
+  assert.equal(/\b(UPDATE|DELETE|INSERT INTO public\.workspaces)\b/.test(code.slice(0, code.indexOf('CREATE OR REPLACE'))), false);
+  assert.equal(inLists(sql, 'direct').length, 6);
+  // Every CHECK it drops it adds back under the same name.
+  const names = (pattern) => [...code.matchAll(pattern)].map((match) => match[1]).sort();
+  assert.deepEqual(names(/DROP CONSTRAINT IF EXISTS (\w+)/g), names(/ADD CONSTRAINT (\w+)/g));
+  assert.equal(names(/ADD CONSTRAINT (\w+)/g).length, 3);
+  // All or nothing, and it gives up instead of queueing on the live table.
+  assert.match(code.trim(), /^BEGIN;\nSET LOCAL lock_timeout = '3s';/);
+  assert.match(code.trim(), /\nCOMMIT;$/);
 });
 
 test('acq=referral on the landing URL files the visit as a referral', () => {

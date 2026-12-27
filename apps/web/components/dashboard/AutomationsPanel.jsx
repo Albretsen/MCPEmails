@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
+import { intlLocale, joinList } from '@/i18n/intl-locale.mjs';
 import { APPROVAL_LIST_LIMIT, waitingForRule } from '@/lib/approvals/waiting';
 import { Badge, Btn, Icon } from '../Primitives';
 import { useEscapeKey } from './useEscapeKey';
@@ -182,22 +183,21 @@ const SEARCH_DIALECT_LABEL_KEY = {
  *
  * The labels are quoted because they are UI elements, not prose: "cannot search
  * by Has an attachment" reads as a broken sentence, and lowercasing the label
- * would be wrong in half these languages. Both the quote marks and the "and"
- * come from the locale, since English straight quotes, Norwegian, French and
- * Spanish guillemets and Chinese corner-less quotes are all different marks.
+ * would be wrong in half these languages. The quote marks, the commas and the
+ * "and" all come from the locale, since English straight quotes, Norwegian,
+ * French and Spanish guillemets and Chinese corner-less quotes are all different
+ * marks, and Chinese and Japanese lists have a comma of their own.
  */
-function joinFieldLabels(fields, t) {
-  const labels = fields.map((field) => t('automations.modal.filterFieldQuoted', {
+function joinFieldLabels(fields, t, locale) {
+  return joinList(fields.map((field) => t('automations.modal.filterFieldQuoted', {
     label: FILTER_FIELD_LABEL_KEY[field] ? t(FILTER_FIELD_LABEL_KEY[field]) : field,
-  }));
-  if (labels.length <= 1) return labels.join('');
-  return `${labels.slice(0, -1).join(', ')} ${t('automations.modal.filterFieldAnd')} ${labels[labels.length - 1]}`;
+  })), locale);
 }
 
-function formatTimestamp(value) {
+function formatTimestamp(value, locale) {
   if (!value) return null;
   const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toLocaleString();
+  return Number.isNaN(parsed.getTime()) ? null : parsed.toLocaleString(intlLocale(locale));
 }
 
 /**
@@ -205,15 +205,15 @@ function formatTimestamp(value) {
  * interval, or "now" when that moment has already passed (it is due and runs
  * on the next scheduler tick). Same day shows the time only.
  */
-export function formatNextRun(lastStartedAt, intervalMinutes, now = new Date()) {
+export function formatNextRun(lastStartedAt, intervalMinutes, locale, now = new Date()) {
   if (!intervalMinutes) return null;
   const last = lastStartedAt ? new Date(lastStartedAt) : null;
   if (!last || Number.isNaN(last.getTime())) return null;
   const next = new Date(Math.max(last.getTime() + intervalMinutes * 60_000, now.getTime()));
   const sameDay = next.toDateString() === now.toDateString();
   return sameDay
-    ? next.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : next.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    ? next.toLocaleTimeString(intlLocale(locale), { hour: '2-digit', minute: '2-digit' })
+    : next.toLocaleString(intlLocale(locale), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 function inboxLabel(row) {
@@ -552,13 +552,14 @@ function HealthBanner({ rules, t }) {
 /* ── Row ───────────────────────────────────────────────────────────────── */
 
 function RuleRow({ rule, t, coverage, waiting = 0, waitingPageFull = false, onOpenApprovals, canManage, busy, onToggle, onEdit, onDuplicate, onApprovalHelp, onRuns, onDelete }) {
+  const locale = useLocale();
   const cadence = CADENCE_OPTIONS.find((option) => option.minutes === rule.interval_minutes);
   const lastRun = rule.last_run;
-  const lastRunAt = formatTimestamp(lastRun?.started_at);
+  const lastRunAt = formatTimestamp(lastRun?.started_at, locale);
   const running = Boolean(rule.running_since);
   const health = automationHealth(rule);
   const nextRunAt = rule.enabled && !running && health.state !== 'auto_disabled'
-    ? formatNextRun(lastRun?.started_at, rule.interval_minutes)
+    ? formatNextRun(lastRun?.started_at, rule.interval_minutes, locale)
     : null;
 
   return (
@@ -777,6 +778,7 @@ function initialFormState(rule) {
 
 function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOverview, onClose, onSaved }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const [form, setForm] = useState(() => initialFormState(rule));
   const [submitting, setSubmitting] = useState(false);
   useEscapeKey(() => { if (!submitting) onClose(); });
@@ -851,7 +853,7 @@ function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOvervie
   const filterUnsupportedMessage = filterUnsupported
     ? t('automations.modal.filterUnsupported', {
       provider: t(SEARCH_DIALECT_LABEL_KEY[searchDialectFor(selectedInbox?.provider ?? 'imap')]),
-      fields: joinFieldLabels(unrunnableFields, t),
+      fields: joinFieldLabels(unrunnableFields, t, locale),
     })
     : '';
 
@@ -1165,7 +1167,7 @@ function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOvervie
                           </div>
                           <div className="sub" style={{ fontSize: 12, overflowWrap: 'anywhere' }}>
                             {message.from || t('automations.modal.previewUnknownSender')}
-                            {formatTimestamp(message.date) ? ` · ${formatTimestamp(message.date)}` : ''}
+                            {formatTimestamp(message.date, locale) ? ` · ${formatTimestamp(message.date, locale)}` : ''}
                           </div>
                         </li>
                       ))}
@@ -1314,17 +1316,13 @@ function conditionPhrase({ field, value }, t) {
   return t(`automations.sentence.cond.${field}`, { value });
 }
 
-function joinPhrases(phrases, t) {
-  if (phrases.length <= 1) return phrases.join('');
-  return `${phrases.slice(0, -1).join(', ')} ${t('automations.modal.filterFieldAnd')} ${phrases[phrases.length - 1]}`;
-}
-
 /**
  * What this rule will do, in one plain paragraph, from the values on screen. Nothing
  * here is stored: it is built from the same filter and action that Save sends.
  */
 function RuleSentence({ form, filter, mailbox, noApprovalCoverage = 'waits' }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const phrases = filterConditions(filter).map((condition) => conditionPhrase(condition, t)).filter(Boolean);
   const cadence = CADENCE_OPTIONS.find((option) => option.minutes === Number(form.intervalMinutes));
   const action = buildRuleAction(form);
@@ -1354,7 +1352,7 @@ function RuleSentence({ form, filter, mailbox, noApprovalCoverage = 'waits' }) {
         {t('automations.sentence.search', {
           cadence: t(`automations.cadence.${cadence.key}`),
           mailbox,
-          conditions: joinPhrases(phrases, t),
+          conditions: joinList(phrases, locale),
         })}{' '}
         {outcome}{' '}
         {form.includePastMail
@@ -1395,6 +1393,7 @@ function ApprovalHelpDialog({ onClose }) {
 
 function RunHistoryModal({ rule, onClose }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   useEscapeKey(onClose);
   const [runs, setRuns] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -1486,7 +1485,7 @@ function RunHistoryModal({ rule, onClose }) {
                   <tbody>
                     {runs.map((run) => (
                       <tr key={run.id}>
-                        <td>{formatTimestamp(run.started_at) ?? t('automations.unknownTime')}</td>
+                        <td>{formatTimestamp(run.started_at, locale) ?? t('automations.unknownTime')}</td>
                         <td>
                           <Badge tone={runStatusTone(run)}>
                             {runStatusKey(run) ? t(runStatusKey(run)) : run.status}
@@ -1528,6 +1527,7 @@ function RunHistoryModal({ rule, onClose }) {
 /** Per-message detail for one run: what actually happened to each email. */
 function RunItems({ rule, run, onBack }) {
   const t = useTranslations('dashboard');
+  const locale = useLocale();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1563,7 +1563,7 @@ function RunItems({ rule, run, onBack }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <Btn size="sm" variant="secondary" onClick={onBack}>{t('automations.runs.itemsBack')}</Btn>
         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)' }}>
-          {t('automations.runs.itemsTitle', { started: formatTimestamp(run.started_at) ?? '' })}
+          {t('automations.runs.itemsTitle', { started: formatTimestamp(run.started_at, locale) ?? '' })}
         </div>
       </div>
 

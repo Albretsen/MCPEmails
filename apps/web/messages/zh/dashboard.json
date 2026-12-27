@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "连接 {name}",
+    "connectOther": "连接其他应用",
     "subOauth": "粘贴地址并授权，不需要 API 密钥。",
     "subBearer": "用 Bearer 令牌验证身份。",
     "close": "关闭",
     "mcpServerUrl": "MCP 服务器地址",
     "configuration": "配置",
     "needToken": "还没有令牌？",
+    "keyFallback": "你的应用不支持 OAuth 登录？可以在 Authorization: Bearer 请求头中发送 API 密钥。",
     "createKeyLink": "创建 API 密钥 →",
     "officialGuide": "{name} 官方指南 ↗",
+    "fullGuide": "完整指南",
     "done": "完成",
+    "more": "更多应用",
+    "otherApp": "其他应用",
     "claude": {
       "step1": "如果 Claude 只打开了 Connectors 列表，请选择 Add → Custom → Web。如果表单是空的，名称填 MCPEmails，再粘贴 MCP 服务器地址。",
       "step2": "核对名称和地址，然后点击“Continue”。",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "在控制台的“API 密钥”页面创建 API 密钥并复制（只显示一次）。",
       "step2": "向上方的地址发送请求，带上 Authorization: Bearer 请求头。"
+    },
+    "facts": {
+      "transport": "传输方式",
+      "auth": "认证",
+      "oauth": "OAuth 登录"
+    },
+    "apps": {
+      "openclaw": "Gateway 不用停，粘贴这两行命令，打开终端里打印的链接，在浏览器中批准。版本早于 2026.12.1 时，先运行 openclaw gateway stop，登录完成后再运行 openclaw gateway start。",
+      "hermes": "命令会打开授权页面，默认是“只读”：想让 Hermes 起草或发送邮件，先选“标准”或“完全访问”，再批准。然后在终端按 Enter 启用工具，并新建一个 Hermes 会话。",
+      "copilot_cli": "然后启动 Copilot CLI，运行 /mcp auth mcpemails，登录 MCPEmails。",
+      "github_copilot": "在 GitHub Copilot 应用中核对服务器信息，添加后登录 MCPEmails。如果应用没有打开，请在应用中进入“Customize”→“MCP”，手动添加服务器。在 Visual Studio 中，添加后需要开启工具，它们默认是关闭的。",
+      "grok_bot": "Grok Bot 打开后，提示词已经填在输入框里。发送后，在 Grok Bot 提示时登录 MCPEmails。Grok Bot 需要 Premium、Super 或 Ultra 套餐。",
+      "copilot": "个人版 Microsoft Copilot 应用无法添加 MCPEmails。在工作中，用 Microsoft Copilot Studio 创建的智能体可以使用 MCPEmails，GitHub Copilot 也可以。",
+      "other": "在你的应用中用这个地址添加远程 MCP 服务器，或者把 JSON 粘贴到应用的 MCP 设置里。应用提示时登录 MCPEmails。"
     }
   },
   "guide": {
@@ -258,6 +277,8 @@
     "recentActivityTitle": "最近活动",
     "recentActivitySub": "实时 MCP 工具调用",
     "recentActivityAllInboxes": "所有邮箱",
+    "justNow": "刚刚",
+    "yesterday": "昨天",
     "noActivityTitle": "还没有活动",
     "noActivityDesc": "MCP 工具调用会实时显示在这里。",
     "noCallData": "这段时间没有调用数据。"
@@ -284,6 +305,7 @@
     "colInbox": "邮箱",
     "colActions": "操作",
     "viewDetails": "详情",
+    "openDetails": "查看详情",
     "colLabel": "名称",
     "colAddress": "地址",
     "colProvider": "服务商",
@@ -338,6 +360,8 @@
       "lastCall": "最近一次成功调用",
       "lastCallNone": "最近 {days} 天没有成功的调用",
       "disconnect": "断开连接",
+      "sendingTitle": "签名与发送",
+      "sendingDesc": "设置发件人名称和签名，并选择准备好的邮件在哪里等待人工确认。",
       "draftEditor": {
         "title": "草稿编辑卡片",
         "help": "为这个邮箱写的草稿，会在 AI 对话里显示成一张可以编辑的卡片。",
@@ -398,6 +422,28 @@
         "htmlSourcePlaceholder": "把已有的 HTML 签名粘贴到这里，例如从其他邮件客户端或签名生成器导出的签名。",
         "htmlSourceTableHint": "表格和其他复杂的格式在这里会保留，切换到富文本后会简化。",
         "htmlSourceTooLarge": "签名太大（最多 100KB）。请先精简，再切换到富文本。",
+        "toolbar": {
+          "label": "签名格式",
+          "bold": "加粗",
+          "italic": "斜体",
+          "underline": "下划线",
+          "heading": "标题",
+          "bulletList": "项目符号列表",
+          "numberedList": "编号列表",
+          "alignLeft": "左对齐",
+          "alignCenter": "居中对齐",
+          "alignRight": "右对齐",
+          "link": "添加或编辑链接",
+          "textColor": "文字颜色",
+          "image": "插入图片"
+        },
+        "linkPrompt": "链接地址（http(s):// 或 mailto:）",
+        "linkInvalid": "链接需要以 http://、https:// 或 mailto: 开头",
+        "imageType": "不支持这种图片格式。请使用 PNG、JPEG、GIF 或 WebP。",
+        "imageTooLarge": "图片太大（最大 2 MB）。",
+        "imageFailed": "图片上传失败。",
+        "imageFailedRetry": "图片上传失败，请重试。",
+        "editorLoadFailed": "签名编辑器加载失败。请检查网络连接后<retry>重试</retry>。",
         "replyModeLabel": "回复和转发时：",
         "replyModeAlways": "每次都加",
         "replyModeFirstOnly": "只在第一次回复时加",
@@ -405,9 +451,12 @@
         "save": "保存签名",
         "saving": "正在保存…",
         "tooLarge": "签名太大。请精简内容，或换一张小一点的图片。",
+        "notSaved": "没有保存。签名编辑器加载失败，所以没有提交任何内容。请检查网络连接后重新保存。",
         "previewTitle": "预览",
         "previewReplyQuote": "周一，someone '<someone@example.com>' 写道：",
         "previewTooLarge": "签名太大，无法预览。",
+        "previewLoading": "正在加载预览…",
+        "previewUnavailable": "编辑器加载完成后才能预览。",
         "imageNote": "有些邮件客户端（例如 Gmail）会先隐藏图片，收件人点了“显示图片”才能看到。签名里用了外链图片时，这是正常的。开启下方的“把图片嵌入邮件”，图片就会放在邮件里一起发送。",
         "embedImages": "把图片嵌入邮件",
         "embedImagesHint": "把 logo 直接放进每封邮件，不再从网址加载。这样在草稿里，以及在 Outlook、Thunderbird 等会拦截远程图片的邮件客户端里都能显示。图片最大 512 KB，更大的仍以链接方式引用。"
@@ -539,6 +588,8 @@
       "unsaved": "尚未保存",
       "aiTitle": "AI 助手",
       "compatTitle": "{provider} 与 MCPEmails 配合使用的说明",
+      "compatProfileTitle": "兼容性说明",
+      "compatProfile": "{profile} · 这类连接的行为方式",
       "short": {
         "sendAs": "你用来发信的其他地址。每个地址都要用验证码确认。",
         "imported": "从 Gmail 导入。",
@@ -775,6 +826,7 @@
     "busiestDay": "调用最多的一天",
     "callsPerDayTitle": "每日调用次数",
     "callsPerDaySub": "最近 {days} 天 · 所有工具和邮箱",
+    "callCount": "{n} {count, plural, other {次调用}}",
     "noCallData": "这段时间没有调用数据。",
     "callsByToolTitle": "各工具的调用次数",
     "noToolCallsTitle": "没有工具调用记录",
@@ -854,7 +906,11 @@
       "sub": "这些设置只对 {name} 工作区有效。",
       "name": "工作区名称",
       "cancel": "取消",
-      "saveChanges": "保存更改"
+      "saveChanges": "保存更改",
+      "errEmpty": "工作区名称不能为空。",
+      "errTooLong": "工作区名称最多 60 个字符。",
+      "errSaveFailed": "工作区名称更新失败。",
+      "updated": "工作区名称已更新。"
     },
     "draftEditor": {
       "title": "草稿编辑卡片",
@@ -1005,6 +1061,7 @@
     "sub": "管理订阅，查看套餐包含的内容。",
     "planBadge": "{plan}",
     "free": "免费版",
+    "compedPlan": "{plan}（免费）",
     "onPlan": "你正在使用 {plan}。",
     "portalDesc": "管理订阅、更新付款方式、下载账单或取消订阅，都在 Stripe 的账单管理页面完成。",
     "openingPortal": "正在打开…",
@@ -1027,8 +1084,7 @@
     "currentPlan": "当前套餐",
     "getPlan": "订阅 {plan}",
     "redirectNote": "接下来会跳转到 Stripe，在那里安全地完成付款。可以随时取消订阅，当前计费周期结束前仍可继续使用。",
-    "customNote": "需要定制方案？",
-    "contactUs": "联系我们",
+    "customContact": "需要定制方案？<contact>联系我们</contact>。",
     "errPortalFailed": "账单管理页面打开失败，请重试。",
     "errUnexpected": "返回的结果有误，请重试。",
     "errCheckoutFailed": "无法开始付款，请重试。",
@@ -1245,6 +1301,16 @@
     "colStatus": "状态",
     "thisDevice": "当前设备",
     "active": "使用中",
+    "revoke": "退出",
+    "revoking": "正在退出…",
+    "revoked": "会话已退出。",
+    "errRevoke": "会话退出失败。",
+    "deviceLabel": {
+      "unknownClient": "未知客户端",
+      "apiClient": "API 客户端",
+      "browser": "浏览器",
+      "unknownOs": "未知操作系统"
+    },
     "justNow": "刚刚",
     "minutesAgo": "{n} 分钟前",
     "hoursAgo": "{n} 小时前",
@@ -1482,6 +1548,7 @@
   },
   "approvals": {
     "review": {
+      "metaTitle": "审批",
       "kicker": "等待你审批",
       "title": "发送这封邮件？",
       "subtitle": "这封邮件由你的 AI 助手准备。你批准之前，不会发送任何内容。",
@@ -1530,6 +1597,7 @@
       "readOnly": "你可以查看这封待发送的邮件，但只有工作区所有者或管理员可以批准或拒绝。",
       "footnote": "私人邮箱的邮件只有邮箱所有者可以批准。公司邮箱的邮件由工作区所有者或管理员批准。",
       "backToConversation": "可以关闭这个标签页，回到对话。",
+      "notFoundMetaTitle": "无法打开这个审批",
       "notFoundTitle": "无法打开这个审批",
       "notFoundBody": "链接可能已失效，或者属于你没有加入的工作区。请确认登录的是正确的账户。",
       "operations": {
@@ -1960,7 +2028,6 @@
       "filterText": "任意位置包含",
       "filterSince": "收到时间不早于",
       "filterBefore": "收到时间早于",
-      "filterFieldAnd": "和",
       "filterFieldQuoted": "“{label}”",
       "dialectGmail": "Gmail",
       "dialectOutlook": "Outlook",
@@ -2231,7 +2298,48 @@
     }
   },
   "workflows": {
+    "title": "工作流程",
+    "sub": "一组可靠的邮件处理流程，可以在任何 MCP 客户端中运行。提示词不会增加权限：每个操作仍由连接的权限范围控制。",
+    "note": "<strong>按你的习惯使用。</strong>今天就可以把流程复制给你的智能体。支持 MCP 提示词的客户端还可以直接从 <code>{url}</code> 获取这套入门流程。",
+    "access": {
+      "readOnly": "只读",
+      "drafts": "需要草稿权限",
+      "proposal": "只提方案",
+      "scheduled": "定时发送"
+    },
+    "copyPrompt": "复制提示词",
+    "copied": "已复制",
+    "promptCopied": "流程提示词已复制。",
+    "copyFailed": "提示词复制失败。",
     "bulkRuns": {
+      "title": "大批量任务管理",
+      "sub": "实时查看邮箱中的大批量任务。“停止”只取消还没开始的部分，不会撤销已经改动的邮件。",
+      "colAction": "操作",
+      "colInbox": "邮箱",
+      "colProgress": "进度",
+      "colStatus": "状态",
+      "colStarted": "开始时间",
+      "progress": "<count>{processed} / {total}</count> <sub>已处理 · 已改动 {succeeded} 封</sub>",
+      "progressFailed": "<count>{processed} / {total}</count> <sub>已处理 · 已改动 {succeeded} 封 · 失败 {failed} 封</sub>",
+      "operation": {
+        "move_batch": "批量移动",
+        "flag": "加星标",
+        "search_and_move": "搜索并移动"
+      },
+      "status": {
+        "running": "正在运行",
+        "cancelling": "正在取消",
+        "completed": "已完成",
+        "completed_with_errors": "已完成，有错误",
+        "cancelled_partial": "已取消，部分已改动",
+        "failed": "失败"
+      },
+      "stop": "停止",
+      "stopping": "正在停止…",
+      "emptyTitle": "还没有大批量任务",
+      "emptyDesc": "批量移动和加星标的任务运行时会显示在这里。",
+      "loadFailed": "任务加载失败。",
+      "stopFailed": "无法提交取消请求。",
       "viewerNotice": "你可以在这里查看大批量任务的运行情况，但只有工作区的所有者、管理员或成员可以停止任务。",
       "stopViewerTitle": "查看者不能停止任务"
     }

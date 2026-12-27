@@ -350,7 +350,8 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
 /* Authorize agent screen */
 .az-wrap {
   position: relative; z-index: 1;
-  width: 100%; max-width: 600px; margin: 0 auto;
+  /* A grid item: without min-width a long word would make the page wider than the phone. */
+  width: 100%; min-width: 0; max-width: 600px; margin: 0 auto;
   padding: 56px 24px 80px;
 }
 .az-card {
@@ -422,7 +423,7 @@ html[data-theme="dark"] .auth-consent input { color-scheme: dark; }
   display: flex; align-items: center; justify-content: center;
 }
 .az-perm .ph { font-family: var(--font-sans); font-size: 14px; font-weight: 600; color: var(--fg-1); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.az-perm .pd { font-family: var(--font-sans); font-size: 13px; color: var(--fg-3); margin-top: 2px; line-height: 1.5; }
+.az-perm .pd { font-family: var(--font-sans); font-size: 13px; color: var(--fg-3); margin-top: 2px; line-height: 1.5; overflow-wrap: anywhere; }
 
 /* Destructive scope flag (delete:email) */
 .az-perm .pico.destructive { background: var(--red-100); color: var(--red-700); }

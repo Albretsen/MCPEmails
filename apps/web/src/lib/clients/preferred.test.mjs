@@ -21,9 +21,14 @@ test('aiClientFromSignal maps assistant categories and nothing else', () => {
     ['claude', 'claude'], ['claude_directory', 'claude'], ['connector_claude', 'claude'],
     ['chatgpt', 'chatgpt'], ['chatgpt_directory', 'chatgpt'], ['connector_chatgpt', 'chatgpt'],
     ['cursor', 'cursor'], ['cursor_directory', 'cursor'], ['connector_cursor', 'cursor'],
-    ['perplexity', 'perplexity'], ['gemini', 'gemini'],
+    ['perplexity', 'perplexity'], ['gemini', 'gemini'], ['muse', 'muse'], ['grok', 'grok'],
+    ['kimi', 'kimi'], ['doubao', 'doubao'], ['deepseek', 'deepseek'], ['qwen', 'qwen'],
   ]) assert.equal(aiClientFromSignal(category), slug, category);
-  for (const category of ['direct', 'organic_google', 'reddit', 'smithery', 'other', 'copilot', null, undefined, 42]) {
+  for (const category of [
+    'direct', 'organic_google', 'reddit', 'smithery', 'other', 'copilot', null, undefined, 42,
+    // Search engines, and assistants that cannot add our server.
+    'baidu', 'wechat', 'zhihu', 'yuanbao', 'wenxin', 'meta_ai',
+  ]) {
     assert.equal(aiClientFromSignal(category), null, String(category));
   }
 });
@@ -41,6 +46,9 @@ test('aiClientFromRequest: utm_source, then ref/source, then the Referer host', 
   assert.equal(aiClientFromRequest(at('/?utm_source=muse'), 'https://claude.ai/'), 'muse');
   assert.equal(aiClientFromRequest(at('/?ref=muse.ai'), null), 'muse');
   assert.equal(aiClientFromRequest(at('/'), 'https://muse.ai.example.org/'), null);
+  assert.equal(aiClientFromRequest(at('/'), 'https://grok.com/'), 'grok');
+  assert.equal(aiClientFromRequest(at('/'), 'https://www.kimi.com/chat'), 'kimi');
+  assert.equal(aiClientFromRequest(at('/'), 'https://chat.deepseek.com/'), 'deepseek');
   // Not assistants.
   assert.equal(aiClientFromRequest(at('/'), 'https://www.google.com/'), null);
   assert.equal(aiClientFromRequest(at('/?utm_source=newsletter'), null), null);
@@ -69,9 +77,11 @@ test('signupClientParam names only onboarding chip ids', () => {
   assert.equal(signupClientParam('chatgpt'), 'chatgpt');
   assert.equal(signupClientParam('cursor'), 'cursor');
   assert.equal(signupClientParam('claude-code'), 'claude_code');
-  assert.equal(signupClientParam('gemini-cli'), 'gemini');
-  assert.equal(signupClientParam('perplexity'), null);
-  assert.equal(signupClientParam('codex'), null);
+  assert.equal(signupClientParam('gemini'), 'gemini');
+  assert.equal(signupClientParam('gemini-cli'), 'gemini_cli');
+  assert.equal(signupClientParam('perplexity'), 'perplexity');
+  assert.equal(signupClientParam('codex'), 'codex');
+  assert.equal(signupClientParam('n8n'), null);
   assert.equal(signupClientParam(null), null);
 });
 

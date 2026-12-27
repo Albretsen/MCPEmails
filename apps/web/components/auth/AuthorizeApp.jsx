@@ -5,7 +5,7 @@ import { choiceFor, choicesFor, modeFor } from '../../src/lib/approvals/sending-
 import { useState, useEffect, useRef } from 'react';
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { MIcon } from '../MarketingPrimitives';
 import { Icon, Btn, ProviderLogo } from '../Primitives';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
@@ -13,8 +13,11 @@ import { resolveDefaultAccess, resolvePresets } from '@/lib/oauth/consent-preset
 import { isRedirectToForRegisteredUri, isSafeRedirectScheme } from '@/lib/oauth/redirect-scheme';
 import { authorizationResponseUrl } from '@/lib/oauth/authorization-response';
 import { leaveForClient } from '@/lib/oauth/leave-for-client';
-import { chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
+import { CHIP_CLIENTS, chipClientFromUrl } from '@/lib/onboarding/clients.mjs';
 import { switchAccount } from '@/lib/auth/switch-account';
+import { scopeTextKey } from '@/lib/oauth/scope-display.mjs';
+import { intlLocale } from '@/i18n/intl-locale.mjs';
+import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { isKey } from '@/lib/keyboard.mjs';
 
 // The onboarding inbox step, only for a consent that shows it (inboxStep prop).
@@ -213,6 +216,11 @@ function PresetCards({ presets, mode, recommendedMode, onSelect, roleLimited = f
 
 // ─── Permission row ───────────────────────────────────────────────────────────
 
+/** "create/reply/update/delete" with a place to break after each slash, so it fits a phone. */
+function withSlashBreaks(text) {
+  return text.split('/').flatMap((part, i) => (i === 0 ? [part] : ['/', <wbr key={i} />, part]));
+}
+
 function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }) {
   const t = useTranslations('auth');
   return (
@@ -227,7 +235,7 @@ function PermRow({ icon, title, desc, enabled, onToggle, required, destructive }
             </span>
           )}
         </div>
-        <div className="pd">{desc}</div>
+        <div className="pd">{withSlashBreaks(desc)}</div>
       </div>
       <div style={{ display: 'flex', alignItems: 'center', marginLeft: 12 }}>
         {required ? (
@@ -465,11 +473,13 @@ function DestinationPanel({ identity }) {
  *                     and comes back to this same /authorize URL (MCPE-16:
  *                     people connected Claude to an account they did not
  *                     mean to, and could not tell which one it was).
- *  - requestedScopes  Array<{ scope, icon, title, desc, required }>: the MENU,
+ *  - requestedScopes  Array<{ scope, icon, required, destructive }>: the MENU,
  *                     i.e. every scope this client is permitted to be granted
- *                     (its scopes_allowed). Misnamed since the first version and
- *                     kept for churn reasons; `clientRequestedScopes` below is
- *                     the one that means what the name says.
+ *                     (its scopes_allowed). The words are looked up here, in
+ *                     the language on screen (lib/oauth/scope-display.mjs).
+ *                     Misnamed since the first version and kept for churn
+ *                     reasons; `clientRequestedScopes` below is the one that
+ *                     means what the name says.
  *  - clientRequestedScopes  string[]: the scopes the client actually put in the
  *                     `scope` query param, already narrowed to the menu above.
  *                     Empty when the client sent no `scope` at all, which is a
@@ -539,6 +549,8 @@ export function AuthorizeApp({
 }) {
   const router = useRouter();
   const t = useTranslations('auth');
+  const locale = useLocale();
+  useDocumentTitle(t('authorize.metaTitle'));
 
   // The set of scopes this client is allowed to offer (canonical order).
   const offeredScopeIds = requestedScopes.map((s) => s.scope);
@@ -651,9 +663,13 @@ export function AuthorizeApp({
     });
   }, [inboxes, phoneSetup]);
 
-  const [keyLabel, setKeyLabel] = useState(
-    `${client.client_name} · ${new Date().toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}`
-  );
+  // The suggested name of the connection, until the user types one. Built on
+  // every render, not once: the language on screen can still change after the
+  // first paint.
+  const [openedAt] = useState(() => new Date());
+  const [typedLabel, setKeyLabel] = useState(null);
+  const keyLabel = typedLabel
+    ?? `${client.client_name} · ${openedAt.toLocaleDateString(intlLocale(locale, 'en-US'), { month: 'short', year: 'numeric' })}`;
 
   // inbox | review | granting | done | error. `inbox` only when page.js sent
   // `inboxStep` (new onboarding flow, no mailbox yet).
@@ -815,7 +831,7 @@ export function AuthorizeApp({
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
         if (body.code === 'consent_expired') throw new Error(t('authorize.expired'));
-        throw new Error(body.error || `Server error ${res.status}`);
+        throw new Error(body.error || t('authorize.serverError', { status: String(res.status) }));
       }
 
       // The server will redirect to redirect_uri?code=...&state=... in its
@@ -823,7 +839,7 @@ export function AuthorizeApp({
       const { redirect_to } = await res.json();
       const clientLabel = chipClientFromUrl(redirectUri) ?? client.client_id;
       trackProductEvent('mcp_connection_authorized', {
-        client: ['claude', 'chatgpt', 'cursor', 'vscode', 'cline', 'windsurf', 'gemini', 'zed', 'jetbrains', 'raycast', 'warp', 'muse', 'curl'].includes(clientLabel) ? clientLabel : 'unknown',
+        client: CHIP_CLIENTS.includes(clientLabel) ? clientLabel : 'unknown',
         scope_profile: scopeProfile(selectedScopes.map((scope) => scope.scope)),
       });
       if (redirect_to) {
@@ -848,7 +864,8 @@ export function AuthorizeApp({
         // Gracefully degrade when the token endpoint doesn't exist yet.
         setStep('done');
       } else {
-        setErrorMsg(err.message);
+        // When the request itself fails, the browser's own words are English ("Failed to fetch").
+        setErrorMsg(err instanceof TypeError ? t('invite.errorNetwork') : err.message);
         setStep('error');
       }
     }
@@ -1044,18 +1061,22 @@ export function AuthorizeApp({
 
                     {showCustom && (
                       <div className="az-perms" style={{ marginTop: 8 }}>
-                        {requestedScopes.map((s) => (
-                          <PermRow
-                            key={s.scope}
-                            icon={s.icon || 'key'}
-                            title={s.title || s.scope}
-                            desc={s.desc || ''}
-                            enabled={enabledScopes[s.scope] ?? false}
-                            onToggle={(v) => toggleScope(s.scope, v)}
-                            required={s.required ?? false}
-                            destructive={s.destructive ?? false}
-                          />
-                        ))}
+                        {requestedScopes.map((s) => {
+                          // A scope we have no words for goes by its raw id.
+                          const key = scopeTextKey(s.scope);
+                          return (
+                            <PermRow
+                              key={s.scope}
+                              icon={s.icon || 'key'}
+                              title={key ? t(`authorize.scopes.${key}.title`) : s.scope}
+                              desc={key ? t(`authorize.scopes.${key}.desc`) : ''}
+                              enabled={enabledScopes[s.scope] ?? false}
+                              onToggle={(v) => toggleScope(s.scope, v)}
+                              required={s.required ?? false}
+                              destructive={s.destructive ?? false}
+                            />
+                          );
+                        })}
                       </div>
                     )}
                   </>
