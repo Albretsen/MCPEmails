@@ -1,7 +1,7 @@
 // `SmtpSecurity` is the same two-value transport union for both protocols; it
 // lives in imap-presets because that module is already safe to import from the
 // browser bundle, which validate-imap (net/tls) is not.
-import type { SmtpSecurity as MailSecurity } from './imap-presets';
+import { zohoHostsByName, type SmtpSecurity as MailSecurity } from './imap-presets.ts';
 
 /**
  * Known IMAP/SMTP settings for hosting providers the generic connector meets.
@@ -388,7 +388,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'zoho',
     label: 'Zoho Mail',
-    domains: ['zoho.com', 'zohomail.com', 'zoho.eu', 'zoho.in'],
+    domains: ['zoho.com', 'zohomail.com', 'zoho.eu', 'zohomail.eu', 'zoho.in', 'zohomail.in', 'zohomail.com.au', 'zohomail.jp', 'zohomailcloud.ca'],
     hostSuffixes: ['.zoho.com', '.zoho.eu', '.zoho.in', '.zoho.com.au', '.zoho.jp', '.zohocloud.ca'],
     imapHost: 'imap.zoho.com',
     imapPort: 993,
@@ -2401,15 +2401,20 @@ export interface MailHostPrefill {
   appPasswordHelpUrl: string | null;
 }
 
-/** The same shape, from a preset that was found by some other route. */
-export function prefillFromPreset(preset: MailHostPreset): MailHostPrefill {
+/**
+ * The same shape, from a preset that was found by some other route. `foundBy` is
+ * the address domain or mail record that led to it: Zoho has one row here and a
+ * set of servers per data centre, and that name says which.
+ */
+export function prefillFromPreset(preset: MailHostPreset, foundBy = ''): MailHostPrefill {
+  const { imapHost, smtpHost } = (preset.id === 'zoho' && zohoHostsByName(foundBy)) || preset;
   return {
     provider: preset.id,
     label: preset.label,
-    imapHost: preset.imapHost,
+    imapHost,
     imapPort: preset.imapPort,
     imapSecurity: preset.imapSecurity,
-    smtpHost: preset.smtpHost,
+    smtpHost,
     smtpPort: preset.smtpPort,
     smtpSecurity: preset.smtpSecurity,
     requiresAppPassword: preset.requiresAppPassword === true,
@@ -2425,8 +2430,9 @@ export function prefillFromPreset(preset: MailHostPreset): MailHostPrefill {
  * inventing a fake mailbox name to satisfy `prefillFromEmail`.
  */
 export function prefillFromDomain(domain: string): MailHostPrefill | null {
-  const preset = findMailHostPreset({ email: `x@${normalizeHostname(String(domain ?? ''))}` });
-  return preset ? prefillFromPreset(preset) : null;
+  const name = normalizeHostname(String(domain ?? ''));
+  const preset = findMailHostPreset({ email: `x@${name}` });
+  return preset ? prefillFromPreset(preset, name) : null;
 }
 
 /** The error code the Yahoo card answers with for a Yahoo! JAPAN address. */
@@ -2448,6 +2454,5 @@ export function isYahooJapanAddress(email: string | null | undefined): boolean {
 }
 
 export function prefillFromEmail(email: string): MailHostPrefill | null {
-  const preset = findMailHostPreset({ email });
-  return preset ? prefillFromPreset(preset) : null;
+  return prefillFromDomain(emailDomain(email));
 }

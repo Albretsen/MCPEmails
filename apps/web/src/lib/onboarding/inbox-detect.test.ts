@@ -168,6 +168,10 @@ test('branded addresses use the app-password route, custom domains the IMAP rout
 
   const gmx = detectFromAddress('me@gmx.de') as InboxDetection;
   assert.equal(connectRequestFor({ detection: gmx, email: 'me@gmx.de', password: 'x' })?.endpoint, '/api/inboxes/imap');
+
+  // A Zoho account can sign in only at its own data center.
+  const zoho = detectFromAddress('me@zohomail.eu') as InboxDetection;
+  assert.equal(connectRequestFor({ detection: zoho, email: 'me@zohomail.eu', password: 'x' })?.body.imapHost, 'imap.zoho.eu');
 });
 
 test('reading only always goes to the IMAP route with mode imap and no SMTP', () => {

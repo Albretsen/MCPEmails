@@ -1908,6 +1908,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           taskView={taskView}
           reconnect={reconnectInbox}
           account={user?.email ?? null}
+          workspace={workspace?.id ?? null}
           inboxes={inboxes}
           onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
           returnNotice={reconnectInbox == null ? connectNotice : null}

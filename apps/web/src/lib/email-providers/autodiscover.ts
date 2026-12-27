@@ -265,7 +265,7 @@ export function presetFromMxRecords(records: readonly MxRecord[] | null | undefi
     .sort((a, b) => a.priority - b.priority);
   for (const record of ordered) {
     const preset = findMailHostPresetByMx(record.exchange);
-    if (preset) return prefillFromPreset(preset);
+    if (preset) return prefillFromPreset(preset, record.exchange);
     // A host that gives every account its own server and publishes it as the
     // MX (ALL-INKL's w0123456.kasserver.com): the MX name IS the mail host.
     const accountHost = findMxAccountHost(record.exchange);

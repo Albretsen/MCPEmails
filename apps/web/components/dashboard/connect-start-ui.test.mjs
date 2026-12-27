@@ -23,9 +23,10 @@ const { default: AppLocaleProvider } = await import('../i18n/AppLocaleProvider.j
 const { ConnectModal, resetConnectCheckMemoryForTests } = await import('./ConnectModal.jsx');
 const { ToastProvider } = await import('./Toast.jsx');
 const { CONNECT_RESUME_KEY, rememberConnectResume } = await import('../../src/lib/connect/resume.ts');
-const { connect } = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
+const { app, connect } = (await import('../../messages/en/dashboardChrome.json', { with: { type: 'json' } })).default;
 
 const ACCOUNT = 'ada@agency.example';
+const OWNER = { account: ACCOUNT, workspace: 'ws-1' };
 const say = (text, values = {}) => Object.entries(values).reduce((s, [k, v]) => s.replaceAll(`{${k}}`, v), text);
 const titleFor = (provider) => say(connect.titleConnectProvider, { provider });
 
@@ -39,12 +40,12 @@ const FOUND = {
 const NOTHING = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
 
 const CONNECTED = {
-  id: 'ib-1', address: 'post@firm.example', provider: 'imap', service: 'generic', status: 'active', connectionMode: 'both',
+  id: 'ib-1', address: 'post@firm.example', provider: 'imap', service: 'generic', status: 'active',
   imapHost: 'mail.firm.example', imapPort: 993, imapSecurity: 'tls', smtpHost: 'send.firm.example', smtpPort: 587, smtpSecurity: 'starttls',
 };
 
-/** `detect` answers the domain lookup and `reply` the connect route. */
-async function open(t, { detect = () => NOTHING, reply = () => ({ status: 200, body: { ok: true } }), ...props } = {}) {
+/** `detect` answers the first screen's lookup, `settings` step two's, and `reply` the connect route. */
+async function open(t, { detect = () => NOTHING, settings = () => null, reply = () => ({ status: 200, body: { ok: true } }), ...props } = {}) {
   const asked = [];
   const sent = [];
   const events = [];
@@ -57,7 +58,11 @@ async function open(t, { detect = () => NOTHING, reply = () => ({ status: 200, b
       const detection = await detect(domain);
       return { ok: detection !== null, status: detection === null ? 503 : 200, json: async () => ({ detection }) };
     }
-    if (['/api/inboxes/imap', '/api/inboxes/app-password'].includes(pathname)) {
+    if (pathname === '/api/inboxes/autodiscover') {
+      const found = settings(JSON.parse(init.body).domain);
+      return { ok: true, status: 200, json: async () => ({ found: found !== null, settings: found }) };
+    }
+    if (['/api/inboxes/imap', '/api/inboxes/app-password', '/api/inboxes/fastmail-app-password'].includes(pathname)) {
       sent.push(JSON.parse(init.body));
       const { status, body } = await reply(sent.at(-1));
       return { ok: status < 400, status, json: async () => body };
@@ -67,7 +72,7 @@ async function open(t, { detect = () => NOTHING, reply = () => ({ status: 200, b
   };
   const view = await mount(createElement(AppLocaleProvider, null, createElement(ToastProvider, null, createElement(ConnectModal, {
     reconnect: null, onClose: () => {}, onConnect: () => {}, atInboxLimit: false, planName: 'Free', inboxCount: 0, maxInboxes: null,
-    stripePrices: null, businessShaped: false, onAdminConsentLink: () => {}, account: ACCOUNT, inboxes: [], entryPoint: 'inboxes_page', ...props,
+    stripePrices: null, businessShaped: false, onAdminConsentLink: () => {}, ...OWNER, inboxes: [], entryPoint: 'inboxes_page', ...props,
   }))));
   let gone = false;
   const close = async () => { if (!gone) { gone = true; await view.unmount(); } };
@@ -214,7 +219,7 @@ test('Outlook has nothing to type: what Microsoft asks for, and its button', asy
 });
 
 test('the unfinished mailbox comes first, with why it stopped', async (t) => {
-  rememberConnectResume(window.localStorage, ACCOUNT, { address: 'me@icloud.com', kind: 'icloud', reason: 'password' });
+  rememberConnectResume(window.localStorage, OWNER, { address: 'me@icloud.com', kind: 'icloud', reason: 'password' });
   const { view, steps } = await open(t);
   const box = q(view, '.connect-box').textContent;
   assert.ok(box.includes(connect.start.resumeTitle) && box.includes('me@icloud.com'));
@@ -232,7 +237,7 @@ test('an unfinished one on an own domain: who runs it now decides, then who it w
     ['left-unknown.example', NOTHING, 'Zoho Mail', 'com'],
     ['left-down.example', null, 'Zoho Mail', 'com'],
   ]) {
-    rememberConnectResume(window.localStorage, ACCOUNT, { address: `me@${domain}`, kind: 'zoho', reason: 'password' });
+    rememberConnectResume(window.localStorage, OWNER, { address: `me@${domain}`, kind: 'zoho', reason: 'password' });
     const { view, close } = await open(t, { detect: () => answer });
     await click(button(view, connect.start.continue, '.connect-box'));
     await waitFor(() => q(view, '#cm-email'), { message: `the form for ${domain}` });
@@ -260,14 +265,40 @@ test('a pressed button that goes away, or waits, leaves focus in the dialog', as
 });
 
 test('another account on the same computer sees nothing of it', async (t) => {
-  rememberConnectResume(window.localStorage, 'somebody@else.example', { address: 'me@icloud.com', kind: 'icloud' });
+  rememberConnectResume(window.localStorage, { ...OWNER, account: 'somebody@else.example' }, { address: 'me@icloud.com', kind: 'icloud' });
   const { view } = await open(t);
   assert.equal(has(view, '.connect-box'), false);
   assert.equal(window.localStorage.getItem(CONNECT_RESUME_KEY), null);
 });
 
+test('a mailbox left in one workspace is not offered in the next one, only on the way back', async (t) => {
+  rememberConnectResume(window.localStorage, { ...OWNER, workspace: 'ws-2' }, { address: 'me@icloud.com', kind: 'icloud' });
+  const { view, close } = await open(t);
+  assert.equal(has(view, '.connect-box'), false);
+  await close();
+  const back = await open(t, { workspace: 'ws-2' });
+  assert.ok(q(back.view, '.connect-box').textContent.includes('me@icloud.com'));
+});
+
+test('the unfinished one can be put away for good', async (t) => {
+  hasMouse(true);
+  rememberConnectResume(window.localStorage, OWNER, { address: 'me@icloud.com', kind: 'icloud' });
+  const { view, close } = await open(t, { inboxes: [CONNECTED], inboxCount: 1 });
+  assert.equal(document.activeElement?.textContent, connect.start.continue, 'going on with it is still the first thing');
+  const away = q(view, '.connect-forget');
+  assert.equal(away.getAttribute('aria-label'), `${app.otherAccountDismiss} me@icloud.com`);
+  away.focus();
+  await click(away);
+  assert.equal(view.container.textContent.includes('me@icloud.com'), false);
+  assert.equal(q(view, '#cm-start-domain').textContent, '@firm.example', 'the next best shortcut takes its place');
+  assert.equal(document.activeElement?.id, 'cm-start-email');
+  await close();
+  const again = await open(t);
+  assert.equal(has(again.view, '.connect-box'), false);
+});
+
 test('a mailbox that got connected some other way is not unfinished', async (t) => {
-  rememberConnectResume(window.localStorage, ACCOUNT, { address: 'post@firm.example', kind: 'imap' });
+  rememberConnectResume(window.localStorage, OWNER, { address: 'post@firm.example', kind: 'imap' });
   const { view } = await open(t, { inboxes: [CONNECTED], inboxCount: 1 });
   assert.equal(view.container.textContent.includes(connect.start.resumeTitle), false);
   assert.equal(window.localStorage.getItem(CONNECT_RESUME_KEY), null);
@@ -394,6 +425,118 @@ test('an address typed on step two can change the form, never the cursor', async
   await type(view, 'cm-email', 'me@aol.com');
   await pause(20);
   assert.deepEqual([titleOf(view), value(view, 'cm-imap-host'), document.activeElement?.id], [titleFor('AOL Mail'), 'imap.aol.com', 'cm-email']);
+});
+
+/** Step two for `address`, as the first screen opens it. */
+async function openFor(t, address, options) {
+  const opened = await open(t, options);
+  await type(opened.view, 'cm-start-email', address);
+  await goOn(opened.view);
+  await waitFor(() => q(opened.view, '#cm-email'), { message: `step two for ${address}` });
+  return opened;
+}
+
+test('a corrected address takes its own provider\'s step along, and the password stays', async (t) => {
+  hasMouse(true);
+  const { view, sent } = await openFor(t, 'me@gmail.com');
+  await type(view, 'cm-password', 'abcd-efgh-ijkl-mnop');
+  q(view, '#cm-email').focus();
+  for (const [address, provider] of [['me@icloud.com', 'iCloud Mail'], ['me@gmx.de', 'GMX'], ['me@fastmail.com', 'Fastmail'], ['me@mailbox.org', 'mailbox.org'], ['me@icloud.com', 'iCloud Mail']]) {
+    await type(view, 'cm-email', address);
+    await pause(0);
+    assert.deepEqual([titleOf(view), value(view, 'cm-password'), document.activeElement?.id], [titleFor(provider), 'abcd-efgh-ijkl-mnop', 'cm-email'], address);
+  }
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ service, email }) => [service, email]), [['icloud', 'me@icloud.com']]);
+});
+
+test('corrected to an own domain: nothing goes to the provider of the address before', async (t) => {
+  const { view, sent } = await openFor(t, 'me@gmail.com', { settings: () => ({ ...FOUND.settings, source: 'mx' }) });
+  await type(view, 'cm-password', 'abcdefghijklmnop');
+  await type(view, 'cm-email', 'me@corrected.example');
+  assert.equal(titleOf(view), titleFor('Gmail'), 'while they may still be typing');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent, []);
+  await waitFor(() => value(view, 'cm-imap-host'), { message: 'its own servers' });
+  assert.deepEqual([titleOf(view), value(view, 'cm-password')], [titleFor('IONOS'), 'abcdefghijklmnop']);
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@corrected.example', 'imap.ionos.example']]);
+});
+
+test('nor to the servers of the domain before, in the form that has them', async (t) => {
+  const { view, sent } = await openFor(t, 'me@gmx.de');
+  await type(view, 'cm-password', 'a-password');
+  assert.equal(value(view, 'cm-imap-host'), 'imap.gmx.net');
+  await type(view, 'cm-email', 'me@web.de');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual([sent, value(view, 'cm-imap-host')], [[], 'imap.web.de']);
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ email, imapHost }) => [email, imapHost]), [['me@web.de', 'imap.web.de']]);
+});
+
+test('and without pressing anything, once the typing stops', async (t) => {
+  const { view } = await openFor(t, 'me@mailbox.org', { settings: (domain) => (domain === 'still.example' ? FOUND.settings : null) });
+  assert.equal(value(view, 'cm-imap-host'), 'imap.mailbox.org');
+  await type(view, 'cm-email', 'me@still.example');
+  await pause(600);
+  assert.deepEqual([titleOf(view), value(view, 'cm-imap-host')], [titleFor('IONOS'), 'imap.ionos.example']);
+  await type(view, 'cm-email', 'me@nowhere.example');
+  await pause(600);
+  assert.equal(value(view, 'cm-imap-host'), '', 'and the servers of the domain before are gone');
+});
+
+test('closed during a check and opened again: a corrected address still decides', async (t) => {
+  let answer;
+  const first = await openFor(t, 'me@gmail.com', { reply: () => new Promise(resolve => { answer = resolve; }) });
+  await type(first.view, 'cm-password', 'abcdefghijklmnop');
+  await click(button(first.view, connect.connectInbox));
+  await first.close();
+  const { view } = await open(t);
+  assert.deepEqual([titleOf(view), value(view, 'cm-email')], [titleFor('Gmail'), 'me@gmail.com']);
+  await flush(async () => { answer({ status: 422, body: { error_code: 'auth_failed', phase: 'authentication' } }); });
+  await type(view, 'cm-email', 'me@reopened.example');
+  await pause(600);
+  assert.equal(has(view, '#cm-imap-host'), true);
+});
+
+test('a provider they picked stays for a domain of their own, not for another provider\'s address', async (t) => {
+  const { view } = await open(t);
+  await click(q(view, '.connect-tile'));
+  await type(view, 'cm-email', 'me@picked.example');
+  await pause(600);
+  assert.equal(titleOf(view), titleFor('Gmail'));
+  await type(view, 'cm-email', 'me@hotmail.com');
+  await pause(600);
+  assert.deepEqual([titleOf(view), has(view, '#cm-email-microsoft')], [titleFor('Gmail'), true], 'a notice with its button, not a leap');
+  await type(view, 'cm-email', 'me@yahoo.com');
+  assert.equal(titleOf(view), titleFor('Yahoo Mail'));
+  await type(view, 'cm-email', 'me@picked.example');
+  await pause(600);
+  assert.equal(has(view, '#cm-imap-host'), true, 'from there on the address decides');
+});
+
+test('servers entered by hand: that form stays, whatever the address', async (t) => {
+  const { view } = await open(t);
+  await click(button(view, connect.start.manual));
+  await type(view, 'cm-email', 'me@gmail.com');
+  await pause(600);
+  assert.equal(value(view, 'cm-imap-host'), 'imap.gmail.com');
+});
+
+test('Zoho: another address brings its region, and a region they chose stays', async (t) => {
+  const { view } = await openFor(t, 'me@zoho.com');
+  const region = () => value(view, 'cm-zoho-region');
+  assert.equal(region(), 'com');
+  await type(view, 'cm-email', 'me@zohomail.eu');
+  assert.equal(region(), 'eu');
+  await flush(async () => {
+    const select = q(view, '#cm-zoho-region');
+    Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set.call(select, 'in');
+    select.dispatchEvent(new window.Event('change', { bubbles: true }));
+  });
+  await type(view, 'cm-email', 'you@zohomail.eu');
+  await pause(600);
+  assert.equal(region(), 'in');
 });
 
 test('focus: the address first; on a phone no keyboard over what there is to read', async (t) => {

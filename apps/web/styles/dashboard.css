@@ -497,7 +497,13 @@ body { background: var(--bg-page); }
   display: flex; flex-direction: column; gap: 10px; padding: 14px;
   background: var(--air-wash, var(--cobalt-50)); border: 1px solid var(--border-1); border-radius: 14px;
 }
-.connect-box-title { font-weight: 600; overflow-wrap: anywhere; }
+.connect-box-title { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; overflow-wrap: anywhere; }
+.connect-forget {
+  flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin: -2px -5px -2px 0; padding: 0;
+  border: 0; border-radius: 6px; background: none; color: var(--fg-3); cursor: pointer;
+}
+.connect-forget:hover { color: var(--fg-1); }
+.connect-forget:focus-visible { outline: none; box-shadow: var(--shadow-focus); }
 /* Side by side; the button goes under what it belongs to where there is no room. */
 .connect-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .connect-row > .input { flex: 999 1 120px; min-width: 0; height: 40px; }
@@ -553,6 +559,7 @@ body { background: var(--bg-page); }
 @media (pointer: coarse), (max-width: 767px) {
   .connect-label > .connect-link, .connect-foot > .connect-link { padding-block: 13px; margin-block: -13px; }
   .connect-hint > .connect-link { padding-block: 6px 14px; margin-block: -6px -14px; }
+  .connect-forget { width: 44px; height: 44px; margin: -12px -15px -12px 0; }
 }
 
 /* === Activity row === */

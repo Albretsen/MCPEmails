@@ -8,6 +8,7 @@ import {
   normalizeAppPassword,
   ZOHO_REGIONS,
   zohoHosts,
+  zohoHostsByName,
   zohoSettingsFromHost,
 } from './imap-presets.ts';
 
@@ -133,6 +134,15 @@ test('an unknown host is null, never a default', () => {
   assert.equal(zohoSettingsFromHost(''), null);
   assert.equal(zohoSettingsFromHost(null), null);
   assert.equal(zohoSettingsFromHost(undefined), null);
+});
+
+test('a Zoho address domain or mail record names its data center', () => {
+  for (const [name, imapHost] of [
+    ['zoho.com', 'imap.zoho.com'], ['smtpin.zoho.com', 'imap.zoho.com'], ['zohomail.eu', 'imap.zoho.eu'], ['mx2.zoho.eu', 'imap.zoho.eu'],
+    ['smtpin.zoho.in', 'imap.zoho.in'], ['mx.zoho.com.au', 'imap.zoho.com.au'], ['zohomail.jp', 'imap.zoho.jp'], ['mx.zohocloud.ca', 'imap.zohocloud.ca'],
+  ]) assert.equal(zohoHostsByName(name)?.imapHost, imapHost, name);
+  // One we have no servers for, and names that only look like Zoho's.
+  for (const name of ['mx.zoho.sa', 'notzoho.eu', 'zoho.eu.example', 'zoho-mail.eu', '']) assert.equal(zohoHostsByName(name), null, name);
 });
 
 test('stored hosts are matched case-insensitively and whitespace-tolerantly', () => {

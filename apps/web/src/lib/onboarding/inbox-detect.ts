@@ -94,7 +94,7 @@ export function detectFromTable(domain: string): InboxDetection | null {
   }
   const preset = findMailHostPreset({ email: `x@${domain}` });
   if (preset) {
-    const settings = prefillFromPreset(preset);
+    const settings = prefillFromPreset(preset, domain);
     // A domain that matched by host suffix rather than by the provider's own
     // domain list (a subdomain of migadu.com, say) is still a known host.
     const own = Boolean(preset.domains?.includes(domain));

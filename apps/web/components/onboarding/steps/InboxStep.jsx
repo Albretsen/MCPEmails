@@ -74,7 +74,7 @@ const CHOICES_ZH = [...CHINA_CHOICES, ...CHOOSER_KINDS];
 const DEFAULT_MANUAL = { username: '' };
 const DOUBLE_CLICK_MS = 800;
 
-export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null }) {
+export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null, workspaceId = null }) {
   const t = useTranslations('onboarding');
   // Flow B, B1: opened from It works for a second inbox, so straight to the
   // form, and back to It works once it is connected.
@@ -109,6 +109,7 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       refreshStatus={refreshStatus}
       provider={provider}
       userEmail={userEmail}
+      workspace={workspaceId ?? status?.workspaceId ?? null}
       goNext={secondInbox && goTo ? () => goTo('it_works') : goNext}
       returnTo={returnTo}
       onProof={onProof}
@@ -132,7 +133,7 @@ function readOutlookError() {
   }
 }
 
-function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
+function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
@@ -275,13 +276,13 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, goNext, onSeeP
   }, [kind, funnelProvider]);
 
   // Left here, they find this mailbox again in the dashboard's connect dialog.
-  const rememberMailbox = (reason) => rememberConnectResume(connectIntentStorage(), userEmail, { address: email, kind, reason });
+  const rememberMailbox = (reason) => rememberConnectResume(connectIntentStorage(), { account: userEmail, workspace }, { address: email, kind, reason });
   useEffect(() => {
     if (!kind || phase !== 'form' || !isCompleteAddress(email)) return undefined;
     const timer = setTimeout(() => rememberMailbox(), 500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [email, kind, phase]);
+  }, [email, kind, phase, workspace]);
 
   const asksAppPassword = kind === 'yahoo' || kind === 'aol';
   const answer = asksAppPassword && appPasswordAnswer?.kind === kind ? appPasswordAnswer.value : null;

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Btn, ProviderLogo } from '../Primitives';
+import { Btn, Icon, ProviderLogo } from '../Primitives';
 import { connectIntentStorage } from '@/lib/connect/intent-carry.mjs';
 import { clearConnectResume, readConnectResume } from '@/lib/connect/resume';
 import { addressIn, mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike } from '@/lib/connect/start';
@@ -87,8 +87,8 @@ function Or({ children }) {
 }
 
 /** The one shortcut above the field: an unfinished mailbox wins over a second one. */
-function shortcutFor(account, inboxes, another) {
-  let left = another ? null : readConnectResume(connectIntentStorage(), account);
+function shortcutFor(owner, inboxes, another) {
+  let left = another ? null : readConnectResume(connectIntentStorage(), owner);
   if (left && inboxes.some(inbox => inbox.address.toLowerCase() === left.address)) {
     // Finished after all: by a sign-in that left the page, or on another computer.
     clearConnectResume(connectIntentStorage());
@@ -107,15 +107,16 @@ function shortcutFor(account, inboxes, another) {
 
 /**
  * @param {string|null} account - The address of the signed-in account.
+ * @param {string|null} workspace - The id of the workspace they are in.
  * @param {object[]} inboxes - The dashboard's live inbox list, oldest first.
  * @param {string} [address] - The one they came Back from, to correct it.
  * @param {boolean} [another] - They asked for another mailbox than the unfinished one.
  * @param {object[]} [leadTiles] - Buttons that come before the four (the Chinese services, in Chinese).
  * @param {(start: import('@/lib/connect/start').ConnectStart, way: string) => void} onStart
  */
-export function ConnectStart({ tr, locale, account = null, inboxes = [], address = '', another = false, leadTiles = [], onStart, onCancel }) {
+export function ConnectStart({ tr, locale, account = null, workspace = null, inboxes = [], address = '', another = false, leadTiles = [], onStart, onCancel }) {
   // Read once: neither may change under somebody who is typing.
-  const [shortcut] = useState(() => (address ? null : shortcutFor(account, inboxes, another)));
+  const [shortcut, setShortcut] = useState(() => (address ? null : shortcutFor({ account, workspace }, inboxes, another)));
   const [own] = useState(() => (address || another || inboxes.length > 0 || shortcut ? '' : ownAddress(account)));
   const [email, setEmail] = useState(address);
   const [localPart, setLocalPart] = useState('');
@@ -142,7 +143,7 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
   // To the first thing to do.
   useEffect(() => {
     if (!hasMouse()) return;
-    bodyRef.current?.querySelector('.connect-box input, .connect-box button, #cm-start-email')?.focus();
+    bodyRef.current?.querySelector('.connect-row :is(input, button)')?.focus();
   }, []);
 
   // The button they pressed can be gone now, or switched off while we look. Focus
@@ -151,7 +152,7 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
     const dialog = bodyRef.current?.closest('[role="dialog"]');
     const at = document.activeElement;
     if (dialog && (!dialog.contains(at) || at.disabled)) dialog.focus();
-  }, [email, waiting]);
+  }, [email, waiting, shortcut]);
 
   // Ask while they are still reaching for Continue, and the answer is there.
   useEffect(() => {
@@ -236,6 +237,14 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
     type(mailbox);
     open(mailbox, way, 'field');
   };
+  /** Not that mailbox any more, today or tomorrow. */
+  const forget = () => {
+    clearConnectResume(connectIntentStorage());
+    dropLookup();
+    setNotice(null);
+    setShortcut(shortcutFor({ account, workspace }, inboxes, true));
+    if (hasMouse()) emailRef.current?.focus();
+  };
 
   const resumeName = shortcut?.type === 'resume'
     ? providerNameIn(locale, shortcut.last?.label ?? '') || emailDomain(shortcut.address)
@@ -260,7 +269,12 @@ export function ConnectStart({ tr, locale, account = null, inboxes = [], address
     <div className="modal-body connect-start" ref={bodyRef}>
       {shortcut?.type === 'resume' && (
         <div className="connect-box">
-          <div className="connect-box-title">{tr('connect.start.resumeTitle')}</div>
+          <div className="connect-box-title">
+            {tr('connect.start.resumeTitle')}
+            <button type="button" className="connect-forget" aria-label={`${tr('app.otherAccountDismiss')} ${shortcut.address}`} onClick={forget}>
+              <Icon name="x" size={14} />
+            </button>
+          </div>
           <div className="connect-row">
             <div className="connect-address">
               <Logo kind={LOGO_BY_KIND[shortcut.last?.kind] ?? 'imap'} size={24} />
