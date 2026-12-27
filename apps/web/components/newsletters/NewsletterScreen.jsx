@@ -73,13 +73,14 @@ function Results({ view, t }) {
   );
 }
 
-export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfToken, canManage, planAllows, serverNow }) {
+export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfToken, canManage, planAllows, serverNow, approvalId, review = false }) {
   const locale = useLocale();
   const t = copyFor(locale);
   const { view, preview, busy, run } = useAction({ view: firstView, preview: firstPreview, csrfToken });
   const now = useClock(serverNow);
   const { ref, focus } = useFocus();
 
+  const [freshReview, setFreshReview] = useState(review && !approvalId && firstView.status === 'cancelled');
   const [picked, setPicked] = useState(null);
   const [editing, setEditing] = useState(false);
   const [ticked, setTicked] = useState(false);
@@ -103,10 +104,15 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
   const status = closed ? 'expired' : view.status;
   // Made in the platform: to read, nothing to decide.
   const external = view.id.startsWith('ext-');
-  const open = OPEN.includes(status) && !closed && !external;
+  // A request URL must never become a shortcut to approve a later request or a saved draft.
+  const superseded = approvalId && (approvalId !== view.requestId || status === 'draft');
+  const saved = status === 'cancelled';
+  const ended = (approvalId && !waiting) || (saved && !freshReview);
+  const open = OPEN.includes(status) && !ended && !closed && !external;
 
   const usable = (iso) => iso && Date.parse(iso) > now;
-  const sendAt = picked ?? (usable(view.sendAt) || !open ? view.sendAt : null);
+  const previousTime = !saved && (usable(view.sendAt) || !open) ? view.sendAt : null;
+  const sendAt = open ? picked ?? previousTime : previousTime;
 
   // Stopped on its way out: it has its own heading, so it is not listed again below.
   const stopped = status === 'unknown' && view.problems.some((p) => p.code === 'stopped');
@@ -124,10 +130,12 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
   const canCancel = canManage && status === 'scheduled' && view.can.cancel && (!cancelUntil || now < Date.parse(cancelUntil));
 
   const who = view.asked?.app ?? view.asked?.person ?? t.yourAiApp;
-  const listName = view.list.name || fill(t.envelope.unclear, { platform });
+  const listName = view.list.name || fill(unclear ? t.envelope.unclear : t.envelope.unknown, { platform });
   const listLabel = view.list.partName ? fill(t.envelope.part, { list: listName, part: view.list.partName }) : listName;
   // With recipients we cannot name, a count would claim more than we know.
-  const toLine = unclear && view.list.people === null ? listLabel : `${listLabel}, ${peopleText(t, view.list.people)}`;
+  const toLine = view.list.audienceUnknown && view.list.name
+    ? `${listLabel} · ${fill(t.envelope.unknown, { platform })}`
+    : !view.list.name && view.list.people === null ? listLabel : `${listLabel}, ${peopleText(t, view.list.people)}`;
 
   const sub = (() => {
     if (head === 'stopped' || head === 'withdrawn') return fill(t.sub[head], { platform });
@@ -157,7 +165,7 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
   };
 
   const approve = async () => {
-    if (busy) return;
+    if (busy || !canDecide || noButton || superseded) return;
     setMessage(null);
     if (blockers.length > 0) {
       setMessage({ code: 'fix_first', text: t.decision.fixFirst });
@@ -190,6 +198,7 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
       fail(answer);
       return;
     }
+    setFreshReview(false);
     setPicked(null);
     setAnnounce(answer.view?.status === 'scheduled' ? `${t.title.scheduled}. ${at(answer.view.sendAt)}` : '');
     focus('title');
@@ -213,6 +222,9 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
     if (!answer) return;
     setConfirming(false);
     if (!answer.ok) { fail(answer, 'cancel'); return; }
+    setPicked(null);
+    setTicked(false);
+    setFreshReview(false);
     const unsure = answer.checked === false;
     setWithdrawn(unsure);
     setAnnounce(unsure ? `${t.title.withdrawn}. ${fill(t.sub.withdrawn, { platform })}` : t.title.cancelled);
@@ -227,6 +239,13 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
     if (!answer.ok) { fail(answer, 'test'); return; }
     setAnnounce(fill(t.test.done, { to: answer.view?.test?.to ?? '' }));
   };
+
+  if (superseded) return (
+    <Shell alt={t.brandAlt}>
+      <header className="review-head"><h1>{t.after.closed}</h1></header>
+      <Link className="nlp-link" href={`/newsletters/${view.id}`}>{t.after.latest}</Link>
+    </Shell>
+  );
 
   const facts = view.facts;
   const passed = Object.keys(t.checks).filter((key) => view.checks[key]);
@@ -243,8 +262,12 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
 
       <header className="review-head">
         <div className="review-kicker">{t.kicker[head]}</div>
-        <h1 tabIndex={-1} ref={ref('title')}>{fill(t.title[head], { platform })}</h1>
-        <p className="sub">{sub}</p>
+        <h1 tabIndex={-1} ref={ref('title')}>{saved && open ? t.after.review : saved && approvalId ? t.after.cancelled : fill(t.title[head], { platform })}</h1>
+        <p className="sub">{saved && open ? t.after.fresh : sub}</p>
+        {/* Always reload from the platform, even after cancelling again on the same review URL. */}
+        {ended && canManage && !noButton && !unknown && !external ? (
+          <p><a className="btn btn-secondary nlp-btn" href={`/newsletters/${view.id}?review=1`}>{t.after.again}</a></p>
+        ) : null}
       </header>
 
       {message ? (
@@ -335,7 +358,7 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
             <dt>{stopped ? t.envelope.planned : status === 'sent' ? t.kicker.sent : t.envelope.send}</dt>
             <dd>
               <strong>{sendAt ? at(sendAt) : t.envelope.notPicked}</strong>
-              {picked && view.sendAt && picked !== view.sendAt ? <span className="nlp-muted nlp-block">{fill(t.time.asked, { when: at(view.sendAt) })}</span> : null}
+              {!saved && picked && view.sendAt && picked !== view.sendAt ? <span className="nlp-muted nlp-block">{fill(t.time.asked, { when: at(view.sendAt) })}</span> : null}
               {canDecide && !noButton ? (
                 <button type="button" className="nlp-linkbtn" ref={ref('change-time')} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
                   {sendAt ? t.time.change : t.time.pick}
@@ -348,6 +371,9 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
           ) : null}
           <div><dt>{t.envelope.account}</dt><dd>{view.accountName} ({platform})</dd></div>
         </dl>
+        {view.test ? (
+          <p className="nlp-note nlp-wrapany">{fill(view.test.current ? t.test.to : t.test.old, { to: view.test.to, time: at(view.test.at) })}</p>
+        ) : null}
         {editing && canDecide ? (
           <TimeEditor
             value={sendAt} zone={zone} now={now} platform={platform} t={t}
@@ -362,13 +388,14 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
           />
         ) : null}
         <div className="nlp-subject">
+          <p><strong>{view.from.name || view.from.email}</strong></p>
           <p className="nlp-subject-line">{view.subject}</p>
           <p className="nlp-muted">{view.previewText || t.envelope.noPreview}</p>
         </div>
-        {canDecide ? <a className="nlp-link" href="#nlp-decide">{waiting && view.requestId ? t.decision.jump : t.decision.jumpApprove}</a> : null}
+        {canDecide && (!noButton || waiting) ? <a className="nlp-link" href="#nlp-decide">{waiting && view.requestId ? t.decision.jump : t.decision.jumpApprove}</a> : null}
       </section>
 
-      {blockers.length > 0 && (open || status === 'unknown') ? (
+      {blockers.length > 0 && (open || ended || status === 'unknown') ? (
         <section className="nlp-section" aria-labelledby="nlp-blockers">
           <h2 id="nlp-blockers">{t.blockers}</h2>
           {blockers.map((problem) => (
@@ -407,7 +434,12 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
             <>
               <h3>{t.check.facts}</h3>
               <ul className="nlp-facts">
-                {facts.map((fact, i) => <li key={`${fact.text}:${i}`}>{fact.text}</li>)}
+                {facts.map((fact, i) => (
+                  <li key={`${fact.text}:${i}`}>
+                    {fill(t.check.values[fact.kind], { value: fact.text })}
+                    {fact.context && fact.context !== fact.text ? ` ${fill(t.check.context, { context: fact.context })}` : null}
+                  </li>
+                ))}
               </ul>
             </>
           ) : null}
@@ -436,10 +468,7 @@ export function NewsletterScreen({ view: firstView, preview: firstPreview, csrfT
             </ul>
           ) : null}
           <div className="nlp-test">
-            {view.test ? (
-              <span className="nlp-muted">{fill(view.test.current ? t.test.to : t.test.old, { to: view.test.to, time: short(view.test.at) })}</span>
-            ) : null}
-            {canManage && view.can.test && planAllows !== false ? (
+            {!ended && canManage && view.can.test && planAllows !== false ? (
               <Button busy={busy === 'test'} onClick={test}>{busy === 'test' ? t.test.busy : t.test.button}</Button>
             ) : null}
           </div>

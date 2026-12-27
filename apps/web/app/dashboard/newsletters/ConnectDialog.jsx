@@ -107,6 +107,7 @@ export default function ConnectDialog({ t, workspaceId, platform, scheduling, re
               <h3>{t.usesHeading}</h3>
               <ul>
                 <li>{uses}</li>
+                <li>{t.separateAccess}</li>
                 {removals && <li>{t.usesRemovals}</li>}
                 <li>{t.neverBody}{access && ` ${say(access)}`}</li>
                 {platform.id === 'brevo' && <li>{t.brevoNotice}</li>}

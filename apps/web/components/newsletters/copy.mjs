@@ -1,7 +1,6 @@
 /**
  * Every word on the newsletter and approval pages. Plain text with {names} to
- * fill in. Only English is written yet: the other languages point at it until a
- * translator fills them in (and sets their own dateLocale).
+ * fill in. Untranslated strings fall back to English.
  */
 const en = {
   dateLocale: 'en-GB',
@@ -30,7 +29,7 @@ const en = {
     draft: 'This newsletter is a draft',
     rejected: 'Rejected. Nothing will be sent.',
     expired: 'The planned time has passed. Nothing was sent.',
-    cancelled: 'Cancelled. Nothing will be sent.',
+    cancelled: 'List send cancelled. Draft saved.',
     scheduled: 'This newsletter is scheduled',
     sending: '{platform} is sending it now',
     sent: 'This newsletter has been sent',
@@ -73,6 +72,7 @@ const en = {
     person: '1 person',
     people: '{count} people',
     peopleUnknown: 'number of people not known',
+    unknown: 'Audience unknown. Check in {platform}.',
     unclear: 'Not one list. Look in {platform}.',
     counted: 'Counted {time}',
     notPicked: 'No time picked yet',
@@ -106,7 +106,7 @@ const en = {
     list_gone: { title: 'The list, or the part of it, no longer exists', fix: 'Ask your AI app to pick another one, or choose one in {platform}.' },
     list_unclear: { title: 'We cannot say exactly who gets this', fix: 'Choose one list in {platform}, or ask your AI app to set the list again.' },
     reconnect: { title: '{platform} no longer accepts the connection', fix: 'Reconnect it under Newsletters. Drafts and scheduled newsletters are not touched.' },
-    platform_plan: { title: 'Your {platform} plan cannot schedule', fix: 'The draft is saved. Send or schedule it in {platform}.' },
+    platform_plan: { title: 'Your {platform} plan does not include scheduling', fix: 'The draft is saved. Scheduling requires a supported {platform} plan and scheduling enabled in MCPEmails.' },
     drafts_only: { title: 'This account saves drafts only', fix: 'The draft is saved. Send or schedule it in {platform}, or allow scheduling under Newsletters.' },
     bad_link: { title: 'A link does not work', fix: 'Ask your AI app to correct it. Links must start with https.' },
     dead_link: { title: 'A link leads to a page that was not found', fix: 'Open the link to check. Ask your AI app to correct it if it is wrong.' },
@@ -123,6 +123,8 @@ const en = {
     changed: 'Changed since approval was asked for: {what}.',
     listChanged: 'The list had {before} when approval was asked for. It has {now} now.',
     fields: { text: 'the text', subject: 'the subject', sender: 'the sender', list: 'the list', people: 'the number of people' },
+    values: { date: 'Date “{value}”', time: 'Time “{value}”', price: 'Price “{value}”', percent: 'Percentage “{value}”', number: 'Number “{value}”' },
+    context: 'in “{context}”',
     facts: 'Dates, times and numbers in the text',
     links: 'Links ({count})',
     noLinks: 'No links.',
@@ -153,8 +155,8 @@ const en = {
   test: {
     button: 'Send me a test',
     busy: 'Sending a test…',
-    to: 'Test sent to {to}, {time}',
-    old: 'A test of an earlier version went to {to}, {time}',
+    to: 'Test accepted for {to}, {time}',
+    old: 'Earlier version · Test accepted for {to}, {time}',
     done: 'The test is on its way to {to}.',
   },
 
@@ -184,6 +186,12 @@ const en = {
   },
 
   after: {
+    closed: 'This approval request is closed',
+    latest: 'View current newsletter',
+    cancelled: 'Approval cancelled. Draft saved.',
+    again: 'Schedule again',
+    review: 'Review the saved draft',
+    fresh: 'The previous request is closed. Check the draft and choose a new time before approving.',
     scheduledHint: 'You can go back to your chat. Your AI app can check the status for you.',
     cancel: 'Cancel newsletter',
     cancelUntil: 'You can cancel until {time} on {day}.',
@@ -248,7 +256,7 @@ const en = {
     too_soon: 'That time is too soon. Pick a later time.',
     too_far: 'That time is more than a year away. Pick an earlier time.',
     drafts_only: 'This account saves drafts only. Nothing was scheduled. Schedule it in {platform}.',
-    platform_plan: 'Your {platform} plan cannot schedule. Nothing was scheduled. Send it in {platform}.',
+    platform_plan: 'Your {platform} plan does not include scheduling. Changing MCPEmails settings alone will not enable it.',
     missing_address: 'A postal address is missing. Nothing was scheduled. Add it, then reload.',
     missing_unsubscribe: 'The unsubscribe link is missing. Nothing was scheduled. Add it in {platform}, then reload.',
     missing_pictures: 'Pictures are missing. Nothing was scheduled. Add them, then reload.',
@@ -341,7 +349,67 @@ const en = {
   },
 };
 
-export const copy = { en, nb: en, es: en, fr: en, zh: en, de: en, pt: en, ja: en, it: en, ko: en };
+function translated({ cancelled, saved, unknown, plan, fix, values, context, test, after }) {
+  return {
+    ...en,
+    title: { ...en.title, cancelled },
+    sub: { ...en.sub, cancelled: saved },
+    envelope: { ...en.envelope, unknown },
+    problems: { ...en.problems, platform_plan: { title: plan, fix } },
+    errors: { ...en.errors, platform_plan: plan },
+    test: { ...en.test, ...test },
+    check: { ...en.check, values, context },
+    after: { ...en.after, ...after },
+  };
+}
+
+const nb = translated({
+  cancelled: 'Utsendingen til listen er avbrutt. Utkastet er lagret.',
+  saved: 'Utkastet ligger fortsatt i {platform}.',
+  unknown: 'Ukjent målgruppe. Sjekk i {platform}.',
+  plan: 'Abonnementet ditt hos {platform} støtter ikke planlegging.',
+  fix: 'Utkastet er lagret. Du trenger et abonnement som støtter planlegging hos {platform}, og planlegging må være slått på i MCPEmails.',
+  values: { date: 'Dato «{value}»', time: 'Klokkeslett «{value}»', price: 'Pris «{value}»', percent: 'Prosent «{value}»', number: 'Tall «{value}»' },
+  context: 'i «{context}»',
+  test: { to: 'Test godtatt for {to}, {time}', old: 'Tidligere versjon · Test godtatt for {to}, {time}' },
+  after: {
+    closed: 'Denne forespørselen om godkjenning er avsluttet', latest: 'Se gjeldende nyhetsbrev',
+    cancelled: 'Godkjenningen er avbrutt. Utkastet er lagret.', again: 'Planlegg på nytt',
+    review: 'Se gjennom det lagrede utkastet', fresh: 'Den forrige forespørselen er avsluttet. Sjekk utkastet og velg et nytt tidspunkt før du godkjenner.',
+  },
+});
+const es = translated({
+  cancelled: 'Se canceló el envío a la lista. Borrador guardado.',
+  saved: 'El borrador sigue en {platform}.',
+  unknown: 'Destinatarios desconocidos. Consulta {platform}.',
+  plan: 'Tu plan de {platform} no incluye la programación de envíos.',
+  fix: 'El borrador está guardado. Necesitas un plan de {platform} que permita programar envíos y activar la programación en MCPEmails.',
+  values: { date: 'Fecha «{value}»', time: 'Hora «{value}»', price: 'Precio «{value}»', percent: 'Porcentaje «{value}»', number: 'Número «{value}»' },
+  context: 'en «{context}»',
+  test: { to: 'Prueba aceptada para {to}, {time}', old: 'Versión anterior · Prueba aceptada para {to}, {time}' },
+  after: {
+    closed: 'Esta solicitud de aprobación está cerrada', latest: 'Ver el boletín actual',
+    cancelled: 'Aprobación cancelada. Borrador guardado.', again: 'Volver a programar',
+    review: 'Revisa el borrador guardado', fresh: 'La solicitud anterior está cerrada. Revisa el borrador y elige otra hora antes de aprobarlo.',
+  },
+});
+const fr = translated({
+  cancelled: 'Envoi à la liste annulé. Brouillon enregistré.',
+  saved: 'Le brouillon reste dans {platform}.',
+  unknown: 'Destinataires inconnus. Vérifiez dans {platform}.',
+  plan: 'Votre forfait {platform} ne permet pas de programmer des envois.',
+  fix: 'Le brouillon est enregistré. La programmation nécessite un forfait {platform} compatible et doit être activée dans MCPEmails.',
+  values: { date: 'Date « {value} »', time: 'Heure « {value} »', price: 'Prix « {value} »', percent: 'Pourcentage « {value} »', number: 'Nombre « {value} »' },
+  context: 'dans « {context} »',
+  test: { to: 'Test accepté pour {to}, {time}', old: 'Version précédente · Test accepté pour {to}, {time}' },
+  after: {
+    closed: 'Cette demande d’approbation est close', latest: 'Voir la newsletter actuelle',
+    cancelled: 'Approbation annulée. Brouillon enregistré.', again: 'Reprogrammer',
+    review: 'Vérifiez le brouillon enregistré', fresh: 'La demande précédente est close. Vérifiez le brouillon et choisissez une nouvelle heure avant d’approuver.',
+  },
+});
+
+export const copy = { en, nb, es, fr, zh: en, de: en, pt: en, ja: en, it: en, ko: en };
 
 export function copyFor(locale) {
   return copy[locale] ?? copy.en;

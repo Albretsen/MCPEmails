@@ -15,7 +15,7 @@ const account_id = id("From newsletter_list. Required when several connected acc
 const newsletter_id = id("From newsletter_list or newsletter_create.");
 const WRITING = {
   subject: text("The subject line.", 400),
-  preview_text: text("The line that mail apps show after the subject. One sentence that adds something to it.", 400),
+  preview_text: text("The line that mail apps show after the subject. One sentence that adds something to it. A date includes the year if supplied.", 400),
   body: text(
     "The newsletter in Markdown: # and ## headings, **bold**, *italic*, lists, > for a box, --- for a line, " +
       "[text](https://...) for links, ![what it shows](https://...) for pictures. A link alone in its paragraph becomes a button. " +
@@ -61,7 +61,7 @@ export const newsletterTools = [
   tool(
     "newsletter_read", "Read a newsletter",
     "One newsletter as the platform holds it now: status, list, sender, text and checks, and totals after it was sent. " +
-      "Only sent_to_list: true means it reached the list. People approve and the platform sends outside the chat, " +
+      "can.edit reports whether the draft is editable without a trial change. Only sent_to_list: true confirms a list send. People approve and the platform sends outside the chat, " +
       "so each question about where it stands needs a new read.",
     { newsletter_id, request_id: id("In place of newsletter_id: a request made by newsletter_unsubscribe.") }, [], { readOnly: true },
   ),
@@ -82,7 +82,7 @@ export const newsletterTools = [
   ),
   tool(
     "newsletter_update", "Change a newsletter draft",
-    "Changes a draft. What is left out stays as it is. If the draft waits for approval, that request is withdrawn and a new one is needed.",
+    "Changes a draft. To check editability without writing, newsletter_read returns can.edit. What is left out stays as it is. If the draft waits for approval, that request is withdrawn and a new one is needed.",
     {
       newsletter_id,
       ...WRITING,
@@ -99,7 +99,7 @@ export const newsletterTools = [
   ),
   tool(
     "newsletter_test", "Email a test to the user",
-    "Emails a test of a draft to one of the user's own connected inboxes. The list receives nothing.",
+    "Emails one preview to a connected inbox. This is separate from a list send and does not confirm inbox delivery.",
     { newsletter_id, inbox_id: id("Which of the user's inboxes, from inbox_list. Left out: the user's own or the last one used.") },
     ["newsletter_id"], { destructive: true },
   ),

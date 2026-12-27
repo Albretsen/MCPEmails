@@ -10,7 +10,7 @@ import { type ConnectionRow, connectionsOf, many, type NewsletterDbRow, type Req
 import type { NewsletterRow, NewsletterView } from "./views.ts";
 import { CANCEL_BEFORE_MS } from "./contract.ts";
 
-const COLUMNS = "id,connection_id,platform_id,edit_url,status,subject,list_name,part_name,people,platform_hash,send_at,sent_at,totals,updated_at";
+const COLUMNS = "id,connection_id,platform_id,edit_url,status,subject,list_name,part_name,people,platform_hash,test_at,send_at,sent_at,totals,updated_at";
 
 /** Newest first. `recent` adds newsletters that were made in the platform, from the last look at the account. */
 export async function listNewsletters(
@@ -36,6 +36,7 @@ export async function listNewsletters(
     const status = publicStatus(row, request, deps.now());
     return {
       id: row.id, connectionId: connection.id, timeZone: connection.time_zone, requestId: request?.id ?? null, madeHere: true, status, stopped: wasStopped(row), platform: { key: info.id, name: info.name },
+      testAt: row.test_at, audienceUnknown: !row.list_name,
       subject: row.subject, listName: row.list_name, partName: row.part_name, people: row.people, sendAt: row.send_at,
       sentAt: status === "sent" ? row.sent_at : null,
       decideBy: status === "waiting_for_approval" ? request!.expires_at : null,
@@ -57,6 +58,7 @@ export async function listNewsletters(
     return {
       id: externalId(c.id, r.id), connectionId: c.id, timeZone: c.time_zone, requestId: null, madeHere: false,
       status: state === "stopped" ? "unknown" : state, stopped: state === "stopped", platform: { key: info.id, name: info.name },
+      testAt: null, audienceUnknown: !r.audienceName,
       subject: r.subject, listName: r.audienceName ?? "", partName: null, people: r.people, sendAt: r.sendAt, sentAt: r.sentAt,
       decideBy: null, cancelUntil: null, note: null, totals: null, editUrl: r.editUrl, updatedAt: r.sentAt ?? r.sendAt ?? c.overview_at ?? c.created_at,
     };

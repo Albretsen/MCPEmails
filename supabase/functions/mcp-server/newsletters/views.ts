@@ -97,6 +97,8 @@ export interface ReviewedLink {
 }
 
 export interface Fact {
+  /** Snippet around a number, e.g. "revision 2", never a count of warnings. */
+  context?: string;
   /** As written in the newsletter: "Saturday 13 February", "kr 249", "20 %". */
   text: string;
   kind: "date" | "time" | "price" | "percent" | "number";
@@ -121,6 +123,7 @@ export interface NewsletterView {
   subject: string;
   previewText: string;
   list: {
+    audienceUnknown?: boolean;
     name: string;
     /** The tag or segment, when it is not the whole list. */
     partName: string | null;
@@ -159,7 +162,8 @@ export interface NewsletterView {
   decided: { by: string | null; at: string; note: string | null } | null;
   totals: Totals | null;
   editUrl: string | null;
-  can: { test: boolean; schedule: boolean; cancel: boolean; addPictures: boolean };
+  editBlockedBy?: "plan" | "external" | "unknown" | "platform_edit" | "busy" | "status";
+  can: { edit?: boolean; test: boolean; schedule: boolean; cancel: boolean; addPictures: boolean };
 }
 
 /** Taking people off a list, because they wrote in and asked. */
@@ -185,6 +189,8 @@ export interface RemovalView {
 
 /** A row in the overview: no content, cheap to read. */
 export interface NewsletterRow {
+  testAt?: string | null;
+  audienceUnknown?: boolean;
   id: string;
   connectionId: string;
   /** The account's. */

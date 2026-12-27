@@ -35,7 +35,7 @@ export interface NewsletterAnswer extends AnswerBase {
   platform: { key: string; name: string };
   account_name: string;
   time_zone: string;
-  list: { name: string; part_name: string | null; people: number | null; people_when_asked: number | null };
+  list: { name: string; audience_unknown?: boolean; part_name: string | null; people: number | null; people_when_asked: number | null };
   from: { name: string; email: string };
   subject: string;
   preview_text: string;
@@ -74,7 +74,8 @@ export interface NewsletterAnswer extends AnswerBase {
   /** The whole newsletter on mcpemails.com. */
   view_url: string;
   /** The buttons that may exist. The card never decides this. */
-  can: { test: boolean; approve: boolean; cancel: boolean };
+  edit_blocked_by?: "external" | "unknown" | "platform_edit" | "busy" | "status" | "plan";
+  can: { edit: boolean; test: boolean; approve: boolean; cancel: boolean };
   // Only from newsletter_read:
   /** The Markdown as it was written, for a change. */
   body?: string;

@@ -57,7 +57,10 @@ function answer(over = {}) {
     preview_text: "On the shelf from today.",
     excerpt: "Hi, we have been working on a new rye loaf.",
     words: 90,
-    facts_to_check: ["13 February", "09:00", "kr 49", "12 places", "20 %"].map((text) => ({ text, kind: "number" })),
+    facts_to_check: [
+      { text: "13 February", kind: "date" }, { text: "09:00", kind: "time" }, { text: "kr 49", kind: "price" },
+      { text: "12", kind: "number", context: "12 places" }, { text: "20 %", kind: "percent" },
+    ],
     links: [{ label: "Book", host: "harbourlane.example", url: "https://harbourlane.example/book" }],
     pictures_to_add: [],
     checks: { unsubscribe_link: true, postal_address: true, verified_sender: true },
@@ -152,6 +155,12 @@ function installDom(tools) {
     unobserve() {}
     disconnect() {}
   };
+  const observers = new Set();
+  w.IntersectionObserver = class {
+    constructor(cb) { this.cb = cb; }
+    observe() { observers.add(this.cb); }
+    disconnect() { observers.delete(this.cb); }
+  };
   w.BroadcastChannel = Channel;
   for (const key of ["window", "document", "Node", "Event", "MessageChannel", "ResizeObserver", "localStorage", "sessionStorage", "navigator"]) {
     Object.defineProperty(globalThis, key, { value: w[key], configurable: true, writable: true });
@@ -159,7 +168,9 @@ function installDom(tools) {
   for (const key of ["cancelAnimationFrame", "getComputedStyle", "requestAnimationFrame"]) {
     globalThis[key] = w[key].bind(w);
   }
-  return { w, calls, opened, context, tools, deliver };
+  return { w, calls, opened, context, tools, deliver,
+    scroll: (isIntersecting) => observers.forEach((cb) => cb([{ isIntersecting }])),
+  };
 }
 
 let instance = 0;
@@ -226,7 +237,7 @@ async function main() {
     expect("status", c.status(), "Waiting for your approval");
     expectJson("two actions", c.actions(), ["Review and approve ↗", "Send me a test"]);
     expect("people", /Regulars · 1,842 people/.test(c.text()), true);
-    expect("four facts, the rest counted", /Check: 13 February · 09:00 · kr 49 · 12 places and 2 more on the review page/.test(c.text()), true);
+    expect("four facts, the rest counted", /Review “13 February” · Review “09:00” · Review “kr 49” · Review number “12” in “12 places” and 2 more on the review page/.test(c.text()), true);
     expect("checks", /Unsubscribe link, postal address, verified sender/.test(c.text()), true);
     c.button("Review and approve").click();
     await settle();
@@ -239,17 +250,17 @@ async function main() {
   {
     const cases = [
       [{ status: "draft", approval: null, send_at_label: null, can: { test: true, approve: false, cancel: false } },
-        "Draft. Not scheduled", ["Send me a test", "Open in Mailchimp"], /Saved in Mailchimp\. Nothing is sent\./],
+        "Draft. Not scheduled", ["Send me a test", "Open in Mailchimp"], /Saved in Mailchimp\. Nothing went to the list\./],
       [{ status: "draft", test: { to: "me@example.com", at: "x", at_label: "14:20", current: true }, can: { test: true, approve: false, cancel: false } },
-        "Draft. Test sent to you", ["Send me a test", "Open in Mailchimp"], /Test to me@example\.com, 14:20\. The list got nothing\./],
+        "Draft. Not scheduled", ["Send me a test", "Open in Mailchimp"], /Mailchimp accepted the last test for me@example\.com, 14:20\./],
       [{ status: "draft", not_asked_because: "drafts_only", can: { test: false, approve: false, cancel: false } },
-        "Draft. Schedule it in Mailchimp", ["Open in Mailchimp"], /Saved in Mailchimp/],
+        "Draft. Not scheduled", ["Open in Mailchimp"], /Saved in Mailchimp/],
       [{ status: "scheduled", can: { test: false, approve: false, cancel: true } },
         "Scheduled. Not sent yet", ["Cancel or change"], /Mailchimp sends it Fri 8 January/],
       [{ status: "rejected", approval: { ...answer().approval, note: "move the class up" }, can: { test: false, approve: false, cancel: false } },
-        "Rejected. Nothing sent", ["Open in Mailchimp"], /Note: move the class up/],
-      [{ status: "expired" }, "Not approved in time. Nothing sent", ["Open in Mailchimp"], /Nobody approved before the send time/],
-      [{ status: "cancelled" }, "Cancelled. Nothing sent", ["Open in Mailchimp"], /The draft stays/],
+        "Rejected. No list send", ["Open in Mailchimp"], /Note: move the class up/],
+      [{ status: "expired" }, "Approval expired. No list send", ["Open in Mailchimp"], /Nobody approved before the send time/],
+      [{ status: "cancelled" }, "List send cancelled. Draft saved", ["Open in Mailchimp"], /Not scheduled/],
       [{ status: "sending" }, "Mailchimp is sending", ["See status"], /A new rye loaf/],
       [{ status: "unknown" }, "Status unknown", ["Check again", "Open in Mailchimp"], /Regulars/],
       [{ status: "gone", edit_url: null }, "No longer in Mailchimp", [], /Regulars/],
@@ -351,7 +362,7 @@ async function main() {
     let release;
     const c = await card(old(), { newsletter_read: () => new Promise((r) => (release = r)) });
     expectJson("reads on mount", c.calls, [{ name: "newsletter_read", args: { newsletter_id: "nl_1" } }]);
-    expect("checking", c.status(), "Checking…");
+    expect("checking", c.status(), "Checking latest status…");
     expectJson("no buttons", c.actions(), []);
     release(ok(answer({ status: "scheduled", can: { test: false, approve: false, cancel: true } })));
     await settle();
@@ -530,6 +541,73 @@ async function main() {
     expect("no element from them", c.root.querySelector("a, img, script"), null);
     expect("name as written", c.text().includes(name), true);
     expect("quote as written", c.root.querySelector(".nl-quote").textContent, quote);
+    done();
+  }
+
+  group("15. a cancelled list send keeps its test history and draft");
+  {
+    const c = await card(answer({
+      status: "cancelled", can: { edit: true, approve: true },
+      test: { to: "me@example.com", at_label: "14:20", current: false },
+    }));
+    expect("status", c.status(), "List send cancelled. Draft saved");
+    expect("no expired approval", c.button("Review and approve"), undefined);
+    expect("previous time gone", /Fri 8 January/.test(c.text()), false);
+    expect("test history", /Mailchimp accepted the last test for me@example.com, 14:20/.test(c.text()), true);
+    expect("older revision", c.text().includes("changed after that test"), true);
+    expect("editable", c.text().includes("You can edit this draft in chat."), true);
+    expectJson("nothing called", c.calls, []);
+    done();
+  }
+
+  group("16. inbox preview, literal numbers, audience and scheduling limits");
+  {
+    const plan = "Your Mailchimp plan does not include scheduling.";
+    const c = await card(answer({
+      status: "draft", can: { edit: false }, edit_blocked_by: "external",
+      list: { audience_unknown: true, people: 0 },
+      facts_to_check: [{ text: "2", kind: "number", context: "QA revision 2" }],
+      problems: [{ code: "platform_plan", blocks: true, text: plan }], not_asked_because: "platform_plan",
+    }));
+    expectJson("sender, subject and preview together", [...c.root.querySelector(".nl-preview").children].map((e) => e.textContent),
+      ["Example Bakery · hello@example.com", "A new rye loaf", "On the shelf from today."]);
+    expect("the literal number and its context", c.text().includes("Review number “2” in “QA revision 2”"), true);
+    expect("unknown audience, no zero count", c.root.querySelector(".fields dd").textContent, "Audience unknown");
+    expect("one plan explanation", c.text().split(plan).length, 2);
+    expect("no misleading instruction", c.text().includes("Schedule it in"), false);
+    expect("read-only and why", c.text().includes("Created in Mailchimp. Read-only here."), true);
+    done();
+  }
+  {
+    const c = await card(answer({
+      list: { name: "", audience_unknown: false }, can: {},
+      facts_to_check: [null, { text: "2", kind: "number", context: "<img src=x>" }, { text: "3", kind: "number" }],
+    }));
+    expect("unset audience", c.root.querySelector(".fields dd").textContent, "Not set");
+    expect("no editability invented", /edit this draft|Read-only/.test(c.text()), false);
+    expect("context is text", c.root.querySelector("img"), null);
+    expect("older fact without context", c.text().includes("Review number “3”"), true);
+    done();
+  }
+
+  group("17. returning to a card refreshes status with a read only");
+  {
+    const c = await card(answer({ can: { edit: true, approve: true } }), {
+      newsletter_read: () => ok(answer({ status: "cancelled", can: { edit: true } })),
+    });
+    expect("editing withdraws approval", c.text().includes("Editing in chat withdraws this request."), true);
+    c.scroll(true);
+    const real = Date.now;
+    Date.now = () => real() + 11_000;
+    c.scroll(false);
+    expect("no read in the gap or off screen", c.calls.length, 0);
+    c.scroll(true);
+    await settle();
+    Date.now = real;
+    expectJson("one read", c.calls, [{ name: "newsletter_read", args: { newsletter_id: "nl_1" } }]);
+    expect("updated status", c.status(), "List send cancelled. Draft saved");
+    expect("checked time", c.text().includes("Last checked"), true);
+    expect("model has editability", c.context.at(-1)?.includes("Editable in chat: yes."), true);
     done();
   }
 

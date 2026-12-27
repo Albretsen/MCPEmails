@@ -97,7 +97,7 @@ test('every state renders with its heading', async (t) => {
     const root = await screen(t, { status, ...(status === 'waiting_for_approval' ? {} : { decideBy: null }) });
     const heading = root.querySelector('h1').textContent;
     assert.equal(heading, en.title[status].replace('{platform}', 'Mailchimp'), status);
-    const decidable = ['waiting_for_approval', 'draft', 'rejected', 'expired', 'cancelled'].includes(status);
+    const decidable = ['waiting_for_approval', 'draft', 'rejected', 'expired'].includes(status);
     assert.equal(Boolean(button(root, en.decision.approve)), decidable, status);
   }
 });
@@ -355,4 +355,55 @@ test('somebody else at the same moment: says so, empties the tick and offers a r
   assert.ok(root.textContent.includes(en.errors.being_changed));
   assert.equal(root.querySelector('input[type="checkbox"]').checked, false);
   assert.ok(button(root, en.reload));
+});
+
+test('a cancelled approval stays closed and keeps the test separate from the list', async (t) => {
+  const calls = stubFetch(t, () => ({ ok: false }));
+  const saved = { status: 'cancelled', decideBy: null, test: { to: 'reader@example.org', at: '2026-12-21T10:15:00Z', current: true } };
+  const root = await screen(t, saved, { approvalId: REQUEST, review: true });
+  assert.equal(root.querySelector('h1').textContent, en.after.cancelled);
+  assert.match(root.textContent, /Test accepted for reader@example.org, Monday 21 December 2026/);
+  assert.equal(root.querySelectorAll('#nlp-decide, a[href="#nlp-decide"]').length, 0);
+  for (const label of [en.time.pick, en.time.change, en.decision.approve, en.test.button]) assert.equal(Boolean(button(root, label)), false);
+  assert.equal(root.querySelector('header a').getAttribute('href'), `/newsletters/${ID}?review=1`);
+  for (const props of [{ canManage: false }, { planAllows: false }]) {
+    const locked = await screen(t, saved, { approvalId: REQUEST, ...props });
+    assert.equal(locked.textContent.includes(en.after.again), false);
+  }
+  const fresh = await screen(t, saved, { review: true });
+  assert.equal(fresh.querySelector('h1').textContent, en.after.review);
+  assert.ok(button(fresh, en.time.pick));
+  await press(button(fresh, en.decision.approve));
+  assert.ok(fresh.textContent.includes(en.time.missing), 'the previous time is never reused');
+  assert.equal(calls.length, 0);
+});
+
+test('an old request URL never offers actions on a newer request, including after a refresh', async (t) => {
+  const root = await screen(t, {}, { approvalId: ID });
+  assert.equal(root.querySelector('h1').textContent, en.after.closed);
+  assert.equal(root.querySelectorAll('button').length, 0);
+  const edited = await screen(t, { status: 'draft', decideBy: null }, { approvalId: REQUEST });
+  assert.equal(edited.querySelector('h1').textContent, en.after.closed);
+  assert.equal(edited.querySelectorAll('button').length, 0);
+  const calls = stubFetch(t, () => ({ ok: false, code: 'already_decided', view: view({ requestId: ID }) }));
+  const current = await screen(t, { tickNeeded: false }, { approvalId: REQUEST });
+  await press(button(current, en.decision.approve));
+  assert.equal(calls[0].body.request_id, REQUEST);
+  assert.equal(current.querySelector('h1').textContent, en.after.closed);
+  assert.equal(current.querySelectorAll('button').length, 0);
+});
+
+test('plan, audience, sender and literal numbers are clear in a draft review', async (t) => {
+  const root = await screen(t, {
+    status: 'draft', requestId: null, decideBy: null, sendAt: null,
+    problems: [{ code: 'platform_plan', blocks: true }], can: { schedule: false },
+    list: { name: '', people: null, audienceUnknown: true },
+    facts: [{ kind: 'number', text: '2', context: 'QA revision 2' }],
+  });
+  assert.match(root.textContent, /Mailchimp plan does not include scheduling/);
+  assert.match(root.textContent, /scheduling enabled in MCPEmails/);
+  assert.equal(root.textContent.includes(en.decision.jumpApprove), false);
+  assert.match(root.textContent, /Audience unknown. Check in Mailchimp/);
+  assert.match(root.querySelector('.nlp-facts').textContent, /Number “2” in “QA revision 2”/);
+  assert.match(root.querySelector('.nlp-subject').textContent, /Bakery.*A new rye loaf/);
 });

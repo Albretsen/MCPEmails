@@ -62,7 +62,7 @@ const en = {
   modeScheduleTitle: 'Drafts and scheduling',
   modeScheduleBody: 'It saves drafts and can ask to schedule them. Nothing is scheduled until you approve it.',
   modeDraftsTitle: 'Drafts only',
-  modeDraftsBody: 'It saves drafts. You schedule them in {platform} yourself.',
+  modeDraftsBody: 'It saves drafts. Scheduling in {platform} depends on your plan.',
   allApps: 'All your connected AI apps can use it.',
   modeLater: 'You can change this or disconnect later.',
   usesHeading: 'What MCPEmails does with the access',
@@ -118,7 +118,11 @@ const en = {
   statusSent: 'Sent',
   statusRejected: 'Rejected',
   statusExpiredRequest: 'Not approved in time',
-  statusCancelled: 'Cancelled',
+  statusCancelled: 'List send cancelled',
+  updated: 'Updated {date}',
+  lastTest: 'Test accepted {date}',
+  audienceUnknown: 'Audience unknown',
+  separateAccess: 'Newsletter access is separate from mailbox access. Even with read-only email access, an allowed app can edit newsletter drafts and send tests to you where supported.',
   statusUnknown: 'Checking',
   statusStopped: 'Stopped',
   statusGone: 'Not on the platform',
@@ -202,7 +206,7 @@ const en = {
   msgReconnected: 'Connected again. Your settings are unchanged.',
   msgSaved: 'Saved.',
   msgDisconnected: 'Disconnected.',
-  msgCancelled: 'Cancelled. Nothing will be sent, and the draft stays.',
+  msgCancelled: 'List send cancelled. Draft saved.',
   msgWithdrawn: 'The request is withdrawn. The platform did not answer, so it is not certain whether somebody scheduled it there.',
   msgSigninCancelled: 'The sign-in was cancelled. Nothing was connected.',
   errExpired: 'The sign-in took too long or did not match. Nothing was connected. Start again.',
@@ -226,7 +230,38 @@ const en = {
   errOtherKey: 'That key belongs to another {platform} account. Use a key from {account}.',
 };
 
-export const copy = { en, nb: en, es: en, fr: en, de: en, pt: en, ja: en, it: en, ko: en, zh: en };
+const nb = {
+  ...en,
+  modeDraftsBody: 'Appen lagrer utkast. Om du kan planlegge utsending i {platform}, avhenger av abonnementet ditt.',
+  statusCancelled: 'Utsending til listen avbrutt',
+  msgCancelled: 'Utsendingen til listen er avbrutt. Utkastet er lagret.',
+  updated: 'Oppdatert {date}',
+  lastTest: 'Test godtatt {date}',
+  audienceUnknown: 'Ukjent målgruppe',
+  separateAccess: 'Tilgang til nyhetsbrev styres separat. Selv med bare lesetilgang til e-post kan en app med tilgang her redigere utkast og sende deg tester der det støttes.',
+};
+const es = {
+  ...en,
+  modeDraftsBody: 'La aplicación guarda borradores. La programación de envíos en {platform} depende de tu plan.',
+  statusCancelled: 'Envío a la lista cancelado',
+  msgCancelled: 'Se canceló el envío a la lista. Borrador guardado.',
+  updated: 'Actualizado el {date}',
+  lastTest: 'Prueba aceptada el {date}',
+  audienceUnknown: 'Destinatarios desconocidos',
+  separateAccess: 'El acceso a los boletines se configura por separado. Incluso con acceso de solo lectura al correo, una aplicación autorizada puede editar borradores de boletines y enviarte pruebas si la plataforma lo permite.',
+};
+const fr = {
+  ...en,
+  modeDraftsBody: 'L’application enregistre les brouillons. La programmation des envois dans {platform} dépend de votre forfait.',
+  statusCancelled: 'Envoi à la liste annulé',
+  msgCancelled: 'Envoi à la liste annulé. Brouillon enregistré.',
+  updated: 'Mis à jour le {date}',
+  lastTest: 'Test accepté le {date}',
+  audienceUnknown: 'Destinataires inconnus',
+  separateAccess: 'L’accès aux newsletters se règle séparément. Même avec un accès en lecture seule aux e-mails, une application autorisée peut modifier les brouillons de newsletters et vous envoyer des tests si la plateforme le permet.',
+};
+
+export const copy = { en, nb, es, fr, de: en, pt: en, ja: en, it: en, ko: en, zh: en };
 
 export const newsletterCopy = (locale) => copy[locale] ?? copy.en;
 

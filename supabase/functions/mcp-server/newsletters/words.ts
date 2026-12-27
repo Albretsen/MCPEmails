@@ -45,7 +45,7 @@ export function problemText(p: Pick<Problem, "code" | "detail">, at: Place): str
     case "reconnect":
       return `${at.platform} no longer accepts the connection. An owner or admin can reconnect it here: ${settings(at)}`;
     case "platform_plan":
-      return `The user's ${at.platform} plan does not include scheduling.`;
+      return `The ${at.platform} plan does not include scheduling. Scheduling needs a supported provider plan and permission in MCPEmails.`;
     case "drafts_only":
       return "This account is set to drafts only.";
     case "bad_link":
