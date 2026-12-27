@@ -497,7 +497,7 @@ function DestinationPanel({ identity }) {
  *  - resource       string|null: RFC 8707 resource indicator (validated by page.js)
  *  - preferStandard boolean: a connector-first consent from claude.ai; opens on
  *                     Standard (lib/oauth/consent-presets.ts, owner decision F3).
- *  - inboxStep      { client, userEmail, returnTo } | null: the workspace is in
+ *  - inboxStep      { client, userEmail, workspaceId, returnTo } | null: the workspace is in
  *                     the new onboarding flow and has no mailbox, so the screen
  *                     first shows the inbox step (AuthorizeInboxStep), with
  *                     "Skip, connect later", then the permissions card.
@@ -931,6 +931,7 @@ export function AuthorizeApp({
               <AuthorizeInboxStep
                 client={inboxStep.client}
                 userEmail={inboxStep.userEmail}
+                workspaceId={inboxStep.workspaceId}
                 returnTo={inboxStep.returnTo}
                 onConnected={inboxConnected}
                 onProof={() => setInboxProofShown(true)}

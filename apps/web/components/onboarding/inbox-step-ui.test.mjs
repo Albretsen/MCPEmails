@@ -17,6 +17,7 @@ globalThis.self ??= globalThis.window;
 
 const { default: OnboardingLocaleProvider } = await import('../i18n/OnboardingLocaleProvider.jsx');
 const { InboxStep } = await import('./steps/InboxStep.jsx');
+const { readConnectResume } = await import('../../src/lib/connect/resume.ts');
 
 /** A fetch stub: `routes` maps a path prefix to (body, init) => { status, json }. Every call is recorded. */
 function stubFetch(t, routes) {
@@ -81,6 +82,16 @@ test('the signup address is a chip, never a prefill', async (t) => {
   assert.ok(chip.textContent.includes('owner@example.org'));
   await flush(() => chip.click());
   assert.equal(q(view, '[data-testid="onb-email"]').value, 'owner@example.org');
+});
+
+test('left half way: the dashboard can offer the same mailbox, in the same workspace', async (t) => {
+  stubFetch(t, {});
+  window.localStorage.clear();
+  const view = await render(t, { status: { workspaceId: 'ws-1', inboxes: { count: 0, sinceReset: 0, items: [] } } });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
+  const left = (workspace) => readConnectResume(window.localStorage, { account: 'owner@example.org', workspace })?.address ?? null;
+  await waitFor(() => left('ws-1'), { message: 'the record' });
+  assert.deepEqual([left('ws-1'), left('ws-2')], ['me@icloud.com', null]);
 });
 
 test('a Gmail address shows the 2-Step checklist up front, and link clicks are recorded', async (t) => {

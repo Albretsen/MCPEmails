@@ -137,6 +137,9 @@ test('an MX host is matched back against the preset table', () => {
     'Migadu'
   );
   assert.equal(presetFromMxRecords([{ exchange: 'mx.zoho.com', priority: 10 }])?.label, 'Zoho Mail');
+  // An account signs in only at its own data center.
+  const europe = presetFromMxRecords([{ exchange: 'mx.zoho.eu.', priority: 10 }]);
+  assert.deepEqual([europe?.imapHost, europe?.smtpHost], ['imap.zoho.eu', 'smtp.zoho.eu']);
   assert.equal(presetFromMxRecords([{ exchange: 'in1-smtp.messagingengine.com', priority: 10 }])?.label, 'Fastmail');
 });
 

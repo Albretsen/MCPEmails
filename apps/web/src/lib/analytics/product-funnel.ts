@@ -6,7 +6,7 @@ type Db = SupabaseClient<Database>;
 import { safeDiagnosticPhase } from '@/lib/email/connection-config';
 import type { AuthFailureReason } from '@/lib/email/auth-failure';
 import type { CancelReason } from '@/lib/billing/cancel-reasons';
-import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
+import { parseConnectEntryPoint, parseConnectWay } from '@/lib/analytics/connect-entry-point.mjs';
 import type { OnboardingStepCategory } from '@/lib/onboarding/flow';
 import type { OnboardingAssistCategory } from '@/lib/onboarding/assist';
 
@@ -29,7 +29,13 @@ export type ConnectEntryPoint =
  * transcript is only ever recorded by the server; leaving it off the browser's
  * list means no client can forge a chat-link row.
  */
-export type FunnelEntryPoint = ConnectEntryPoint | 'chat_link' | AppPasswordLinkEntryPoint | PlanActionEntryPoint;
+export type FunnelEntryPoint = ConnectEntryPoint | 'chat_link' | AppPasswordLinkEntryPoint | PlanActionEntryPoint | ConnectWay;
+
+/**
+ * On `connect_dialog_started` rows only: what on the connect dialog's first
+ * screen they went on with (CONNECT_WAYS in connect-entry-point.mjs).
+ */
+export type ConnectWay = 'address' | 'signup_address' | 'tile' | 'resume' | 'same_domain' | 'manual' | 'landing_page';
 
 /**
  * On `plan_kept` and `pause_started` rows: where the keep or pause click came
@@ -46,6 +52,9 @@ export type AppPasswordLinkEntryPoint = 'two_step' | 'app_passwords' | 'imap_set
 /** Narrow an untrusted value to the closed list; anything else is null. */
 export function connectEntryPoint(value: unknown): ConnectEntryPoint | null {
   return parseConnectEntryPoint(value) as ConnectEntryPoint | null;
+}
+export function connectWay(value: unknown): ConnectWay | null {
+  return parseConnectWay(value) as ConnectWay | null;
 }
 
 /**
@@ -117,6 +126,9 @@ export type ProductFunnelEvent = {
     // An external app-password / 2-Step Verification link on the onboarding
     // inbox step (20261026214313). entry_point = which link.
     | 'app_password_link_clicked'
+    // The connect dialog's first screen was shown, and which provider it led to
+    // (20261227090000). entry_point = the opener on the first, the way on the second.
+    | 'connect_dialog_opened' | 'connect_dialog_started'
     // Pause and switch to Personal (migration 20261024233000). Category is the
     // plan the customer was on, except pause_resumed (early | auto) and
     // retention_option_clicked (pause | downgrade).

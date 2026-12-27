@@ -83,7 +83,6 @@ async function translatedFailedConnect(t) {
       planName: 'Free', inboxCount: 0, maxInboxes: null, stripePrices: null, businessShaped: false, onAdminConsentLink: () => {},
     }))));
   t.after(async () => { try { await view.unmount(); } catch { /* the unguarded run is already gone */ } });
-  await flush(async () => { buttonNamed(view, chrome.connect.enterCredentials).click(); });
   await waitFor(() => q(view, '#cm-imap-host'), { message: 'the credentials form' });
   await type(q(view, '#cm-email'), 'someone@example.pl');
   await type(q(view, '#cm-imap-host'), 'mail.example.pl');
