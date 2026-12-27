@@ -71,8 +71,7 @@ const TO_REWRITE = {
       'tsohost', 'tutanota', 'uol', 'verizon', 'web-de', 'wp-pl', 'yahoo', 'yandex', 'zimbra', 'zoho',
     ],
     '/docs': [
-      'api', 'chatgpt', 'clients', 'cline', 'connection-addresses', 'cursor', 'raycast', 'read-only-access',
-      'vscode',
+      'api', 'connection-addresses', 'read-only-access',
     ],
     '/for': ['business', 'founders'],
     '/invoice-collection': ['kingdee'],
@@ -84,8 +83,7 @@ const TO_REWRITE = {
       'native-connectors-vs-mcp', 'pricing', 'privacy', 'self-hosting', 'status', 'terms', 'withdrawal',
     ],
     '/blog': [
-      'best-ways-to-let-claude-manage-your-inbox', 'can-claude-read-my-email',
-      'claude-custom-connectors-explained', 'connect-chatgpt-to-outlook-com-hotmail',
+      'best-ways-to-let-claude-manage-your-inbox', 'connect-chatgpt-to-outlook-com-hotmail',
       'connect-claude-to-outlook-com-hotmail', 'connect-yahoo-mail-to-chatgpt-and-claude',
       'email-signatures-for-claude', 'extract-email-attachments-for-ai',
       'is-it-safe-to-give-ai-agent-email-access', 'manage-multiple-email-accounts-with-ai',
@@ -95,7 +93,7 @@ const TO_REWRITE = {
       'cpanel', 'eonet', 'icloud', 'yahoo-japan',
     ],
     '/docs': [
-      'chatgpt', 'clients', 'kiro', 'le-chat', 'muse', 'openclaw', 'providers', 'read-only-access',
+      'clients', 'kiro', 'le-chat', 'openclaw', 'providers', 'read-only-access',
     ],
     '/invoice-collection': ['freee'],
     '/tools': ['email-settings-lookup'],
@@ -106,7 +104,6 @@ const TO_REWRITE = {
       'pricing', 'privacy', 'security', 'self-hosting', 'status', 'terms', 'withdrawal',
     ],
     '/blog': ['claude-imap-connector'],
-    '/docs': ['chatgpt', 'cowork'],
     '/for': ['business', 'founders'],
     '/invoice-collection': ['ecount'],
     '/tools': ['email-settings-lookup'],
