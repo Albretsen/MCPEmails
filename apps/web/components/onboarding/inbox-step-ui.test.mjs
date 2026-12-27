@@ -827,3 +827,18 @@ test('confirming the Yahoo guide only reveals the field and only Connect sends t
     [{ email: 'me@yahoo.com', service: 'yahoo', appPassword: 'abcdefghijklmnop' }]);
   assert.doesNotMatch(JSON.stringify(calls.filter(c => c.path !== endpoint)), /abcd|me@yahoo/);
 });
+
+test('the ChatGPT guide asks again when the Yahoo address changes after confirmation', async (t) => {
+  const calls = stubFetch(t, {});
+  const view = await render(t, { passwordGuide: true, returnTo: '/authorize?client_id=x' });
+  const email = q(view, '[data-testid="onb-email"]');
+  await typeInto(email, 'first@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-yes"]'));
+  await flush(() => q(view, '[data-testid="onb-yahoo-yes"]').click());
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
+  await typeInto(email, 'second@yahoo.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="yahoo"]'));
+  assert.ok(q(view, '[data-testid="onb-yahoo-ask"]'));
+  assert.equal(Boolean(q(view, '[data-testid="onb-password"]')), false);
+  assert.equal(calls.some(c => c.path.startsWith('/api/inboxes/')), false);
+});
