@@ -37,6 +37,8 @@ const { default: PricingClient } = await import('./PricingClient.jsx');
 const { Pricing, Faq } = await import('./Sections.jsx');
 const { useDisplayMoney } = await import('./useDisplayCurrency.js');
 
+const { default: Fares } = await import('../../app/lab/air-final/Fares.tsx');
+
 const load = (locale) => {
   const dir = new URL(`../../messages/${locale}/`, import.meta.url);
   return Object.fromEntries(readdirSync(dir).filter((f) => f.endsWith('.json'))
@@ -89,4 +91,12 @@ test('the home page prices and answers follow', async (t) => {
   assert.match(clean(page.textContent), /R\$49/);
   assert.match(clean(page.textContent), /R\$109/);
   assert.doesNotMatch(clean(page.textContent), STALE);
+});
+
+test('the other home page design follows too', async (t) => {
+  const prices = [{ usd: 0, eur: 0 }, { usd: 900, eur: 900 }, { usd: 1900, eur: 1900 }, { usd: 3900, eur: 3900 }];
+  const page = await show(t, createElement(Fares, { prices, sold: PRICES, eurEnabled: true, sandboxSeats: false }, 'x'), 'en');
+  const text = clean(page.textContent);
+  for (const price of ['R$0', 'R$49 / month', 'R$109 / month', '$39 / month']) assert.ok(text.includes(price), price);
+  assert.doesNotMatch(text, STALE);
 });
