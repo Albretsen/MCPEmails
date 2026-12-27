@@ -122,13 +122,18 @@ function hostOf(url: string): string {
   }
 }
 
-export function findLinks(html: string, platform: PlatformId): ReviewedLink[] {
+// Mailchimp adds these links to saved HTML. Match only the complete generated
+// destinations. A URL containing a merge tag still needs review.
+const MAILCHIMP_FOOTER = new Set(["mailto:*|EMAIL|*", "*|ABOUT_LIST|*", "*|UPDATE_PROFILE|*"]);
+
+export function findLinks(html: string, platform: PlatformId, options: { readback?: boolean } = {}): ReviewedLink[] {
   const links: ReviewedLink[] = [];
   let current: { href: string; words: string; alt: string; button: boolean } | null = null;
   const close = () => {
     if (!current) return;
     const label = (current.words.replace(/\s+/g, " ").trim() || current.alt).slice(0, 200);
-    if (!footerTag(current.href, platform)) {
+    const generated = options.readback && platform === "mailchimp" && MAILCHIMP_FOOTER.has(current.href);
+    if (!generated && !footerTag(current.href, platform)) {
       links.push({ label, url: current.href, host: hostOf(current.href), button: current.button });
     }
     current = null;

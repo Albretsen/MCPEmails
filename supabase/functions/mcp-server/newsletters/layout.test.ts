@@ -3,7 +3,7 @@ import { PLATFORM_IDS, type PlatformId } from "./contract.ts";
 import type { Look } from "./core.ts";
 import { PLATFORM_INFO } from "./platforms/info.ts";
 import { contrast, finishOwnHtml, htmlToText, normaliseColor, previewHtml, renderNewsletter } from "./layout.ts";
-import { findLinks, findPlaceholders, missingPictures, requiredParts } from "./checks.ts";
+import { badLinks, findLinks, findPlaceholders, missingPictures, requiredParts } from "./checks.ts";
 
 const look: Look = {
   businessName: "Harbour Lane Bakery",
@@ -342,4 +342,18 @@ Deno.test("hostile input finishes quickly", () => {
       assert(took < 200, `${took.toFixed(0)} ms for ${JSON.stringify(body.slice(0, 20))}`);
     }
   }
+});
+
+Deno.test("only Mailchimp readback accepts the exact generated footer and recipient label", () => {
+  const footer = '<a href="mailto:*|EMAIL|*">*|EMAIL|*</a><a href="*|ABOUT_LIST|*">why</a><a href="*|UPDATE_PROFILE|*">profile</a>';
+  const read = { readback: true };
+  assertEquals(findLinks(footer, "mailchimp", read), []);
+  assertEquals(findPlaceholders(htmlToText(footer, "mailchimp")), []);
+  assertEquals(findLinks(footer, "brevo", read).length, 3);
+  assertEquals(findLinks(footer, "mailchimp").length, 3);
+  assertEquals(findPlaceholders(htmlToText(footer)), ["*|EMAIL|*"]);
+  const changed = '<a href="*|UPDATE_PROFILE|*/extra">profile</a><a href="mailto:*|EMAIL|*">[price]</a>';
+  assertEquals(badLinks(findLinks(changed, "mailchimp", read)), ["*|UPDATE_PROFILE|*/extra"]);
+  assertEquals(findPlaceholders(htmlToText(footer + changed, "mailchimp")), ["[price]"]);
+  assertEquals(requiredParts(footer, "mailchimp", "").unsubscribeLink, false);
 });
