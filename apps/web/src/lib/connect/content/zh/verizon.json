@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "Verizon.net 邮箱现属 AOL：将其连接到 Claude",
-    "description": "Verizon 已停止其邮箱服务，verizon.net 邮箱已迁至 AOL。用 AOL 应用密码通过 IMAP（imap.aol.com）将其连接到 Claude。"
+    "description": "Verizon 已停止邮箱服务，保留下来的 verizon.net 地址现在是 AOL 账户。连接 Claude 时，用户名仍填完整的 verizon.net 地址，服务器是 imap.aol.com:993，密码用 AOL 应用专用密码。"
   },
   "hero": {
     "eyebrow": "Verizon.net + AI",

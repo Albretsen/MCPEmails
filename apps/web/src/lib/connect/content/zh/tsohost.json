@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "迁入 123 Reg 后，将 Tsohost 邮箱接入 Claude",
-    "description": "Tsohost 邮箱仍可通过 993 端口的 IMAP 连接到 Claude。该品牌已并入 123 Reg，请在 cPanel 的 Connect Devices 中读取你真正的邮件主机。"
+    "description": "Tsohost 已并入 123 Reg，旧的设置页面都被重定向走了，但邮箱仍是 cPanel 邮箱，IMAP 端口 993，SMTP 端口 465。真正的邮件主机要在 cPanel 的 Connect Devices 里读取，再连接到 Claude。"
   },
   "hero": {
     "eyebrow": "Tsohost + AI",

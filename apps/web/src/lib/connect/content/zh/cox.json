@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "Yahoo 上的 Cox 邮箱：将 cox.net 连接到 Claude",
-    "description": "Cox 已把 cox.net 邮箱交给 Yahoo。使用 Yahoo 应用专用密码（而不是旧的 Cox 密码），通过 IMAP 将该邮箱连接到 Claude 及任意 MCP 客户端。"
+    "description": "cox.net 邮箱已由 Cox 迁到 Yahoo，旧的 pop.cox.net 和 smtp.cox.net 不再可用。连接 Claude 时，用户名仍是完整的 cox.net 地址，密码要用 Yahoo 账户安全页面生成的应用专用密码。"
   },
   "hero": {
     "eyebrow": "Cox Email + AI",

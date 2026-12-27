@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "오픈 소스 이메일 MCP 서버 셀프 호스팅",
-    "description": "오픈 소스 MCPEmails 서버를 자체 인프라에서 실행하세요. IMAP·SMTP 지원, 암호화 키 직접 보관, 실시간 조회, 메일함 내용은 저장하지 않습니다."
+    "description": "오픈 소스(AGPL-3.0) 이메일 MCP 서버 MCPEmails를 내 인프라에서 명령어 하나로 실행하세요. IMAP·SMTP 메일함을 앱 비밀번호로 연결하고, 암호화 키는 직접 보관하며, 메일은 저장하지 않습니다."
   },
   "hero": {
     "eyebrow": "오픈 소스, AGPL-3.0",

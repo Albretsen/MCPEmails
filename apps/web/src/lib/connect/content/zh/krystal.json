@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "Krystal 邮箱连接 Claude：cPanel 与 Onyx IMAP 设置",
-    "description": "Krystal 共享主机包含 cPanel 邮箱，Onyx 则没有。先弄清你用的是哪一种，再通过端口 993 的 IMAP 将其连接到 Claude。1 个收件箱永久免费。"
+    "description": "Krystal 的共享主机带 cPanel 邮箱，Onyx 托管 WordPress 平台则不带，先确认套餐里有邮箱。主机名列在 cPanel 的 Connect Devices 页面上，再用 993 端口和邮箱密码把邮箱连接到 Claude。"
   },
   "hero": {
     "eyebrow": "Krystal + AI",

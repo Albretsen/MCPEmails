@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 DreamHost 邮箱连接到 Claude 与 MCP 客户端",
-    "description": "使用邮件用户密码（而非面板登录密码），通过 imap.dreamhost.com:993 的 IMAP 将 DreamHost 邮箱连接到 Claude、Cursor 及任意 MCP 客户端。"
+    "description": "DreamHost 邮箱要用邮件用户密码登录，面板登录密码不行。服务器是所有客户共用的 imap.dreamhost.com:993 和 smtp.dreamhost.com:465，用户名填完整地址，之后就能把邮箱连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "DreamHost 邮箱 + AI",

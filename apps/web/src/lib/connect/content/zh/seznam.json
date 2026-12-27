@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 Seznam 邮箱连接到 Claude 与任意 MCP 客户端",
-    "description": "通过 IMAP（imap.seznam.cz:993）将 Seznam 邮箱连接到 Claude、Cursor 及任意 MCP 客户端。未开启两步验证时用 Seznam 密码，开启后改用应用密码。"
+    "description": "Seznam 邮箱的 IMAP 始终开启，没有开关要找：用完整地址和 Seznam 密码，通过 imap.seznam.cz:993 就能连接到 Claude。开启两步验证后，账户密码在邮件客户端里会失效，要另设 Heslo pro aplikace。"
   },
   "hero": {
     "eyebrow": "Seznam 邮箱 + AI",

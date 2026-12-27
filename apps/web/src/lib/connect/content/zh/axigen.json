@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "Axigen 邮件服务器连接 Claude：IMAP 监听器设置",
-    "description": "通过端口 993 的 IMAP 将 Axigen 邮箱连接到 Claude、Cursor 和 ChatGPT。服务监听器在 WebAdmin 中的位置，以及为什么 SSL 是每个监听器单独的复选框。"
+    "description": "自建的 Axigen 邮件服务器要连接 Claude、Cursor 和 ChatGPT，先在 WebAdmin 的 IMAP 服务里检查监听器：它可以占用端口 993 却没有开启 SSL。本页还说明对端连接限制和账户类别怎样影响客户端登录。"
   },
   "hero": {
     "eyebrow": "Axigen + AI",

@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "Mailfence 连接 Claude：IMAP 是付费套餐功能",
-    "description": "imap.mailfence.com:993 上的 Mailfence IMAP 可连接 Claude 及任意 MCP 客户端，但仅限付费套餐。免费账户只能用网页邮箱，别名也无法登录。"
+    "description": "Mailfence 只有付费套餐才开放 IMAP，免费账户登录失败时看起来像密码错误。付费账户可通过 imap.mailfence.com:993 连接到 Claude、Cursor 等 MCP 客户端，登录要用主地址或用户名，别名会被拒绝。"
   },
   "hero": {
     "eyebrow": "Mailfence + AI",

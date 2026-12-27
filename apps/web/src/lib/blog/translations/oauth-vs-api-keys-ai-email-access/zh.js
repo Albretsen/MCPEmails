@@ -1,6 +1,6 @@
 const translation = {
   title: 'AI 邮箱访问该用 OAuth 还是 API 密钥？该怎么选',
-  description: 'AI 邮箱访问选 OAuth 还是 API 密钥：claude.ai、Claude Desktop、Cursor 用 OAuth；Cline、JetBrains 和脚本用受限 API 密钥。',
+  description: 'AI 邮箱访问用 OAuth 还是 API 密钥：claude.ai、Claude Desktop 和 Cursor 支持 OAuth，粘贴地址后登录即可；Cline、JetBrains 和脚本用权限受限的 API 密钥。两者用的是同一个端点和同一套工具。',
   coverAlt: '连接 AI 智能体到邮箱时的 OAuth 与 API 密钥对比 — MCPEmails',
   content: `当你通过 MCPEmails 把 AI 智能体连接到邮箱时，有两种认证方式可选：OAuth 或 API 密钥。如果你的客户端支持 OAuth（claude.ai、Claude Desktop、Cursor），就用 OAuth；如果不支持（Cline、JetBrains、脚本、cURL），就用受限的 API 密钥。两者访问的是同一个端点，暴露的是同一套工具。区别在于由谁来管理这个密钥，以及你能多容易地随时断开它。
 

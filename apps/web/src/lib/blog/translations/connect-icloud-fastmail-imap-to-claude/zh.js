@@ -1,7 +1,7 @@
 const translation = {
   title: '如何将 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude',
   description:
-    '用应用专用密码把 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude。分步配置、MCP 端点，以及 IMAP 能做而 Gmail 做不到的事。',
+    'iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude 只需要一样东西：应用专用密码。文章分步讲怎样在 iCloud 和 Fastmail 生成它，在 MCPEmails 粘贴一次，以及 IMAP 上的删除怎样运作。',
   coverAlt: '通过 MCP 将 iCloud、Fastmail 及任意 IMAP 邮箱连接到 Claude',
   content: `把 iCloud、Fastmail 或任意 IMAP 邮箱连接到 Claude，只需要一样 Outlook 不需要的东西：**应用专用密码**。你在邮件服务商那里生成它，在 MCPEmails 里粘贴一次，Claude 就能读取、搜索并通过这个邮箱发信。没有 OAuth 的来回授权，也不用记一堆 SMTP 服务器设置。
 

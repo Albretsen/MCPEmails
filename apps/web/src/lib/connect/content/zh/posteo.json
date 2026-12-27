@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "将 Posteo 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 IMAP（posteo.de:993）将 Posteo 连接到 Claude、Cursor 及任意 MCP 客户端。开启额外账户保护后，每个邮件客户端都必须使用应用密码。"
+    "description": "Posteo 的收信和发信都用 posteo.de 这一个主机名，没有 imap. 前缀，IMAP 端口 993。开启额外的邮箱账户保护后，账户密码会被封锁，要改用应用专用密码，之后 Claude、Cursor 就能读取和发送这个邮箱的邮件。"
   },
   "hero": {
     "eyebrow": "Posteo + AI",

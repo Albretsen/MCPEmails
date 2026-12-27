@@ -11,7 +11,7 @@
   },
   "meta": {
     "title": "iiNet 邮箱已离开 iiNet：哪些还能连接 Claude",
-    "description": "iiNet 已退出邮箱业务，iinet.net.au 地址转移到了 The Messaging Company。哪些仍可通过 IMAP 连接到 Claude，哪些已被永久删除。"
+    "description": "iiNet 已退出邮箱业务，iinet.net.au 地址转给了 The Messaging Company，没有选择加入的地址已被删除且无法恢复。本页说明你的邮箱现在位于哪台服务器，以及保留下来的地址怎样通过 IMAP 连接到 Claude。"
   },
   "hero": {
     "eyebrow": "iiNet 邮箱 + AI",

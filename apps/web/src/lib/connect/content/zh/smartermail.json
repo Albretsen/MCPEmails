@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "SmarterMail 接入 Claude：IMAP 绑定与 IDS 封锁",
-    "description": "通过 993 端口的 IMAP 将 SmarterMail 邮箱连接到 Claude、Cursor 和 ChatGPT。绑定在哪里设置端口加密，以及 IDS 规则如何封锁重复连接的客户端。"
+    "description": "SmarterMail 邮箱连接 Claude、Cursor 和 ChatGPT 之前要查几处设置：Bindings 决定 993 端口和加密方式，邮箱的 Service Access 要启用 IMAP，IDS 规则不能封锁发起连接的地址。"
   },
   "hero": {
     "eyebrow": "SmarterMail + AI",

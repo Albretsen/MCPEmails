@@ -1,7 +1,7 @@
 const translation = {
   title: '把多个 Gmail 账户连接到 Claude 和 ChatGPT',
   description:
-    '用 Add another account 把多个 Gmail 账户连接到 Claude。说明 Claude 自带连接器何时够用，以及何时更适合用一个 MCP 连接器接入所有邮箱。',
+    '多个 Gmail 账户可以同时连接到 Claude：在 Customize 里打开 Gmail，选择 Add another account。文章说明自带连接器什么时候够用，什么时候更适合用一个 MCP 连接器连接所有邮箱。',
   coverAlt:
     '多个工作和个人邮箱账户通过一个 MCP 连接器接入 Claude 和 ChatGPT',
   content: `**可以，你能把多个 Gmail 账户连接到 Claude。** 自 2026 年 12 月 16 日起，Claude 自带的 Gmail 连接器支持多个 Google 账户：在 **Customize** 中打开 **Gmail**，选择 **Add another account**（添加另一个账户）。ChatGPT 的 Gmail 插件从 2026 年 8 月起也能这样做。如果你的每个邮箱都是 Gmail 账户，这就够了。

@@ -1,7 +1,7 @@
 const translation = {
   title: '将 Claude 连接到任意邮箱：iCloud、Apple Mail、Yahoo 与 IMAP',
   description:
-    '如何通过 MCP 将 Claude 连接到 iCloud、Yahoo、Outlook 或任意 IMAP 收件箱，包括你在 Apple Mail 中阅读的账户。约两分钟，无需代码，不存储任何邮件。',
+    '把 Claude 连接到 iCloud、Yahoo 或任意 IMAP 邮箱，包括你在 Apple Mail 里读的账户：在 MCPEmails 连好邮箱，再到 Claude 的 Customize → Connectors 添加。约两分钟，不用写代码。',
   coverAlt:
     '使用 MCPEmails 将 Claude 连接到 Gmail、Outlook、iCloud、Fastmail、Yahoo、Zoho 和 IMAP 邮箱',
   content: `要将 Claude 连接到你的邮箱，先把邮箱连接到 MCPEmails（只需一次），再用一个按钮把 MCPEmails 添加到 Claude 并登录。它支持 iCloud、Yahoo、Outlook、Gmail、Fastmail、Zoho 和其他任意 IMAP 邮箱，包括你在 Apple Mail 中阅读的账户。Claude 自带的连接器覆盖 Gmail 和 Microsoft 365；MCPEmails 补上其他邮箱服务商，让多个邮箱在同一个对话中使用，还可以要求发送前先经你批准。

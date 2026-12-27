@@ -1,7 +1,7 @@
 const translation = {
   title: '给你的 AI 智能体一个收件箱：通过 MCP 收发邮件的实用指南',
   description:
-    '把邮件接入 AI 智能体，比看上去要难得多——而 Model Context Protocol 如何把 Gmail、Outlook 和 IMAP 变成一个安全、可被智能体真正调用的统一端点。',
+    '给 AI 智能体一个真实的邮箱为什么比看上去难：各家服务商的认证方式不同，凭据又不能出现在提示词和日志里。这篇指南讲 Model Context Protocol 怎样把 Gmail、Outlook 和 IMAP 变成智能体可以调用的同一个端点。',
   coverAlt: '给你的 AI 智能体一个收件箱 — MCPEmails',
   content: `大多数“AI 邮件”演示都止步于一张截图：智能体起草一封回复，大家鼓掌，然后没人去问那个尴尬的问题——**模型究竟是怎样真正连上一个真实收件箱的**？要做到跨服务商、安全无虞，还不用你把应用专用密码粘到提示词里。
 

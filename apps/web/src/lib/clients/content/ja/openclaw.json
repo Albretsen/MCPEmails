@@ -18,7 +18,7 @@
   ],
   "meta": {
     "title": "OpenClawにメールを接続：リモートMCPサーバーの設定",
-    "description": "OpenClawのエージェントに本物の受信トレイを。OAuth付きのStreamable HTTP MCPサーバーを1つ追加して一度ログインすれば、メールの閲覧、検索、下書き、送信ができます。"
+    "description": "OpenClawにメールを接続する方法。openclaw mcp addでStreamable HTTPのMCPサーバーをOAuth付きで追加し、openclaw mcp loginで一度ログインすれば、エージェントがメールを閲覧、検索、送信できます。"
   },
   "hero": {
     "eyebrow": "OpenClaw + メール",

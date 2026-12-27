@@ -1,7 +1,7 @@
 const translation = {
   title: 'Claude 邮件签名：自动签署，每次发送都生效',
   description:
-    '为每个收件箱设置一次签名，Claude 就会自动为它发送的每封邮件签名，支持 Gmail、Outlook、Fastmail、iCloud 及任意 IMAP 账户。',
+    '给 Claude 发出的邮件加上签名：每个邮箱设置一次，之后的新邮件、回复和转发都会自动带上，Gmail、Outlook、iCloud 和任意 IMAP 邮箱都适用。可以在控制台编辑，也可以让 Claude 用 signature_set 修改。',
   coverAlt:
     'Claude 的邮件签名：为每个收件箱设置一次签名，Claude 就会在所有服务商上为它发送的每条消息签名',
   content: `当 Claude 替你发邮件时，它应该看起来就像是你本人发的。这也包括落款：你的姓名、你的头衔、你的公司信息、那个指向你预约页面的链接。在此之前，你要么得在每条指令里手写签名，要么只能接受结尾略显突兀的邮件。今天这一切改变了：**MCPEmails 现在会自动为 Claude 发送的每条消息加上你的签名。**

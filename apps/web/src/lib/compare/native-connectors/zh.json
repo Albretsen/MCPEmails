@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Claude 和 ChatGPT 的邮箱连接器与 MCP 服务器对比",
-    "description": "Claude 和 ChatGPT 内置邮箱连接器、Fastmail 和 Zoho 自家 MCP 服务器能做什么，与 MCPEmails 的对比。每条信息都注明来源和日期。"
+    "description": "Claude 和 ChatGPT 内置邮箱连接器、Fastmail 和 Zoho 自家 MCP 服务器与 MCPEmails 逐项对比：能连接哪些邮箱、能否定时发送和发送前审批、能在哪些 AI 应用中使用。每条信息都注明来源和核实日期。"
   },
   "hero": {
     "eyebrow": "内置连接器与 MCP",

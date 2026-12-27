@@ -1,7 +1,7 @@
 const translation = {
   title: 'Yahoo Mail（yahoo.com）をChatGPTとClaudeに接続する方法',
   description:
-    'ChatGPTにもClaudeにもYahoo Mailのコネクタはありません。Yahooのアプリ パスワードとMCPのURL 1つでYahoo Mailを両方に接続し、AIにメールの閲覧、検索、送信、整理を任せる手順です。Yahoo! JAPANのYahoo!メールは別サービスで、専用ページがあります。',
+    'Yahoo Mail（yahoo.com）をChatGPTとClaudeに接続する手順。どちらにもコネクタはないため、Yahooのアプリ パスワードとMCPのURL 1つで接続します。Yahoo! JAPANのYahoo!メールは別サービスです。',
   coverAlt: 'MCPEmailsを通じてChatGPTとClaudeに接続したYahoo Mail',
   content: `ChatGPTは単体ではYahoo Mailを読めず、Claudeも同じです。ChatGPTのメールプラグインが対応するのはGmail、Outlook、iCloud Mail、Claudeのコネクタが対応するのはGmailと職場のMicrosoft 365アカウントです。Yahoo Mailをどちらかに接続するには、メールボックスの前段にMCPサーバーを置きます。MCPEmailsなら、Yahooのアプリ パスワードとURL 1つで済み、同じYahooの受信トレイをChatGPT、Claude、その他のAIアプリから使えるようになります。
 

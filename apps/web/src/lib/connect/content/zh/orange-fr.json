@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "Orange 邮箱 IMAP 设置与 Claude MCP 接入",
-    "description": "通过 imap.orange.fr:993 将 Orange.fr 邮箱连接到 Claude 及任意 MCP 客户端。须先开启 POP/IMAP 访问，Orange 还会提供一个专用密码。"
+    "description": "Orange 邮箱出于安全原因关闭了 POP 和 IMAP 访问，要先在网页邮箱的 Sécurité 里开启，否则被拒绝时看起来像密码错误。登录用 Espace client 里的专用密码，服务器是 imap.orange.fr:993。"
   },
   "hero": {
     "eyebrow": "Orange + AI",

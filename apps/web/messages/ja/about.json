@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "MCPEmailsとAsgeir Albretsenについて",
-    "description": "MCPEmailsは、ノルウェーのベルゲンに住むソフトウェア開発者Asgeir Albretsenが開発し、運営しています。1人の人間、登記されたノルウェーの会社、そしてオープンソースのコードです。"
+    "description": "MCPEmailsを運営しているのは、ノルウェーのベルゲンに住むソフトウェア開発者Asgeir Albretsenです。登記されたノルウェーの会社Albretsen ASが運営し、サーバーのコードはAGPL-3.0でGitHubに公開しています。"
   },
   "hero": {
     "eyebrow": "運営者について",

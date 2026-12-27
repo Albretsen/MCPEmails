@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "IceWarp 连接 Claude：IMAP 服务端口与 MCP 访问",
-    "description": "通过端口 993 的 IMAP 将 IceWarp 邮箱连接到 Claude、Cursor 和 ChatGPT。IMAP 服务在管理控制台中的位置，以及 Mailbox Type 陷阱。"
+    "description": "IceWarp 邮箱通过端口 993 的 IMAP 连接到 Claude、Cursor 和 ChatGPT。本页说明管理控制台里 IMAP 服务和 TLS 证书在哪个节点下，以及添加邮箱前为什么要先检查账户的 Mailbox Type 设置。"
   },
   "hero": {
     "eyebrow": "IceWarp + AI",

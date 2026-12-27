@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "在 Claude 中使用 OptusNet 邮箱：到底变了什么",
-    "description": "通过 IMAP（mail.optusnet.com.au:993）将 OptusNet 邮箱连接到 Claude 及任意 MCP 客户端。Optus 并未关闭邮箱服务，但在 2025 年更换了套餐。"
+    "description": "OptusNet 邮箱没有关闭，只是在 2025 年转入了新套餐和新条款，并停止接受新注册。收信和发信都用 mail.optusnet.com.au，IMAP 端口 993，用完整地址和邮箱密码登录，就能把现有邮箱连接到 Claude。"
   },
   "hero": {
     "eyebrow": "OptusNet 邮箱 + AI",

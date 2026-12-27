@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "通过 IMAP 将 Riseup 邮箱连接到 Claude",
-    "description": "通过 IMAP（mail.riseup.net:993）将 Riseup 邮箱连接到 Claude、Cursor 或任意 MCP 客户端。用账户名登录，而不是完整的 riseup.net 地址。"
+    "description": "Riseup 邮箱登录时只填账户名，不带 @riseup.net，登录成败就取决于这一点。IMAP 和 SMTP 都在 mail.riseup.net，端口是 993 和 465，用 Riseup 账户密码就能把邮箱连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "Riseup + AI",

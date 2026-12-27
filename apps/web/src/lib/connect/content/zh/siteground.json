@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "SiteGround MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 SiteGround 邮箱的 MCP 服务器。通过 IMAP（993 端口）将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "SiteGround 已停用 cPanel，邮箱设置在 Site Tools 的 Email、Accounts、Mail Configuration 里，要切到 Manual Settings 标签才看得到。用其中的主机名和 993 端口连接 Claude。"
   },
   "hero": {
     "eyebrow": "SiteGround + AI",

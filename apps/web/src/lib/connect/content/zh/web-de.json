@@ -16,7 +16,7 @@
   },
   "meta": {
     "title": "将 WEB.DE 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 IMAP（imap.web.de:993）将 WEB.DE 连接到 Claude、Cursor 及任意 MCP 客户端。POP3 和 IMAP 访问默认关闭，必须先开启。"
+    "description": "WEB.DE 邮箱要连接 Claude 或 Cursor，先在邮件设置里开启 POP3/IMAP 访问；一段时间没有连接，WEB.DE 还会再次关闭它。服务器是 imap.web.de，端口 993，密码被拒绝时改用 App-Passwort。"
   },
   "hero": {
     "eyebrow": "WEB.DE + AI",

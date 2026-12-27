@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "自托管开源的邮件 MCP 服务器",
-    "description": "在自己的基础设施上运行开源的 MCPEmails 服务器，支持 IMAP 和 SMTP。加密密钥由你保管，邮件实时读取，邮箱内容从不存储。"
+    "description": "自托管开源的 MCPEmails 邮件 MCP 服务器：代码以 AGPL-3.0 公开，一条命令就能在自己的机器上跑起整套服务，连接 IMAP 和 SMTP 邮箱。加密密钥只由你保管，邮件实时读取，邮箱内容从不存储。"
   },
   "hero": {
     "eyebrow": "开源，AGPL-3.0",
