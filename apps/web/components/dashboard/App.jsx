@@ -24,7 +24,7 @@ import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
 import { parseConnectEntryPoint } from '@/lib/analytics/connect-entry-point.mjs';
 import { CheckoutSuccessPanel } from './CheckoutSuccessPanel';
 import { CheckoutCancelFeedback } from './CheckoutCancelFeedback';
-import { CheckoutReturnPassCard, PassEndingBanner } from './PersonalPass';
+import { ChinaWallets, CheckoutReturnPassCard, PassEndingBanner, useChinaWallets } from './PersonalPass';
 import { PriceCurrencyProvider } from './price-currency';
 import { FinishSetupLink } from './OnboardingEntry';
 import { WelcomeChecklist } from './WelcomeChecklist';
@@ -162,8 +162,10 @@ export function DashboardApp(props) {
     <ToastProvider>
       <DashboardDataProvider workspaceId={props.workspace?.id ?? null}>
         <DashboardDesign.Provider value={props.airDashboard === true}>
-          <PriceCurrencyProvider value={props.priceCurrency === 'eur' ? 'eur' : 'usd'}>
-            <DashboardInner {...props} />
+          <PriceCurrencyProvider value={props.priceCurrency}>
+            <ChinaWallets.Provider value={props.chinaWallets ?? null}>
+              <DashboardInner {...props} />
+            </ChinaWallets.Provider>
           </PriceCurrencyProvider>
         </DashboardDesign.Provider>
       </DashboardDataProvider>
@@ -559,6 +561,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
   // Which plan the abandoned checkout was for. Only a Personal one can show the
   // 3-month pass card (treatment arm only; see PersonalPass.jsx).
   const [cancelledPlan, setCancelledPlan] = useState(null);
+  const chinaWallets = useChinaWallets();
   const [onboardingClient, setOnboardingClient] = useState(returnedOnboardingClient);
   const [postConnectGuide, setPostConnectGuide] = useState(null);
   const [guideResumeKey, setGuideResumeKey] = useState(0);
@@ -1810,7 +1813,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         />
         {/* The /onboarding flow, not finished yet: a way back (OnboardingEntry.jsx). */}
         <FinishSetupLink onboarding={serverWorkspace?.onboarding} />
-        {cancelledPlan === 'personal' && (
+        {(cancelledPlan === 'personal' || (cancelledPlan && chinaWallets)) && (
           <CheckoutReturnPassCard
             workspaceId={workspace?.id}
             stripePrices={stripePrices}
@@ -1844,7 +1847,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           welcomeVisible,
         ]} isOwner={serverWorkspace?.isOwner === true} onGoToInvite={() => setRoute("invite")} flowB={serverWorkspace?.flowB ?? null} onGoToUsage={() => setRoute("usage")} welcomeActive={welcomeVisible} welcome={<WelcomeChecklist key={workspace?.id ?? ''} initialFacts={serverWorkspace?.welcome} workspaceId={workspace?.id ?? ''} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} workspaceName={workspace?.displayName ?? ''} userRole={userRole} currentUserId={user?.id ?? null} inboxes={inboxes} mcpUrl={mcpUrl} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onVisibilityChanged={onInboxVisibilityChanged} onVisibleChange={setWelcomeVisible} onFirstCall={onWelcomeFirstCall} />} />}
         </>}
-        {route === "inboxes"  && <InboxesPage repairId={repairId} taskView={taskView} inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={taskView && !workspace?.proFeatures?.allowed ? null : workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={taskView ? null : () => setRoute("keys")} onContactSupport={taskView ? null : openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
+        {route === "inboxes"  && <InboxesPage repairId={repairId} taskView={taskView} workspaceId={workspace?.id} inboxes={inboxes} planLimits={planLimits} stripePrices={stripePrices} businessShaped={businessShaped} onConnect={openConnect} onRemove={onRemoveInbox} onSwapParked={onSwapParkedInbox} onReconnect={onReconnectInbox} onCheck={onCheckInbox} onSaveSignature={onSaveSignature} onSaveSenderName={onSaveSenderName} onSaveDraftEditorHidden={onSaveDraftEditorHidden} onConnectionChanged={onInboxConnectionChanged} draftEditorRolledOut={workspace?.draftEditorEnabled === true} draftEditorWorkspaceHidden={workspace?.draftEditorHidden === true} chatConfirmRolledOut={workspace?.chatConfirmEnabled === true} proFeatures={taskView && !workspace?.proFeatures?.allowed ? null : workspace?.proFeatures ?? null} userRole={userRole} onGoToKeys={taskView ? null : () => setRoute("keys")} onContactSupport={taskView ? null : openHelpFromConnect} hiddenInboxes={hiddenInboxes} currentUserId={user?.id ?? null} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} showVisibilityControl={workspace?.plan === 'pro' || members.length > 1} multiMember={members.length > 1} onVisibilityChanged={(id, visibility) => setInboxes(xs => xs.map(x => (x.id === id ? { ...x, visibility } : x)))} />}
         {route === "keys"     && <KeysPage taskView={taskView} keys={keys} workspaceId={workspace?.id} inboxes={inboxes} mcpUrl={mcpUrl} onCreate={onCreateKey} onKeyCreated={onKeyCreated} onRevoke={onRevokeKey} onUpdate={onUpdateKey} userRole={userRole} currentUserId={user?.id} members={members} />}
         {route === "members"  && <MembersPage taskView={taskView} billingWorkspaceId={!taskView && workspace?.plan === 'pro' ? workspace.id : null} members={members} pendingInvites={pendingInvites} planLimits={planLimits} userRole={userRole} currentUserId={user?.id} workspaceName={workspace?.displayName ?? workspace?.display_name ?? workspace?.slug ?? ''} onInvite={onInviteMember} onCancelInvite={onCancelInvite} onResendInvite={onResendInvite} onRemove={onRemoveMember} onChangeRole={onChangeRole} onLeave={onLeaveWorkspace} onTransferOwnership={onTransferOwnership} inboxes={inboxes} mailboxAccess={mailboxAccess} personalCounts={personalCounts} myInboxAccess={serverWorkspace?.myInboxAccess ?? {}} onSaveMailboxAccess={onSaveMailboxAccess} onMakeMailboxPersonal={onMakeMailboxPersonal} onCopyInviteLink={onCopyInviteLink} />}
         {!taskView && <>
@@ -1906,6 +1909,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
       {showConnect && (!taskView || route === "inboxes") && (
         <ConnectModal
           taskView={taskView}
+          workspaceId={workspace?.id}
           reconnect={reconnectInbox}
           onClose={() => { setShowConnect(false); setReconnectInbox(null); setConnectPreselect(null); setConnectEntry(null); setConnectNotice(null); }}
           returnNotice={reconnectInbox == null ? connectNotice : null}

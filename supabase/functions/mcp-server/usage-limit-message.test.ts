@@ -13,11 +13,11 @@
 // Run: deno test supabase/functions/mcp-server/
 // ---------------------------------------------------------------------------
 
+import { loadPersonalPrice, personalPrice, PERSONAL_PRICE_USD, priceCurrencyFor } from "./plan-price.ts";
 import {
   buildUsageLimitText,
   FREE_ACTION_GRACE_DAYS,
   FREE_CAP_UPGRADE_PATH,
-  FREE_CAP_UPGRADE_PRICE,
   freeCapUpgradeUrl,
   PLAN_DISPLAY_NAMES,
   USAGE_LIMIT_SUPPORT_EMAIL,
@@ -146,10 +146,10 @@ Deno.test("Free says what keeps working", () => {
 Deno.test("Free carries the upgrade URL with its funnel tag and the price", () => {
   const text = buildUsageLimitText("free", FREE_ALLOWANCE, FREE_ALLOWANCE, RESET, ORIGIN);
   assertIncludes(text, `${ORIGIN}${FREE_CAP_UPGRADE_PATH}`, "upgrade link on the passed origin");
-  assertIncludes(text, FREE_CAP_UPGRADE_PRICE, "the price is stated, not left to be discovered");
+  assertIncludes(text, PERSONAL_PRICE_USD.monthly, "the price is stated, not left to be discovered");
   // Personal is $9 a month since 2026-09-29. apps/web's personal-price-copy
   // test pins this constant to PLANS.personal.monthlyPriceCents.
-  assert(FREE_CAP_UPGRADE_PRICE === "$9 per month", "the quoted price is Personal's monthly price");
+  assert(PERSONAL_PRICE_USD.monthly === "$9 per month", "the quoted price is Personal's monthly price");
   assertIncludes(text, "Personal plan removes the monthly cap", "the true remedy is named as a fact");
   assert(FREE_CAP_UPGRADE_PATH.includes("from=usage_cap"), "the funnel tag tells this door apart");
   assert(freeCapUpgradeUrl("https://x.test") === "https://x.test/pricing?from=usage_cap", "helper builds the same URL");
@@ -170,7 +170,7 @@ Deno.test("directory wording explains the Free limit without a price, a plan to 
   assertIncludes(text, `${ORIGIN}/dashboard/usage`, "the meter link is kept");
   assertIncludes(text, `${plansInfoUrl(ORIGIN)}.`, "one informational link to the plans page");
   assert(plansInfoUrl("https://x.test") === "https://x.test/pricing", "the plans link carries no funnel tag");
-  for (const phrase of [FREE_CAP_UPGRADE_PRICE, "$", "per month", "upgrade", "Personal", "removes the monthly cap", "from=usage_cap"]) {
+  for (const phrase of [PERSONAL_PRICE_USD.monthly, "$", "per month", "upgrade", "Personal", "removes the monthly cap", "from=usage_cap"]) {
     assert(!text.toLowerCase().includes(phrase.toLowerCase()), `directory wording must not contain "${phrase}"`);
   }
 });
@@ -219,7 +219,7 @@ Deno.test("checkout wording leads with the numbers and carries the link and its 
   assertIncludes(text, CHECKOUT.url, "the link");
   assertIncludes(text, "for the next 30 minutes", "its lifetime");
   assertIncludes(text, "signs nobody in", "says what the link does not do");
-  assertIncludes(text, FREE_CAP_UPGRADE_PRICE, "the price");
+  assertIncludes(text, PERSONAL_PRICE_USD.monthly, "the price");
   assertIncludes(text, "Personal plan removes the monthly cap", "the remedy as a fact");
   assertIncludes(text, "the same request succeeds", "what happens after paying");
   assertIncludes(text, `${plansInfoUrl(ORIGIN)}.`, "all plans");
@@ -300,7 +300,7 @@ Deno.test("paid plans read as fair use with a human to talk to, not an upsell", 
     assertIncludes(text.toLowerCase(), "safeguard", `${plan}: framed as a safeguard`);
     assertIncludes(text.toLowerCase(), "set far above", `${plan}: the ceiling is described as far above normal use`);
     const lower = text.toLowerCase();
-    const personalPrice = FREE_CAP_UPGRADE_PRICE.split(" ")[0];
+    const personalPrice = PERSONAL_PRICE_USD.monthly.split(" ")[0];
     for (const phrase of ["upgrade", "/pricing", "more actions", "higher plan", "paid plan", "buy", personalPrice]) {
       assert(!lower.includes(phrase), `${plan}: message must not sell anything: found ${JSON.stringify(phrase)}`);
     }
@@ -362,4 +362,27 @@ Deno.test("annual savings never appear for directory clients or paid ceilings", 
     const control = buildUsageLimitText(plan, 150, 150, RESET, ORIGIN, wording, CHECKOUT);
     assert(buildUsageLimitText(plan, 150, 150, RESET, ORIGIN, wording, CHECKOUT, true) === control, "unchanged refusal");
   }
+});
+
+Deno.test("the Free refusal quotes the owner's currency, and dollars when the country is unknown", async () => {
+  const cases: Array<[string | null, string]> = [
+    ["DE", "€9 per month or €86.40 per year. Paying yearly saves €21.60 (20%)"],
+    ["SE", "€9 per month or €86.40 per year. Paying yearly saves €21.60 (20%)"],
+    ["BR", "R$49 per month or R$469 per year. Paying yearly saves R$119 (20%)"],
+    ["JP", "¥1,480 per month or ¥14,200 per year. Paying yearly saves ¥3,560 (20%)"],
+    ["IN", "₹499 per month or ₹4,799 per year. Paying yearly saves ₹1,189 (20%)"],
+    ["US", "$9 per month or $86.40 per year. Paying yearly saves $21.60 (20%)"],
+    ["GB", "$9 per month"],
+    [null, "$9 per month"],
+  ];
+  for (const [country, expected] of cases) {
+    const price = await loadPersonalPrice(() => Promise.resolve(country), false);
+    const text = buildUsageLimitText("free", 150, 150, "2027-01-01T00:00:00Z", ORIGIN, "standard", null, true, price);
+    assertIncludes(text, expected, String(country));
+  }
+  assert(priceCurrencyFor(" in ") === "INR", "the code is normalised");
+  assert((await loadPersonalPrice(() => Promise.reject(new Error("down")), false)).monthly === "$9 per month", "failed read");
+  assert((await loadPersonalPrice(() => Promise.resolve("DE"), true)).monthly === "$9 per month", "kill switch");
+  const directory = buildUsageLimitText("free", 150, 150, "2027-01-01T00:00:00Z", ORIGIN, "directory", null, true, personalPrice("EUR"));
+  assert(!directory.includes("€"), "directory wording names no price in any currency");
 });

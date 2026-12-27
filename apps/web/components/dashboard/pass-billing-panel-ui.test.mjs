@@ -15,7 +15,7 @@ import { installDom, mount } from '../../scripts/test-dom.mjs';
 installDom();
 
 const { NextIntlClientProvider } = await import('next-intl');
-const { PassBillingPanel } = await import('./PersonalPass.jsx');
+const { ChinaWallets, PassBillingPanel } = await import('./PersonalPass.jsx');
 const { PriceCurrencyProvider } = await import('./price-currency.jsx');
 const en = (await import('../../messages/en/dashboard.json', { with: { type: 'json' } })).default;
 const nb = (await import('../../messages/nb/dashboard.json', { with: { type: 'json' } })).default;
@@ -34,17 +34,25 @@ function state(overrides = {}) {
   };
 }
 
-async function render(t, passState, { locale = 'en', messages = en, currency = 'usd' } = {}) {
+async function render(t, passState, { locale = 'en', messages = en, china = null, currency = 'usd' } = {}) {
   const calls = [];
   const view = await mount(
     createElement(
       NextIntlClientProvider,
       { locale, messages: { dashboard: messages } },
-      createElement(PriceCurrencyProvider, { value: currency }, createElement(PassBillingPanel, {
-        passState,
-        stripePrices: null,
-        onSubscribe: (planId, interval) => calls.push(`${planId}:${interval}`),
-      })),
+      createElement(
+        PriceCurrencyProvider,
+        { value: currency },
+        createElement(
+          ChinaWallets.Provider,
+          { value: china },
+          createElement(PassBillingPanel, {
+            passState,
+            stripePrices: null,
+            onSubscribe: (planId, interval) => calls.push(`${planId}:${interval}`),
+          }),
+        ),
+      ),
     ),
   );
   t.after(() => view.unmount());
@@ -86,8 +94,57 @@ test('the opening line renders in Norwegian', async (t) => {
   assert.equal(line.startsWith('Månedlig kan velges fra'), true, line);
 });
 
-test('euro: the plans are in euros and the pass stays in dollars, as it is sold', async (t) => {
-  const { view } = await render(t, state({ canAddPass: true }), { currency: 'eur' });
+test('another pass: the ordinary checkout, or in mainland China the one with the wallets', async (t) => {
+  const texts = en.billing.pass;
+  const another = async (china, currency) => {
+    const { view } = await render(t, state({ canAddPass: true }), { china, currency });
+    const link = view.container.querySelector('a[href*="product=personal_pass_3m"]');
+    return { href: link.getAttribute('href'), label: link.textContent, line: link.parentElement.textContent };
+  };
+
+  const ordinary = await another(null);
+  assert.equal(ordinary.href, '/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder');
+  assert.equal(ordinary.label, texts.another.replace('{price}', '$29'));
+  assert.equal(ordinary.line.includes(texts.walletsAnother), false);
+  // The switch on, seen from elsewhere: the same line.
+  assert.deepEqual(await another({ mode: 'cny', mainland: false }), ordinary);
+
+  const wallet = '/api/stripe/checkout/start?product=personal_pass_3m&arm=china&from=pass_reminder&tz=Asia%2FShanghai';
+  const cny = await another({ mode: 'cny', mainland: true });
+  assert.equal(cny.href, wallet);
+  assert.equal(cny.label, texts.another.replace('{price}', 'CN¥199'));
+  assert.equal(cny.line.endsWith(` ${texts.walletsAnotherCny}`), true, cny.line);
+  const usd = await another({ mode: 'usd', mainland: true });
+  assert.equal(usd.href, wallet);
+  assert.equal(usd.label, texts.another.replace('{price}', '$29'));
+  assert.equal(usd.line.endsWith(` ${texts.walletsAnother}`), true, usd.line);
+  // wechat is the cny line without Alipay.
+  const wechat = await another({ mode: 'wechat', mainland: true });
+  assert.deepEqual([wechat.href, wechat.label], [cny.href, cny.label]);
+  assert.equal(wechat.line.endsWith(` ${texts.walletsAnotherWechat}`), true, wechat.line);
+  assert.equal(/alipay/i.test(wechat.line), false, wechat.line);
+
+  // The wallet checkout keeps its price wherever a VPN ends, and so does the line.
+  const euro = { currency: 'eur', amounts: null, pass: { minor: 2900, currency: 'eur' } };
+  const yen = { currency: 'jpy', amounts: [[900, 1480], [8640, 14200]], pass: { minor: 4680, currency: 'jpy' } };
+  for (const currency of [euro, yen]) {
+    assert.equal((await another({ mode: 'usd', mainland: true }, currency)).label, usd.label);
+    assert.equal((await another({ mode: 'wechat', mainland: true }, currency)).label, wechat.label);
+  }
+});
+
+test('the pass follows the currency its own price is sold in', async (t) => {
+  const pass = { minor: 2900, currency: 'eur' };
+  const { view } = await render(t, state({ canAddPass: true }), { currency: { currency: 'eur', amounts: null, pass } });
   assert.match(buttons(view)[0], /€86\.40/);
-  assert.match(view.container.textContent, /\$29/);
+  assert.match(view.container.textContent, /€29/);
+  assert.doesNotMatch(view.container.textContent, /\$/);
+
+  const yen = { currency: 'jpy', amounts: [[900, 1480], [8640, 14200]], pass: { minor: 4680, currency: 'jpy' } };
+  const japan = (await render(t, state({ canAddPass: true }), { currency: yen })).view;
+  assert.match(buttons(japan)[0], /¥14,200/);
+  assert.match(japan.container.textContent, /¥4,680/);
+
+  const noEuroPass = (await render(t, state({ canAddPass: true }), { currency: { currency: 'eur', amounts: null, pass: null } })).view;
+  assert.match(noEuroPass.container.textContent, /\$29/, 'a pass with no euro price is sold in dollars');
 });

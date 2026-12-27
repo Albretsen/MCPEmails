@@ -22,6 +22,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
+import { SearchParamsContext } from 'next/dist/shared/lib/hooks-client-context.shared-runtime.js';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
 installDom();
@@ -93,6 +94,9 @@ async function renderInboxes(t, {
   route = 'inboxes',
   overviewStats = {},
   inboxPatch = null,
+  chinaWallets = undefined,
+  passOffer = {},
+  search = '',
   priceCurrency = undefined,
   extra = {},
 }) {
@@ -100,13 +104,14 @@ async function renderInboxes(t, {
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init = {}) => {
     requests.push({ url: String(url), method: init.method ?? 'GET', body: init.body ?? null });
-    return { ok: true, status: 200, json: async () => ({}) };
+    return { ok: true, status: 200, json: async () => (String(url) === '/api/billing/pass-offer' ? passOffer : {}) };
   };
 
-  const view = await mount(createElement(AppLocaleProvider, null,
+  const view = await mount(createElement(SearchParamsContext.Provider, { value: new URLSearchParams(search) }, createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       taskView,
       airDashboard,
+      chinaWallets,
       initialRoute: route,
       user: { displayName: 'Ada', email: userEmail, initials: 'A', id: 'u-0001' },
       workspace: {
@@ -135,7 +140,7 @@ async function renderInboxes(t, {
       members: [],
       pendingInvites: [],
       ...extra,
-    })));
+    }))));
 
   t.after(async () => {
     await view.unmount();
@@ -144,6 +149,8 @@ async function renderInboxes(t, {
 
   return {
     ...view,
+    /** The raw bodies of the pass questions the page asked the server. */
+    passQuestions: () => requests.filter(r => r.url === '/api/billing/pass-offer').map(r => r.body),
     beacons: () => requests.filter(r => r.url === '/api/analytics/paywall'),
     promptBeacons: () => requests
       .filter(r => r.url === '/api/analytics/multi-inbox-prompt')
@@ -740,9 +747,144 @@ test('handoff offers mobile setup and keeps advanced connect below the cap', asy
 });
 
 // ===========================================================================
+// Mainland China: the 3-month pass with Alipay and WeChat Pay, below the
+// subscriptions (src/lib/stripe/china-wallets.ts, PersonalPass.jsx)
+// ===========================================================================
+
+const WALLET_OFFER = { show: true, arm: 'china', endsAt: '2027-03-26T12:00:00.000Z', wallets: 'cny' };
+const walletHref = surface => `/api/stripe/checkout/start?product=personal_pass_3m&arm=china&from=${surface}&tz=Asia%2FShanghai`;
+const passLine = (root, surface) => root.querySelector(`[data-pass-offer="${surface}"]`);
+const question = (surface, extra = {}) => JSON.stringify({ surface, workspaceId: WORKSPACE_ID, ...extra });
+
+function inZone(t, zone) {
+  const before = process.env.TZ;
+  process.env.TZ = zone;
+  t.after(() => {
+    if (before === undefined) delete process.env.TZ;
+    else process.env.TZ = before;
+  });
+}
+
+test('China, switch off: a browser in Shanghai asks nothing at the inbox cap and is shown nothing', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const view = await renderInboxes(t, { addresses: ['ada@gmail.com'], passOffer: WALLET_OFFER });
+  await openConnectModal(view);
+  assert.deepEqual(view.passQuestions(), []);
+  assert.equal(view.container.querySelector('[data-pass-offer]') === null, true);
+});
+
+test('China, switch on: the notice and the dialog offer the pass, after the subscriptions', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  for (const address of ['ada@gmail.com', 'info@acme.example']) {
+    const view = await renderInboxes(t, {
+      addresses: [address], chinaWallets: { mode: 'cny', mainland: false }, passOffer: WALLET_OFFER,
+    });
+    // One question, and it already says where the browser is.
+    assert.deepEqual(view.passQuestions(), [question('inbox_cap', { timeZone: 'Asia/Shanghai' })]);
+    const offers = buyButtons(view.container);
+    const onPage = passLine(view.container, 'inbox_cap');
+    assert.ok(onPage !== null);
+    const lastButton = [...view.container.querySelectorAll('a[data-cap-offer-plan]')].at(-1);
+    assert.equal(Boolean(lastButton.compareDocumentPosition(onPage) & 4), true, 'below the buy buttons');
+
+    await openConnectModal(view);
+    const inModal = passLine(modalOf(view), 'inbox_cap');
+    for (const line of [onPage, inModal]) {
+      assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOfferCny.replace('{price}', 'CN¥199')), line.textContent);
+      assert.equal(line.querySelector('a').getAttribute('href'), walletHref('inbox_cap'));
+      assert.equal(line.textContent.includes('$'), false);
+    }
+    // The subscriptions are what they are for everyone.
+    assert.deepEqual(buyButtons(modalOf(view)).map(b => b.href), offers.map(b => b.href));
+  }
+});
+
+test('China, switch on: Billing shows the pass under the plan cards, at no cap at all', async (t) => {
+  inZone(t, 'Asia/Urumqi');
+  const view = await renderInboxes(t, {
+    addresses: [], route: 'settings', chinaWallets: { mode: 'usd', mainland: false }, passOffer: { ...WALLET_OFFER, wallets: 'usd' },
+  });
+  assert.deepEqual(view.passQuestions(), [question('cap_banner', { timeZone: 'Asia/Urumqi' })]);
+  const line = passLine(view.container, 'cap_banner');
+  assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOffer.replace('{price}', '$29')), line.textContent);
+  assert.equal(line.querySelector('a').getAttribute('href'), walletHref('cap_banner'));
+  const cards = [...view.container.querySelectorAll('.billing-plan')];
+  assert.ok(cards.length > 1);
+  assert.equal(cards.every(card => Boolean(card.compareDocumentPosition(line) & 4)), true, 'below every plan');
+
+  // Behind a VPN that ends in the EU the plans are in euro, the wallet checkout is not.
+  for (const [mode, price] of [['usd', '$29'], ['wechat', 'CN¥199']]) {
+    const abroad = await renderInboxes(t, {
+      addresses: [], route: 'settings', priceCurrency: EURO, chinaWallets: { mode, mainland: false }, passOffer: { ...WALLET_OFFER, wallets: mode },
+    });
+    const offer = passLine(abroad.container, 'cap_banner');
+    assert.equal(offer.querySelector('a').textContent, dashboard.billing.pass.offerCta.replace('{price}', price));
+    assert.equal(offer.textContent.includes('€'), false, offer.textContent);
+    assert.ok(abroad.container.textContent.includes('€'), 'the subscriptions are in euro');
+  }
+});
+
+test('China, wechat: every offer says WeChat Pay and CN¥199, and nothing on the page says Alipay', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const wechat = { chinaWallets: { mode: 'wechat', mainland: false }, passOffer: { ...WALLET_OFFER, wallets: 'wechat' } };
+  const inboxes = await renderInboxes(t, { addresses: ['ada@gmail.com'], ...wechat });
+  await openConnectModal(inboxes);
+  const billing = await renderInboxes(t, { addresses: [], route: 'settings', ...wechat });
+  const returned = await renderInboxes(t, {
+    addresses: ['ada@gmail.com'], route: 'overview', search: 'checkout=cancelled&plan=solo', ...wechat,
+  });
+  for (const [root, surface] of [
+    [inboxes.container, 'inbox_cap'],
+    [modalOf(inboxes), 'inbox_cap'],
+    [billing.container, 'cap_banner'],
+    [returned.container, 'checkout_return'],
+  ]) {
+    const line = passLine(root, surface);
+    assert.ok(line.textContent.includes(dashboard.billing.pass.walletsOfferWechat.replace('{price}', 'CN¥199')), line.textContent);
+    assert.equal(line.querySelector('a').textContent, dashboard.billing.pass.offerCta.replace('{price}', 'CN¥199'));
+    assert.equal(line.querySelector('a').getAttribute('href'), walletHref(surface));
+    assert.equal(/alipay/i.test(root.textContent), false, surface);
+  }
+});
+
+test('China, switch on: only mainland visitors are asked about, and only at the Free cap', async (t) => {
+  const on = { mode: 'cny', mainland: false };
+  inZone(t, 'Asia/Taipei');
+  const elsewhere = await renderInboxes(t, { addresses: ['ada@gmail.com'], chinaWallets: on, passOffer: WALLET_OFFER });
+  await openConnectModal(elsewhere);
+  assert.deepEqual(elsewhere.passQuestions(), []);
+
+  // The country alone is enough, and then there is no zone to send.
+  const byCountry = await renderInboxes(t, { addresses: ['ada@gmail.com'], chinaWallets: { ...on, mainland: true }, passOffer: WALLET_OFFER });
+  assert.deepEqual(byCountry.passQuestions(), [question('inbox_cap')]);
+  assert.ok(passLine(byCountry.container, 'inbox_cap') !== null);
+
+  const personal = await renderInboxes(t, {
+    addresses: ['info@acme.example', 'sales@acme.example', 'billing@acme.example'],
+    maxInboxes: 3, plan: 'personal', chinaWallets: { ...on, mainland: true }, passOffer: WALLET_OFFER,
+  });
+  await openConnectModal(personal);
+  assert.deepEqual(personal.passQuestions(), []);
+});
+
+test('China: any abandoned plan checkout brings the pass; elsewhere only Personal, asked as before', async (t) => {
+  inZone(t, 'Asia/Shanghai');
+  const back = (plan, chinaWallets) =>
+    renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'overview', search: `checkout=cancelled&plan=${plan}`, chinaWallets, passOffer: WALLET_OFFER });
+
+  const wallet = await back('solo', { mode: 'cny', mainland: false });
+  assert.deepEqual(wallet.passQuestions(), [question('checkout_return', { timeZone: 'Asia/Shanghai' })]);
+  assert.equal(passLine(wallet.container, 'checkout_return').querySelector('a').getAttribute('href'), walletHref('checkout_return'));
+
+  assert.deepEqual((await back('solo')).passQuestions(), []);
+  assert.deepEqual((await back('personal')).passQuestions(), [question('checkout_return')]);
+});
+
+// ===========================================================================
 // Euro viewers: every plan price on every surface, and no dollar left behind
 // ===========================================================================
 
+const EURO = { currency: 'eur', amounts: null, pass: { minor: 2900, currency: 'eur' } };
 const DOLLAR = /\$\s?\d|\d\s?\$/;
 
 function noDollars(view, where) {
@@ -764,7 +906,7 @@ test('euro: the cap notice and the connect modal, monthly and annual', async (t)
       [Array.from({ length: 10 }, (_, i) => `m${i}@acme.example`), 10, 'solo'],
     ]) {
       const where = `${plan} ${addresses[0]} air=${airDashboard}`;
-      const view = await renderInboxes(t, { addresses, maxInboxes, plan, airDashboard, priceCurrency: 'eur' });
+      const view = await renderInboxes(t, { addresses, maxInboxes, plan, airDashboard, priceCurrency: EURO });
       noDollars(view, where);
       await pickAnnual(view.container);
       noDollars(view, `${where} annual`);
@@ -779,21 +921,64 @@ test('euro: the cap notice and the connect modal, monthly and annual', async (t)
 });
 
 test('euro: the billing cards, the Business mailbox rate, and the usage cap', async (t) => {
-  const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency: 'eur' });
+  const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency: EURO });
   noDollars(billing, 'billing');
   await click([...billing.container.querySelectorAll('button[aria-pressed]')].find(b => b.textContent === dashboard.billing.monthly));
   noDollars(billing, 'billing monthly');
 
-  const business = await renderInboxes(t, { addresses: ['a@acme.example'], maxInboxes: null, plan: 'pro', route: 'settings', priceCurrency: 'eur' });
+  const business = await renderInboxes(t, { addresses: ['a@acme.example'], maxInboxes: null, plan: 'pro', route: 'settings', priceCurrency: EURO });
   assert.ok(business.container.textContent.includes('€3 a month, or €28.80 a year'));
 
   const usage = await renderInboxes(t, {
     addresses: ['ada@gmail.com'],
     route: 'usage',
-    priceCurrency: 'eur',
+    priceCurrency: EURO,
     extra: { actionAllowance: { plan: 'free', exempt: false, in_grace: false, grace_ends_at: null, monthly: { used: 150, limit: 150, cap: 150, remaining: 0, resets_at: '2027-01-01T00:00:00.000Z' } } },
   });
   noDollars(usage, 'usage');
+});
+
+// Personal and Pro in the local currency on every surface; Business, which is
+// not sold in it, stays in dollars.
+const TODAY = {
+  personal: { monthlyCents: 900, yearlyCents: 8640, yearlyPriceConfigured: true },
+  solo: { monthlyCents: 1900, yearlyCents: 18240, yearlyPriceConfigured: true },
+  pro: { monthlyCents: 3900, yearlyCents: 37440, yearlyPriceConfigured: true },
+};
+const LOCAL = {
+  brl: { month: ['R$49', 'R$109'], year: ['R$39.08', 'R$87.42', 'R$469', 'R$1,049'], pairs: [[0, 0], [900, 4900], [8640, 46900], [720, 3908], [1900, 10900], [18240, 104900], [1520, 8742]] },
+  jpy: { month: ['¥1,480', '¥2,980'], year: ['¥1,183', '¥2,383', '¥14,200', '¥28,600'], pairs: [[0, 0], [900, 1480], [8640, 14200], [720, 1183], [1900, 2980], [18240, 28600], [1520, 2383]] },
+  inr: { month: ['₹499', '₹999'], year: ['₹399.92', '₹799.92', '₹4,799', '₹9,599'], pairs: [[0, 0], [900, 49900], [8640, 479900], [720, 39992], [1900, 99900], [18240, 959900], [1520, 79992]] },
+};
+
+test('Brazil, Japan and India: Personal and Pro in the local currency, Business in dollars', async (t) => {
+  // Not preceded by the R of "R$".
+  const PERSONAL_OR_PRO_DOLLARS = /(^|[^R])\$\s?(9|19|86\.40|182\.40|7\.20|15\.20)(?![\d.,]*\d)/;
+  for (const [currency, want] of Object.entries(LOCAL)) {
+    const priceCurrency = { currency, amounts: want.pairs, pass: null };
+    const clean = (view, where) => assert.doesNotMatch(view.container.textContent, PERSONAL_OR_PRO_DOLLARS, `${currency} ${where}`);
+
+    const billing = await renderInboxes(t, { addresses: ['ada@gmail.com'], route: 'settings', priceCurrency, stripePrices: TODAY });
+    const toggle = (name) => click([...billing.container.querySelectorAll('button[aria-pressed]')].find(b => b.textContent.startsWith(name)));
+    await toggle(dashboard.billing.monthly);
+    for (const price of want.month) assert.ok(billing.container.textContent.includes(price), `${currency} ${price}`);
+    assert.ok(billing.container.textContent.includes('$39'), 'Business stays in dollars');
+    clean(billing, 'billing monthly');
+    assert.equal(billing.container.textContent.includes(dashboard.billing.payWithUpi), currency === 'inr');
+    await pickAnnual(billing.container);
+    for (const price of want.year) assert.ok(billing.container.textContent.includes(price), `${currency} ${price}`);
+    clean(billing, 'billing annual');
+
+    for (const [addresses, maxInboxes, plan] of [
+      [['ada@gmail.com'], 1, 'free'],
+      [['a@acme.example', 'b@acme.example', 'c@acme.example'], 3, 'personal'],
+    ]) {
+      const view = await renderInboxes(t, { addresses, maxInboxes, plan, priceCurrency, stripePrices: TODAY });
+      clean(view, plan);
+      await pickAnnual(view.container);
+      clean(view, `${plan} annual`);
+    }
+  }
 });
 
 test('dollar viewers read exactly what they did, and never a euro', async (t) => {

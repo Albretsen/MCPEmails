@@ -111,9 +111,13 @@
  */
 
 import type { Resend } from 'resend';
+import { quoteIn } from '@/lib/email/email-currency';
+import { planAmount, type PlanCurrency } from '@/lib/stripe/plan-currency';
 import { createResend } from '@/lib/email/resend';
 
-import { FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, PLANS, type PlanId } from '@/lib/stripe/plans';
+import { FREE_ACTION_ALLOWANCE, PLANS, type PlanId } from '@/lib/stripe/plans';
+import { chargesCny, chinaPassHref, cnyPassPrice, type ChinaWalletsMode } from '@/lib/stripe/china-wallets';
+import { walletsSentence } from '@/lib/email/china-wallets-copy';
 import { formatAmount } from '@/lib/email/purchase-confirmation';
 import { lifecycleFrom, lifecycleReplyTo, unsubscribeUrl } from '@/lib/email/lifecycle';
 import type { CapEmailArm } from '@/lib/email/cap-email-arm';
@@ -124,7 +128,6 @@ import {
   expiryMonthIn,
   longDateIn,
   planNameIn,
-  priceIn,
   upperIn,
   type EmailLocale,
 } from '@/lib/email/email-locale';
@@ -422,11 +425,25 @@ export type LifecyclePayload = {
    */
   locale?: string | null;
   /**
+   * Usage and pass notices: the currency plan prices are quoted in
+   * (email-currency.ts). Injected by the dispatcher at send time, like the
+   * locale, and never stored. Not `currency`, which is what a charge was in.
+   */
+  priceCurrency?: PlanCurrency | null;
+  /**
    * Usage notices only: which version to compose (src/lib/email/cap-email-arm.ts).
    * Decided and injected by the dispatcher at send time. Absent or 'control'
    * composes the pre-2026-11-24 email unchanged.
    */
   capArm?: CapEmailArm | null;
+  /**
+   * Pass notices only: the owner is in mainland China, so "another 3 months"
+   * is the wallet checkout, at its price and with its wallets named
+   * (src/lib/stripe/china-wallets.ts).
+   * Decided and injected by the dispatcher at send time. Absent composes the
+   * ordinary notice.
+   */
+  chinaWallets?: ChinaWalletsMode | null;
   /**
    * True when the user carries the 2026-08-19 repricing grandfather
    * (`user_usage_entitlements.unlimited_inboxes`). They keep unlimited inboxes
@@ -570,11 +587,13 @@ function escapeHtml(value: string): string {
 /** Everything a composer needs to speak one language. */
 interface Lang {
   locale: EmailLocale;
+  /** What the plan prices are quoted in. */
+  currency: PlanCurrency;
   c: BillingCopy;
 }
 
-function lang(locale: EmailLocale): Lang {
-  return { locale, c: billingCopy(locale) };
+function lang(locale: EmailLocale, currency: PlanCurrency = 'usd'): Lang {
+  return { locale, currency, c: billingCopy(locale) };
 }
 
 /** The plain-text wording of a sentence, where a language has a separate one. */
@@ -697,21 +716,12 @@ function usageFacts(payload: LifecyclePayload, locale: EmailLocale): UsageFacts 
   return { used, cap, resetsOn };
 }
 
-/** "$9", "$86.40", "$29": whole dollars when whole, from the catalogue. */
-function dollars(cents: number, locale: EmailLocale = 'en'): string {
-  if (locale !== 'en') return priceIn(locale, cents);
-  return cents % 100 === 0 ? `$${cents / 100}` : formatAmount(cents, 'usd');
-}
-
 /**
- * "$5", read off the plan catalogue so a repricing of Personal cannot leave a
- * stale number in an email. Whole dollars when the price is whole, otherwise
- * the usual two decimals.
+ * "$9", read off the plan catalogue so a repricing of Personal cannot leave a
+ * stale number in an email, in the recipient's currency (email-currency.ts).
  */
-// USD on purpose: these go to Free workspaces, which have never been charged,
-// so there is no charged currency to follow.
-export function personalMonthlyPrice(locale: EmailLocale = 'en'): string {
-  return dollars(PLANS.personal.monthlyPriceCents, locale);
+export function personalMonthlyPrice(locale: EmailLocale = 'en', currency: PlanCurrency = 'usd'): string {
+  return quoteIn('personal_month', currency, locale);
 }
 
 /**
@@ -744,9 +754,12 @@ function cancelMentionsParking(payload: LifecyclePayload): boolean {
  * The three ways to keep Personal, as links to the checkout start route. A
  * Personal subscription bought by a pass holder is anchored to the pass end
  * by checkout-core, so nobody pays twice for the same days.
+ *
+ * The first one becomes the button. In mainland China that is another pass:
+ * someone who paid with a wallet often has no card a subscription could charge.
  */
-function passOptions(base: string, firstChargeOn: string | null, l: Lang) {
-  const monthly = dollars(PLANS.personal.monthlyPriceCents, l.locale);
+function passOptions(base: string, firstChargeOn: string | null, l: Lang, china?: ChinaWalletsMode | null) {
+  const monthly = personalMonthlyPrice(l.locale, l.currency);
   const yearlyCents = PLANS.personal.yearlyPriceCents;
   const options: Array<{ label: string; url: string }> = [
     {
@@ -756,15 +769,20 @@ function passOptions(base: string, firstChargeOn: string | null, l: Lang) {
   ];
   if (yearlyCents) {
     options.push({
-      label: l.c.pass.optionYearly(dollars(yearlyCents, l.locale), firstChargeOn),
+      label: l.c.pass.optionYearly(quoteIn('personal_year', l.currency, l.locale), firstChargeOn),
       url: `${base}/api/stripe/checkout/start?plan=personal&interval=year`,
     });
   }
-  options.push({
-    label: l.c.pass.optionAgain(dollars(PERSONAL_PASS_3M.priceCents, l.locale)),
-    url: `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
-  });
-  return options;
+  const again = {
+    label: l.c.pass.optionAgain(
+      // The wallet checkout is in yuan or in dollars, whatever the country.
+      chargesCny(china) ? cnyPassPrice(l.locale) : quoteIn('pass', china ? 'usd' : l.currency, l.locale),
+    ),
+    url: china
+      ? chinaPassHref({ base, locale: l.locale, surface: 'pass_reminder' })
+      : `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
+  };
+  return china ? [again, ...options] : [...options, again];
 }
 
 // ---------------------------------------------------------------------------
@@ -1396,12 +1414,12 @@ export function capCheckoutUrl(
 }
 
 /** "$86.40 a year, 20% less than monthly", from the catalogue, or null without a yearly price. */
-function personalYearlyLine(locale: EmailLocale): { price: string; saving: number | null } | null {
-  const yearly = PLANS.personal.yearlyPriceCents;
-  if (!yearly) return null;
-  const monthlyYear = PLANS.personal.monthlyPriceCents * 12;
+function personalYearlyLine({ locale, currency }: Lang): { price: string; saving: number | null } | null {
+  if (!PLANS.personal.yearlyPriceCents) return null;
+  const yearly = planAmount('personal_year', currency);
+  const monthlyYear = planAmount('personal_month', currency) * 12;
   const saving = monthlyYear > yearly ? Math.round((1 - yearly / monthlyYear) * 100) : null;
-  return { price: dollars(yearly, locale), saving: saving && saving > 0 ? saving : null };
+  return { price: quoteIn('personal_year', currency, locale), saving: saving && saving > 0 ? saving : null };
 }
 
 /** A sentence followed by a link with a readable label, never a raw URL. */
@@ -1463,8 +1481,8 @@ function composeCapArmEmail(
   // No working opt-out means no offer: fall back to the notice.
   const arm: 'promote' | 'notice' = unsub ? 'promote' : 'notice';
 
-  const monthly = personalMonthlyPrice(locale);
-  const yearly = personalYearlyLine(locale);
+  const monthly = personalMonthlyPrice(locale, l.currency);
+  const yearly = personalYearlyLine(l);
   const monthUrl = capCheckoutUrl(base, 'month', template, arm);
   const yearUrl = capCheckoutUrl(base, 'year', template, arm);
   const usageUrl = `${base}/dashboard/usage`;
@@ -1635,7 +1653,7 @@ export function composeBillingEmail(
   const base = appUrl();
   const billingUrl = `${base}/dashboard/settings`;
   const payUrl = payload.hostedInvoiceUrl ?? billingUrl;
-  const l = lang(emailLocale(payload.locale));
+  const l = lang(emailLocale(payload.locale), payload.priceCurrency ?? 'usd');
   const { c, locale } = l;
 
   let unsub: string | null = null;
@@ -2271,13 +2289,15 @@ export function composeBillingEmail(
       const lead = ending ? t.leadEnding(endsOn, free) : t.leadEnded(endsOn, free);
       const ask = ending ? t.askEnding : t.askEnded;
       // The first charge lands on the pass end only while the pass still runs.
-      const options = passOptions(base, ending ? endsOn : null, l);
+      const options = passOptions(base, ending ? endsOn : null, l, payload.chinaWallets);
+      const wallets = walletsSentence(payload.chinaWallets, l.locale);
       const body = [
         lead,
         '',
         ask,
         '',
         ...options.flatMap((option) => [opening(c, option.label), option.url, '']),
+        ...(wallets ? [wallets, ''] : []),
         ...signOff(c, base),
       ].join('\n');
 
@@ -2291,7 +2311,8 @@ export function composeBillingEmail(
           html:
             p(lead) +
             p(ask) +
-            options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join(''),
+            options.slice(1).map((option) => pLink(opening(c, option.label), option.url)).join('') +
+            (wallets ? p(wallets) : ''),
           ctaUrl: options[0].url,
           ctaLabel: options[0].label,
           footerNote: supportFooterHtml(c),
@@ -2380,7 +2401,7 @@ export function composeBillingEmail(
       const usageUrl = `${base}/dashboard/usage`;
       const automationsUrl = `${base}/dashboard/automations`;
       const upgradeUrl = usageUpgradeUrl(base);
-      const upgradeLine = u.upgradeLine(personalMonthlyPrice(locale));
+      const upgradeLine = u.upgradeLine(personalMonthlyPrice(locale, l.currency));
       const usedRows: Array<[string, string]> = [
         [u.usedLabel, u.usedOf(used, cap)],
         [u.resetsOnLabel, resetsOn],

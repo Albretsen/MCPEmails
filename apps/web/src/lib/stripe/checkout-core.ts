@@ -25,6 +25,13 @@ import {
   upiMandateOptions,
 } from '@/lib/stripe/inr';
 import {
+  CHINA_ARM,
+  chinaPassSessionParams,
+  chinaWalletsFor,
+  missingWallets,
+  type ChinaWalletsMode,
+} from '@/lib/stripe/china-wallets';
+import {
   checkoutCurrencyFor,
   checkoutPresentsEur,
   forceUsdEnabled,
@@ -36,6 +43,7 @@ import {
   paymentMethodConfigurationId,
 } from '@/lib/stripe/tax-switch';
 import { effectiveStripeEnv } from '@/lib/stripe/eur-launch';
+import { localUnitAmount } from '@/lib/stripe/local-currency';
 import { sanitizedCountry } from '@/lib/acquisition-country.mjs';
 import { checkoutReassurance } from '@/lib/billing/checkout-reassurance.mjs';
 import {
@@ -2315,6 +2323,39 @@ function metadataToken(value: unknown): string {
 }
 
 /**
+ * The wallet session for mainland China (china-wallets.ts), or null when Stripe
+ * would not make one. The caller then sells the card-only USD session, so a
+ * switch turned on before the wallets are active on the account never leaves a
+ * buyer without a checkout.
+ */
+async function createChinaPassSession(
+  params: Stripe.Checkout.SessionCreateParams,
+  priceId: string,
+  mode: ChinaWalletsMode,
+): Promise<Stripe.Checkout.Session | null> {
+  const switchedOn = `[checkout] pass: STRIPE_CHINA_WALLETS=${mode}`;
+  const hint = 'Check that every wallet is active in the Stripe payment method settings.';
+  try {
+    const session = await stripe.checkout.sessions.create({
+      ...params,
+      ...(await chinaPassSessionParams(stripe, priceId, mode)),
+    });
+    if (!session.url) throw new Error('Stripe returned a session without a URL.');
+    const missing = missingWallets(session.payment_method_types, mode);
+    if (missing.length > 0) {
+      console.error(`${switchedOn}, but the session does not offer ${missing.join(' and ')}. ${hint}`);
+    }
+    return session;
+  } catch (err) {
+    console.error(
+      `${switchedOn}, but Stripe refused the wallet session; selling the card-only USD session instead. ${hint}`,
+      err instanceof Error ? err.message : String(err),
+    );
+    return null;
+  }
+}
+
+/**
  * Run a 3-month Personal pass checkout for the signed-in user.
  *
  * A payment-mode Checkout: one $29 charge, no subscription. The webhook turns
@@ -2330,11 +2371,17 @@ function metadataToken(value: unknown): string {
  *
  * `experimentArm` and `surface` are passed in by the caller (the dashboard
  * surface that showed the offer) and only travel to Stripe metadata.
+ *
+ * A buyer in mainland China also gets Alipay and WeChat Pay while
+ * STRIPE_CHINA_WALLETS is on, and the arm `china` whatever the link said:
+ * they are not part of the holdout experiment.
  */
 export async function runPassCheckout(input: {
   locale?: unknown;
   /** The buyer's two-letter country (x-vercel-ip-country), for BRL + Pix. */
   country?: unknown;
+  /** The browser's time zone, for a buyer in mainland China behind a VPN. */
+  timeZone?: unknown;
   experimentArm?: unknown;
   surface?: unknown;
 }): Promise<CheckoutOutcome> {
@@ -2463,34 +2510,50 @@ export async function runPassCheckout(input: {
   // from the moment the payment lands, so a slow buyer gets the later date.
   const endsAt = passEndsAt(active?.coveredUntil ?? new Date());
 
-  // Brazil: the pass in BRL with Pix, when its price carries a BRL option.
   const passEnv = await effectiveStripeEnv();
+  // Mainland China: Alipay and WeChat Pay (china-wallets.ts). Decided first,
+  // so its fallback below is the card-only USD session.
+  const china = chinaWalletsFor(
+    { country: sanitizedCountry(input.country), timeZone: input.timeZone },
+    passEnv,
+    forceUsdEnabled(passEnv),
+  );
+  // Brazil: the pass in BRL with Pix, when its price carries a BRL option.
   const passBrl =
+    !china &&
     brlCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await brlUnitAmount(stripe, priceId)) !== null;
   // Japan: the pass in JPY, cards only as everywhere else.
   const passJpy =
+    !china &&
     !passBrl &&
     jpyCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await jpyUnitAmount(stripe, priceId)) !== null;
   // India: the pass in INR with UPI (inr.ts), when its price carries INR.
   const passInr =
+    !china &&
     !passBrl &&
     !passJpy &&
     inrCandidate(sanitizedCountry(input.country), passEnv, forceUsdEnabled(passEnv)) &&
     (await inrUnitAmount(stripe, priceId)) !== null;
+  // The EU: the pass in EUR, when its price carries EUR. Stripe would choose
+  // EUR by itself in the euro area; naming it covers the rest of the EU too.
+  const passEur =
+    !china &&
+    checkoutPresentsEur(sanitizedCountry(input.country), passEnv) &&
+    (await localUnitAmount(stripe, priceId, 'eur')) !== null;
 
   const metadata = {
     user_id: user.id,
     workspace_id: workspace.id,
     product: PERSONAL_PASS_3M.id,
     plan_id: PERSONAL_PASS_3M.plan,
-    experiment_arm: metadataToken(input.experimentArm),
+    experiment_arm: china ? CHINA_ARM : metadataToken(input.experimentArm),
     surface: metadataToken(input.surface),
   };
 
   try {
-    const session = await stripe.checkout.sessions.create({
+    const params: Stripe.Checkout.SessionCreateParams = {
       mode: 'payment',
       customer: customerId,
       client_reference_id: user.id,
@@ -2507,6 +2570,8 @@ export async function runPassCheckout(input: {
       // Brazil adds Pix (brl.ts): it confirms within seconds of the scan, so
       // the session completes paid like a card does.
       // India adds UPI (inr.ts), which also confirms within seconds.
+      // Mainland China adds Alipay and WeChat Pay (createChinaPassSession),
+      // which do too.
       allowed_payment_method_types: passBrl
         ? [...BRL_PASS_METHODS]
         : passInr
@@ -2518,7 +2583,11 @@ export async function runPassCheckout(input: {
           ? { currency: 'jpy' }
           : passInr
             ? { currency: 'inr' }
-            : {}),
+            : passEur
+              ? { currency: 'eur' }
+              : forceUsdEnabled(passEnv)
+                ? { currency: 'usd' }
+                : {}),
       billing_address_collection: 'auto',
       adaptive_pricing: adaptivePricingParam(),
       locale: stripeCheckoutLocale(locale),
@@ -2534,7 +2603,10 @@ export async function runPassCheckout(input: {
       // pass without another lookup.
       payment_intent_data: { metadata },
       metadata,
-    });
+    };
+    const session =
+      (china && (await createChinaPassSession(params, priceId, china))) ||
+      (await stripe.checkout.sessions.create(params));
     if (!session.url) throw new Error('Stripe returned a session without a URL.');
     await record();
     return { kind: 'checkout', url: session.url, sessionId: session.id };

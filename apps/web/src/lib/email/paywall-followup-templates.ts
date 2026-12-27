@@ -31,13 +31,17 @@
  * facts. English is what was sent before the translation, byte for byte.
  */
 
-import { PLANS, FREE_ACTION_ALLOWANCE, PERSONAL_PASS_3M, type Plan } from '@/lib/stripe/plans';
-import { annualOfferFromPlan, formatPriceCents } from '@/lib/stripe/annual-offer';
+import { quoteIn } from '@/lib/email/email-currency';
+import type { PlanCurrency } from '@/lib/stripe/plan-currency';
+import { PLANS, FREE_ACTION_ALLOWANCE, type Plan } from '@/lib/stripe/plans';
+import { annualOfferFromPlan } from '@/lib/stripe/annual-offer';
+import { chargesCny, cnyPassPrice, type ChinaWalletsMode } from '@/lib/stripe/china-wallets';
 import { pricingCompareHref } from '@/lib/billing/upgrade-intent.mjs';
 import { appUrl, unsubscribeUrl } from '@/lib/email/lifecycle';
+import { walletsSentence } from '@/lib/email/china-wallets-copy';
 import { POSTAL_ADDRESS_LINE } from '@/lib/email/legal';
 import { unsubscribeReasonFor, type LifecycleArm } from '@/lib/email/lifecycle-region';
-import { longDateIn, planNameIn, priceIn, type EmailLocale } from '@/lib/email/email-locale';
+import { longDateIn, planNameIn, type EmailLocale } from '@/lib/email/email-locale';
 import { lifecycleCopy, type LifecycleCopy } from '@/lib/email/lifecycle-copy';
 import { paywallCopy, type PlanFacts } from '@/lib/email/paywall-followup-copy';
 
@@ -155,6 +159,8 @@ export interface PaywallFollowupInput {
   arm?: Exclude<LifecycleArm, 'service_notice'>;
   /** The language to compose in. Absent composes English. */
   locale?: EmailLocale;
+  /** The currency prices are quoted in. Absent quotes dollars. */
+  currency?: PlanCurrency;
 }
 
 export interface PaywallPassLine {
@@ -164,21 +170,30 @@ export interface PaywallPassLine {
   endsAt?: string | null;
   /** The pass checkout start URL, absolute. */
   url: string;
+  /** Mainland China: the link is the wallet checkout, at its price (china-wallets.ts). */
+  wallets?: ChinaWalletsMode;
 }
 
-/** A catalogue price in the email's language. English is formatPriceCents, as before. */
-function money(cents: number, locale: EmailLocale): string {
-  return locale === 'en' ? formatPriceCents(cents) : priceIn(locale, cents);
-}
-
-/** The pass sentence of step 3. Exported for the test and the reset email. */
-export function passSentence(pass: PaywallPassLine, locale: EmailLocale = 'en'): string {
+/**
+ * The pass sentence of step 3, and for mainland China what it can be paid
+ * with. Exported for the test and the reset email.
+ */
+export function passSentence(
+  pass: PaywallPassLine,
+  locale: EmailLocale = 'en',
+  currency: PlanCurrency = 'usd',
+): string {
   const endsOn = locale === 'en' ? pass.endsOn : longDateIn(locale, pass.endsAt) ?? pass.endsOn;
-  return paywallCopy(locale).step3.pass(
+  const offer = paywallCopy(locale).step3.pass(
     planNameIn(locale, 'personal'),
-    money(PERSONAL_PASS_3M.priceCents, locale),
+    // The wallet checkout is in yuan or in dollars, whatever the country.
+    chargesCny(pass.wallets) ? cnyPassPrice(locale) : quoteIn('pass', pass.wallets ? 'usd' : currency, locale),
     endsOn,
   );
+  const wallets = walletsSentence(pass.wallets, locale);
+  if (!wallets) return offer;
+  // No space after a full-width stop (Chinese, Japanese).
+  return `${offer}${offer.endsWith('。') ? '' : ' '}${wallets}`;
 }
 
 export interface ComposedPaywallFollowup {
@@ -202,13 +217,12 @@ const SIGN_OFF = ['Asgeir', 'MCPEmails'];
 // Plan facts, from the catalogue
 // ---------------------------------------------------------------------------
 
-// USD on purpose, also after EUR prices launch: a Free workspace has never
-// been charged, so its currency is unknown. The digits are the EUR price too.
-function planFacts(plan: Plan, locale: EmailLocale): PlanFacts {
+function planFacts(id: 'free' | 'personal' | 'solo', locale: EmailLocale, currency: PlanCurrency): PlanFacts {
+  const plan = PLANS[id];
   const n = plan.limits.maxInboxes;
   return {
     name: planNameIn(locale, plan.id),
-    price: money(plan.monthlyPriceCents, locale),
+    price: quoteIn(id === 'free' ? 'free' : `${id}_month`, currency, locale),
     inboxes: Number.isFinite(n) ? n : null,
   };
 }
@@ -236,12 +250,12 @@ export function catalogueFeature(plan: Plan, needle: string): string {
  * yearly Stripe price) or saves nothing. Monthly is always the default; this
  * is a secondary mention only.
  */
-export function annualSentence(locale: EmailLocale = 'en'): string | null {
+export function annualSentence(locale: EmailLocale = 'en', currency: PlanCurrency = 'usd'): string | null {
   const personal = annualOfferFromPlan(PLANS.personal);
   const pro = annualOfferFromPlan(PLANS.solo);
   const parts: Array<{ name: string; price: string }> = [];
-  if (personal) parts.push({ name: planNameIn(locale, 'personal'), price: money(personal.yearlyPriceCents, locale) });
-  if (pro) parts.push({ name: planNameIn(locale, 'solo'), price: money(pro.yearlyPriceCents, locale) });
+  if (personal) parts.push({ name: planNameIn(locale, 'personal'), price: quoteIn('personal_year', currency, locale) });
+  if (pro) parts.push({ name: planNameIn(locale, 'solo'), price: quoteIn('solo_year', currency, locale) });
   if (parts.length === 0) return null;
 
   const savings = [personal?.savingPercent, pro?.savingPercent].filter(
@@ -267,14 +281,15 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
   const locale = input.locale ?? 'en';
   const lc = lifecycleCopy(locale);
   const c = paywallCopy(locale);
+  const currency = input.currency ?? 'usd';
   const unsubscribeReason = unsubscribeReasonFor(input.arm ?? 'consented', 'paywall', locale);
 
   const base = appUrl();
   const unsub = unsubscribeUrl(token, PAYWALL_FOLLOWUP_CATEGORY);
   const compareUrl = `${base}${pricingCompareHref('personal', false)}`;
-  const free = planFacts(PLANS.free, locale);
-  const personal = planFacts(PLANS.personal, locale);
-  const pro = planFacts(PLANS.solo, locale);
+  const free = planFacts('free', locale, currency);
+  const personal = planFacts('personal', locale, currency);
+  const pro = planFacts('solo', locale, currency);
   // Read from the catalogue in every language: a feature that is gone throws.
   const noCap = catalogueFeature(PLANS.personal, 'no monthly action cap');
   // The opening sentence. Not "you tried to add an inbox": the inbox-cap row is
@@ -309,14 +324,14 @@ export function composePaywallFollowup(input: PaywallFollowupInput): ComposedPay
     case 3: {
       subject = c.step3.subject;
       title = c.step3.title;
-      const annual = annualSentence(locale);
+      const annual = annualSentence(locale, currency);
       paragraphs = [
         c.step3.intro,
         c.step3.free(free, FREE_ACTION_ALLOWANCE),
         c.step3.personal(personal, noCap, catalogueFeature(PLANS.personal, 'email support')),
         c.step3.pro(pro, catalogueFeature(PLANS.solo, `everything in ${PLANS.personal.name}`), personal.name),
         ...(annual ? [annual] : []),
-        ...(input.pass ? [`${passSentence(input.pass, locale)} ${input.pass.url}`] : []),
+        ...(input.pass ? [`${passSentence(input.pass, locale, currency)} ${input.pass.url}`] : []),
         c.step3.everyPlan,
       ];
       ctaLabel = c.step3.cta;
