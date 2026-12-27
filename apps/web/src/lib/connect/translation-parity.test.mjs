@@ -92,7 +92,7 @@ function leadProblems(en, lead) {
     }
     ownUrls.push(...urls(value).filter((url) => new URL(url).hostname === 'mcpemails.com'));
   }
-  if (!ownUrls.includes(MCP_ENDPOINT)) problems.push(`${MCP_ENDPOINT} is not on the page`);
+  if (!ownUrls.some((url) => url === MCP_ENDPOINT)) problems.push(`${MCP_ENDPOINT} is not on the page`);
   for (const url of ownUrls) if (url !== MCP_ENDPOINT) problems.push(`${url} is not our server address`);
   if (written <= lead.size / 3) problems.push('looks untranslated');
   return problems;
