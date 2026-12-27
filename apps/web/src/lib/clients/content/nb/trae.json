@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE leser et begrenset antall verktøy",
-      "p": "TRAE setter av en fast mengde plass til MCP-verktøy. For alle MCP-servere til sammen er grensen for antall verktøy 40, og beskrivelsene deres kan være på 8 000 tegn til sammen. Over en av grensene dropper TRAE verktøyene som ikke får plass, uten feilmelding. MCPEmails har en lang verktøyliste som kan fylle den plassen alene, så i panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene som oppgaven ikke trenger. Når agenten sier at den ikke har noe verktøy for en e-posthandling, er denne grensen den sannsynlige årsaken."
+      "p": "MCPEmails sender kortere verktøybeskrivelser til TRAE. Grensen på 40 verktøy og 8 000 tegn i beskrivelsene gjelder fortsatt for alle MCP-serverne til sammen."
     },
     {
       "h": "TRAE og TRAE CN bruker forskjellige lenker",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Hvorfor finner ikke TRAE noen av e-postverktøyene?",
-      "a": "TRAE har én felles kvote for alle MCP-servere: antallet verktøy kan være 40, og beskrivelsene deres 8 000 tegn til sammen. Det som ikke får plass, droppes uten feilmelding. I panelet for agentkonfigurasjon fjerner du merkingen for MCP-serverne og verktøyene du ikke trenger til oppgaven."
+      "a": "Mangler du en e-postfunksjon, kan du åpne agentinnstillingene og fjerne avmerkingen for verktøy eller servere du ikke trenger. TRAE hopper over verktøy som ikke får plass, uten å varsle deg."
     },
     {
       "q": "Trenger jeg en API-nøkkel for TRAE?",

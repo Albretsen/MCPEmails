@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'improved',
+    title: 'Shorter tool descriptions for TRAE',
+    body: 'MCPEmails now sends TRAE shorter descriptions so more mail tools fit alongside the other tools you use. If a tool is missing, you can free up space by deselecting unused tools in the agent settings.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
     title: 'Permissions, prompts and dates follow your language',
     body:
       'The approval page for your AI assistant now lists the permissions in your language, and the ready-made prompts on the Workflows page, the signature editor, the dates in the dashboard and the page-not-found screen follow it too. Before, much of this stayed in English whichever language you had chosen.',

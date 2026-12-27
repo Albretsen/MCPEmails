@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE lit un nombre limité d'outils",
-      "p": "TRAE réserve une place fixe aux outils MCP. Pour tous les serveurs MCP réunis, la limite d'outils est de 40, et leurs descriptions peuvent totaliser 8 000 caractères. Au-delà de l'une ou l'autre, TRAE écarte les outils qui ne tiennent pas, sans erreur. MCPEmails a une longue liste d'outils qui peut remplir cette place à elle seule : dans le panneau de configuration de l'agent, désélectionnez donc les serveurs MCP et les outils dont la tâche en cours n'a pas besoin. Quand l'agent dit qu'il n'a pas d'outil pour une action d'e-mail, cette limite en est la cause probable."
+      "p": "MCPEmails envoie à TRAE des descriptions plus courtes pour ses outils. La limite de 40 outils et de 8 000 caractères de description reste commune à tous les serveurs MCP."
     },
     {
       "h": "TRAE et TRAE CN utilisent des liens différents",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Pourquoi TRAE ne trouve-t-il pas certains outils d'e-mail ?",
-      "a": "TRAE a un seul quota pour tous les serveurs MCP réunis : la limite d'outils est de 40, et leurs descriptions peuvent totaliser 8 000 caractères. Ce qui ne tient pas est écarté sans erreur. Dans le panneau de configuration de l'agent, désélectionnez les serveurs MCP et les outils dont vous n'avez pas besoin pour la tâche."
+      "a": "Si une action de messagerie manque, ouvrez les paramètres de l’agent et décochez les outils ou serveurs inutiles. TRAE ignore sans avertissement les outils qui dépassent la limite commune."
     },
     {
       "q": "Faut-il une clé API pour TRAE ?",

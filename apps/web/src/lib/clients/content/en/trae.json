@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE reads a limited number of tools",
-      "p": "TRAE reserves a fixed amount of room for MCP tools. Across all MCP servers together the tool limit is 40, and the limit for tool descriptions is 8,000 characters. Past either limit, TRAE drops the tools that do not fit, without an error. MCPEmails has a long tool list that can fill that room by itself, so in the agent configuration panel, deselect the MCP servers and tools the current task does not need. When the agent says it has no tool for an email action, this limit is the likely reason."
+      "p": "MCPEmails sends shorter tool descriptions to TRAE. The limit of 40 tools and 8,000 description characters still applies across all MCP servers combined."
     },
     {
       "h": "TRAE and TRAE CN use different links",
@@ -87,7 +87,7 @@
     },
     {
       "q": "Why can TRAE not find some of the email tools?",
-      "a": "TRAE keeps one allowance for all MCP servers together: a tool limit of 40 and 8,000 characters of tool descriptions. Whatever does not fit is dropped without an error. In the agent configuration panel, deselect the MCP servers and tools you do not need for the task."
+      "a": "If a mail action is missing, open the agent settings and deselect tools or servers you don’t need. TRAE silently skips tools beyond the shared limit."
     },
     {
       "q": "Do I need an API key for TRAE?",
