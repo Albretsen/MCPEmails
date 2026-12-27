@@ -10,6 +10,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link } from '@/i18n/navigation';
 import { Nav, Footer, useSignupHref } from './Sections';
 import { usePreferredClient } from './PreferredClient';
+import { UpdatedLine } from './PageDates';
 import { MIcon } from '../MarketingPrimitives';
 import { MODEL_VISIBLE_TOOL_COUNT, APP_ONLY_TOOL_COUNT, LISTED_TOOL_COUNT } from '@/lib/public-facts.mjs';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
@@ -1587,7 +1588,8 @@ function repeatFragment(event) {
 
 /* ─── Page ───────────────────────────────────────────────────── */
 
-export default function DocsClient() {
+/** `dates` is set on the languages that show when a page changed (src/lib/seo/page-dates.mjs). */
+export default function DocsClient({ dates = null }) {
   const locale = useLocale();
   const air = useAir();
   // A visitor from Cursor opens on the Cursor tab (src/lib/clients/preferred.mjs).
@@ -1612,6 +1614,7 @@ export default function DocsClient() {
                 <div className="eye-label">{t('hero.eyebrow')}</div>
                 <h1 className="pricing-page-h1">{t('hero.titleLine1')} <em>{t('hero.titleLine2')}</em></h1>
                 <p className="pricing-page-lead">{t('hero.lead')}</p>
+                <UpdatedLine dates={dates} />
                 <ol>
                   {QUICKSTART_STEPS.map(({ id, num }) => (
                     <li key={id}>
@@ -1631,6 +1634,7 @@ export default function DocsClient() {
               <p className="pricing-page-lead">
                 {t('hero.lead')}
               </p>
+              <UpdatedLine dates={dates} />
             </>
           )}
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>

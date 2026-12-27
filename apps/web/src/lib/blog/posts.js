@@ -107,6 +107,9 @@ import connectMultipleEmailAccountsToGrok from './posts/connect-multiple-email-a
 
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
+// Posts with no English version (`onlyLocales`).
+import { LOCALE_ONLY_POSTS, postSourceLocale } from './locale-only-posts.mjs';
+import { withoutGaps } from '../connect/display-name.mjs';
 
 /** Posts authored as standalone modules (newest cluster). */
 const MODULE_POSTS = [
@@ -250,6 +253,7 @@ Connecting an inbox should take minutes, not an afternoon of OAuth debugging. If
 Give your agent verbs, not passwords — and let it get to work.`,
   },
   ...MODULE_POSTS,
+  ...LOCALE_ONLY_POSTS,
 ];
 
 /**
@@ -356,6 +360,28 @@ export function getAllPosts() {
   });
 }
 
+/**
+ * The posts to list in `locale`, in index order: the ones written for that
+ * language only come first, then every post with an English version (shown in
+ * English where it has no translation). A post written for another language
+ * only is left out.
+ */
+export function getPostsFor(locale) {
+  const all = getAllPosts();
+  const own = all.filter((p) => p.onlyLocales?.includes(locale));
+  return [...own, ...all.filter((p) => !p.onlyLocales)];
+}
+
+/**
+ * The posts "Related guides" may link in `locale`. Chinese pages link Chinese
+ * posts only: an English title about an app that is not offered in mainland
+ * China is a dead end there. Elsewhere an English post is a fair fallback.
+ */
+export function getRelatedCandidates(locale) {
+  const posts = getPostsFor(locale);
+  return locale === 'zh' ? posts.filter((p) => getPostLocales(p).includes(locale)) : posts;
+}
+
 /** A single post by slug, or undefined. */
 export function getPost(slug) {
   return POSTS.find((p) => p.slug === slug);
@@ -392,6 +418,10 @@ export function getAuthor(post, locale = 'en') {
 // page layer canonicalises untranslated locales to the English URL and omits
 // them from hreflang (see app/[locale]/blog/[slug]/page.js), so search engines
 // never index a fake-localized duplicate. Tags stay canonical (English) keys.
+//
+// The exception is locale-only-posts.mjs: posts written for one language, with
+// no English version. They exist in their `onlyLocales` and nowhere else, and
+// every other locale is sent to the first of those.
 // ---------------------------------------------------------------------------
 
 const LOCALIZABLE_FIELDS = ['title', 'description', 'coverAlt', 'cover', 'content'];
@@ -402,8 +432,12 @@ export function resolveLocalized(field, locale) {
   return field[locale] ?? field.en ?? Object.values(field)[0];
 }
 
-/** Locales a post is translated into (sidecars + inline maps), always incl. en. */
+/**
+ * Locales a post exists in: English plus every translation (sidecars + inline
+ * maps), or exactly `onlyLocales`. The language it is written in comes first.
+ */
 export function getPostLocales(post) {
+  if (post.onlyLocales) return [...post.onlyLocales];
   const locales = new Set(['en']);
   for (const f of LOCALIZABLE_FIELDS) {
     const v = post[f];
@@ -416,7 +450,7 @@ export function getPostLocales(post) {
 
 /** Resolve one field for `locale`: sidecar override wins, else inline map / string. */
 function pickField(post, sidecar, field, locale) {
-  if (locale !== 'en' && sidecar && sidecar[field] != null) return sidecar[field];
+  if ((locale !== 'en' || post.onlyLocales) && sidecar && sidecar[field] != null) return sidecar[field];
   return resolveLocalized(post[field], locale);
 }
 
@@ -428,7 +462,10 @@ function pickField(post, sidecar, field, locale) {
 export function getLocalizedPost(slug, locale) {
   const post = getPost(slug);
   if (!post) return undefined;
-  const sidecar = (TRANSLATIONS[post.slug] || {})[locale];
+  const translations = TRANSLATIONS[post.slug] || {};
+  // A post with no English version falls back to the language it is written in.
+  const written = translations[locale] ?? (post.onlyLocales ? translations[postSourceLocale(post)] : undefined);
+  const sidecar = withoutGaps(written, locale);
   const locales = getPostLocales(post);
   return {
     ...post,

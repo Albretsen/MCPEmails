@@ -4,6 +4,7 @@ import { setRequestLocale } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
 import * as L from '@/lib/tools/email-settings-lookup.mjs';
 import { PROVIDERS } from '@/lib/connect/providers.mjs';
+import { providerDisplayName } from '@/lib/connect/display-name.mjs';
 import { isViewable } from '@/lib/connect/release.mjs';
 import { localizeHref } from '@/lib/blog/links.mjs';
 import { getPost, getPostLocales } from '@/lib/blog/posts';
@@ -29,10 +30,10 @@ function formatDate(locale, iso) {
  * The slice of providers.mjs the lookup needs, released pages only, so a
  * result never links a /connect page that 404s. Small enough to ship as props.
  */
-function lookupRegistry() {
+function lookupRegistry(locale) {
   return PROVIDERS.filter((p) => isViewable(p)).map((p) => ({
     slug: p.slug,
-    name: p.name,
+    name: providerDisplayName(p, locale),
     domain: p.domain,
     status: p.status,
     imap: p.imap,
@@ -123,7 +124,7 @@ export default async function EmailSettingsLookupPage({ params }) {
       <EmailSettingsLookupView
         c={c}
         locale={locale}
-        registry={lookupRegistry()}
+        registry={lookupRegistry(locale)}
         href={href}
         checkedOn={formatDate(locale, L.CHECKED_ON)}
       />

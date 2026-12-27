@@ -1,5 +1,5 @@
 export const PATH = '/invoice-collection';
-export const LOCALES = ['en', 'nb', 'fr', 'es', 'de'];
+export const LOCALES = ['en', 'nb', 'fr', 'es', 'de', 'zh'];
 export const UPDATED = '2026-12-14';
 
 // Only publish a provider where we have a hand-written local workflow.

@@ -14,6 +14,8 @@ import { metaAlternates, localePath, OG_LOCALE, OG_IMAGE, homeJsonLd } from '@/i
 import Meeting from './Meeting';
 import HomeClient from '../../components/marketing/HomeClient';
 import { fillListingUrl } from '@/lib/connect/chatgpt.mjs';
+import { leadAppGuides } from '@/lib/connect/locale-leads.mjs';
+import { clientsForLocale } from '@/lib/clients/clients.mjs';
 import { withBusinessSeatPrices } from '@/lib/stripe/business-seat-display';
 import { businessSeatPageCopy } from '@/lib/billing/business-seat-copy';
 
@@ -126,7 +128,7 @@ export default async function HomePage({
       {/* EUR on (env switch or the completed launch, eur-launch.ts) as read at
           render; off renders exactly as before. */}
       {exposure}
-      <HomeClient meeting={<Meeting locale={lang} />} stripePrices={stripePrices} eurEnabled={await eurDisplayEnabled()} businessSeat={businessSeat} />
+      <HomeClient meeting={<Meeting locale={lang} />} stripePrices={stripePrices} eurEnabled={await eurDisplayEnabled()} businessSeat={businessSeat} appGuides={leadAppGuides(locale, clientsForLocale(locale))} />
     </>
   );
 }

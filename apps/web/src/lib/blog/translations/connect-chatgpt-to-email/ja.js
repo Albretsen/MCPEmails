@@ -1,7 +1,7 @@
 const translation = {
   title: 'ChatGPTとメールを連携する方法：Yahoo、iCloud、Outlook、IMAP対応',
   description:
-    'Any Mailboxで既存の受信トレイをChatGPTに接続し、権限を選んでIMAPアクセスをテストする方法。カスタムMCPの設定手順とCodex向けの手順も掲載しています。',
+    '独自ドメインのメールやYahoo、iCloudの受信トレイをAny MailboxでChatGPTに接続し、権限を選んでIMAPアクセスをテストする方法。カスタムMCPの設定手順とCodexでのログイン方法も紹介します。',
   coverAlt:
     'MCPEmailsでChatGPTとOpenAI CodexをGmail、Outlook、iCloud、Fastmail、IMAPメールと連携する',
   content: `独自ドメインのメールボックスには、[ChatGPT IMAPコネクタ](/connect/imap/chatgpt)を使います。受信トレイをMCPEmailsに追加してから、ChatGPTで**Any Mailbox**を選んでください。GmailやOutlookの場合は、必要なアクセスがワークスペースですでに提供されていないか確認してください。

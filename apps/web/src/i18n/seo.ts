@@ -3,7 +3,7 @@ import { languageTag } from './locale-policy.mjs';
 import { isMarkdownPage } from '@/lib/llms/markdown-paths.mjs';
 import { BUSINESS_MIN_SEATS, PLANS } from '@/lib/stripe/plans';
 import { EU_COUNTRIES } from '@/lib/stripe/eur-prices';
-import { REVIEW_SOURCES, publishedReviews, reviewSummary } from '../../components/marketing/reviews.mjs';
+import { REVIEW_SOURCES, publishedReviews, reviewSourceUrl, reviewSummary } from '../../components/marketing/reviews.mjs';
 import { CHATGPT_APP_NAME, CHATGPT_DIRECTORY_LISTING_URL } from '@/lib/connect/chatgpt.mjs';
 
 /**
@@ -261,7 +261,7 @@ function planOffers(
  * reading. Returns an empty object when there are no reviews, so the node
  * never carries an empty rating.
  */
-function reviewMarkup() {
+function reviewMarkup(locale: string) {
   // `publishedReviews()`, not REVIEWS: while the scroller is hidden behind
   // MIN_LISTED_REVIEWS the only review a visitor can read is the proof bar's
   // excerpt, so that excerpt is the only thing this may claim.
@@ -295,7 +295,8 @@ function reviewMarkup() {
       ...(REVIEW_SOURCES[r.source]
         ? { publisher: { '@type': 'Organization', name: REVIEW_SOURCES[r.source].label } }
         : {}),
-      ...(r.sourceUrl ? { url: r.sourceUrl } : {}),
+      // The link the page itself has: none on /zh, where Google does not load.
+      ...(reviewSourceUrl(r, locale) ? { url: reviewSourceUrl(r, locale) } : {}),
     })),
   };
 }
@@ -376,7 +377,7 @@ export function homeJsonLd(
           'Outlook / Microsoft 365 via Microsoft Graph',
         ],
         offers: planOffers(localePath(locale, '/pricing'), { businessPerPerson }),
-        ...reviewMarkup(),
+        ...reviewMarkup(locale),
       },
       // The same `home.faq.items` the Faq section renders, so the markup can
       // never claim a question the page does not show. Not here for a rich

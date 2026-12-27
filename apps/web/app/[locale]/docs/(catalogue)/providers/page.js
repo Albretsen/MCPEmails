@@ -2,8 +2,10 @@ import '../../../../../styles/air/docs.css';
 import { setRequestLocale, getTranslations } from 'next-intl/server';
 import { metaAlternates, localePath, OG_LOCALE, pageJsonLd } from '@/i18n/seo';
 import ProvidersClient from '../../../../../components/marketing/ProvidersClient';
+import { BaiduDates } from '../../../../../components/marketing/PageDates';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
+import { DOCS_UPDATED, pageDates } from '@/lib/seo/page-dates.mjs';
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
@@ -41,11 +43,9 @@ export default async function ProvidersPage({ params }) {
   // people cite rather than re-research, so it has to be machine readable:
   // it had no structured data at all before.
   const t = await getTranslations({ locale, namespace: 'docs' });
-  const jsonLd = pageJsonLd(locale, {
-    path: '/docs/providers',
-    title: t('providers.meta.title'),
-    description: t('providers.meta.description'),
-  });
+  const page = { title: t('providers.meta.title'), description: t('providers.meta.description') };
+  const jsonLd = pageJsonLd(locale, { path: '/docs/providers', ...page });
+  const dates = pageDates(locale, '/docs/providers', DOCS_UPDATED['/docs/providers']);
 
   return (
     <>
@@ -53,7 +53,8 @@ export default async function ProvidersPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <ProvidersClient />
+      <BaiduDates url={localePath(locale, '/docs/providers')} {...page} dates={dates} />
+      <ProvidersClient dates={dates} />
     </>
   );
 }

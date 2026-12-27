@@ -1,4 +1,5 @@
 import { PROVIDERS, getProvider } from './providers.mjs';
+import { leadSiblings } from './locale-leads.mjs';
 
 /**
  * Staged release of the provider landing pages.
@@ -190,6 +191,7 @@ export const PINNED_RELATED = {
  * A scoped locale (src/i18n/locale-policy.mjs) may lack some providers, and the
  * page links its siblings with the locale prefix, so an unfiltered list would
  * put a 404 on a localized page. Without `locale` the list is not filtered.
+ * A language with lead mailboxes of its own pins those (locale-leads.mjs).
  */
 export function relatedProviders(slug, limit = 6, now = new Date(), locale = null) {
   const self = getProvider(slug);
@@ -212,7 +214,7 @@ export function relatedProviders(slug, limit = 6, now = new Date(), locale = nul
     taken.add(p.slug);
   };
 
-  for (const pinned of PINNED_RELATED[slug] ?? []) add(pool.find((p) => p.slug === pinned));
+  for (const pinned of leadSiblings(slug, locale) ?? PINNED_RELATED[slug] ?? []) add(pool.find((p) => p.slug === pinned));
   for (const p of rotate(pool.filter((x) => x.category === self.category))) add(p);
   if (out.length < limit) {
     // Generic IMAP first when it is not already in: it is the page that answers

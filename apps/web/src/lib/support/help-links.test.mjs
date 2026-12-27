@@ -89,7 +89,7 @@ test('the check itself notices a dead link', () => {
 
 test('a guide missing in the language opens in English, one that exists keeps the language', () => {
   assert.equal(articleLinkHref('zh', '/connect/yahoo-japan'), '/connect/yahoo-japan');
-  assert.equal(articleLinkHref('zh', '/invoice-collection'), '/invoice-collection');
+  assert.equal(articleLinkHref('zh', '/invoice-collection'), '/zh/invoice-collection');
   assert.equal(articleLinkHref('ja', '/connect/yahoo-japan'), '/ja/connect/yahoo-japan');
   assert.equal(articleLinkHref('zh', '/connect/qq'), '/zh/connect/qq');
   assert.equal(articleLinkHref('ko', '/docs/cursor#oauth'), '/docs/cursor#oauth');

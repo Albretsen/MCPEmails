@@ -5,3 +5,8 @@ export const teamFooter = {
   es: 'Para equipos',
   fr: 'Pour les équipes',
 };
+
+/** The profession page a language has of its own (verticals.mjs, `locales` without `en`). */
+export const professionFooter = {
+  zh: { path: '/for/foreign-trade', label: '外贸邮件' },
+};

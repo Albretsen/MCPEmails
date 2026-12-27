@@ -82,6 +82,9 @@ body { margin: 0; }
   font-family: var(--font-display); font-style: italic; font-weight: 400;
   color: var(--cobalt-600); letter-spacing: -0.01em;
 }
+/* Chinese has no spaces, so the browser breaks a line anywhere and split 服务器
+   and 教程 in two. Break a page title at spaces and punctuation instead. */
+:is(.h1, .pricing-page-h1, .blog-title, .blog-index-h1):lang(zh) { word-break: keep-all; overflow-wrap: anywhere; }
 .h1 .h1-kicker {
   display: block; margin-bottom: 16px;
   font-size: 13px; font-weight: 500; line-height: 1.4;
@@ -650,6 +653,11 @@ pre.code { margin: 0; font-size: 13.5px; line-height: 1.7; color: var(--fg-1); w
 .proof-quote p {
   margin: 0; font-family: var(--font-sans); font-size: 17px; font-weight: 500;
   line-height: 1.45; letter-spacing: -0.01em; color: var(--fg-1);
+}
+/* The reviewer's own words, small, under a translation of them. */
+.proof-quote .review-original,
+.review-quote .review-original {
+  margin-top: 4px; font-size: 13px; font-weight: 400; letter-spacing: 0; color: var(--fg-3);
 }
 .proof-who { display: flex; align-items: center; gap: 10px; }
 .proof-id { min-width: 0; display: flex; flex-direction: column; gap: 1px; }

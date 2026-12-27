@@ -1,4 +1,5 @@
 import { MIcon } from '../MarketingPrimitives';
+import { titleJoin } from '@/i18n/title-join.mjs';
 
 export default function AirPersonaHero({ hero, signup, prompt, plans, team }) {
   return (
@@ -6,7 +7,7 @@ export default function AirPersonaHero({ hero, signup, prompt, plans, team }) {
       <div className="container">
         <div>
           <div className="eye-label">{hero.eyebrow}</div>
-          <h1 className="pricing-page-h1">{hero.titleLine1} <em>{hero.titleLine2}</em></h1>
+          <h1 className="pricing-page-h1">{hero.titleLine1}{titleJoin(hero.titleLine1, hero.titleLine2)}<em>{hero.titleLine2}</em></h1>
           <p className="pricing-page-lead">{hero.lead}</p>
           <div className="hero-cta">
             <a className="btn btn-primary btn-lg" href={signup}>{hero.ctaPrimary}<MIcon name="arrow" /></a>

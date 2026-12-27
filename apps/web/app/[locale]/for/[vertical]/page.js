@@ -2,7 +2,7 @@ import '../../../../styles/air/commercial.css';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { setRequestLocale } from 'next-intl/server';
 import { metaAlternatesFor, localePath, OG_LOCALE, OG_IMAGE, pageJsonLd } from '@/i18n/seo';
-import { VERTICALS, VERTICAL_SLUGS, getVerticalCopy, verticalPath } from '@/lib/personas/verticals.mjs';
+import { VERTICALS, VERTICAL_SLUGS, getVerticalCopy, verticalPath, verticalSourceLocale } from '@/lib/personas/verticals.mjs';
 import VerticalView from '../../../../components/marketing/VerticalView';
 import { requireLocale } from '@/i18n/require-locale';
 import { pageTitle } from '@/lib/seo/title.mjs';
@@ -11,7 +11,8 @@ import { pageTitle } from '@/lib/seo/title.mjs';
  * /for/<profession>: one use-case page per profession (src/lib/personas/verticals.mjs).
  * The static siblings /for/business and /for/founders win over this segment.
  * Locales listed for each slug have their own copy. Other locales redirect
- * to the English page, and hreflang advertises only the real ones.
+ * to the English page, or to the language of a page that has no English one,
+ * and hreflang advertises only the real ones.
  */
 export function generateStaticParams() {
   return VERTICAL_SLUGS.flatMap((vertical) =>
@@ -52,7 +53,10 @@ export default async function VerticalPage({ params }) {
   requireLocale(locale);
   const copy = await getVerticalCopy(vertical, locale);
   if (!copy) notFound();
-  if (!VERTICALS[vertical].locales.includes(locale)) permanentRedirect(verticalPath(vertical));
+  if (!VERTICALS[vertical].locales.includes(locale)) {
+    const source = verticalSourceLocale(vertical);
+    permanentRedirect(`${source === 'en' ? '' : `/${source}`}${verticalPath(vertical)}`);
+  }
   setRequestLocale(locale);
 
   const path = verticalPath(vertical);
@@ -74,7 +78,7 @@ export default async function VerticalPage({ params }) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <VerticalView copy={copy} locale={locale} />
+      <VerticalView copy={copy} locale={locale} locales={VERTICALS[vertical].locales} />
     </>
   );
 }

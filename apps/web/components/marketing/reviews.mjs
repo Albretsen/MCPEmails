@@ -6,10 +6,13 @@
  *
  *  1. Never edit a quote for tone, length or grammar. Trim only with an
  *     explicit ellipsis, and never in a way that changes the meaning.
- *  2. Never translate them. next-intl carries the section chrome (eyebrow,
- *     heading, sub) in messages/<locale>/home.json; the quotes themselves stay
- *     in the language the reviewer wrote them in, the way every review platform
- *     displays them.
+ *  2. Never pass a translation off as the reviewer's words. next-intl carries
+ *     the section chrome (eyebrow, heading, sub) in messages/<locale>/home.json;
+ *     the quotes themselves stay in the language the reviewer wrote them in,
+ *     the way every review platform displays them. A language whose readers
+ *     mostly cannot read that one may have a translation (`translations`), and
+ *     the page then prints the reviewer's own sentence under it, labelled as
+ *     the original. Structured data always carries the original.
  *  3. Never invent one. This array is also the source for the Review /
  *     aggregateRating structured data emitted by `reviewsJsonLd` in
  *     src/i18n/seo.ts, so a fabricated entry would be a fabricated
@@ -27,6 +30,10 @@
  *   of `quote` (enforced by `pullQuotesAreVerbatim`, covered by
  *   reviews.test.mjs). Pick a whole sentence: a mid-sentence trim needs an
  *   explicit ellipsis and usually reads worse than picking a different one.
+ * @property {string}  lang      The language of `quote`, as a language tag.
+ * @property {Record<string, { quote: string, pullQuote?: string }>} [translations]
+ *   By locale. The same rules hold: a faithful translation, nothing added, and
+ *   its `pullQuote` a slice of its own `quote`.
  * @property {number}  rating    Stars the reviewer actually gave, 1-5.
  * @property {string}  author    The reviewer's name, as they publish it.
  * @property {string}  [role]    Their role, e.g. "Founder".
@@ -78,6 +85,14 @@ export const REVIEWS = [
     // through precision, and above the fold a superlative reads as marketing
     // while this reads as a description a buyer can evaluate.
     pullQuote: 'Being able to connect all our emails into one MCP was a game changer.',
+    lang: 'en',
+    translations: {
+      zh: {
+        quote:
+          'MCPemails 让我的公司效率提高了 10 倍。能把我们所有的邮箱都连接到同一个 MCP，彻底改变了局面。现在我只要让 Claude 处理一切就行。强烈推荐！',
+        pullQuote: '能把我们所有的邮箱都连接到同一个 MCP，彻底改变了局面。',
+      },
+    },
     rating: 5,
     // Google shows him as "Torstein". The full name and company are how he
     // publishes himself (vikse.dev), and he sent us that page alongside the
@@ -113,6 +128,36 @@ export const REVIEWS = [
       'https://www.google.com/maps/reviews/data=!4m8!14m7!1m6!2m5!1sCi9DQUlRQUNvZENodHljRjlvT2s5RGNWbEllazFaYUZOblNWQnBVM1puVFZZNFNtYxAB!2m1!1s0x0:0x40013a8d36c2b552!3m1!1s2@1:CAIQACodChtycF9oOk9DcVlIek1ZaFNnSVBpU3ZnTVY4Smc%7C%7C?hl=en-US',
   },
 ];
+
+/** The words in front of the original, per language that has translations. */
+const ORIGINAL_LABEL = { zh: '英文原文：' };
+
+/**
+ * The text of a review in `locale`: the translation with the reviewer's own
+ * words next to it, or those words alone.
+ *
+ * @param {Review} review
+ * @param {string} locale
+ * @param {'quote' | 'pullQuote'} [field]
+ * @returns {{ text: string, original?: { label: string, text: string, lang: string } }}
+ */
+export function reviewText(review, locale, field = 'quote') {
+  const translated = review.translations?.[locale]?.[field];
+  if (!translated) return { text: review[field] };
+  return { text: translated, original: { label: ORIGINAL_LABEL[locale], text: review[field], lang: review.lang } };
+}
+
+/**
+ * Sources a language names without linking them. Google's pages do not load in
+ * mainland China, so on /zh the badge says where the review was published and
+ * leads nowhere.
+ */
+const UNLINKED_SOURCES = { zh: ['google'] };
+
+/** The permalink of a review as `locale` may link it, or undefined. */
+export function reviewSourceUrl(review, locale) {
+  return UNLINKED_SOURCES[locale]?.includes(review.source) ? undefined : review.sourceUrl;
+}
 
 /** Initials for the monogram avatar: "Torstein Vikse" -> "TV". */
 export function initialsOf(name) {
@@ -162,7 +207,8 @@ export function featuredReview(reviews = REVIEWS) {
  * reviews.test.mjs asserts it.
  */
 export function pullQuotesAreVerbatim(reviews = REVIEWS) {
-  return reviews.every((r) => !r.pullQuote || r.quote.includes(r.pullQuote));
+  return reviews.every((r) => [r, ...Object.values(r.translations ?? {})]
+    .every((text) => !text.pullQuote || text.quote.includes(text.pullQuote)));
 }
 
 /**

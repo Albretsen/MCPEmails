@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { lookupMailSettings } from '@/lib/tools/settings-lookup.ts';
 import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { connectIntentStorage, rememberConnectSettings } from '@/lib/connect/intent-carry.mjs';
+import { LOCAL_NAMES, fillNames as fill } from '@/lib/connect/display-name.mjs';
 import RichText from './RichText';
 
 /*
@@ -15,8 +16,6 @@ import RichText from './RichText';
  * this bundle. All lookups run here, in the browser: see settings-lookup.ts
  * for where the requests go and why.
  */
-
-const fill = (s, vars) => String(s ?? '').replace(/\{(\w+)\}/g, (m, k) => (vars[k] ?? m));
 
 function ServerRows({ t, server }) {
   return (
@@ -75,7 +74,10 @@ export default function EmailSettingsLookup({ t, registry, locale, appPasswordHr
     run(example);
   }
 
-  const r = state.result;
+  // A match on the mail servers carries the host preset's name, which is the
+  // English one. On the languages with names of their own that name leads.
+  const localName = LOCAL_NAMES[locale]?.[state.result?.slug];
+  const r = localName ? { ...state.result, label: localName } : state.result;
 
   return (
     <div className="tool-card">

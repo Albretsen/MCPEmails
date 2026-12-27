@@ -1,7 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
-import { FOOTER_PROVIDERS, FOOTER_GUIDES, footerProviders, footerGuides } from './footer-providers.mjs';
+import { FOOTER_PROVIDERS, FOOTER_GUIDES, footerProviders, footerGuides, footerLeadProviders } from './footer-providers.mjs';
+import { LOCALE_ONLY_POSTS } from '../blog/locale-only-posts.mjs';
 import { providerLocales } from './providers.mjs';
 import { releasedProviders } from './release.mjs';
 
@@ -37,6 +38,26 @@ test('an untranslated footer guide is not marked localized', () => {
     assert.equal(g.localized, FOOTER_GUIDES.find((f) => f.slug === g.slug).locales.includes('pt'), g.slug);
   }
   assert.ok(footerGuides('en').every((g) => g.localized));
+});
+
+test('the Chinese footer leads with the Chinese mailboxes and guides, no other footer has them', () => {
+  const lead = footerLeadProviders('zh');
+  assert.deepEqual(lead.map((p) => p.slug), ['qq', 'netease-163', 'netease-126', 'tencent-exmail', 'aliyun', 'sina']);
+  assert.deepEqual(lead.slice(0, 4).map((p) => p.label), ['连接 QQ邮箱', '连接 163邮箱', '连接 126邮箱', '连接腾讯企业邮箱']);
+  const released = new Set(releasedProviders().map((p) => p.slug));
+  for (const p of lead) assert.ok(released.has(p.slug) && providerLocales(p.slug).includes('zh'), p.slug);
+  assert.ok(footerProviders('zh').every((p) => !lead.some((l) => l.slug === p.slug)), 'a mailbox is linked twice');
+
+  const guides = footerGuides('zh');
+  const own = guides.filter((g) => g.label);
+  assert.ok(own.length > 0 && guides.slice(0, own.length).every((g) => g.label), 'its own guides come first');
+  for (const g of own) assert.deepEqual(LOCALE_ONLY_POSTS.find((p) => p.slug === g.slug)?.onlyLocales, ['zh'], g.slug);
+  assert.ok(guides.every((g) => g.localized), 'no link to an English post');
+
+  for (const locale of ['en', 'nb', 'es', 'fr', 'de', 'pt', 'ja', 'it', 'ko']) {
+    assert.deepEqual(footerLeadProviders(locale), [], locale);
+    assert.deepEqual(footerGuides(locale).map((g) => g.slug), FOOTER_GUIDES.map((g) => g.slug), locale);
+  }
 });
 
 test('help links keep a provider page missing in the locale on its English URL', async () => {

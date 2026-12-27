@@ -334,6 +334,23 @@ test('the real nb, fr, es and zh indexes find the same answers in their own word
   assert.equal(searchIndex(fr, 'remboursement').some((e) => e.id === 'article:change-or-cancel-plan'), true);
 });
 
+test('the Chinese index lists a mailbox under its Chinese name and finds it by every name people use', async () => {
+  const index = await indexFor('zh');
+  const titles = Object.fromEntries(index.map((e) => [e.id, e.title]));
+  assert.equal(titles['provider:qq'], 'QQ邮箱');
+  assert.equal(titles['provider:netease-163'], '163邮箱');
+  const p = prepareIndex(index);
+  const first = (q) => searchIndex(p, q)[0]?.id;
+  const CASES = {
+    QQ: 'qq', QQ邮箱: 'qq', Foxmail: 'qq', 163: 'netease-163', 网易163邮箱: 'netease-163', '126邮箱': 'netease-126',
+    腾讯企业邮箱: 'tencent-exmail', 企业微信邮箱: 'tencent-exmail', exmail: 'tencent-exmail',
+    阿里邮箱: 'aliyun', 阿里云邮箱: 'aliyun', 新浪邮箱: 'sina',
+  };
+  for (const [q, slug] of Object.entries(CASES)) assert.equal(first(q), `provider:${slug}`, q);
+  // Elsewhere the names stay as they were.
+  assert.equal((await indexFor('en')).find((e) => e.id === 'provider:qq').title, 'QQ Mail');
+});
+
 test('clip strips rich-text tags and never leaves an angle bracket', () => {
   assert.equal(clip('Use <b>app</b> passwords'), 'Use app passwords');
   assert.equal(clip('a <scr<b>ipt>alert(1)</script> b').includes('<'), false);
