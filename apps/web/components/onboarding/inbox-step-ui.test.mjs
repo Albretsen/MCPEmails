@@ -772,3 +772,73 @@ test('china: Microsoft 365 run by 21Vianet gets a notice instead of a sign-in', 
   assert.equal(q(view, '[data-testid="onb-microsoft-connect"]'), null);
   assert.equal(q(view, '[data-testid="onb-password"]'), null);
 });
+
+test('ChatGPT guide shows Yahoo generation steps before leaving, with no secret field until confirmed', async (t) => {
+  const calls = stubFetch(t, {});
+  const view = await render(t, { passwordGuide: true, returnTo: '/authorize?client_id=x' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-ask"]'));
+  assert.match(text(view), /Generate password/);
+  assert.match(text(view), /Never share.*ChatGPT/);
+  assert.equal(Boolean(q(view, '[data-testid="onb-password"]')), false);
+  const link = q(view, '[data-link="app_passwords"]');
+  assert.equal(link.rel, 'noopener noreferrer');
+  await flush(() => link.click());
+  assert.deepEqual(calls.find(c => c.path === '/api/analytics/activation-event')?.body,
+    { stage: 'app_password_link_clicked', provider: 'yahoo', link: 'app_passwords' });
+  await flush(() => q(view, '[data-testid="onb-yahoo-no"]').click());
+  assert.ok(q(view, '[data-testid="onb-yahoo-missing"]'));
+  assert.equal(Boolean(q(view, '[data-testid="onb-password"]')), false);
+  await flush(() => q(view, '[data-testid="onb-yahoo-found"]').click());
+  assert.ok(q(view, '[data-testid="onb-password"]'));
+  assert.equal(calls.some(c => c.path.includes('yahoo-notify') || c.path.includes('/api/inboxes')), false);
+});
+
+test('ChatGPT guide leaves control, other providers and mailbox changes alone', async (t) => {
+  stubFetch(t, {});
+  const control = await render(t, { provider: 'yahoo' });
+  assert.doesNotMatch(text(control), /Generate password|Never share.*ChatGPT/);
+  const view = await render(t, { passwordGuide: true, returnTo: '/authorize?client_id=x' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@gmail.com');
+  await waitFor(() => q(view, '[data-link="two_step"]'));
+  assert.match(text(view), /Never share.*ChatGPT/);
+  const field = q(view, '[data-testid="onb-password"]');
+  assert.equal(field.type, 'password');
+  await typeInto(field, 'example123');
+  assert.ok(q(view, '[data-testid="onb-format-warning"]'));
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@icloud.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="icloud"]'));
+  assert.doesNotMatch(text(view), /Never share.*ChatGPT/);
+  assert.equal(q(view, '[data-testid="onb-password"]').value, '');
+});
+
+test('confirming the Yahoo guide only reveals the field and only Connect sends the app password', async (t) => {
+  const endpoint = '/api/inboxes/app-password';
+  const calls = stubFetch(t, { [endpoint]: () => ({ status: 200, json: { ok: true } }) });
+  const view = await render(t, { passwordGuide: true, returnTo: '/authorize?client_id=x' });
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-yes"]'));
+  await flush(() => q(view, '[data-testid="onb-yahoo-yes"]').click());
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
+  assert.equal(calls.some(c => c.path === endpoint), false);
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await waitFor(() => q(view, '[data-testid="onb-inbox-proof"]'));
+  assert.deepEqual(calls.filter(c => c.path === endpoint).map(c => c.body),
+    [{ email: 'me@yahoo.com', service: 'yahoo', appPassword: 'abcdefghijklmnop' }]);
+  assert.doesNotMatch(JSON.stringify(calls.filter(c => c.path !== endpoint)), /abcd|me@yahoo/);
+});
+
+test('the ChatGPT guide asks again when the Yahoo address changes after confirmation', async (t) => {
+  const calls = stubFetch(t, {});
+  const view = await render(t, { passwordGuide: true, returnTo: '/authorize?client_id=x' });
+  const email = q(view, '[data-testid="onb-email"]');
+  await typeInto(email, 'first@yahoo.com');
+  await waitFor(() => q(view, '[data-testid="onb-yahoo-yes"]'));
+  await flush(() => q(view, '[data-testid="onb-yahoo-yes"]').click());
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'abcd efgh ijkl mnop');
+  await typeInto(email, 'second@yahoo.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="yahoo"]'));
+  assert.ok(q(view, '[data-testid="onb-yahoo-ask"]'));
+  assert.equal(Boolean(q(view, '[data-testid="onb-password"]')), false);
+  assert.equal(calls.some(c => c.path.startsWith('/api/inboxes/')), false);
+});

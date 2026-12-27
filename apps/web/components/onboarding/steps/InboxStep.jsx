@@ -74,7 +74,7 @@ const CHOICES_ZH = [...CHINA_CHOICES, ...CHOOSER_KINDS];
 const DEFAULT_MANUAL = { username: '' };
 const DOUBLE_CLICK_MS = 800;
 
-export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null, workspaceId = null }) {
+export function InboxStep({ step, status, refreshStatus, provider, userEmail, goNext, goTo, variant, secondInbox = false, finish, returnTo = null, onProof = null, workspaceId = null, passwordGuide = false }) {
   const t = useTranslations('onboarding');
   // Flow B, B1: opened from It works for a second inbox, so straight to the
   // form, and back to It works once it is connected.
@@ -113,6 +113,7 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       goNext={secondInbox && goTo ? () => goTo('it_works') : goNext}
       returnTo={returnTo}
       onProof={onProof}
+      passwordGuide={passwordGuide}
       onSeePlans={variant?.convert === 'on' && finish ? () => finish(SECOND_INBOX_DASHBOARD_HREF) : null}
       onBack={onBack}
     />
@@ -133,7 +134,7 @@ function readOutlookError() {
   }
 }
 
-function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null }) {
+function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null, passwordGuide }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
@@ -499,8 +500,11 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
             setManual(DEFAULT_MANUAL);
             setAdvanced(false);
             setEmail(e.target.value);
-            // Another address may be on an account that does have the option.
-            setAppPasswordAnswer((prev) => (prev?.value === 'no' ? null : prev));
+            // Availability can change with the account. The ChatGPT guide also
+            // asks whether they copied a password for this particular address.
+            setAppPasswordAnswer((prev) => (
+              prev?.value === 'no' || (passwordGuide && prev?.kind === 'yahoo') ? null : prev
+            ));
             // A delegated address can have a custom domain. Preserve the
             // explicit work-account choice while its target is edited.
             if (!mobile || choice !== 'microsoft365') setChoice(null);
@@ -548,6 +552,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
         {kind && !(mobile && showChooser) && (
           <ProviderPanel
             key={kind}
+            passwordGuide={passwordGuide}
             onProviderVisit={mobile ? () => { visitingProvider.current = true; } : undefined}
             kind={kind}
             label={label}

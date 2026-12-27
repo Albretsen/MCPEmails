@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "打开 {provider} 的 Account Security 页面。",
         "step1Link": "打开 Account Security",
+        "copiedTitle": "已复制这 16 个字母吗？",
+        "copiedYes": "已复制",
+        "optionMissing": "找不到创建选项",
         "askTitle": "页面上有“Create app password”吗？",
         "askYes": "有",
         "askNo": "没有这个选项",
@@ -169,6 +172,7 @@
         "open": "打开 {provider} 设置"
       },
       "password": {
+        "chatGptGuide": "请回到此页面粘贴应用专用密码。不要输入平时登录用的密码。切勿在 ChatGPT 中分享任何密码。",
         "labelApp": "应用专用密码",
         "labelCode": "授权码",
         "labelMailbox": "密码",

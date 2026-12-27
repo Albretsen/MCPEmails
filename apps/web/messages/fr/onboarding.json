@@ -84,6 +84,9 @@
       "yahoo": {
         "step1Title": "Ouvrez la sécurité du compte {provider}.",
         "step1Link": "Ouvrir la sécurité du compte",
+        "copiedTitle": "Avez-vous copié les 16 lettres ?",
+        "copiedYes": "Oui, je les ai",
+        "optionMissing": "Je ne trouve pas l'option",
         "askTitle": "Voyez-vous « Créer un mot de passe d'application » sur cette page ?",
         "askYes": "Oui, je la vois",
         "askNo": "Non, elle est absente",
@@ -169,6 +172,7 @@
         "open": "Ouvrir les réglages {provider}"
       },
       "password": {
+        "chatGptGuide": "Revenez ici pour coller le mot de passe d'application. Gardez votre mot de passe habituel pour vous. Ne partagez jamais de mot de passe dans ChatGPT.",
         "labelApp": "Mot de passe d'application",
         "labelCode": "Code d'autorisation",
         "labelMailbox": "Mot de passe",

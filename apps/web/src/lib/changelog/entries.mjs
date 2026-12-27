@@ -45,6 +45,12 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'improved',
+    title: 'App password help for Gmail and Yahoo in ChatGPT setup',
+    body: 'Some people connecting Any Mailbox in ChatGPT now see where to paste their Gmail or Yahoo app password. The Yahoo guide shows how to generate it before you open account settings.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'improved',
     title: 'Inbox reviews and shortcuts in one place',
     body: 'In clients such as Claude Code, use inbox_memory to check your progress and inbox_memory_update to manage reviews and saved shortcuts. ChatGPT and Codex still show each action separately.',
   },
