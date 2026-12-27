@@ -1,6 +1,7 @@
 // One source for the web review and the PDFs. Each block is one printed page.
 // Bump the edition and run node scripts/build-questionnaire.mjs when changing
 // answers. Keep published PDFs in public/legal for customers' review records.
+const edition = 2;
 const date = '2026-12-27';
 export function questionnaire(locale) {
   const language = Object.hasOwn(copy, locale) ? locale : 'en';
@@ -13,7 +14,7 @@ export function questionnaire(locale) {
     });
     return { title: heading, items };
   });
-  return { title, date, href: `/legal/security-questionnaire-${date}-${language}.pdf`, sections };
+  return { title, date, edition, href: `/legal/security-questionnaire-${date}-v${edition}-${language}.pdf`, sections };
 }
 
 const copy = {
@@ -22,7 +23,7 @@ const copy = {
 Data protection
 Who processes our mail?|Albretsen AS in Norway operates MCPEmails (Any Mailbox). You control your mailbox data. We process it on your instructions.
 Which plans include the data processing agreement (DPA)?|All plans, including Free and Personal. The DPA applies when you accept the terms.
-How do we get a signed copy?|Request a countersigned copy from privacy@mcpemails.com. The English agreement governs.
+How do we get a signed copy?|Sign in at /dpa/sign to sign electronically where available. For special requests, contact privacy@mcpemails.com. The English text governs.
 Can we connect a mailbox with health data?|The DPA covers special categories. Before connecting, assess your legal basis, the applicable GDPR Article 9 exception and professional secrecy rules.
 Does the DPA cover ChatGPT or IONOS?|You select the AI client and mail provider separately. Review each provider’s terms and settings.
 
@@ -58,7 +59,7 @@ How do we report a vulnerability?|Email security@mcpemails.com. Omit passwords a
 Protection des données
 Qui traite nos e-mails ?|Albretsen AS, en Norvège, exploite MCPEmails (Any Mailbox). Vous êtes responsable du traitement. Nous agissons sur vos instructions.
 Quelles offres incluent l’accord de traitement des données (DPA) ?|Toutes, y compris Free et Personal. Le DPA s’applique dès l’acceptation des conditions.
-Comment obtenir une copie signée ?|Demandez un exemplaire contresigné à privacy@mcpemails.com. La version anglaise fait foi.
+Comment obtenir une copie signée ?|Après connexion, signez sur /dpa/sign si disponible. Pour tout besoin particulier, écrivez à privacy@mcpemails.com. Le texte anglais fait foi.
 Peut-on connecter une boîte contenant des données de santé ?|Le DPA couvre les données sensibles. Vérifiez au préalable votre base légale, la dérogation applicable au titre de l’article 9 du RGPD et le secret professionnel.
 Le DPA couvre-t-il ChatGPT ou IONOS ?|Vous choisissez séparément votre assistant IA et votre fournisseur de messagerie. Vérifiez leurs conditions et leurs réglages.
 
@@ -94,7 +95,7 @@ Comment signaler une faille ?|Écrivez à security@mcpemails.com sans mot de pas
 Datenschutz
 Wer verarbeitet unsere E-Mails?|Albretsen AS in Norwegen betreibt MCPEmails (Any Mailbox). Sie sind für die Daten verantwortlich. Wir handeln nach Ihren Weisungen.
 Für welche Tarife gilt der Auftragsverarbeitungsvertrag (DPA)?|Für alle, einschließlich Free und Personal. Der DPA gilt mit der Annahme der Nutzungsbedingungen.
-Wie erhalten wir ein unterschriebenes Exemplar?|Fordern Sie eine gegengezeichnete Kopie bei privacy@mcpemails.com an. Maßgeblich ist die englische Fassung.
+Wie erhalten wir ein unterschriebenes Exemplar?|Melden Sie sich an und unterschreiben Sie, falls verfügbar, elektronisch unter /dpa/sign. Sonderfälle an privacy@mcpemails.com. Es gilt die englische Fassung.
 Dürfen wir ein Postfach mit Gesundheitsdaten verbinden?|Der DPA erfasst besondere Datenkategorien. Prüfen Sie vorab die Rechtsgrundlage, die einschlägige Ausnahme nach Art. 9 DSGVO und die Schweigepflicht.
 Gilt der DPA für ChatGPT oder IONOS?|Sie wählen KI- und E-Mail-Anbieter selbst. Prüfen Sie deren Bedingungen und Einstellungen separat.
 
@@ -130,7 +131,7 @@ Wie melden wir eine Schwachstelle?|Schreiben Sie an security@mcpemails.com ohne 
 Personvern
 Hvem behandler e-posten vår?|Albretsen AS i Norge driver MCPEmails (Any Mailbox). Dere er behandlingsansvarlige. Vi behandler data etter deres instrukser.
 Hvilke abonnementer omfatter databehandleravtalen (DPA)?|Alle, også Free og Personal. Avtalen gjelder når dere godtar vilkårene.
-Hvordan får vi en signert kopi?|Be om en kontrasignert kopi på privacy@mcpemails.com. Den engelske avtaleteksten gjelder.
+Hvordan får vi en signert kopi?|Logg inn og signer elektronisk på /dpa/sign hvis mulig. Kontakt privacy@mcpemails.com ved særskilte behov. Den engelske teksten gjelder.
 Kan vi koble til en postkasse med helseopplysninger?|Avtalen omfatter særlige kategorier. Vurder først behandlingsgrunnlag, relevant unntak etter personvernforordningen artikkel 9 og taushetsplikt.
 Gjelder avtalen for ChatGPT eller IONOS?|Dere velger selv KI-tjeneste og e-postleverandør. Sjekk vilkår og innstillinger hos begge.
 
@@ -166,7 +167,7 @@ Hvordan melder vi fra om en sårbarhet?|Skriv til security@mcpemails.com uten pa
 Protección de datos
 ¿Quién trata nuestro correo?|Albretsen AS, de Noruega, opera MCPEmails (Any Mailbox). Ustedes son responsables del tratamiento. Actuamos según sus instrucciones.
 ¿Qué planes incluyen el acuerdo de tratamiento de datos (DPA)?|Todos, incluidos Free y Personal. El DPA se aplica al aceptar las condiciones.
-¿Cómo obtenemos una copia firmada?|Pidan un ejemplar refrendado por la empresa a privacy@mcpemails.com. Prevalece la versión inglesa.
+¿Cómo obtenemos una copia firmada?|Inicia sesión y firma electrónicamente en /dpa/sign si está disponible. Para casos especiales escribe a privacy@mcpemails.com. Rige la versión inglesa.
 ¿Podemos conectar un buzón con datos de salud?|El DPA contempla categorías especiales. Evalúen antes la base jurídica, la excepción aplicable del artículo 9 del RGPD y el secreto profesional.
 ¿Cubre el DPA a ChatGPT o IONOS?|Eligen por separado el servicio de IA y el proveedor de correo. Revisen las condiciones y la configuración de ambos.
 
@@ -202,7 +203,7 @@ Garantías y continuidad
 Proteção de dados
 Quem trata os e-mails?|A Albretsen AS, na Noruega, opera o MCPEmails (Any Mailbox). Sua organização controla os dados da caixa. Seguimos as instruções dela.
 Quais planos incluem o acordo de tratamento de dados (DPA)?|Todos, inclusive Free e Personal. O DPA se aplica quando você aceita os termos.
-Como obter uma cópia assinada?|Peça uma via assinada pela empresa em privacy@mcpemails.com. Prevalece a versão em inglês.
+Como obter uma cópia assinada?|Entre na conta e assine eletronicamente em /dpa/sign se disponível. Para casos especiais, escreva para privacy@mcpemails.com. Vale a versão em inglês.
 Podemos conectar uma caixa com dados de saúde?|O DPA cobre categorias especiais. Antes de conectar, avalie a base legal, a exceção aplicável do artigo 9 do RGPD e o sigilo profissional.
 O DPA cobre o ChatGPT ou a IONOS?|Você escolhe o serviço de IA e o provedor de e-mail separadamente. Verifique os termos e as configurações de cada um.
 
@@ -238,7 +239,7 @@ Como comunicar uma vulnerabilidade?|Escreva para security@mcpemails.com sem senh
 Protezione dei dati
 Chi tratta la nostra posta?|Albretsen AS, in Norvegia, gestisce MCPEmails (Any Mailbox). Siete titolari del trattamento. Operiamo su vostre istruzioni.
 Quali piani includono l’accordo sul trattamento dei dati (DPA)?|Tutti, inclusi Free e Personal. Il DPA si applica quando accettate le condizioni.
-Come otteniamo una copia firmata?|Chiedete una copia controfirmata a privacy@mcpemails.com. Fa fede il testo inglese.
+Come otteniamo una copia firmata?|Accedi e firma elettronicamente su /dpa/sign se disponibile. Per richieste particolari scrivi a privacy@mcpemails.com. Fa fede il testo inglese.
 Possiamo collegare una casella con dati sanitari?|Il DPA comprende le categorie particolari. Prima del collegamento valutate la base giuridica, la deroga applicabile ai sensi dell’articolo 9 del GDPR e il segreto professionale.
 Il DPA copre ChatGPT o IONOS?|Scegliete separatamente il servizio di IA e il fornitore di posta. Verificate le condizioni e le impostazioni di ciascuno.
 
@@ -274,7 +275,7 @@ Come segnaliamo una vulnerabilità?|Scrivete a security@mcpemails.com senza pass
 数据保护
 谁处理我们的邮件？|挪威公司 Albretsen AS 运营 MCPEmails（Any Mailbox）。您是数据控制者，我们根据您的指示处理邮箱数据。
 哪些方案包含数据处理协议（DPA）？|所有方案均包含，包括 Free 和 Personal。接受服务条款后，DPA 自动适用。
-如何获取签署副本？|请联系 privacy@mcpemails.com 索取经我方会签的副本。以英文协议为准。
+如何获取签署副本？|登录后，如已开通电子签署功能，可在 /dpa/sign 签署。如有特殊需求，请联系 privacy@mcpemails.com。以英文协议为准。
 可以连接含健康数据的邮箱吗？|DPA 涵盖特殊类别的个人数据。连接前请评估处理的法律依据、GDPR 第 9 条适用的例外情形及职业保密义务。
 DPA 是否涵盖 ChatGPT 或 IONOS？|您自行选择 AI 服务和邮件提供商。请分别核查各自的条款与设置。
 
@@ -310,7 +311,7 @@ DPA 是否涵盖 ChatGPT 或 IONOS？|您自行选择 AI 服务和邮件提供�
 データ保護
 メールを処理するのは誰ですか？|ノルウェーの Albretsen AS が MCPEmails（Any Mailbox）を運営しています。データ管理者であるお客様の指示に従って処理します。
 データ処理契約（DPA）が適用されるプランは？|Free と Personal を含む全プランです。利用規約への同意と同時に適用されます。
-署名済みの契約書を入手するには？|当社が副署した写しを privacy@mcpemails.com にご請求ください。英文が優先されます。
+署名済みの契約書を入手するには？|ログイン後、利用可能な場合は /dpa/sign で電子署名できます。特別なご要望は privacy@mcpemails.com までご連絡ください。英文が優先されます。
 健康データを含むメールボックスを接続できますか？|DPA は特別な種類の個人データも対象としています。接続前に法的根拠、GDPR 第9条の該当する例外、職業上の守秘義務をご確認ください。
 ChatGPT や IONOS も DPA の対象ですか？|AI サービスとメール事業者はお客様が個別に選びます。それぞれの規約と設定をご確認ください。
 
@@ -346,7 +347,7 @@ AI からの送信を毎回確認できますか？|メールボックスごと�
 개인정보 보호
 누가 이메일을 처리하나요?|노르웨이의 Albretsen AS가 MCPEmails(Any Mailbox)를 운영합니다. 고객이 데이터 관리자로서 내린 지시에 따라 처리합니다.
 데이터 처리 계약(DPA)이 적용되는 요금제는 무엇인가요?|Free와 Personal을 포함한 모든 요금제입니다. 이용약관에 동의하면 DPA가 적용됩니다.
-서명된 사본은 어떻게 받나요?|privacy@mcpemails.com으로 당사가 함께 서명한 사본을 요청하세요. 영문 계약이 우선합니다.
+서명된 사본은 어떻게 받나요?|로그인 후 전자 서명이 지원되면 /dpa/sign 에서 서명하세요. 별도 요청은 privacy@mcpemails.com으로 보내 주세요. 영문 계약이 우선합니다.
 건강 정보가 있는 메일함을 연결할 수 있나요?|DPA는 특별 범주의 개인정보를 포함합니다. 연결 전 법적 근거와 GDPR 제9조의 해당 예외, 직업상 비밀유지 의무를 검토하세요.
 ChatGPT나 IONOS에도 DPA가 적용되나요?|AI 서비스와 이메일 제공업체는 고객이 별도로 선택합니다. 각각의 약관과 설정을 확인하세요.
 

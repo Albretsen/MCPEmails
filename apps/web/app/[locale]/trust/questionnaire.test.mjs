@@ -20,9 +20,12 @@ test('each site language has its own review and unknown languages fall back to E
 for (const locale of locales) {
   test(`review and five-page download agree in ${locale}`, async () => {
     const doc = questionnaire(locale);
-    assert.equal(doc.href, `/legal/security-questionnaire-${doc.date}-${locale}.pdf`);
+    assert.equal(doc.href, `/legal/security-questionnaire-${doc.date}-v${doc.edition}-${locale}.pdf`);
     assert.ok(doc.date >= DPA_VERSION, 'Review the answers against the updated DPA before publishing');
     assert.equal(doc.sections.length, 5);
+    assert.ok(doc.edition >= 2);
+    const signing = doc.sections[0].items[2].a;
+    assert.ok(signing.includes('/dpa/sign') && signing.includes('privacy@mcpemails.com'));
     const questions = new Set();
     for (const { title, items } of doc.sections) {
       assert.ok(title.trim());
@@ -37,6 +40,12 @@ for (const locale of locales) {
     for (const term of ['AES-256-GCM', 'EXAMINE', 'SOC 2', 'ISO 27001', '48', 'privacy@mcpemails.com', 'security@mcpemails.com']) {
       assert.ok(source.includes(term), term);
     }
+    const privacy = JSON.parse(readFileSync(new URL(`messages/${locale}/privacy.json`, web), 'utf8'));
+    assert.ok(privacy.dataWeCollect.signingTitle && privacy.howWeUseData.signingTitle);
+    assert.match(privacy.dataWeCollect.signingP, /<dpa>.+<\/dpa>/);
+    assert.match(privacy.dataWeCollect.signingP, /IP/);
+    assert.match(privacy.howWeUseData.signingP, /Albretsen AS/);
+    assert.match(privacy.dataRetention.rows.find(row => /DPA|AVV|databehandleravtalen/.test(row.category))?.period, /8/);
     const file = new URL('public' + doc.href, web);
     const pdf = await PDFDocument.load(readFileSync(file));
     assert.equal(pdf.getPageCount(), doc.sections.length);

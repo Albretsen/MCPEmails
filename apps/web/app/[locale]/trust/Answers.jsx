@@ -7,7 +7,15 @@ function normalize(value) {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
-export default function Answers({ sections, search, empty }) {
+function Answer({ text, signingPath }) {
+  return text.split(/(\/dpa\/sign|privacy@mcpemails\.com)/).map((part, i) => {
+    if (part === '/dpa/sign' && signingPath) return <a key={i} href={signingPath}>{part}</a>;
+    if (part === 'privacy@mcpemails.com') return <a key={i} href={`mailto:${part}`}>{part}</a>;
+    return part;
+  });
+}
+
+export default function Answers({ sections, search, empty, signingPath }) {
   const [active, setActive] = useState(0);
   const [query, setQuery] = useState('');
   const terms = normalize(query.trim()).split(/\s+/).filter(Boolean);
@@ -46,7 +54,7 @@ export default function Answers({ sections, search, empty }) {
                 {items.map(({ q, a }) => (
                   <details key={(filtering ? 'search-' : '') + q} open={filtering || undefined}>
                     <summary>{q}</summary>
-                    <p>{a}</p>
+                    <p><Answer text={a} signingPath={signingPath} /></p>
                   </details>
                 ))}
               </div>
