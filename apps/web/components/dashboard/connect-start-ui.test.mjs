@@ -570,3 +570,55 @@ test('at the plan limit there is no first screen, and nothing is counted', async
   assert.equal(has(view, '#cm-start-email'), false);
   assert.deepEqual(steps(), []);
 });
+
+test('reopening a failed check preserves which servers came from the address', async (t) => {
+  let answer;
+  const first = await openFor(t, 'me@gmx.de', { reply: () => new Promise(resolve => { answer = resolve; }) });
+  await type(first.view, 'cm-password', 'example-password');
+  await click(button(first.view, connect.connectInbox));
+  await first.close();
+  const { view, sent } = await open(t);
+  await flush(async () => { answer({ status: 422, body: { error_code: 'auth_failed', phase: 'authentication' } }); });
+  await type(view, 'cm-email', 'me@web.de');
+  await pause(600);
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ imapHost, smtpHost }) => [imapHost, smtpHost]), [['imap.web.de', 'smtp.web.de']]);
+});
+
+test('a mailbox.org landing page cannot keep its servers for a WEB.DE address', async (t) => {
+  const { view, sent } = await open(t, { preselect: { slug: 'mailbox-org', card: 'mailbox-org', form: null } });
+  await type(view, 'cm-email', 'me@web.de');
+  await pause(600);
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.deepEqual(sent.map(({ imapHost }) => imapHost), ['imap.web.de']);
+});
+
+test('a Microsoft address on the Fastmail step never submits a password', async (t) => {
+  const { view, sent } = await openFor(t, 'me@fastmail.com');
+  await type(view, 'cm-email', 'me@outlook.com');
+  await type(view, 'cm-password', 'example-password');
+  await click(button(view, connect.connectInbox));
+  assert.equal(sent.length, 0);
+  assert.equal(has(view, '#cm-password'), false);
+});
+
+test('typing through a known domain prefix keeps an explicitly chosen provider', async (t) => {
+  const { view } = await open(t);
+  await click(q(view, '.connect-tile'));
+  await type(view, 'cm-email', 'me@web.d');
+  await type(view, 'cm-email', 'me@web.de');
+  await type(view, 'cm-email', 'me@web.design');
+  await pause(600);
+  assert.equal(titleOf(view), titleFor('Gmail'));
+});
+
+test('a partial correction cannot submit to the previous provider', async (t) => {
+  const { view, sent } = await openFor(t, 'me@gmail.com');
+  await type(view, 'cm-password', 'abcdefghijklmnop');
+  await type(view, 'cm-email', 'me@web.');
+  await click(button(view, connect.connectInbox));
+  assert.equal(sent.length, 0);
+  assert.equal(q(view, '#cm-form-error')?.textContent, connect.errorEmailRequired);
+});
