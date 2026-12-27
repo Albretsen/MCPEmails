@@ -61,7 +61,7 @@ async function bakery() {
   };
   const call = async (tool: string, args: object, key = KEY) => {
     const { result } = await newsletterCall({
-      deps: w.deps, planAllows: () => Promise.resolve(true), inboxes: () => Promise.resolve([]), emails: () => Promise.resolve([]),
+      openAiOAuth: false, deps: w.deps, planAllows: () => Promise.resolve(true), inboxes: () => Promise.resolve([]), emails: () => Promise.resolve([]),
     }, key, tool, args);
     return { text: result.content[0].text, data: result.structuredContent as any, isError: !!result.isError };
   };
