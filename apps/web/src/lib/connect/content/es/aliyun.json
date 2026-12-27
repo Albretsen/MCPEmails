@@ -58,7 +58,7 @@
     },
     {
       "h": "Un administrador de dominio puede cambiarte el requisito de contraseña sin avisar",
-      "p": "En la consola de dominio de Alibaba Mail, un administrador que haya iniciado sesión como postmaster puede abrir 安全管理 (gestión de seguridad), luego 账号安全策略 (política de seguridad de cuentas), e imponer 安全密码 a todos o a departamentos y cuentas concretos. En cuanto esa política se aplica a tu buzón, la contraseña guardada en tu cliente de correo deja de funcionar, sin aviso y sin ningún cambio por tu parte. Si una conexión que lleva meses funcionando de repente no logra autenticarse, pregunta si se activó esa política antes de volver a revisar la contraseña."
+      "p": "En la consola de dominio de Alibaba Mail, un administrador que haya iniciado sesión como postmaster puede abrir 安全 (Seguridad), luego 账号安全 (Seguridad de cuentas) y 密码策略 (Política de contraseñas), e imponer 安全密码 a todos o a departamentos y cuentas concretos. En cuanto esa política se aplica a tu buzón, la contraseña guardada en tu cliente de correo deja de funcionar, sin aviso y sin ningún cambio por tu parte. Si una conexión que lleva meses funcionando de repente no logra autenticarse, pregunta si se activó esa política antes de volver a revisar la contraseña."
     },
     {
       "h": "La contraseña de seguridad se emite por dispositivo, hasta diez, y se muestra una vez",

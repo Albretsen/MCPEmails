@@ -58,7 +58,7 @@
     },
     {
       "h": "En domeneadministrator kan endre passordkravet uten at du merker det",
-      "p": "I domenekonsollen for Alibaba Mail kan en administrator som er logget inn som postmaster, åpne 安全管理 (security management), deretter 账号安全策略 (account security policy), og tvinge 安全密码 på for alle eller for utvalgte avdelinger og kontoer. I det øyeblikket regelen gjelder for postkassen din, slutter passordet i e-postklienten din å virke, uten forvarsel og uten at noe er endret hos deg. Hvis en tilkobling som har gått i månedsvis plutselig ikke klarer å autentisere, bør du spørre om den regelen er slått på før du begynner å sjekke passordet på nytt."
+      "p": "I domenekonsollen for Alibaba Mail kan en administrator som er logget inn som postmaster, åpne 安全 (Sikkerhet), deretter 账号安全 (Kontosikkerhet) og 密码策略 (Passordregler), og tvinge 安全密码 på for alle eller for utvalgte avdelinger og kontoer. I det øyeblikket regelen gjelder for postkassen din, slutter passordet i e-postklienten din å virke, uten forvarsel og uten at noe er endret hos deg. Hvis en tilkobling som har gått i månedsvis plutselig ikke klarer å autentisere, bør du spørre om den regelen er slått på før du begynner å sjekke passordet på nytt."
     },
     {
       "h": "Sikkerhetspassordet utstedes per enhet, opptil ti, og vises én gang",

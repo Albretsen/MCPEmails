@@ -58,7 +58,7 @@
     },
     {
       "h": "A domain administrator can flip the password requirement under you",
-      "p": "In the Alibaba Mail domain console, an administrator signed in as postmaster can open 安全管理 (security management), then 账号安全策略 (account security policy), and force 安全密码 on for everyone or for named departments and accounts. The moment that policy applies to your mailbox, the password sitting in your mail client stops working, with no warning and no change on your side. If a connection that has been running for months suddenly fails to authenticate, ask whether that policy was turned on before you start rechecking the password."
+      "p": "In the Alibaba Mail domain console, an administrator signed in as postmaster can open 安全 (Security), then 账号安全 (Account security) and 密码策略 (Password policy), and force 安全密码 on for everyone or for named departments and accounts. The moment that policy applies to your mailbox, the password sitting in your mail client stops working, with no warning and no change on your side. If a connection that has been running for months suddenly fails to authenticate, ask whether that policy was turned on before you start rechecking the password."
     },
     {
       "h": "The security password is issued per device, up to ten, and shown once",

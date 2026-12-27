@@ -1361,6 +1361,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.aliyun.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.aliyun.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["EXTERNAL", "XOAUTH", "XOAUTH2"], "saslIr": true, "move": false, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK AliYun IMAP Server Ready", "smtpAuthMechs": ["PLAIN", "LOGIN", "XOAUTH2", "XALIOAUTH"], "smtpStarttls": false, "smtpMaxSize": null},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {
@@ -1417,6 +1418,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.126.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.126.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["XOAUTH2"], "saslIr": true, "move": false, "idle": false, "uidplus": true, "specialUse": true, "banner": "* OK Coremail System IMap Server Ready(126com[6c62234a7721d45811debf430915950d])", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2"], "smtpStarttls": true, "smtpMaxSize": null},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {
@@ -1431,6 +1433,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.163.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.163.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["XOAUTH2"], "saslIr": true, "move": false, "idle": false, "uidplus": true, "specialUse": true, "banner": "* OK Coremail System IMap Server Ready(163com[10774b260cc7a37d26d71b52404dcf5c])", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH2"], "smtpStarttls": true, "smtpMaxSize": null},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {
@@ -1445,6 +1448,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.qq.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.qq.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": ["LOGIN", "PLAIN", "XOAUTH2"], "saslIr": true, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4 IMAP4rev1 ID AUTH=PLAIN AUTH=LOGIN AUTH=XOAUTH2 NAMESPACE] QQMail XMIMAP4Server ready", "smtpAuthMechs": ["LOGIN", "PLAIN", "XOAUTH", "XOAUTH2"], "smtpStarttls": false, "smtpMaxSize": "73400320"},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {
@@ -1459,6 +1463,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.sina.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.sina.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-08-31", "reachable": true, "authMechs": [], "saslIr": false, "move": false, "idle": false, "uidplus": false, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4rev1 ID] sina imap server ready", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": true, "smtpMaxSize": null},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {
@@ -2407,6 +2412,7 @@ export const PROVIDERS = [
     imap: {"host": "imap.exmail.qq.com", "port": 993, "security": "tls"},
     smtp: {"host": "smtp.exmail.qq.com", "port": 465, "security": "tls"},
     evidence: {"verifiedOn": "2026-12-02", "reachable": true, "authMechs": ["LOGIN", "PLAIN"], "saslIr": false, "move": true, "idle": true, "uidplus": true, "specialUse": false, "banner": "* OK [CAPABILITY IMAP4 IMAP4rev1 ID AUTH=PLAIN AUTH=LOGIN NAMESPACE] QQMail IMAP4Server ready", "smtpAuthMechs": ["LOGIN", "PLAIN"], "smtpStarttls": false, "smtpMaxSize": "73400320"},
+    contentUpdatedOn: "2026-12-27",
     locales: ["en", "nb", "es", "fr", "zh"],
   },
   {

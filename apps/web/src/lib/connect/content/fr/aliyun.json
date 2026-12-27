@@ -58,7 +58,7 @@
     },
     {
       "h": "Un administrateur de domaine peut changer l'exigence de mot de passe à votre insu",
-      "p": "Dans la console de domaine d'Alibaba Mail, un administrateur connecté en tant que postmaster peut ouvrir 安全管理 (security management), puis 账号安全策略 (account security policy), et imposer 安全密码 à tout le monde ou à des services et comptes nommés. Dès que cette politique s'applique à votre boîte, le mot de passe enregistré dans votre client de messagerie cesse de fonctionner, sans avertissement et sans changement de votre côté. Si une connexion qui tournait depuis des mois échoue soudain à s'authentifier, demandez si cette politique a été activée avant de revérifier le mot de passe."
+      "p": "Dans la console de domaine d'Alibaba Mail, un administrateur connecté en tant que postmaster peut ouvrir 安全 (Sécurité), puis 账号安全 (Sécurité des comptes) et 密码策略 (Politique de mot de passe), et imposer 安全密码 à tout le monde ou à des services et comptes nommés. Dès que cette politique s'applique à votre boîte, le mot de passe enregistré dans votre client de messagerie cesse de fonctionner, sans avertissement et sans changement de votre côté. Si une connexion qui tournait depuis des mois échoue soudain à s'authentifier, demandez si cette politique a été activée avant de revérifier le mot de passe."
     },
     {
       "h": "Le mot de passe de sécurité est délivré par appareil, jusqu'à dix, et affiché une seule fois",
