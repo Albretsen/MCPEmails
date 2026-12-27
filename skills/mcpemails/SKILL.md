@@ -52,12 +52,15 @@ tells the agent how to add the MCP server and how to use its tools well.
    Approve in the browser, press Enter in the terminal to enable the tools,
    then start a new Hermes session or type `/reload mcp` in a running one.
 
-3. Choose what the agent may do on the approval page. On OpenClaw, untick
-   `send:email` if the agent should only read and draft. On Hermes the page opens
-   on **Read-only**: pick **Standard** or **Full access** there if the agent
-   should draft or send. For an agent other people can message, set the
-   inbox's sending rule to **Review before sending** in the MCPEmails dashboard
-   (Inboxes, the inbox, Sending rule), so every send waits for a person.
+3. On the approval page, choose what the agent may do. OpenClaw opens it on
+   **Full access**, which includes deleting mail. Pick **Standard** to read,
+   search, draft and send without deleting, or **Read-only** to read and
+   search. To read and draft without sending, untick `send:email` (the level
+   then shows as **Custom**). Hermes opens it on **Read-only**: pick
+   **Standard** or **Full access** if the agent should draft or send. For an
+   agent other people can message, set the inbox's sending rule to
+   **Review before sending** in the MCPEmails dashboard (Inboxes, the inbox,
+   Sending rule), so every send waits for a person.
 
 Headless server with no browser: create a scoped key in Dashboard, API Keys,
 store it as `MCPEMAILS_API_KEY`, and send it as an `Authorization: Bearer`
@@ -88,8 +91,8 @@ header on the server entry instead of `auth: oauth`.
 - OpenClaw: `openclaw mcp status --verbose`. `authorization-required` means run
   `openclaw mcp login mcpemails` again. `pending-authorization` means a sign-in
   was started and not finished.
-- Hermes: `hermes mcp test mcpemails`. To sign in again or approve more, run
-  `hermes mcp login mcpemails`.
+- Hermes: `hermes mcp test mcpemails`. To sign in again or grant more
+  permissions, run `hermes mcp login mcpemails`.
 
 Full guides: https://mcpemails.com/docs/openclaw and
 https://mcpemails.com/docs/hermes. Source: https://github.com/Albretsen/MCPEmails
@@ -112,7 +115,7 @@ openclaw mcp add mcpemails --url https://mcpemails.com/api/mcp --transport strea
 openclaw mcp login mcpemails
 ```
 
-打开终端里打印的授权链接，在浏览器里选好交给智能体的邮箱和权限范围，然后允许。智能体只需要读邮件和写草稿的话，取消勾选 `send:email`。授权完成后不用重启，下一条消息就能用邮箱。
+打开终端里打印的授权链接，在浏览器里选好交给智能体的邮箱和权限，然后允许。OpenClaw 的授权页面默认选中“完全访问”，其中包括删除邮件；想让智能体少做一些，改选“标准”（读取、搜索、起草和发送，不能删除）或“只读”（读取和搜索）。只需要读邮件和写草稿的话，取消勾选 `send:email`，级别会显示为“自定义”。授权完成后不用重启，下一条消息就能用邮箱。
 
 OpenClaw 版本低于 2026.12.1 的（用 `openclaw --version` 查看）：先运行 `openclaw gateway stop`，两条命令执行完再运行 `openclaw gateway start`。
 
