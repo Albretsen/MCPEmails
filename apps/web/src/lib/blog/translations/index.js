@@ -264,6 +264,9 @@ import t251 from './email-authorization-code/zh';
 import t252 from './can-doubao-kimi-deepseek-send-email/zh';
 import t253 from './agent-mailbox-explained/zh';
 import t254 from './email-skill/zh';
+import t255 from './can-copilot-read-gmail/zh';
+import t256 from './can-meta-ai-read-my-email/zh';
+import t257 from './can-perplexity-read-my-email/zh';
 
 const TRANSLATIONS = {
   '7-things-ai-agent-can-do-with-inbox-access': { es: t0, fr: t1, nb: t2, zh: t3 },
@@ -311,9 +314,9 @@ const TRANSLATIONS = {
   'multiple-microsoft-365-accounts-in-claude': { nb: t229, es: t230, fr: t231 },
   'approve-ai-agent-email-sends': { nb: t232, es: t233, fr: t234 },
   'shared-inbox-chatgpt-claude': { nb: t226, es: t227, fr: t228 },
-  'can-copilot-read-gmail': { nb: t235, es: t236, fr: t237, de: t238 },
-  'can-meta-ai-read-my-email': { nb: t239, es: t240, fr: t241, de: t242, pt: t243, ja: t244 },
-  'can-perplexity-read-my-email': { es: t245, fr: t246, de: t247 },
+  'can-copilot-read-gmail': { zh: t255, nb: t235, es: t236, fr: t237, de: t238 },
+  'can-meta-ai-read-my-email': { zh: t256, nb: t239, es: t240, fr: t241, de: t242, pt: t243, ja: t244 },
+  'can-perplexity-read-my-email': { zh: t257, es: t245, fr: t246, de: t247 },
   'connect-multiple-email-accounts-to-grok': { es: t248, de: t249 },
   // Chinese only, no English post: src/lib/blog/locale-only-posts.mjs.
   'qq-mail-ai-guide': { zh: t250 },
