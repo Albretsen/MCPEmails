@@ -76,9 +76,9 @@ const COPY: Partial<Record<EmailLocale, ChinaWalletsCopy>> = {
     walletsPayCny: '이 3개월은 알리페이나 위챗페이로 결제할 수 있습니다. 해외 결제 카드는 필요하지 않습니다.',
   },
   zh: {
-    walletsPay: '这 3 个月可以用支付宝付款，不需要国际银行卡。',
-    walletsPayWechat: '这 3 个月可以用微信支付付款，不需要国际银行卡。',
-    walletsPayCny: '这 3 个月可以用支付宝或微信支付付款，不需要国际银行卡。',
+    walletsPay: '这 3 个月可以用支付宝付款，不需要国际信用卡。',
+    walletsPayWechat: '这 3 个月可以用微信支付付款，不需要国际信用卡。',
+    walletsPayCny: '这 3 个月可以用支付宝或微信支付付款，不需要国际信用卡。',
   },
 };
 

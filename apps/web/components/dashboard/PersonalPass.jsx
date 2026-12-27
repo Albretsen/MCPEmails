@@ -155,6 +155,9 @@ function offerKey(wallets) {
   return wallets ? walletsKey('billing.pass.walletsOffer', wallets) : 'billing.pass.offerLine';
 }
 
+/** What stands between two sentences: nothing after a full-width stop (Chinese, Japanese). */
+const gapAfter = (sentence) => (/[。！？]$/.test(sentence) ? '' : ' ');
+
 /** The one quiet line: what the pass is, its end date, and the link. */
 function PassLine({ answer, surface }) {
   const passPrice = usePassPrice();
@@ -164,10 +167,14 @@ function PassLine({ answer, surface }) {
   const href = answer.wallets
     ? chinaPassHref({ locale, surface })
     : passStartHref({ locale, arm: answer.arm, surface });
+  const offer = t(offerKey(answer.wallets), { price });
+  const until = t('billing.pass.offerUntil', { date: passDate(answer.endsAt, locale) });
   return (
     <p data-pass-offer={surface} style={{ ...lineStyle, margin: 0 }}>
-      {t(offerKey(answer.wallets), { price })}{' '}
-      {t('billing.pass.offerUntil', { date: passDate(answer.endsAt, locale) })}{' '}
+      {offer}
+      {gapAfter(offer)}
+      {until}
+      {gapAfter(until)}
       <a href={href} style={linkStyle}>
         {t('billing.pass.offerCta', { price })}
       </a>
@@ -271,6 +278,7 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
   const { locale } = useAppLocale();
   const prices = personalPrices(stripePrices, inCurrency);
   const wallets = useChinaWallets();
+  const anotherUntil = t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) });
   const chargeLabel = (interval, price) => {
     // Null when the subscription would charge today (decided server-side).
     const at = passState.firstCharge?.[interval];
@@ -350,8 +358,8 @@ export function PassBillingPanel({ passState, stripePrices, onSubscribe, busy = 
           >
             {t('billing.pass.another', { price: priceOfPass(wallets, locale, passPrice) })}
           </a>{' '}
-          {t('billing.pass.anotherUntil', { date: passDate(passState.nextPassEndsAt, locale) })}
-          {wallets && ` ${t(walletsKey('billing.pass.walletsAnother', wallets))}`}
+          {anotherUntil}
+          {wallets && `${gapAfter(anotherUntil)}${t(walletsKey('billing.pass.walletsAnother', wallets))}`}
         </p>
       )}
     </div>

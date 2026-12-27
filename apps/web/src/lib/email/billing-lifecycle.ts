@@ -754,6 +754,9 @@ function cancelMentionsParking(payload: LifecyclePayload): boolean {
  * The three ways to keep Personal, as links to the checkout start route. A
  * Personal subscription bought by a pass holder is anchored to the pass end
  * by checkout-core, so nobody pays twice for the same days.
+ *
+ * The first one becomes the button. In mainland China that is another pass:
+ * someone who paid with a wallet often has no card a subscription could charge.
  */
 function passOptions(base: string, firstChargeOn: string | null, l: Lang, china?: ChinaWalletsMode | null) {
   const monthly = personalMonthlyPrice(l.locale, l.currency);
@@ -770,7 +773,7 @@ function passOptions(base: string, firstChargeOn: string | null, l: Lang, china?
       url: `${base}/api/stripe/checkout/start?plan=personal&interval=year`,
     });
   }
-  options.push({
+  const again = {
     label: l.c.pass.optionAgain(
       // The wallet checkout is in yuan or in dollars, whatever the country.
       chargesCny(china) ? cnyPassPrice(l.locale) : quoteIn('pass', china ? 'usd' : l.currency, l.locale),
@@ -778,8 +781,8 @@ function passOptions(base: string, firstChargeOn: string | null, l: Lang, china?
     url: china
       ? chinaPassHref({ base, locale: l.locale, surface: 'pass_reminder' })
       : `${base}/api/stripe/checkout/start?product=personal_pass_3m&arm=holder&from=pass_reminder`,
-  });
-  return options;
+  };
+  return china ? [again, ...options] : [...options, again];
 }
 
 // ---------------------------------------------------------------------------

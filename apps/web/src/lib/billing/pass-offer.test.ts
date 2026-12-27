@@ -781,8 +781,13 @@ test('the ending emails offer another pass in the same wallet checkout', () => {
     assert.equal(wechat.body, cny.body.replace('Alipay or ', ''));
     assert.equal(wechat.htmlBody, cny.htmlBody.replace('Alipay or ', ''));
     assert.doesNotMatch(wechat.body + wechat.htmlBody, /alipay/i);
-    // The subscriptions stay first and in USD, and everyone else's email is as it was.
-    assert.ok(cny.body.indexOf('plan=personal') < cny.body.indexOf(CHINA_LINK));
+    // Another pass comes first and is the button, since a subscription needs a
+    // card. The subscriptions follow, in USD. Everyone else's email is as it was.
+    for (const mail of [cny, usd, wechat, zh]) {
+      assert.ok(mail.body.indexOf('product=personal_pass_3m') < mail.body.indexOf('plan=personal'));
+      assert.ok(mail.htmlBody.lastIndexOf('product=personal_pass_3m') > mail.htmlBody.lastIndexOf('plan=personal'));
+    }
+    assert.ok(plain.body.indexOf('plan=personal') < plain.body.indexOf('product=personal_pass_3m'));
     assert.deepEqual(composeBillingEmail(template, { ...payload, chinaWallets: null }), plain);
     assert.equal(plain.body.includes('china'), false);
   }
