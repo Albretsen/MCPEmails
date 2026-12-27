@@ -450,61 +450,18 @@
         "inbox": "Adresse de la boîte"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Ouvrir ou reprendre la revue. Vérifier toutes les pages entre since et started_at.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "Modifiez la progression de la revue ou les raccourcis. Retrouvez les identifiants dans inbox_memory. ChatGPT et Codex proposent chaque action sous forme d’outil distinct avec le préfixe inbox_.",
       "params": {
-        "inbox_id": "UUID de la boîte",
-        "inbox": "Adresse de la boîte"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Confirmer la revue complète et avancer au début de cette revue.",
-      "params": {
-        "inbox_id": "UUID de la boîte",
-        "inbox": "Adresse de la boîte",
-        "id": "UUID de la revue ou du raccourci"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Abandonner la revue sans avancer.",
-      "params": {
-        "inbox_id": "UUID de la boîte",
-        "inbox": "Adresse de la boîte",
-        "id": "UUID de la revue ou du raccourci"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Enregistrer une recherche ou une procédure manuelle. Préciser id pour remplacer.",
-      "params": {
+        "action": "review_start · Ouvrir ou reprendre la revue. Vérifier toutes les pages entre since et started_at.\nreview_finish (id) · Confirmer la revue complète et avancer au début de cette revue.\nreview_discard (id) · Abandonner la revue sans avancer.\nshortcut_save (kind, name, query) · Enregistrer une recherche ou une procédure manuelle. Préciser id pour remplacer.\nshortcut_remove (id) · Supprimer le raccourci choisi.\nshortcut_use (id) · Enregistrer la dernière préparation. Aucune exécution automatique.",
         "inbox_id": "UUID de la boîte",
         "inbox": "Adresse de la boîte",
         "id": "UUID de la revue ou du raccourci",
         "kind": "document ou workflow",
         "name": "Nom du raccourci",
         "query": "Termes ou instructions",
-        "days": "Période de recherche en jours (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Supprimer le raccourci choisi.",
-      "params": {
-        "inbox_id": "UUID de la boîte",
-        "inbox": "Adresse de la boîte",
-        "id": "UUID de la revue ou du raccourci"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Enregistrer la dernière préparation. Aucune exécution automatique.",
-      "params": {
-        "inbox_id": "UUID de la boîte",
-        "inbox": "Adresse de la boîte",
-        "id": "UUID de la revue ou du raccourci"
+        "days": "Obligatoire pour document. Période de recherche en jours (1-365)"
       }
     },
     "signature_get": {

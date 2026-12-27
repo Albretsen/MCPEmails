@@ -27,8 +27,7 @@ These are proposed classifications under the [Muse guidelines](https://platform.
 | signature_get | Read | read:email | Mailbox returns its signature. |
 | automation_read | Read | manage:automations | Action and rule parameters return rules, history or a preview. |
 | inbox_memory | Read | read:email | Mailbox returns the last completed review, any open review window and saved shortcuts. |
-| inbox_review_start, inbox_review_finish, inbox_review_discard | Write | manage:automations | Open, complete or drop a review window. |
-| inbox_shortcut_save, inbox_shortcut_remove, inbox_shortcut_use | Write | manage:automations | Save, remove or use a saved shortcut. |
+| inbox_memory_update | Write | read:email, manage:automations | Use review_start to open or resume. Pass review_id as id to review_finish after full coverage and confirmation, or review_discard to abandon. Use shortcut_save with kind, name and query (plus days for documents), or shortcut_remove and shortcut_use with id. Reuse records a timestamp without running anything. |
 | email_organize | Write | manage:folders, plus delete:email to move to Trash | Message IDs and target or flags move, copy, archive or change flags. Check each batch result. |
 | email_search_and_move | Write | manage:folders, plus delete:email to move to Trash | Filters and destination move matching messages. Review the match set first. |
 | reminder | Write | manage:automations or manage:folders for snooze | Message and time or reminder ID create or close a reminder. Snoozing can move mail. |

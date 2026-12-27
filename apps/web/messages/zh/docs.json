@@ -450,61 +450,18 @@
         "inbox": "邮箱地址"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "开始或继续一次检查。请查看从 since 到 started_at 之间的所有分页。",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "更新检查进度或快捷方式。请从 inbox_memory 获取 ID。 在 ChatGPT 和 Codex 中，每个操作都是以 inbox_ 开头的独立工具。",
       "params": {
-        "inbox_id": "邮箱的 UUID",
-        "inbox": "邮箱地址"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "确认已全部看完，并把检查进度推进到这次检查的开始时间。",
-      "params": {
-        "inbox_id": "邮箱的 UUID",
-        "inbox": "邮箱地址",
-        "id": "检查或快捷方式的 UUID"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "放弃一次未完成的检查，不推进进度。",
-      "params": {
-        "inbox_id": "邮箱的 UUID",
-        "inbox": "邮箱地址",
-        "id": "检查或快捷方式的 UUID"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "保存一个文档搜索或一套手动流程。带上 id 则替换已有的快捷方式。",
-      "params": {
+        "action": "review_start · 开始或继续一次检查。请查看从 since 到 started_at 之间的所有分页。\nreview_finish (id) · 确认已全部看完，并把检查进度推进到这次检查的开始时间。\nreview_discard (id) · 放弃一次未完成的检查，不推进进度。\nshortcut_save (kind, name, query) · 保存一个文档搜索或一套手动流程。带上 id 则替换已有的快捷方式。\nshortcut_remove (id) · 移除选中的快捷方式。\nshortcut_use (id) · 记录快捷方式最近一次准备好的时间。不会自动运行任何操作。",
         "inbox_id": "邮箱的 UUID",
         "inbox": "邮箱地址",
         "id": "检查或快捷方式的 UUID",
         "kind": "document 或 workflow",
         "name": "快捷方式名称",
         "query": "搜索词或操作说明",
-        "days": "文档搜索回溯的天数（1 到 365）"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "移除选中的快捷方式。",
-      "params": {
-        "inbox_id": "邮箱的 UUID",
-        "inbox": "邮箱地址",
-        "id": "检查或快捷方式的 UUID"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "记录快捷方式最近一次准备好的时间。不会自动运行任何操作。",
-      "params": {
-        "inbox_id": "邮箱的 UUID",
-        "inbox": "邮箱地址",
-        "id": "检查或快捷方式的 UUID"
+        "days": "document 必填. 文档搜索回溯的天数（1 到 365）"
       }
     },
     "signature_get": {

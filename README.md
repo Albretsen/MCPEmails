@@ -103,7 +103,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 
 ## Tools
 
-29 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
+24 tools you call directly. Most are resource-oriented and take an `action` argument that selects the specific operation (and, for actions that need different privileges, the required scope):
 
 - `inbox_list` - Lists the inboxes the key can reach, with each one's provider capabilities.
 - `email_read` - Lists, reads and searches messages, in batches or by conversation, plus attachments, extracted attachment text and the original `.eml`. Also says whether an earlier send went out.
@@ -119,12 +119,10 @@ Copy‑paste instructions per client, including where each one keeps its config 
 - `schedule_list` - Lists what is queued for future delivery. Read-only.
 - `schedule` - Queues a message for future delivery, and cancels one that is queued.
 - `inbox_memory` - Read your last review, open window and saved shortcuts.
-- `inbox_review_start` - Start or resume a review. Check all pages from since through started_at.
-- `inbox_review_finish` - Confirm full coverage and advance to the start of this review.
-- `inbox_review_discard` - Discard an open review without advancing.
-- `inbox_shortcut_save` - Save a document search or a manual workflow. Include id to replace it.
-- `inbox_shortcut_remove` - Remove the selected shortcut.
-- `inbox_shortcut_use` - Record when a shortcut was last prepared. Nothing runs automatically.
+- `inbox_memory_update` - Change review progress or saved shortcuts for the selected inbox. Use `read:email` and `manage:automations`.
+  - `review_start` opens or resumes a review. Check every page from `since` through `started_at`. Pass the returned `review_id` as `id` to `review_finish` only after full coverage and user confirmation. Use `review_discard` with the same ID to close without advancing.
+  - `shortcut_save` takes `kind` (`document` or `workflow`), `name` and `query`. For documents, also supply `days` (1–365). Pass `id` to replace a shortcut. Use `shortcut_use` with its ID to record reuse or `shortcut_remove` to delete it. Neither executes the saved text.
+  - Example arguments for `inbox_memory_update` are `{"action":"review_start","inbox":"me@example.com"}`. ChatGPT and Codex list each write separately as `inbox_<action>`, such as `inbox_review_start`. Omit `action` there.
 - `reminder_list` - Lists the follow-ups and snoozes the server tracks: due, upcoming or all. Read-only. Pro and Business.
 - `reminder` - Follows up on sent mail nobody replied to, and snoozes a message out of the inbox until a time you choose. Runs server-side while the chat is closed. Pro and Business.
 - `signature_get` - Reads the signature and sender name configured for an inbox. Read-only.
@@ -151,7 +149,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | `schedule_list` | *(single action)* | `schedule:email` |
 | `schedule` | `create`, `cancel` | `schedule:email` |
 | `inbox_memory` | *(single action)* | `read:email` |
-| `inbox_review_*`, `inbox_shortcut_*` | *(single action)* | `read:email`, `manage:automations` |
+| `inbox_memory_update` | `review_start`, `review_finish`, `review_discard`, `shortcut_save`, `shortcut_remove`, `shortcut_use` | `read:email`, `manage:automations` |
 | `reminder_list` | *(single action)* | `read:email` |
 | `reminder` | `follow_up`, `snooze`, `done`, `cancel` | `manage:automations` (`snooze`, and `cancel` of a snooze, also need `manage:folders`) |
 | `signature_get` | *(single action)* | `read:email` |
@@ -162,7 +160,7 @@ Copy‑paste instructions per client, including where each one keeps its config 
 | `draft_read` | *(single action)* | `manage:drafts` and `read:email` |
 | `draft_editor_hide` | *(single action)* | `manage:drafts` |
 
-A full-scope key sees **37** tools in `tools/list`: the 29 above plus eight app-only tools that drive the in-chat cards rather than being composed by hand: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule` (a held send), `bulk_execute`, `bulk_cancel` (a previewed bulk operation), `draft_editor_save` (the draft editor's Save button) and `card_automation` (the automation card's On/Off switch). The six `approval_*` and `bulk_*` tools always carry `_meta.ui.visibility: ["app"]`; `draft_editor_save` carries it where the draft editor is on and refuses every call where it is off; `card_automation` is listed only where the card is on.
+A full-scope key sees **32** tools in `tools/list`: the 24 above plus eight app-only tools that drive the in-chat cards rather than being composed by hand: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule` (a held send), `bulk_execute`, `bulk_cancel` (a previewed bulk operation), `draft_editor_save` (the draft editor's Save button) and `card_automation` (the automation card's On/Off switch). The six `approval_*` and `bulk_*` tools always carry `_meta.ui.visibility: ["app"]`; `draft_editor_save` carries it where the draft editor is on and refuses every call where it is off; `card_automation` is listed only where the card is on.
 
 A key you give access to a calendar or an address book, on the dashboard's Calendars and Contacts pages, is also listed `calendar_list`, `calendar_events`, `calendar_availability`, `calendar_find_times`, `calendar_from_email`, `calendar_prepare` and `address_book_list`. Other keys never see them.
 

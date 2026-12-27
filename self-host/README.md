@@ -98,7 +98,7 @@ Now point any MCP client at **`http://localhost:8787`** with the key as a bearer
 Start a session with `inbox_list`; the server exposes the same action-based tools as the
 hosted product, listed in the [main README](../README.md#tools). A key issued by `mcpe` has no
 `manage:automations` scope, so it is not listed the tools that need it: `automation`,
-`automation_read`, `reminder`, `inbox_review_*` and `inbox_shortcut_*`. The read-only halves (`folder_list`, `draft_list`, `schedule_list`,
+`automation_read`, `reminder`, and `inbox_memory_update`. The read-only halves (`folder_list`, `draft_list`, `schedule_list`,
 `signature_get`) were split out of their write tools on 2026-09-09; the old combined shapes are
 still accepted on the wire but are no longer advertised, and `signature` is gone from
 `tools/list` entirely in favour of `signature_get` and `signature_set`. `email_search_and_move`

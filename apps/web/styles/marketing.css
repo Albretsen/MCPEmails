@@ -1094,7 +1094,7 @@ a.review-source:hover { color: var(--fg-1); text-decoration: none; }
   background: var(--bg-sunken); padding: 1px 5px; border-radius: 4px;
   white-space: nowrap;
 }
-.docs-param-desc { color: var(--fg-2); font-size: 13px; line-height: 1.55; }
+.docs-param-desc { white-space: pre-line; color: var(--fg-2); font-size: 13px; line-height: 1.55; }
 .docs-badge {
   display: inline-flex; align-items: center;
   font-family: var(--font-sans); font-size: 11px; font-weight: 500;

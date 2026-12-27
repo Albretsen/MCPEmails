@@ -190,6 +190,7 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
   }
   if (target === "rpc/workspace_pro_features" && w.proFeatures) return json([w.proFeatures]);
   if (target === "rpc/agent_inbox_context") return json(w.agentContext ?? []);
+  if (target === "rpc/personal_inbox_memory") return json({ inbox_id: body.p_inbox, shortcuts: [] });
   if (target === "rpc/invoice_status") return json(w.invoiceCounts ?? null);
   if (target === "rpc/workspace_action_allowance") return one(w.allowance);
   if (target === "rpc/rate_limit_check") {

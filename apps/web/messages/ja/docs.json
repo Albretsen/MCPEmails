@@ -444,67 +444,24 @@
     },
     "inbox_memory": {
       "title": "inbox_memory",
-      "desc": "Read your last review, open window and saved shortcuts.",
+      "desc": "前回の確認記録、確認中の期間、保存済みのショートカットを取得します。",
       "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address"
+        "inbox_id": "受信トレイの UUID",
+        "inbox": "受信トレイのアドレス"
       }
     },
-    "inbox_review_start": {
-      "title": "inbox_review_start",
-      "desc": "Start or resume a review. Check all pages from since through started_at.",
+    "inbox_memory_update": {
+      "title": "inbox_memory_update",
+      "desc": "確認状況やショートカットを更新します。ID は inbox_memory で取得します。 ChatGPT と Codex では各操作が inbox_ で始まる個別のツールとして表示されます。",
       "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address"
-      }
-    },
-    "inbox_review_finish": {
-      "title": "inbox_review_finish",
-      "desc": "Confirm full coverage and advance to the start of this review.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_review_discard": {
-      "title": "inbox_review_discard",
-      "desc": "Discard an open review without advancing.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_shortcut_save": {
-      "title": "inbox_shortcut_save",
-      "desc": "Save a document search or a manual workflow. Include id to replace it.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID",
-        "kind": "document or workflow",
-        "name": "Shortcut name",
-        "query": "Search terms or instructions",
-        "days": "Document lookback in days (1-365)"
-      }
-    },
-    "inbox_shortcut_remove": {
-      "title": "inbox_shortcut_remove",
-      "desc": "Remove the selected shortcut.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
-      }
-    },
-    "inbox_shortcut_use": {
-      "title": "inbox_shortcut_use",
-      "desc": "Record when a shortcut was last prepared. Nothing runs automatically.",
-      "params": {
-        "inbox_id": "Inbox UUID",
-        "inbox": "Inbox address",
-        "id": "Review or shortcut UUID"
+        "action": "review_start · 確認を開始または再開し、since から started_at までの全ページを確認します。\nreview_finish (id) · 全件確認後にユーザーの同意を得て、確認済みの時点を started_at に進めます。\nreview_discard (id) · 確認済みの時点を変更せずに終了します。\nshortcut_save (kind, name, query) · 文書検索または手動の手順を保存します。置き換える場合は id を指定します。\nshortcut_remove (id) · 選択したショートカットを削除します。\nshortcut_use (id) · 実行せずに利用を記録します。",
+        "inbox_id": "受信トレイの UUID",
+        "inbox": "受信トレイのアドレス",
+        "id": "確認またはショートカットの UUID",
+        "kind": "document または workflow",
+        "name": "ショートカット名",
+        "query": "検索語または手順",
+        "days": "document の場合は必須. 文書を検索する過去の日数（1～365）"
       }
     },
     "signature_get": {

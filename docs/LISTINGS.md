@@ -27,7 +27,7 @@ Published to the registry as 1.0.9 on 2026-12-26 (`isLatest: true`, title "MCPEm
 >
 > The mail your agent reads is fetched live from your provider on every call and not kept. You choose per inbox whether a send waits for your approval, needs a yes in the chat, or goes out automatically. Outbound mail is sent by your own provider from your real address. If a provider refuses connections from cloud addresses, the connection goes through our own relay instead, a plain tunnel; TLS still runs end to end to your provider, so the relay never sees your mail or password. Credentials are encrypted at rest. Permissions are scoped per API key and per inbox, so a key can be read-only, or allowed to send but never delete. Clients that support MCP Apps get in-chat cards to review a held send, preview a bulk move or delete before it runs, and edit a draft.
 >
-> 29 tools, 7 workflow prompts (morning triage, follow-up radar, reply drafts, safe cleanup and more). OAuth sign-in for Claude, ChatGPT and Cursor; a scoped API key for everything else.
+> 24 tools, 7 workflow prompts (morning triage, follow-up radar, reply drafts, safe cleanup and more). OAuth sign-in for Claude, ChatGPT and Cursor; a scoped API key for everything else.
 >
 > Pricing: Free connects 1 inbox with 150 email actions a month (the first 3 days are not counted). Personal $9/month for 3 inboxes, Pro $19/month for up to 10 inboxes, Business $39/month includes 10 inboxes ($3/month for each extra) and adds unlimited members with roles. Paid plans have no monthly action cap (fair use).
 >
@@ -35,13 +35,13 @@ Published to the registry as 1.0.9 on 2026-12-26 (`isLatest: true`, title "MCPEm
 
 Wording rule: never write "no relay", "nothing in between" or "never our mail relay". Since PR #109 (2026-10-15) IMAP and SMTP connections to a provider that refuses cloud addresses go through our tunnel (`supabase/functions/mcp-server/smtp-client.ts:283-297`, `smtp-relay.ts:26-30`). What stays true: the provider sends the mail, from the user's address, and on the tunnel TLS is end to end. The exception is the short host list in `supabase/functions/mcp-server/legacy-tls-bridge.ts` (IONOS hosted Exchange, `imap.139.com`): there our own web app makes the TLS connection to the provider. Fix any listing that claims otherwise.
 
-## Tools (29 model-visible)
+## Tools (24 model-visible)
 
-`inbox_list`, `email_read`, `email_save_to_cloud`, `email_organize`, `email_search_and_move`, `email_delete`, `email_compose`, `folder_list`, `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `inbox_memory`, `inbox_review_start`, `inbox_review_finish`, `inbox_review_discard`, `inbox_shortcut_save`, `inbox_shortcut_remove`, `inbox_shortcut_use`, `reminder_list`, `reminder`, `signature_get`, `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`, `draft_editor_hide`
+`inbox_list`, `email_read`, `email_save_to_cloud`, `email_organize`, `email_search_and_move`, `email_delete`, `email_compose`, `folder_list`, `folder`, `draft_list`, `draft`, `schedule_list`, `schedule`, `inbox_memory`, `inbox_memory_update`, `reminder_list`, `reminder`, `signature_get`, `signature_set`, `automation_read`, `automation`, `contact_search`, `draft_read`, `draft_editor_hide`
 
-A full-scope key's `tools/list` has 37 entries. The other 8 are app-only card plumbing and must not be listed as tools: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule`, `bulk_execute`, `bulk_cancel`, `draft_editor_save`, `card_automation`. Calendar and address book tools appear only for a key that has been given one, so leave them out of listings too.
+A full-scope key's `tools/list` has 32 entries. The other 8 are app-only card plumbing and must not be listed as tools: `approval_review`, `approval_decide`, `approval_update`, `approval_schedule`, `bulk_execute`, `bulk_cancel`, `draft_editor_save`, `card_automation`. Calendar and address book tools appear only for a key that has been given one, so leave them out of listings too.
 
-ChatGPT and Codex keys get a different, per-operation listing (one tool per action, for OpenAI's review rules). Quote 29 everywhere else. `reminder` and `reminder_list` are Pro and Business features: every key lists them, and a call from another plan gets a note naming Pro. Do not quote the per-operation count on general directories.
+ChatGPT and Codex keys get a different, per-operation listing (one tool per action, for OpenAI's review rules). Quote 24 everywhere else. `reminder` and `reminder_list` are Pro and Business features: every key lists them, and a call from another plan gets a note naming Pro. Do not quote the per-operation count on general directories.
 
 ## Prompts (7)
 
@@ -145,7 +145,7 @@ UTMs are captured end to end, but only as coarse categories, first touch, for 30
 
 ## Monthly drift check
 
-1. Tool count and names: run `tool-surface.test.ts` ("tools/list advertises exactly the post-split surface") and compare with the 29 + 8 split above (`apps/web/src/lib/public-facts.mjs` holds both numbers). Check `DRAFT_EDITOR_MODEL_VISIBLE_TOOL_NAMES` in `mcp-app-resources.ts`.
+1. Tool count and names: run `tool-surface.test.ts` ("tools/list advertises exactly the post-split surface") and compare with the 24 + 8 split above (`apps/web/src/lib/public-facts.mjs` holds both numbers). Check `DRAFT_EDITOR_MODEL_VISIBLE_TOOL_NAMES` in `mcp-app-resources.ts`.
 2. Prompt count: `WORKFLOW_PROMPTS` in `supabase/functions/mcp-server/index.ts`.
 3. Prices, inbox limits, Free allowance and grace days: `PLANS`, `FREE_ACTION_ALLOWANCE` and `FREE_ACTION_GRACE_DAYS` in `apps/web/src/lib/stripe/plans.ts`.
 4. Provider limits: `COMPATIBILITY_PROFILES` in `supabase/functions/mcp-server/index.ts`.
