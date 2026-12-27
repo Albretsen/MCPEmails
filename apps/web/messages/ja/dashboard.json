@@ -1137,6 +1137,12 @@
     "pass": {
       "offerLine": "またはPersonalを3か月、{price}の一括払いで。自動更新はありません。",
       "offerUntil": "今日購入すると{date}まで利用でき、その後このワークスペースはFreeに戻ります。",
+      "walletsOffer": "国際ブランドのカードがなくても、Alipayで支払えます。Personalを3か月、{price}の一括払いで。自動更新はありません。",
+      "walletsOfferWechat": "国際ブランドのカードがなくても、WeChat Payで支払えます。Personalを3か月、{price}の一括払いで。自動更新はありません。",
+      "walletsOfferCny": "国際ブランドのカードがなくても、AlipayまたはWeChat Payで支払えます。Personalを3か月、{price}の一括払いで。自動更新はありません。",
+      "walletsAnother": "Alipayまたはカードで支払えます。",
+      "walletsAnotherWechat": "WeChat Payまたはカードで支払えます。",
+      "walletsAnotherCny": "Alipay、WeChat Pay、カードで支払えます。",
       "offerCta": "3か月分を{price}で購入",
       "returnTitle": "Personal：受信トレイ3件を接続、月間のメール操作上限なし",
       "subscribeMonthly": "月払いで登録（月{price}）",

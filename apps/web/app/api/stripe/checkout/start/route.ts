@@ -5,7 +5,7 @@ import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
 
 /**
  * GET /api/stripe/checkout/start?plan=<planId>&interval=<month|year>[&lang=<locale>][&recovered_from=<cs_...>][&restart=<sub_...>]
- * GET /api/stripe/checkout/start?product=personal_pass_3m[&lang=<locale>][&arm=<arm>][&from=<surface>]
+ * GET /api/stripe/checkout/start?product=personal_pass_3m[&lang=<locale>][&arm=<arm>][&from=<surface>][&tz=<zone>]
  *
  * `recovered_from` is the expired session an abandoned-checkout reminder links
  * from. It only goes into the new session's metadata.
@@ -18,7 +18,9 @@ import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
  * payment, runPassCheckout); `plan` and `interval` are then ignored. `arm` is
  * the experiment arm and `from` the surface that showed the offer, both only
  * passed through to Stripe metadata. With PERSONAL_PASS_ENABLED=off it lands
- * on the billing screen with `checkout_error=pass_unavailable`.
+ * on the billing screen with `checkout_error=pass_unavailable`. `tz` is a
+ * mainland China time zone, on the links of the Alipay and WeChat Pay offer
+ * (src/lib/stripe/china-wallets.ts); any other value is ignored there.
  *
  * `lang` is the language the buyer was reading (the marketing page's locale,
  * or the dashboard's). A locale with a deck in src/lib/stripe/checkout-locale.ts
@@ -109,6 +111,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // Vercel's geolocation of this request, for the EUR currency choice and VAT
   // evidence (see `country` on runCheckout). Absent locally and in tests.
   const country = countryFromHeaders(request.headers);
+  const timeZone = request.nextUrl.searchParams.get('tz');
 
   const outcome =
     product === PERSONAL_PASS_3M.id
@@ -116,6 +119,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
           locale,
           experimentArm: request.nextUrl.searchParams.get('arm'),
           surface: request.nextUrl.searchParams.get('from'),
+          ...(timeZone ? { timeZone } : {}),
           ...(country ? { country } : {}),
         })
       : await runCheckout({

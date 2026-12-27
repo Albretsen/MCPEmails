@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "In allen Tarifen: E-Mails live abgerufen, nie gespeichert · Zugangsdaten verschlüsselt gespeichert · Daten in der EU gespeichert (Stockholm)",
-    "business": "Eine Person mit mehreren Firmenpostfächern? Das ist Pro, für bis zu 10. <business>So läuft jedes Geschäftspostfach in einem Agenten</business>."
+    "business": "Eine Person mit mehreren Firmenpostfächern? Das ist Pro, für bis zu 10. <business>So läuft jedes Geschäftspostfach in einem Agenten</business>.",
+    "chinaWallets": "In Festlandchina können Sie mit Alipay zahlen: <pass>Personal für 3 Monate, {price}</pass>. Einmal bezahlt, es verlängert sich nichts, und Sie brauchen keine internationale Karte.",
+    "chinaWalletsWechat": "In Festlandchina können Sie mit WeChat Pay zahlen: <pass>Personal für 3 Monate, {price}</pass>. Einmal bezahlt, es verlängert sich nichts, und Sie brauchen keine internationale Karte.",
+    "chinaWalletsCny": "In Festlandchina können Sie mit Alipay oder WeChat Pay zahlen: <pass>Personal für 3 Monate, {price}</pass>. Einmal bezahlt, es verlängert sich nichts, und Sie brauchen keine internationale Karte."
   },
   "enterprise": {
     "title": "Enterprise: Sprechen Sie uns an",

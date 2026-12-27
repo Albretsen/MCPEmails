@@ -1137,6 +1137,12 @@
     "pass": {
       "offerLine": "Ou Personal por 3 meses, pago uma vez, {price}. Nada é renovado.",
       "offerUntil": "Comprado hoje, vale até {date}, e depois este espaço de trabalho volta para o Free.",
+      "walletsOffer": "Sem cartão internacional? Pague com Alipay: Personal por 3 meses, pago uma vez, {price}. Nada é renovado.",
+      "walletsOfferWechat": "Sem cartão internacional? Pague com WeChat Pay: Personal por 3 meses, pago uma vez, {price}. Nada é renovado.",
+      "walletsOfferCny": "Sem cartão internacional? Pague com Alipay ou WeChat Pay: Personal por 3 meses, pago uma vez, {price}. Nada é renovado.",
+      "walletsAnother": "Pague com Alipay ou cartão.",
+      "walletsAnotherWechat": "Pague com WeChat Pay ou cartão.",
+      "walletsAnotherCny": "Pague com Alipay, WeChat Pay ou cartão.",
       "offerCta": "Comprar 3 meses por {price}",
       "returnTitle": "Personal: 3 caixas de entrada conectadas, sem limite mensal de ações",
       "subscribeMonthly": "Assinar mensal, {price} por mês",

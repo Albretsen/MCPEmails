@@ -105,7 +105,7 @@ import {
   allowanceTone,
   showUsageCapBanner,
 } from '@/lib/usage/allowance-view.mjs';
-import { PassBillingPanel, PassOfferLine } from './PersonalPass';
+import { InboxCapPassLine, PassBillingPanel, PassOfferLine } from './PersonalPass';
 import { CheckoutReassurance } from '../CheckoutReassurance';
 import UpgradeIntervalChoice, {
   IntervalToggle,
@@ -1993,7 +1993,7 @@ function MailboxActions({ label, checking, actions }) {
   );
 }
 
-export function InboxesPage({ repairId = null, taskView = false, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
+export function InboxesPage({ repairId = null, taskView = false, workspaceId = null, inboxes, planLimits, stripePrices = null, businessShaped = false, onConnect, onRemove, onSwapParked, onReconnect, onCheck, onSaveSignature, onSaveSenderName, onSaveDraftEditorHidden, onConnectionChanged, draftEditorRolledOut = false, draftEditorWorkspaceHidden = false, chatConfirmRolledOut = false, proFeatures = null, userRole, onGoToKeys, onContactSupport = null, hiddenInboxes = [], currentUserId = null, myInboxAccess = {}, showVisibilityControl = false, multiMember = false, onVisibilityChanged = null }) {
   const airDashboard = useAirDashboard();
   // The analytics window this plan buys. Every per-inbox call count on this
   // page is scoped to it server-side, so the label has to quote the same
@@ -2410,6 +2410,7 @@ export function InboxesPage({ repairId = null, taskView = false, inboxes, planLi
             {(maxInboxes ?? 1) <= 1 && (
               <CheckoutReassurance locale={appLocale} align="right" style={{ flexBasis: '100%' }} />
             )}
+            {(maxInboxes ?? 1) <= 1 && <InboxCapPassLine workspaceId={workspaceId} />}
           </div>
         );
       })()}
@@ -6101,7 +6102,8 @@ export function UsagePage({ usageData, planLimits, actionAllowance = null, strip
             <CheckoutReassurance locale={locale} align="right" style={{ flexBasis: '100%' }} />
             {/* The 3-month pass, below the subscription offer, only once the
                 server says this workspace has been at a cap for 72 hours and
-                is in the pass arm (PersonalPass.jsx, pass-offer.ts). */}
+                is in the pass arm, or is in mainland China (PersonalPass.jsx,
+                pass-offer.ts). */}
             <PassOfferLine surface="cap_banner" workspaceId={workspaceId} enabled={allowance.atLimit} />
           </div>
         );
@@ -7827,7 +7829,8 @@ function BillingSection({
               <CheckoutReassurance locale={locale} />
             )}
             {/* The 3-month pass, below every subscription option, for a Free
-                workspace the server says has been at a cap for 72 hours. */}
+                workspace the server says has been at a cap for 72 hours, or
+                is in mainland China (china-wallets.ts). */}
             {currentPlan === 'free' && !compedScale && (
               <PassOfferLine surface="cap_banner" workspaceId={workspaceId} />
             )}

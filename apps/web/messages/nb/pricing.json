@@ -91,7 +91,10 @@
   },
   "cardsFootnote": {
     "all": "Alle planer inkluderer: e-post hentes i sanntid, lagres aldri · legitimasjon kryptert i hvile · data lagret i EU (Stockholm)",
-    "business": "Én person som har flere firmapostkasser? Det er Pro, for opptil 10. <business>Se hvordan alle jobbpostkassene kjører på én agent</business>."
+    "business": "Én person som har flere firmapostkasser? Det er Pro, for opptil 10. <business>Se hvordan alle jobbpostkassene kjører på én agent</business>.",
+    "chinaWallets": "I Fastlands-Kina kan du betale med Alipay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
+    "chinaWalletsWechat": "I Fastlands-Kina kan du betale med WeChat Pay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort.",
+    "chinaWalletsCny": "I Fastlands-Kina kan du betale med Alipay eller WeChat Pay: <pass>Personal i 3 måneder, {price}</pass>. Betalt én gang, ingenting fornyes, og du trenger ikke internasjonalt kort."
   },
   "enterprise": {
     "title": "Enterprise: snakk med oss",
