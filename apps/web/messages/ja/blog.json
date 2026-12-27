@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "AIメールエージェントのガイド、MCPチュートリアルとセキュリティ",
-    "description": "ClaudeやMCPクライアントとメールを接続し、AIエージェントのアクセスを安全に保ち、Gmail、Outlook、IMAP、メールワークフローを安心して使うための実践ガイド。"
+    "description": "MCPEmailsブログ。Gmail、Outlook、Fastmail、あらゆるIMAP受信トレイをClaudeやCursorなどのMCPクライアントに接続する手順と、AIエージェントにメールを安全に任せるための解説、現場のメモを掲載しています。"
   },
   "blogName": "MCPEmailsブログ",
   "index": {

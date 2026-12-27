@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "Zimbra 接入 Claude：IMAP 993，无代理时用 7993",
-    "description": "通过 IMAP 将 Zimbra 邮箱连接到 Claude、Cursor 和 ChatGPT。993 属于代理，mailboxd 监听 7993，而 IMAP 可能在四个地方被关闭。"
+    "description": "Zimbra 的 993 端口属于代理，没有代理的服务器在 7993 上响应 IMAP，代理的证书在有人更换之前还是自签名的。本页列出 IMAP 可能被关闭的四个地方，帮你把 Zimbra 邮箱连接到 Claude、Cursor 和 ChatGPT。"
   },
   "hero": {
     "eyebrow": "Zimbra + AI",

@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "将 Domeneshop 邮箱连接到 Claude 与 MCP 客户端",
-    "description": "使用邮箱密码，通过 imap.domeneshop.no:993 的 IMAP 将 Domeneshop 邮箱连接到 Claude、Cursor 及任意 MCP 客户端。1 个收件箱永久免费。"
+    "description": "Domeneshop 的所有邮箱共用 imap.domeneshop.no:993 和 smtp.domeneshop.no:465，不必按域名查找服务器。用完整地址和在控制面板里设定的邮箱密码，就能让 Claude 和 Cursor 读取、发送邮件。"
   },
   "hero": {
     "eyebrow": "Domeneshop + AI",

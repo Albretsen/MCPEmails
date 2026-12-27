@@ -1,7 +1,7 @@
 const translation = {
   title: 'Claude IMAP 连接器：将任意 IMAP 邮箱连接到 Claude',
   description:
-    '使用 IMAP/SMTP 设置、应用专用密码和 TLS 端口，为任意邮箱配置 Claude IMAP 连接器，并了解安全建议、限制与故障排查方法。',
+    'Claude IMAP 连接器让 Claude 用上没有原生集成的邮箱，例如 Fastmail、iCloud、Yahoo 和 Zoho。指南讲 IMAP 和 SMTP 设置、应用专用密码和 TLS 端口，也讲 IMAP 的限制、连接问题的排查和凭据安全。',
   coverAlt: 'Claude 通过 MCPEmails 连接到 IMAP 和 SMTP 邮箱',
   content: `**Claude IMAP 连接器**可以让 Claude 使用那些没有原生 Claude 集成的邮箱：Fastmail、iCloud Mail、Yahoo、Zoho、Yandex、您自有域名下的邮箱，以及几乎所有提供 IMAP 和 SMTP 的服务商。
 

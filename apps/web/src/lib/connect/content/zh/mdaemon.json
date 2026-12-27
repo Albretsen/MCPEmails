@@ -15,7 +15,7 @@
   },
   "meta": {
     "title": "MDaemon 邮箱连接 Claude：IMAP、MCP 与筛选",
-    "description": "通过端口 993 的 IMAP 将 MDaemon 邮箱连接到 Claude、Cursor 和 ChatGPT。端口字段在哪里，以及为什么 Location Screening 会阻止托管客户端。"
+    "description": "MDaemon 邮箱要连接 Claude、Cursor 和 ChatGPT，先到 Server Settings 的 DNS and IPs 下确认 IMAP SSL 端口（默认 993），再检查会按连接来源断开连接的 Location Screening。"
   },
   "hero": {
     "eyebrow": "MDaemon + AI",

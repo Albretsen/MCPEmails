@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "iCloud 邮件与 Apple Mail MCP 服务器，适用于 Claude 和 ChatGPT",
-    "description": "在 Claude 或 ChatGPT 中使用你在 Apple Mail 里阅读的 iCloud 收件箱。用 App 专用密码两分钟即可连接，无需 Mac。一个收件箱免费。"
+    "description": "在 Claude 或 ChatGPT 中读取、搜索和回复 iCloud 邮件：先开启双重认证，在 account.apple.com 生成 App 专用密码，再连同完整的 iCloud 地址填入 MCPEmails，约两分钟就能连接好，Mac 无需开机。"
   },
   "hero": {
     "eyebrow": "iCloud 邮件 + AI",

@@ -11,7 +11,7 @@
   },
   "meta": {
     "title": "在 Claude 中使用 Free.fr 邮箱：可用的 IMAP 设置",
-    "description": "使用 Free 账户密码，通过 imap.free.fr:993 的 IMAP 将 Free.fr 邮箱连接到 Claude 及任意 MCP 客户端。无需应用专用密码，也无需开启任何开关。"
+    "description": "Free.fr 邮箱是最容易连接的服务商之一：不用应用专用密码，也没有开关要开，用完整地址和 Free 账户密码即可。IMAP 是 imap.free.fr:993，发信用 smtp.free.fr，连接后 Claude 就能读取和发送邮件。"
   },
   "hero": {
     "eyebrow": "Free.fr Mail + AI",

@@ -12,7 +12,7 @@
   },
   "meta": {
     "title": "SAPO Mail IMAP：仅限 Premium，及 Claude MCP 设置",
-    "description": "SAPO 将 IMAP、POP 和 SMTP 限定为 Premium 账户。这对将 imap.sapo.pt:993 连接到 Claude 意味着什么，以及免费 Base 账户还能做什么。"
+    "description": "SAPO Mail 的 IMAP 和 POP 只对 Premium 账户开放，免费的 Base 账户即使服务器有响应也无法登录。Premium 账户可以用 SAPO 地址和密码，通过 imap.sapo.pt:993 把邮箱连接到 Claude。"
   },
   "hero": {
     "eyebrow": "SAPO Mail + AI",

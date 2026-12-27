@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "将 Plesk 邮箱接入 Claude：IMAP 设置与 MCP 访问",
-    "description": "Plesk 邮箱通过 IMAP 993 连接到 Claude。请使用域名本身而不是 mail.domain.com：在为邮件域名分配证书之前，mail 子域名拿到的是服务器默认证书。"
+    "description": "Plesk 邮箱的服务器要填域名本身，不要填 mail.example.com：证书覆盖域名而不覆盖 mail 子域名，后者经常校验失败。IMAP 用 993 端口，用户名是完整邮箱地址，密码是邮箱密码，之后即可连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "Plesk + AI",

@@ -1,6 +1,6 @@
 const translation = {
   title: '在 Cursor、Cline 和 VS Code 中为 AI 智能体配置邮箱访问',
-  description: '让 Cursor、Cline 和 VS Code 里的编码智能体访问邮箱。Cursor 和 VS Code 用 OAuth；Cline 和脚本使用带权限范围的 API 密钥。完整设置教程。',
+  description: '让 Cursor、Cline 和 VS Code 里的编码智能体用上邮箱：Cursor 粘贴 MCP 地址后用 OAuth 登录，Cline、VS Code 的原始配置和自定义脚本在 Authorization 请求头里带上有权限范围的 API 密钥。',
   coverAlt: '通过 MCP 为 Cursor、Cline 和 VS Code 中的 AI 编码智能体配置邮箱访问',
   content: `先说简短版本。要让编辑器里的编码智能体访问一个真实的收件箱，只需把它指向一个 MCP 端点：\`https://mcpemails.com/api/mcp\`。Cursor 和 VS Code 支持 OAuth，所以你粘贴这个 URL 然后登录即可。Cline、JetBrains，以及任何自定义脚本都不会走 OAuth 流程，所以它们通过一个带权限范围的 API 密钥来认证，该密钥作为 \`Authorization: Bearer\` 请求头发送。同一个端点，同一套工具，两种接入方式。
 

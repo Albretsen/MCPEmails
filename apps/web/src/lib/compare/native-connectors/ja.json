@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "ClaudeとChatGPTのメールコネクタとMCPサーバーの比較",
-    "description": "ClaudeとChatGPTに組み込まれたメールコネクタ、FastmailとZohoの独自MCPサーバーでできることを、MCPEmailsと比較します。出典と確認日付き。"
+    "description": "ClaudeとChatGPTの組み込みメールコネクタ、FastmailとZohoの独自MCPサーバーをMCPEmailsと比較します。対応するメールボックス、送信の予約や承認、使えるAIアプリの違いを、出典と確認日付きでまとめました。"
   },
   "hero": {
     "eyebrow": "ネイティブコネクタとMCPの比較",

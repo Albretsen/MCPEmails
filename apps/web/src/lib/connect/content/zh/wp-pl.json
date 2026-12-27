@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "在 Claude 中使用 WP.pl Poczta：先开启 IMAP",
-    "description": "通过 IMAP（imap.wp.pl:993）将 WP.pl Poczta 连接到 Claude 及任意 MCP 客户端。须先在 Opcje 中开启 IMAP，开启两步登录后密码会改变。"
+    "description": "WP.pl Poczta 连接 Claude 前有两件事要做：在网页邮箱 Opcje 的 IMAP/POP 标签里开启 IMAP；用了两步登录的话，普通密码会被拒绝，要创建邮件程序密码。服务器是 imap.wp.pl，端口 993。"
   },
   "hero": {
     "eyebrow": "WP.pl Poczta + AI",

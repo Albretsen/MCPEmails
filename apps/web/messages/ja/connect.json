@@ -82,7 +82,7 @@
   "hub": {
     "meta": {
       "title": "ClaudeやMCPクライアント向けのメール設定ガイド",
-      "description": "Claude、Cursor、ChatGPT向けのメール設定ガイド{count}件を掲載。確認済みのIMAP・SMTP設定、ログイン方法、直接接続できない場合の代替手段を紹介します。"
+      "description": "メールプロバイダー別の設定ガイド{count}件。Claude、Cursor、ChatGPTにメールボックスを接続するためのログイン方法、TLS接続で確認済みのIMAP・SMTPサーバー設定、よくある接続トラブルの解決方法をプロバイダーごとに確認できます。"
     },
     "breadcrumb": "メールプロバイダー",
     "search": "プロバイダー名やメールサーバーで検索",

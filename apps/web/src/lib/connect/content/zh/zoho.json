@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 Zoho Mail 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 Zoho 登录或密码，经 IMAP（imap.zoho.com:993）将 Zoho Mail 连接到 Claude、Cursor 及任意 MCP 客户端。Zoho 默认关闭 IMAP。"
+    "description": "Zoho Mail 的 IMAP 默认关闭，要逐个邮箱开启，主机名还取决于注册时所在的数据中心，例如 imap.zoho.com:993。使用两步验证或 SSO 的账户要生成应用专用密码，之后就能把邮箱连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "Zoho Mail + AI",

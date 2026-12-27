@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 Migadu 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 IMAP（imap.migadu.com:993）将 Migadu 连接到 Claude、Cursor 及任意 MCP 客户端，使用管理后台中为邮箱单独设置的密码，而不是账户登录密码。"
+    "description": "Migadu 的邮箱密码和管理账户密码是两套凭据，连接 Claude 要用前者，在管理后台的 Mailboxes 里设置或重置。服务器是 imap.migadu.com:993，用户名填自有域名下的完整地址；别名没有密码，不能用来登录。"
   },
   "hero": {
     "eyebrow": "Migadu + AI",

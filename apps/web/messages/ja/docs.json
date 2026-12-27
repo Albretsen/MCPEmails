@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "MCPメールサーバーのドキュメント：Gmail、Outlook、IMAP、OAuth",
-    "description": "MCPEmailsをGmail、Outlook、IMAPで設定し、ClaudeなどのMCPクライアントをOAuthまたはAPIキーで接続する方法と、メールツールの完全なリファレンスです。"
+    "description": "MCPEmailsのドキュメント。Gmail、Outlook、IMAPの受信トレイを接続し、ClaudeなどのMCPクライアントにURLを1つ貼り付けてOAuthで承認するか、APIキーで接続する手順と、メールツールのリファレンスを掲載しています。"
   },
   "hero": {
     "eyebrow": "ドキュメント",
@@ -682,7 +682,7 @@
   "providers": {
     "meta": {
       "title": "AIエージェント向けメールプロバイダー互換性 (Gmail、Outlook、iCloud、Yahoo、Zoho)",
-      "description": "MCP経由でAIエージェントと連携できるメールプロバイダーと、接続に必要なもの：OAuthまたはアプリ専用パスワード、IMAPとSMTPのホストとポート、TLSまたはSTARTTLS、よくある不具合。Gmail、Fastmail、iCloudメール、Outlook、汎用IMAPに対応。"
+      "description": "メールプロバイダー別の互換性一覧。Gmail、Outlook、iCloudメール、Yahoo Mail、Zoho Mail、汎用IMAPでAIエージェントにできる操作と、OAuthかアプリ専用パスワードかなど接続に必要なものがわかります。"
     },
     "labels": {
       "gmailImap": "Gmail (IMAP)",

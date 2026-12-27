@@ -2904,7 +2904,7 @@ const zh = {
   meta: {
     title: '面向开发者的邮件 API：MCPEmails HTTP 指南',
     description:
-      '从脚本、n8n 和你自己的代理调用 MCPEmails：API 密钥与权限范围、用 curl 发起的 JSON-RPC 调用、错误、分页、幂等键、速率限制，以及新邮件的签名 webhook。',
+      'MCPEmails 开发者 API 指南：用普通 HTTPS 向同一个端点发送 JSON-RPC 2.0 请求，以 API 密钥验证身份。涵盖权限范围、curl 示例、错误与重试、分页、幂等键、速率限制，以及新邮件的签名 Webhook。',
   },
   breadcrumb: '开发者指南',
   eyebrow: '文档',

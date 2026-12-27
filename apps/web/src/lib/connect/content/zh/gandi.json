@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "将 Gandi Mail 连接到 Claude、Cursor 与 MCP",
-    "description": "使用邮箱密码（而非 Gandi 账户登录密码），通过 mail.gandi.net:993 的 IMAP 将 Gandi 邮箱连接到 Claude、Cursor 及任意 MCP 客户端。"
+    "description": "Gandi 邮箱的收信和发信都走 mail.gandi.net，IMAP 端口 993，SMTP 端口 465。用户名是完整邮箱地址，密码是邮箱自己的密码，不是 gandi.net 账户密码。设置好后即可在 Claude 和 Cursor 里使用。"
   },
   "hero": {
     "eyebrow": "Gandi Mail + AI",

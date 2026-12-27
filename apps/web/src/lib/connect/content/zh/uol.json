@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "通过 IMAP 将 UOL Mail 连接到 Claude（巴西）",
-    "description": "通过 IMAP（imap.uol.com.br:993）将 UOL 邮箱连接到 Claude、Cursor 或任意 MCP 客户端。须先在 UOL 网页邮箱设置中开启 IMAP。"
+    "description": "UOL 邮箱的 IMAP 默认关闭，要先在网页邮箱设置里点 Ativar IMAP，否则正确的密码也会被拒绝。收信是 imap.uol.com.br:993；发信主机叫 smtps.uol.com.br，可用的却是 587 端口加 STARTTLS。"
   },
   "hero": {
     "eyebrow": "UOL Mail + AI",

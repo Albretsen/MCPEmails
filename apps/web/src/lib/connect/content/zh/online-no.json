@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "Online.no 邮箱 IMAP 设置与 Claude MCP 接入",
-    "description": "通过 imap.online.no:993 将 Telenor Online.no 邮箱连接到 Claude 及任意 MCP 客户端。须先在 Mine Sider 中允许第三方客户端访问。"
+    "description": "Telenor 的 Online.no 邮箱有两处特别：用户名不是完整地址，而是 @online.no 前面的部分，最多 8 个字符；第三方邮件程序的访问权限要在 Mine Sider 里开启。服务器是 imap.online.no:993。"
   },
   "hero": {
     "eyebrow": "Online.no + AI",

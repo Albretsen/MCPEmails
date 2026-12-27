@@ -17,7 +17,7 @@
   ],
   "meta": {
     "title": "Mistral Vibe（Le Chat）にメールを接続：MCP設定",
-    "description": "Mistral Vibe（旧Le Chat）にカスタムコネクタで実際の受信トレイを追加します。URLを貼り付けてログインするだけ。APIキー不要。受信トレイ1つは無料。"
+    "description": "Mistral Vibe（旧Le Chat）にメールを接続する設定手順。ConnectorsでAdd custom connectorを選び、ServerにMCPEmailsのURLを入力して同意画面で承認します。OAuth認証なのでAPIキーは不要です。"
   },
   "hero": {
     "eyebrow": "Mistral Vibe（Le Chat）+ メール",

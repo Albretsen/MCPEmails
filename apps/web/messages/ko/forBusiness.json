@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "기업용 AI 이메일: 회사 메일함을 에이전트 하나로",
-    "description": "info@, sales@, invoices@를 IMAP, Gmail, Microsoft 365로 연결해 담당자 한 명이 Claude 등 MCP 클라이언트에서 모두 처리합니다."
+    "description": "회사 메일함 info@, sales@, invoices@, support@를 담당자 한 명이 Claude, Cursor, ChatGPT에서 함께 관리하세요. 답장은 알맞은 주소와 서명으로 나가고 반복 업무는 자동화에 맡깁니다."
   },
   "hero": {
     "eyebrow": "회사 이메일을 도맡은 분을 위해",

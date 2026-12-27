@@ -1,7 +1,7 @@
 const translation = {
   title: 'Claude IMAP 커넥터: 모든 IMAP 메일함을 Claude에 연결',
   description:
-    'IMAP/SMTP 설정, 앱 비밀번호, TLS 포트, 보안, 제한 사항, 문제 해결까지 모든 메일함에 Claude IMAP 커넥터를 설정하는 방법을 정리했습니다.',
+    'Claude IMAP 커넥터 설정 방법: IMAP 993 포트, SMTP 465 또는 587 포트와 앱 비밀번호로 메일함을 연결한 뒤 MCPEmails를 Claude 커넥터로 추가합니다. 제한 사항과 문제 해결도 다룹니다.',
   coverAlt: 'MCPEmails를 통해 IMAP 및 SMTP 메일함에 연결된 Claude',
   content: `**Claude IMAP 커넥터**를 쓰면 Claude 기본 연동이 없는 메일함에서도 Claude로 작업할 수 있습니다. Fastmail, iCloud Mail, Yahoo, Zoho, Yandex, 자체 도메인의 메일함은 물론 IMAP과 SMTP를 제공하는 거의 모든 서비스가 해당합니다.
 

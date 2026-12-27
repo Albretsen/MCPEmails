@@ -14,7 +14,7 @@
   },
   "meta": {
     "title": "Poste.io 接入 Claude：容器中的 Dovecot IMAP",
-    "description": "通过 993 端口的 IMAP 将 Poste.io 邮箱连接到 Claude、Cursor 和 ChatGPT。容器主机名就是你的邮件主机，而反向代理可能会掩盖错误的证书。"
+    "description": "Poste.io 在 Docker 容器里用 Dovecot 提供 IMAP，启动容器时指定的主机名就是邮件主机。通过 993 端口和邮箱密码即可连接到 Claude 和 Cursor；浏览器里的小锁属于反向代理，说明不了 993 端口的证书。"
   },
   "hero": {
     "eyebrow": "Poste.io + AI",

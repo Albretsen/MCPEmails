@@ -1,7 +1,7 @@
 const translation = {
   title: '把自有域名的企业邮箱连接到你的 AI 智能体（IMAP 配置指南）',
   description:
-    '面向 you@yourcompany.com 的配置指南：查清究竟是谁在托管你的邮件，连接 Google Workspace、Zoho、Fastmail、Migadu、Titan、Rackspace、IONOS 或 cPanel，并在智能体回信之前设好发件人名称。',
+    '自有域名的企业邮箱（you@yourcompany.com）怎样连接到 AI 智能体：先查清邮件究竟由谁托管，再按 Google Workspace、Zoho、Fastmail、IONOS 或 cPanel 的步骤连接，并在智能体回信之前设好发件人名称。',
   coverAlt:
     '使用 MCPEmails 把自有域名的企业邮箱连接到 AI 智能体',
   content: `> **使用 Microsoft 365？** 如果你的企业邮箱其实是一个 Microsoft 租户，本指南可以帮你确认这一点。请用 **Outlook** 并通过使用 Microsoft 登录来连接，而不是 IMAP；你的 IT 管理员可能需要先为整个组织一次性批准该应用。步骤见 [Outlook 与 Microsoft 365 指南](/blog/connect-outlook-microsoft-365-ai-agent-mcp)。

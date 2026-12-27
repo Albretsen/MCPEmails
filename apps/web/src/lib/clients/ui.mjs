@@ -709,7 +709,7 @@ const JA = {
     answer: 'MCPEmailsはメール用のホスト型MCPサーバーです。メールボックスを一度接続したら、普段使っているクライアントにURLを1つ貼り付けるだけです。ここにある{count}件のクライアントのうち{oauth}件はブラウザーでのOAuthフローを使うため、APIキーは一切不要です。それ以外は、権限を絞ったAPIキーをAuthorizationヘッダーで渡します。',
     meta: {
       title: 'メールをClaude、Cursor、ChatGPTなど{count}種類のMCPクライアントに接続',
-      description: 'MCPEmailsのMCPサーバーのクライアント別セットアップガイドです。実際の受信トレイをClaude、Claude Code、Cursor、VS Code、ChatGPT、Cline、Windsurf、Gemini CLI、Zed、JetBrains、Raycast、Warp、n8n、curlに接続できます。',
+      description: 'MCPクライアント別のメール接続ガイド。Claude、Cursor、VS Code、ChatGPT、Windsurf、Zed、n8nなどに受信トレイを接続できます。OAuth対応のクライアントはブラウザーで承認し、それ以外は権限を絞ったAPIキーを使います。',
     },
     genericTitle: 'お使いのクライアントが一覧にない場合',
     genericSub: 'Streamable HTTPでMCPに対応したクライアントなら動作します。エンドポイント、ハンドシェイク、ツールの一覧はドキュメントに記載しています。',

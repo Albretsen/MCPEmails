@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "面向小型企业的 AI 邮件助手",
-    "description": "用 ChatGPT 或 Claude 管理多个企业邮箱，从正确的地址起草回复，并在邮件发出之前审核。一个邮箱免费使用。"
+    "description": "小型企业的 AI 邮件助手：在 ChatGPT 或 Claude 里问一句，就知道 sales@、support@ 和你自己的邮箱里还有哪些客户在等回复。从正确的地址起草，发送之前先审核，同事可以各有登录账户。第一个邮箱免费。"
   },
   "hero": {
     "eyebrow": "面向小型企业的 AI 邮件助手",

@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 Hushmail 连接到 Claude、Cursor 与 MCP 客户端",
-    "description": "通过 IMAP 将 Hushmail 连接到 Claude、Cursor 及任意 MCP 客户端。已验证的设置，并说明“密码加安全码”的登录方式。1 个收件箱免费。"
+    "description": "Hushmail 的 IMAP 是 imap.hushmail.com:993，发信走 smtp.hushmail.com:465，用户名填完整地址。开启两步验证后，登录凭据会变成密码加安全码。设置好后，Claude、Cursor 就能读取和整理这个邮箱。"
   },
   "hero": {
     "eyebrow": "Hushmail + AI",

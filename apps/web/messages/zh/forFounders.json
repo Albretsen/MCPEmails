@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "创始人的 AI 邮件助手：用 Claude 处理客户邮件",
-    "description": "用 Claude 或其他 MCP 客户端分拣和回复客户邮件。读取、起草、发送、定时发送和整理 Gmail、Outlook 或 IMAP 邮箱。"
+    "description": "给创始人的 AI 邮件助手：把客服邮箱连接到 Claude，在对话里分拣客户邮件、用你自己的语气起草回复、发送并安排定时跟进。Outlook 通过 Microsoft 登录，其他邮箱用应用专用密码，一个邮箱免费使用。"
   },
   "hero": {
     "eyebrow": "为创始人而做",

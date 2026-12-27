@@ -16,7 +16,7 @@
   },
   "meta": {
     "title": "IONOS MCP 服务器：将公司邮箱连接到 Claude",
-    "description": "面向 IONOS 邮箱的 MCP 服务器。通过 IMAP（imap.ionos.com:993）将你域名下的多个公司邮箱（info@、sales@）连接到 Claude 和 ChatGPT。"
+    "description": "把 IONOS 域名下的 info@、sales@ 等公司邮箱连接到 Claude 和 ChatGPT：每个地址有自己的邮箱密码，不是 IONOS 登录密码；服务器名称因购买站点而异，例如 imap.ionos.de 或 imap.ionos.com。"
   },
   "hero": {
     "eyebrow": "IONOS + AI",

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "关于 MCPEmails 和 Asgeir Albretsen",
-    "description": "MCPEmails 由挪威卑尔根的软件开发者 Asgeir Albretsen 开发和运营：一个人，一家在挪威注册的公司，以及开源的代码。"
+    "description": "MCPEmails 由挪威卑尔根的软件开发者 Asgeir Albretsen 一个人开发和运营，运营主体是在挪威登记的 Albretsen AS。服务器代码以 AGPL-3.0 开源，托管服务运行的是同一份代码，你可以自己阅读或部署。"
   },
   "hero": {
     "eyebrow": "关于",

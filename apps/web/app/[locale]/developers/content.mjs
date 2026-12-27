@@ -556,7 +556,7 @@ const ja = {
   meta: {
     title: 'AIエージェントのためのメールAPI。今お使いの受信トレイでそのまま使えます',
     description:
-      'スクリプト、n8nのワークフロー、自作のAIエージェントに、Gmail、Outlook、IMAPの実際のメールボックスを1つのHTTPSエンドポイントで提供します。MCPと署名付きWebhookを同じキーで利用でき、スコープ付きキー、冪等な送信、定額のプラン料金に対応しています。',
+      'AIエージェント向けのメールAPI。Gmail、Outlook、IMAPの実際のメールボックスを、スクリプトやn8nのワークフローから1つのHTTPSエンドポイントで扱えます。MCPと署名付きWebhookを同じキーで使え、冪等な送信にも対応します。',
   },
   breadcrumb: '開発者向け',
   hero: {

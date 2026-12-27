@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "ScalaHosting 邮箱接入 Claude：SPanel 与 cPanel IMAP",
-    "description": "ScalaHosting 部分套餐用 SPanel，部分用 cPanel。在 Connect device 中找到设置，再通过 IMAP 993 把邮箱交给 Claude。一个收件箱免费。"
+    "description": "ScalaHosting 有的账户用自研的 SPanel，有的用 cPanel，两种面板都在邮箱地址的 Connect device 下列出服务器名称。拿到主机名后，用 993 端口的 IMAP 和邮箱密码，把邮箱连接到 Claude 和 Cursor。"
   },
   "hero": {
     "eyebrow": "ScalaHosting + AI",

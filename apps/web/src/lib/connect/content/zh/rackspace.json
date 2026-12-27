@@ -13,7 +13,7 @@
   },
   "meta": {
     "title": "将 Rackspace Email 连接到 Claude、Cursor 与 MCP",
-    "description": "通过 IMAP（secure.emailsrvr.com:993）将 Rackspace Email 连接到 Claude、Cursor 及任意 MCP 客户端。主机是共享的，从不根据你的域名构造。"
+    "description": "Rackspace Email 的邮件主机不随域名变化，所有邮箱都用 secure.emailsrvr.com，IMAP 端口 993。用完整地址和邮箱密码就能连接到 Claude、Cursor；开启多重身份验证后原密码会失效，要改用应用专用密码。"
   },
   "hero": {
     "eyebrow": "Rackspace Email + AI",
