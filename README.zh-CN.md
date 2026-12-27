@@ -169,7 +169,7 @@ trae://trae.ai-ide/mcp-import?type=http&name=mcpemails&config=eyJ1cmwiOiJodHRwcz
 
 在“本地”中添加的服务器只用于本地任务，在“云端”中添加的只用于云端任务。
 
-TRAE 对所有 MCP 服务器合计最多加载 40 个工具、8,000 个字符的工具描述，超出的部分不会加载。仅 MCPEmails 自身的工具描述就超过了这个字符数，请在智能体的设置中取消勾选用不到的工具。
+MCPEmails 会向 TRAE 发送精简版工具描述。所有 MCP 服务器仍然共用同一额度，最多加载 40 个工具，工具描述合计不超过 8,000 个字符。如果找不到某个邮件操作，请打开智能体设置，取消勾选暂时用不到的工具或服务器。超出总额度的工具不会加载，TRAE 也不会提示。
 
 详细步骤和安装按钮：[mcpemails.com/zh/docs/trae](https://mcpemails.com/zh/docs/trae)
 

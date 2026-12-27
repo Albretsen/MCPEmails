@@ -52,7 +52,7 @@
   "gotchas": [
     {
       "h": "TRAE lee un número limitado de herramientas",
-      "p": "TRAE reserva un espacio fijo para las herramientas MCP. Entre todos los servidores MCP juntos, el límite de herramientas es 40, y sus descripciones pueden sumar 8.000 caracteres. Al superar cualquiera de los dos, TRAE descarta las herramientas que no caben, sin dar error. MCPEmails tiene una lista de herramientas larga que puede llenar ese espacio por sí sola, así que en el panel de configuración del agente desmarca los servidores MCP y las herramientas que la tarea actual no necesita. Cuando el agente dice que no tiene herramienta para una acción de correo, este límite es la causa probable."
+      "p": "MCPEmails envía a TRAE descripciones más breves de las herramientas. Entre todos los servidores MCP, TRAE limita el número de herramientas a 40 y la longitud total de sus descripciones a 8.000 caracteres."
     },
     {
       "h": "TRAE y TRAE CN usan enlaces distintos",
@@ -87,7 +87,7 @@
     },
     {
       "q": "¿Por qué TRAE no encuentra algunas herramientas de correo?",
-      "a": "TRAE tiene un único cupo para todos los servidores MCP juntos: el límite de herramientas es 40, y sus descripciones pueden sumar 8.000 caracteres. Lo que no cabe se descarta sin dar error. En el panel de configuración del agente, desmarca los servidores MCP y las herramientas que no necesitas para la tarea."
+      "a": "Si falta una acción de correo, abre la configuración del agente y desmarca las herramientas o los servidores que no necesites. TRAE omite sin avisar las herramientas que superan el límite compartido."
     },
     {
       "q": "¿Necesito una clave de API para TRAE?",
