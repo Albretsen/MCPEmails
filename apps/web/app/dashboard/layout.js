@@ -1,5 +1,6 @@
 import './contacts/directory.css';
 import './calendars/management.css';
+import './newsletters/newsletters.css';
 import './access-feedback.css';
 import '../../styles/air/onboarding.css';
 import '../../styles/air/dashboard.css';

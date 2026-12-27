@@ -5,6 +5,7 @@ import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } fro
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import ContactSkeleton from '../../app/dashboard/contacts/ContactSkeleton';
 import CalendarSkeleton from '../../app/dashboard/calendars/CalendarSkeleton';
+import NewsletterSkeleton from '../../app/dashboard/newsletters/NewsletterSkeleton';
 import InvoiceLoading from './InvoiceSkeleton';
 import { useLocale, useTranslations } from 'next-intl';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -169,6 +170,7 @@ export function DashboardApp(props) {
 
 const ContactsWorkspace = lazy(() => import('../../app/dashboard/contacts/Workspace'));
 const CalendarWorkspace = lazy(() => import('../../app/dashboard/calendars/Workspace'));
+const NewsletterWorkspace = lazy(() => import('../../app/dashboard/newsletters/Workspace'));
 const InvoicesPanel = lazy(() => import('./InvoicesPanel'));
 
 // The setup flow (onboarding), a dialog over the dashboard. Loaded only when
@@ -1850,6 +1852,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           {calendarPanel && ['review', 'configure', 'status'].some(key => searchParams.has(key))
             ? calendarPanel : <CalendarWorkspace workspace={activeWorkspaceId}/>}
         </Suspense>}
+        {route === "newsletters" && workspace?.newsletters && <Suspense fallback={<NewsletterSkeleton/>}><NewsletterWorkspace workspace={activeWorkspaceId}/></Suspense>}
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         </>}

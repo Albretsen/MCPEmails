@@ -51,8 +51,12 @@ const OUT = resolve(repoRoot, "supabase/functions/mcp-server/ui/review-card.html
 // each old card's sent or deleted draft, the largest source of failed tool
 // calls in activity_log (~150-180 a day). The memo is one function and one
 // wrapper; nothing smaller does the job.
+//
+// 2026-12-26: raised to 192 KB for the newsletter card
+// (components/Newsletter.tsx, its parser and styles), 177.8 -> 189.0 KB. A
+// separate ui:// resource for it would win these bytes back on every other card.
 const TARGET_RAW = 50 * 1024;
-const MAX_RAW = 178 * 1024;
+const MAX_RAW = 192 * 1024;
 
 if (!existsSync(BUNDLE)) {
   console.error(`codegen: ${BUNDLE} not found — run \`npm run build:bundle\` first.`);

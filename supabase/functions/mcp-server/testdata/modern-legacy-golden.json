@@ -135,12 +135,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -167,12 +168,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "e33b959756daa70b400aad6db43b53c321c32c0ba8301a795f3a4d2107216e82",
+      "sha256": "ae292e038ac3c71874f449d1eaeb66d8227b2e66fc8b1b5a201702c4d29a95c3",
       "length": 124816
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -240,7 +242,7 @@
       "access-control-max-age": "86400",
       "content-type": "application/json"
     },
-    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resources\":[{\"uri\":\"ui://mcpemails/review-card.d8444c588fa1.html\",\"name\":\"review_card\",\"title\":\"Review card\",\"description\":\"Interactive review surface for outbound and bulk mailbox operations: shows exactly what will be sent, deleted, or moved before it happens. Also the draft editor, where the user reads and edits an unsent draft, and the automation card, which shows a rule and switches it on or off.\",\"mimeType\":\"text/html;profile=mcp-app\",\"_meta\":{\"ui\":{\"csp\":{\"connectDomains\":[],\"resourceDomains\":[],\"frameDomains\":[],\"baseUriDomains\":[]},\"prefersBorder\":false}}}]}}",
+    "body": "{\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{\"resources\":[{\"uri\":\"ui://mcpemails/review-card.fedb08eb9d38.html\",\"name\":\"review_card\",\"title\":\"Review card\",\"description\":\"Interactive review surface for outbound and bulk mailbox operations: shows exactly what will be sent, deleted, or moved before it happens. Also the draft editor, where the user reads and edits an unsent draft, and the automation card, which shows a rule and switches it on or off.\",\"mimeType\":\"text/html;profile=mcp-app\",\"_meta\":{\"ui\":{\"csp\":{\"connectDomains\":[],\"resourceDomains\":[],\"frameDomains\":[],\"baseUriDomains\":[]},\"prefersBorder\":false}}}]}}",
     "dbCalls": [
       "GET api_keys",
       "PATCH api_keys",
@@ -259,8 +261,8 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "362fb4f897fdeddbf0c08106acdce43ad806e343b8d3eb2b0d5a89b1f604bb85",
-      "length": 182827
+      "sha256": "ad8a1222f83282f15243416adda57de418f7a027cb5ae0061684859d86b14783",
+      "length": 196190
     },
     "dbCalls": [
       "GET api_keys",
@@ -487,12 +489,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -570,12 +573,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -602,12 +606,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -634,12 +639,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -666,12 +672,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",
@@ -1077,12 +1084,13 @@
       "content-type": "application/json"
     },
     "body": {
-      "sha256": "f7f62bcf76eacb7fa93c83f7dee7a6c958180c6b3509aa21699734799844ff52",
+      "sha256": "37741cd2b260cf6821b0292e181629f060e297da3b7db823bd935600b0fbdb10",
       "length": 97034
     },
     "dbCalls": [
       "GET api_keys",
       "GET mcp_client_capabilities",
+      "GET newsletter_rollout",
       "GET user_usage_entitlements",
       "GET workspaces",
       "GET workspaces",

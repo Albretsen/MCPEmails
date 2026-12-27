@@ -15,6 +15,7 @@ import type {
   ToolResultParams,
 } from "./bridge";
 import { BULK_SAMPLE_META_KEY, DRAFT_BODY_META_KEY, isEnvelope, type Envelope } from "./contract";
+import type { NewsletterData } from "./contract";
 import {
   cardKey,
   isRestoreStub,
@@ -26,6 +27,7 @@ import { neutralizeDeep, neutralizeText } from "./sanitize";
 import {
   type AutomationSeed,
   automationSeed,
+  newsletterData,
   plainResultFailure,
   plainResultNote,
   plainResultReceipt,
@@ -173,6 +175,8 @@ export interface CardStore {
   resultNote: string | null;
   /** For a `foreign` FIRST result: an automation the card can show. */
   automation: AutomationSeed | null;
+  /** For a `foreign` FIRST result: a newsletter answer (components/Newsletter.tsx). */
+  newsletter: NewsletterData | null;
   hostContext: HostContext;
   connected: boolean;
   connectError: string | null;
@@ -244,6 +248,7 @@ let state: CardStore = {
   resultStatus: "waiting",
   resultNote: null,
   automation: null,
+  newsletter: null,
   hostContext: {},
   connected: false,
   connectError: null,
@@ -431,6 +436,12 @@ export function classifyResult(result: ToolResultParams | undefined): Classified
   // downstream ever sees the placeholder.
   if (isEnvelope(sc)) {
     return { envelope: admit(sc as Envelope, result), status: "envelope" };
+  }
+  // A newsletter answer carries `schema_version` too, and is its own card. A
+  // refusal of one is the host's text to tell.
+  const n = sc as Record<string, unknown> | undefined;
+  if (n?.card === "newsletter" && n.schema_version === 1 && (result.isError || newsletterData(n))) {
+    return { envelope: null, status: "foreign" };
   }
   if (claimsToBeOurs(sc)) return { envelope: null, status: "malformed" };
 
@@ -1609,6 +1620,7 @@ export function wireResultHandlers(bridge: HostBridge) {
     // rule the `foreign` branch below keeps for everything else.
     let note: string | null = null;
     let automation: AutomationSeed | null = null;
+    let newsletter: NewsletterData | null = null;
     if (!envelope && status === "foreign" && !pushAccepted) {
       const receipt = plainResultReceipt(params) ?? plainResultFailure(params);
       if (receipt) {
@@ -1617,6 +1629,7 @@ export function wireResultHandlers(bridge: HostBridge) {
       } else {
         note = plainResultNote(params);
         automation = automationSeed(params, getState().toolInput);
+        newsletter = params.isError ? null : newsletterData(params.structuredContent);
       }
     }
     // Recorded before the disarm, because "did this beat the watchdog" is
@@ -1633,7 +1646,7 @@ export function wireResultHandlers(bridge: HostBridge) {
       // Unchanged and deliberately so: a foreign or malformed SECOND result
       // moves the status and leaves the card alone. App.tsx renders on
       // envelope presence, so nothing blanks.
-      setState(pushAccepted ? timing : { ...timing, resultNote: note, automation });
+      setState(pushAccepted ? timing : { ...timing, resultNote: note, automation, newsletter });
       return;
     }
 

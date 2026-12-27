@@ -22,6 +22,7 @@
 import { REVIEW_CARD_BUILD_ID, REVIEW_CARD_HTML } from "./ui/review-card.html.ts";
 import { advertisedInputSchema } from "./advertised-schema.ts";
 import { toolSecuritySchemes } from "./security-schemes.ts";
+import { NEWSLETTER_CARD_TOOL_NAMES } from "./newsletters/tools.ts";
 
 /**
  * The mimeType that marks a resource as an MCP App rather than plain HTML.
@@ -612,6 +613,7 @@ export function isCardBearingToolName(name: string): boolean {
     DRAFT_EDITOR_APP_TOOL_NAMES.includes(name) ||
     AUTOMATION_CARD_TOOL_NAMES.includes(name) ||
     AUTOMATION_APP_TOOL_NAMES.includes(name) ||
+    NEWSLETTER_CARD_TOOL_NAMES.includes(name) ||
     Object.values(PER_OPERATION_CARD_TOOL_NAMES).some((names) => names.includes(name))
   );
 }
@@ -777,7 +779,11 @@ export function reviewCardMetaForListing(
   gates: ReviewCardGates,
   surface: ToolSurface = "consolidated",
 ): { ui: { resourceUri?: string; visibility?: string[] } } | undefined {
-  // Same tools, same metadata on both surfaces.
+  // Same tools, same metadata on both surfaces. Listed only to a key that may
+  // use them, so there is no gate. The card itself reads and tests.
+  if (NEWSLETTER_CARD_TOOL_NAMES.includes(toolName)) {
+    return ["newsletter_read", "newsletter_test"].includes(toolName) ? modelAndAppReviewCardToolMeta() : reviewCardToolMeta();
+  }
   if (SUBSCRIPTION_CARD_TOOL_NAMES.includes(toolName)) {
     return gates.subscriptions === true ? modelAndAppReviewCardToolMeta() : undefined;
   }

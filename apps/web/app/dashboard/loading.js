@@ -22,6 +22,8 @@ import { useTranslations } from 'next-intl';
 import ContactSkeleton from './contacts/ContactSkeleton';
 import CalendarSkeleton from './calendars/CalendarSkeleton';
 import './calendars/management.css';
+import NewsletterSkeleton from './newsletters/NewsletterSkeleton';
+import './newsletters/newsletters.css';
 import InvoiceLoading from '../../components/dashboard/InvoiceSkeleton';
 import { SkeletonDashboardShell } from '../../components/dashboard/Skeletons';
 import '../../styles/dashboard.css';
@@ -33,6 +35,7 @@ export default function DashboardLoading() {
   const t = useTranslations('dashboardChrome');
   return <SkeletonDashboardShell label={t('app.loading')}>
     {pathname === '/dashboard/contacts' ? <ContactSkeleton/> : pathname === '/dashboard/calendars' ? <CalendarSkeleton />
-      : pathname === '/dashboard/invoices' ? <InvoiceLoading /> : null}
+      : pathname === '/dashboard/invoices' ? <InvoiceLoading />
+      : pathname === '/dashboard/newsletters' ? <NewsletterSkeleton /> : null}
   </SkeletonDashboardShell>;
 }

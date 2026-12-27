@@ -2007,12 +2007,12 @@ Deno.test("tools/list reads its card gates and its client identity in the same w
   // gates are scope facts since 2026-10-28 and read nothing, so the wave is
   // the subscription cleanup workspace flag and the client identity. The wave after it
   // is the card-build bookkeeping write, which is not the handler's. The Pro
-  // gate read (cross-inbox search changes the listing when visible) rides the
-  // same wave, so it adds no round trip.
+  // gate read (cross-inbox search changes the listing when visible) and the
+  // newsletter switch ride the same wave, so they add no round trip.
   assertEquals(waves.length, 5, JSON.stringify(waves));
   assertEquals(
     waves[3],
-    [CAPABILITIES, "GET workspaces", "RPC workspace_pro_features"].sort(),
+    [CAPABILITIES, "GET newsletter_rollout", "GET workspaces", "RPC workspace_pro_features"].sort(),
   );
   // Two writes, neither awaited by the handler: the card-build bookkeeping and,
   // when it moved, api_keys.card_listed (whether this list carried the draft
