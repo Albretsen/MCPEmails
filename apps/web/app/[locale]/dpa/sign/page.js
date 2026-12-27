@@ -10,6 +10,7 @@ import './sign.css';
 
 export async function generateMetadata({ params }) {
   const { locale } = await params;
+  requireLocale(locale);
   return { title: dpaPageCopy(locale).meta.title, robots: { index: false, follow: false } };
 }
 
