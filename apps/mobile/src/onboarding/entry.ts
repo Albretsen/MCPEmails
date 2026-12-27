@@ -55,11 +55,12 @@ export function bottomPage(routes: readonly { key: string }[], key: string) {
 }
 
 export function previewTarget(url: string | null, development: boolean): PreviewTarget | null {
-  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && url && /^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
+  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' || !development || !url) return null;
+  if (/^(com\.mcpemails\.(staging|mobile\.dev)|mcpemails-dev):\/\/preview\/welcome$/.test(url)) {
     return 'welcome';
   }
-  const drafts = /^(?:com\.mcpemails\.(?:staging|mobile\.dev)|mcpemails-dev):\/\/preview\/drafts(?:\/([a-z]+))?$/.exec(url ?? '');
-  if (process.env.EXPO_PUBLIC_MOBILE_PROFILE !== 'production-release' && development && drafts) {
+  const drafts = /^(?:com\.mcpemails\.(?:staging|mobile\.dev)|mcpemails-dev):\/\/preview\/drafts(?:\/([a-z]+))?$/.exec(url);
+  if (drafts) {
     const scenario = draftScenarios.find(value => value === (drafts[1] ?? 'drafts'));
     return scenario ? `drafts/${scenario}` : null;
   }

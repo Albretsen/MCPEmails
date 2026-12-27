@@ -38,6 +38,13 @@ test('native setup links exclude the web-only ChatGPT locale loader', () => {
   assert.equal(setupImports.has(webCopy), false);
 });
 
+test('a production build ignores all preview links even with a development caller', async () => {
+  const { previewTarget } = await import('../src/onboarding/entry.ts');
+  for (const path of ['drafts', 'drafts/drafts', 'welcome', 'attention/walkthrough']) {
+    assert.equal(previewTarget('mcpemails-dev://preview/' + path, true), null);
+  }
+});
+
 test('production release rejects staged identities, projects and callbacks', async () => {
   assert.equal(production, true);
   assert.equal(isHosted('production'), true);
