@@ -6,7 +6,7 @@ import { useTranslations, useLocale } from 'next-intl';
 import { Link, usePathname } from '@/i18n/navigation';
 import { MBtn, MIcon } from '../MarketingPrimitives';
 import { EuFlag } from './EuFlag';
-import { CLIENT_LOGOS, MCP_CLIENT_BRANDS } from '../dashboard/clientLogos';
+import { CHINA_CLIENT_BRANDS, CLIENT_LOGOS, MCP_CLIENT_BRANDS } from '../dashboard/clientLogos';
 import {
   REVIEWS, REVIEW_SOURCES, featuredReview, initialsOf, reviewSourceUrl, reviewsAreListed, reviewSummary, reviewText,
 } from './reviews.mjs';
@@ -19,6 +19,7 @@ import { withReadingLang } from '@/i18n/reading-lang.mjs';
 import { routing } from '@/i18n/routing';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { AI_CLIENT_NAMES, orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
+import { chipClientLabel } from '@/lib/onboarding/clients.mjs';
 import { usePreferredClient } from './PreferredClient';
 import { languageSwitcherLinks } from '@/i18n/language-switcher.mjs';
 import { languageTag } from '@/i18n/locale-policy.mjs';
@@ -469,22 +470,25 @@ function MarqueeItem({ name, logo, color }) {
             <use href={`#${logoId(logo)}`} />
           </svg>
         )}
+        {!g && <span aria-hidden="true" style={{ color: '#fff', fontSize: 15, fontWeight: 600, lineHeight: 1 }}>{name[0]}</span>}
       </span>
       {name}
     </span>
   );
 }
 
-/** Perplexity has no tile of its own; a Perplexity visitor gets one in front. */
-const PERPLEXITY_BRAND = { name: 'Perplexity', logo: 'perplexity', color: '#20808D' };
-
 /**
- * The marquee's brands with the visitor's assistant first (matched on the logo
- * key: claude, chatgpt, cursor, gemini). Default order without one.
+ * The strip's apps: ChatGPT and Claude, then the other assistants and the
+ * coding tools. On the Chinese site the Chinese assistants come third. The
+ * visitor's own assistant (a /docs slug) moves to the front, and joins the
+ * strip when it is a Chinese one on another language's site.
  */
-export function marqueeBrands(preferred) {
-  if (preferred === 'perplexity') return [PERPLEXITY_BRAND, ...MCP_CLIENT_BRANDS];
-  return orderClients(MCP_CLIENT_BRANDS, preferred, (b) => b.logo);
+export function marqueeBrands(preferred, locale = 'en') {
+  const china = CHINA_CLIENT_BRANDS.map((b) => ({ ...b, name: chipClientLabel(b.id, locale) }));
+  const brands = locale === 'zh'
+    ? [...MCP_CLIENT_BRANDS.slice(0, 2), ...china, ...MCP_CLIENT_BRANDS.slice(2)]
+    : [...china.filter((b) => b.id === preferred), ...MCP_CLIENT_BRANDS];
+  return orderClients(brands, preferred, (b) => b.id);
 }
 
 /** Items that make one segment of the strip wider than an ultra-wide screen. */
@@ -492,7 +496,7 @@ const SEGMENT_ITEMS = 39;
 
 export function Trusted() {
   const t = useTranslations('home');
-  const brands = marqueeBrands(usePreferredClient());
+  const brands = marqueeBrands(usePreferredClient(), useLocale());
   // Repeat the list so a single segment always overflows even ultra-wide screens,
   // then duplicate that segment so the track loops seamlessly under translateX(-50%).
   const row = leadBrands(brands, useLocale(), usePreferredClient());

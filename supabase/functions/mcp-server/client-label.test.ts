@@ -1,5 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { clientLabel, firstUseClientLabel, onboardingClientFor, openAiClientFamily } from "./client-label.ts";
+import { clientLabel, firstUseClientLabel, namedClient, openAiClientFamily } from "./client-label.ts";
 
 Deno.test("clientLabel names ChatGPT's openai-mcp User-Agent", () => {
   assertEquals(clientLabel("openai-mcp/1.0.0"), "chatgpt");
@@ -46,7 +46,9 @@ Deno.test("firstUseClientLabel prefers the handshake for OpenAI, the User-Agent 
   assertEquals(firstUseClientLabel("Claude-User", "claude-ai", "OAuth: Claude"), "claude");
   assertEquals(firstUseClientLabel(null, "cursor-vscode", null), "cursor");
   assertEquals(firstUseClientLabel(null, null, null), "unknown");
-  assertEquals(firstUseClientLabel(null, "Visual Studio Code", null), "unknown");
+  assertEquals(firstUseClientLabel(null, "Visual Studio Code", null), "vscode");
+  assertEquals(firstUseClientLabel("node", "connectors-manager", "OAuth: Grok"), "grok");
+  assertEquals(firstUseClientLabel("Go-http-client/2.0", "WorkBuddy", null), "workbuddy");
 });
 
 Deno.test("Muse and Muse Code report the Muse chip", () => {
@@ -58,8 +60,61 @@ Deno.test("Muse and Muse Code report the Muse chip", () => {
   assertEquals(clientLabel("museum"), "unknown");
 });
 
-Deno.test("onboarding_client stays inside its CHECK list", () => {
-  assertEquals(onboardingClientFor("codex"), "chatgpt");
-  assertEquals(onboardingClientFor("chatgpt"), "chatgpt");
-  assertEquals(onboardingClientFor("unknown"), "unknown");
+Deno.test("names the AI apps report, tools before their family", () => {
+  const names: Array<[string, string | null]> = [
+    ["claude-code/2.0.1", "claude_code"],
+    ["claude-ai", "claude"],
+    ["codex_cli_rs/0.40.0", "codex"],
+    ["cursor-vscode", "cursor"],
+    ["grok-bot", "grok_bot"],
+    ["connectors-manager", "grok"],
+    ["Grok", "grok"],
+    ["Perplexity", "perplexity"],
+    ["Kimi", "kimi"],
+    ["kimi-code (mcpemails)", "kimi"],
+    ["WorkBuddy Connector", "workbuddy"],
+    ["CodeBuddy", "workbuddy"],
+    ["Doubao MCP Client", "doubao"],
+    ["DoubaoWork MCP Client", "doubao"],
+    ["Dola", "doubao"],
+    ["QwenWork", "qwenwork"],
+    ["qwen-code", "qwen_code"],
+    ["Qwen Code MCP Client", "qwen_code"],
+    ["Qwen", "qwen"],
+    ["DeepSeek Harness", "deepseek"],
+    ["TRAE", "trae"],
+    ["Trae CN", "trae"],
+    ["Cherry Studio", "cherry_studio"],
+    ["openclaw", "openclaw"],
+    ["hermes", "hermes"],
+    ["Visual Studio Code", "vscode"],
+    ["Microsoft 365 Copilot", "copilot"],
+    ["copilot-studio", "copilot"],
+    ["copilot-cli", "github_copilot"],
+    ["gemini-cli-mcp-client", "gemini_cli"],
+    ["Gemini", "gemini"],
+    ["curl/8.7.1", "curl"],
+    // Whole words only for the short names.
+    ["extraextract", null],
+    ["ragrokker", null],
+    ["node", null],
+    ["", null],
+  ];
+  for (const [name, client] of names) assertEquals(namedClient(name), client, name);
+});
+
+Deno.test("Claude Code keeps the claude label", () => {
+  assertEquals(clientLabel("claude-code/2.0.1"), "claude");
+});
+
+// workspaces_onboarding_client_check and the funnel category CHECK refuse an id
+// they do not list, which would lose the whole first-use marker.
+Deno.test("every label the first-use marker can store is in the newest CHECK migration", async () => {
+  const source = await Deno.readTextFile(new URL("./client-label.ts", import.meta.url));
+  const schema = await Deno.readTextFile(new URL("../../../self-host/db/00-schema.sql", import.meta.url));
+  const check = schema.split("\n").find((line) => line.includes("product_funnel_events_category_check"))!;
+  const table = source.slice(source.indexOf("const CLIENT_NAMES"), source.indexOf("export function namedClient"));
+  const ids = [...table.matchAll(/\/, "([a-z_]+)"\]/g)].map((m) => m[1]);
+  assertEquals(ids.length > 30, true);
+  for (const id of ids) assertEquals(check.includes(`'${id}'`), true, id);
 });

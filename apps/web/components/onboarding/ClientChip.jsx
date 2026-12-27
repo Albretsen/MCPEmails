@@ -1,29 +1,54 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
-import {
-  CHIP_CLIENT_LABELS,
-  MORE_CHIP_CLIENTS,
-  PRIMARY_CHIP_CLIENTS,
-  chipClientLabel,
-} from '@/lib/onboarding/clients.mjs';
+import { useLocale, useTranslations } from 'next-intl';
+import { chipClientLabel, chipClientOrder } from '@/lib/onboarding/clients.mjs';
 import { ClientLogo } from './ClientLogo';
 import { isKey } from '@/lib/keyboard.mjs';
+
+/** A chip client's name for the reader; only "Other app" is translated. */
+function useClientName() {
+  const t = useTranslations('onboarding');
+  const locale = useLocale();
+  return (id) => (id === 'other' && t.has('chip.other') ? t('chip.other') : chipClientLabel(id, locale));
+}
+
+/**
+ * The apps as buttons on the page, the first ones and then "More apps". The
+ * setup step opens with it when it cannot guess the app (AddToAiStep).
+ */
+export function ClientList({ client, country = null, onChoose }) {
+  const t = useTranslations('onboarding');
+  const nameOf = useClientName();
+  const { primary, more } = chipClientOrder({ locale: useLocale(), country });
+  const [showMore, setShowMore] = useState(false);
+  const options = (showMore ? [...primary, ...more] : primary).filter((id) => id !== client);
+  return (
+    <div className="onb-chips" role="group" aria-label={t('chip.label')}>
+      {options.map((id) => (
+        <button key={id} type="button" className="onb-chip-btn" data-client={id} onClick={() => onChoose(id)}>{nameOf(id)}</button>
+      ))}
+      {!showMore && <button type="button" className="onb-chip-btn" onClick={() => setShowMore(true)}>{t('chip.more')}</button>}
+    </div>
+  );
+}
 
 /**
  * The AI app in use: its logo, its name and a chevron (owner feedback F1).
  * Never a blocking screen: the chip sits at the foot of every step, the
- * popover (opening upwards) lists the five common apps
- * and "More apps" opens the rest. Choosing one calls `onChange(id)`; the
- * parent persists it (POST /api/onboarding {client_changed}).
+ * popover (opening upwards) lists the common apps for this reader
+ * (chipClientOrder) and "More apps" opens the rest. Choosing one calls
+ * `onChange(id)`; the parent persists it (POST /api/onboarding {client_changed}).
  *
- * Props: client (chip id), onChange(id).
+ * Props: client (chip id), country (where the workspace signed up, or null),
+ * onChange(id).
  */
-export function ClientChip({ client, onChange }) {
+export function ClientChip({ client, country = null, onChange }) {
   const t = useTranslations('onboarding');
+  const nameOf = useClientName();
+  const { primary, more } = chipClientOrder({ locale: useLocale(), country });
   const [open, setOpen] = useState(false);
-  const [showMore, setShowMore] = useState(MORE_CHIP_CLIENTS.includes(client));
+  const [showMore, setShowMore] = useState(more.includes(client));
   const rootRef = useRef(null);
   const menuId = useId();
 
@@ -51,7 +76,7 @@ export function ClientChip({ client, onChange }) {
     if (id !== client) onChange?.(id);
   }
 
-  const options = showMore ? [...PRIMARY_CHIP_CLIENTS, ...MORE_CHIP_CLIENTS] : PRIMARY_CHIP_CLIENTS;
+  const options = showMore ? [...primary, ...more] : primary;
 
   return (
     <div className="onb-chip" ref={rootRef}>
@@ -61,12 +86,12 @@ export function ClientChip({ client, onChange }) {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={menuId}
-        aria-label={`${t('chip.using', { client: chipClientLabel(client) })}. ${t('chip.change')}: ${t('chip.label')}`}
+        aria-label={`${t('chip.using', { client: nameOf(client) })}. ${t('chip.change')}: ${t('chip.label')}`}
         onClick={() => setOpen((v) => !v)}
         data-testid="onb-chip"
       >
         <ClientLogo client={client} size={22} round />
-        <span className="onb-chip-label">{chipClientLabel(client)}</span>
+        <span className="onb-chip-label">{nameOf(client)}</span>
         <svg className="onb-chip-chev" width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
           <path d="M3 4.5l3 3 3-3" />
         </svg>
@@ -84,7 +109,7 @@ export function ClientChip({ client, onChange }) {
               onClick={() => choose(id)}
             >
               <ClientLogo client={id} size={20} />
-              {CHIP_CLIENT_LABELS[id]}
+              {nameOf(id)}
             </button>
           ))}
           {!showMore && (

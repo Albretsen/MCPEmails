@@ -274,8 +274,46 @@ test('post-connect guide: a known client goes straight to the prefilled link and
   assert.equal(view.container.querySelector('code').textContent, mcpUrl);
 });
 
+test('the picker lists the assistants first, then "More apps"; every app opens a guide', async (t) => {
+  stubFetch(t);
+  const open = async (props) => {
+    const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+      mcpUrl: 'https://mcpemails.com/api/mcp', onClientSelected: () => {}, onClose: () => {}, ...props,
+    })));
+    t.after(() => view.unmount());
+    return view.container;
+  };
+  const ids = (root) => [...root.querySelectorAll('[data-client-tile]')].map((el) => el.getAttribute('data-client-tile'));
+  const root = await open({});
+  assert.deepEqual(ids(root).slice(0, 6), ['claude', 'chatgpt', 'gemini', 'muse', 'grok', 'perplexity']);
+  await flush(async () => root.querySelector('[data-client-more]').click());
+  assert.equal(ids(root).length, MCP_CLIENTS.length);
+  assert.deepEqual(ids(await open({ country: 'CN' })).slice(0, 3), ['kimi', 'workbuddy', 'doubao']);
+  for (const c of MCP_CLIENTS) {
+    const guide = await open({ initialClient: c.k === 'api' ? 'curl' : c.k });
+    assert.ok(guide.querySelector('#client-guide-title'), c.k);
+    assert.equal(guide.textContent.split('https://mcpemails.com/api/mcp').length > 1, c.k !== 'copilot', c.k);
+  }
+});
+
+test('OpenClaw shows both commands on their own lines, Hermes its one command', async (t) => {
+  stubFetch(t);
+  const mcpUrl = 'https://mcpemails.com/api/mcp';
+  const box = async (initialClient) => {
+    const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+      initialClient, mcpUrl, onClose: () => {},
+    })));
+    t.after(() => view.unmount());
+    return view.container.querySelector(`[data-install-action="${initialClient}"] code`);
+  };
+  const openclaw = await box('openclaw');
+  assert.equal(openclaw.textContent, `openclaw mcp add mcpemails --url ${mcpUrl} --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails`);
+  assert.equal(openclaw.style.whiteSpace, 'pre-wrap', 'a one-line box would run the two commands together');
+  assert.equal((await box('hermes')).textContent, `hermes mcp add mcpemails --url ${mcpUrl} --auth oauth`);
+});
+
 test('client fallback snippets are valid JSON', () => {
-  for (const id of ['cursor', 'vscode', 'windsurf', 'gemini', 'zed']) {
+  for (const id of ['cursor', 'vscode', 'windsurf', 'gemini_cli', 'zed']) {
     const url = 'https://eu-staging.mcpemails.com/api/mcp';
     const config = JSON.parse(MCP_CLIENTS.find(c => c.k === id).config(url));
     assert.ok(JSON.stringify(config).includes(url));

@@ -58,10 +58,10 @@ test('the chip says which app is in use and swaps without a blocking screen', as
 
   await flush(() => view.container.querySelector('.onb-chip-change').click());
   const options = [...view.container.querySelectorAll('[data-client]')].map((b) => b.getAttribute('data-client'));
-  assert.deepEqual(options, ['claude', 'chatgpt', 'claude_code', 'cursor', 'vscode']);
+  assert.deepEqual(options, ['claude', 'chatgpt', 'gemini', 'muse', 'grok', 'perplexity', 'claude_code', 'cursor', 'vscode', 'codex']);
 
   await flush(() => view.container.querySelector('.onb-chip-more').click());
-  assert.ok(view.container.querySelectorAll('[data-client]').length > 5);
+  assert.ok(view.container.querySelectorAll('[data-client]').length > 10);
 
   await flush(() => view.container.querySelector('[data-client="chatgpt"]').click());
   assert.deepEqual(picked, ['chatgpt']);

@@ -8,7 +8,7 @@ import { useAirDashboard } from '@/components/DashboardDesign';
 import RecentActivity from './RecentActivity';
 import { CallsTimeline, UsageInsights } from './UsageInsights';
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useTranslations } from 'next-intl';
 import { trackProductEvent, scopeProfile } from '@/lib/analytics.mjs';
 import { Icon, Badge, Btn, Avatar, ProviderLogo } from '../Primitives';
@@ -28,7 +28,10 @@ import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { setupInstallAction } from '@/lib/clients/install-links.mjs';
+import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, clientSub, guidePath } from '@/lib/onboarding/clients.mjs';
+import { isPhone, offersApiKey } from '@/lib/onboarding/connect-steps.mjs';
+import { setupAction } from '@/lib/onboarding/setup-action.mjs';
 import {
   FIRST_CALL_POLL_MAX_MS,
   FIRST_CALL_POLL_MS,
@@ -294,7 +297,7 @@ function CopyField({ value, label, language, multiline = false, onCopy }) {
  * white on a rounded square tile in the client's brand colour. `logo` is a key
  * into CLIENT_LOGOS (official path data from Simple Icons / Codicons / Lobe).
  */
-export function ClientLogo({ color, logo, size = 34 }) {
+export function ClientLogo({ color, logo, letter = null, size = 34 }) {
   const g = CLIENT_LOGOS[logo];
   const glyph = Math.round(size * 0.56);
   return (
@@ -308,26 +311,30 @@ export function ClientLogo({ color, logo, size = 34 }) {
         <svg width={glyph} height={glyph} viewBox={g.viewBox} fill="#fff" aria-hidden="true">
           <path d={g.d} fillRule={g.fillRule} />
         </svg>
+      ) : letter ? (
+        <span aria-hidden="true" style={{ color: '#fff', fontFamily: 'var(--font-sans)', fontSize: glyph, fontWeight: 600, lineHeight: 1 }}>{letter}</span>
       ) : null}
     </div>
   );
 }
 
 /**
- * Supported MCP clients, ordered by real-world usage (Claude first).
+ * Supported MCP clients, one per chip id (lib/onboarding/clients.mjs, which
+ * also decides the order each reader sees them in).
  *
  * Only clients verified to support connecting to a REMOTE MCP server BY URL
  * are listed, each with steps read from the client's current official docs.
  *
  * `oauth: true`  → the client does the OAuth browser flow; no API key needed.
  * `oauth: false` → authenticate with a bearer API key (shows the key CTA).
- * `steps`  → imperative setup steps (the live MCP URL is shown above them).
+ * `stepKeys` → imperative setup steps (the live MCP URL is shown above them).
+ *            Left out when the install action (setup-action.mjs) says it all.
  * `config` → copyable config snippet built from the live MCP URL (when the
  *            client is configured via a file rather than a UI form).
  * `note`   → optional caveat shown beneath the steps.
  * `guide`  → official documentation URL for connecting a remote MCP server.
  */
-export const MCP_CLIENTS = [
+const CLIENT_SETUPS = [
   {
     k: 'claude',
     name: 'Claude',
@@ -358,7 +365,7 @@ export const MCP_CLIENTS = [
     oauth: true,
     guide: 'https://cursor.com/docs/mcp',
     stepKeys: ['clients.cursor.step1', 'clients.cursor.step2', 'clients.cursor.step3'],
-    config: (url) => setupInstallAction('cursor', { mcpUrl: url }).config,
+    config: (url) => getInstallAction('cursor', { mcpUrl: url }).config,
   },
   {
     k: 'vscode',
@@ -382,7 +389,7 @@ export const MCP_CLIENTS = [
     k: 'muse',
     name: 'Muse',
     sub: 'Meta',
-    color: '#0866FF',
+    color: '#1F2937',
     logo: 'muse',
     oauth: true,
     guide: 'https://www.meta.com/help/superintelligence/1687253048996149/',
@@ -417,7 +424,7 @@ export const MCP_CLIENTS = [
 }`,
   },
   {
-    k: 'gemini',
+    k: 'gemini_cli',
     name: 'Gemini CLI',
     sub: 'settings.json',
     color: '#8E75B2',
@@ -496,51 +503,94 @@ export const MCP_CLIENTS = [
   -H "Content-Type: application/json" \\
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'`,
   },
+  { k: 'gemini', name: 'Gemini', sub: 'Gemini app', color: '#8E75B2', logo: 'gemini', oauth: true, guide: 'https://support.google.com/gemini/answer/17209137' },
+  { k: 'grok', name: 'Grok', sub: 'grok.com', color: '#000000', logo: 'grok', oauth: true, guide: 'https://docs.grok.com/grok/connectors' },
+  { k: 'perplexity', name: 'Perplexity', sub: 'Connectors', color: '#1FB8CD', logo: 'perplexity', oauth: true, guide: 'https://www.perplexity.ai/help-center/en/articles/13915507-adding-custom-remote-connectors' },
+  { k: 'claude_code', name: 'Claude Code', sub: 'Terminal', color: '#D97757', logo: 'claude', oauth: true, guide: 'https://code.claude.com/docs/en/mcp' },
+  { k: 'codex', name: 'Codex', sub: 'CLI · IDE', color: '#000000', logo: 'openai', oauth: true, guide: 'https://learn.chatgpt.com/docs/extend/mcp?surface=cli' },
+  { k: 'cowork', name: 'Claude Cowork', sub: 'Desktop · Web', color: '#D97757', logo: 'claude', oauth: true, guide: 'https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp' },
+  { k: 'kimi', name: 'Kimi', sub: 'Web · Kimi Work', color: '#000000', logo: 'kimi', oauth: true, guide: 'https://www.kimi.com/en/help/plugins-and-skills/create' },
+  { k: 'workbuddy', name: 'WorkBuddy', sub: 'Tencent', color: '#01C886', logo: 'workbuddy', oauth: true, guide: 'https://www.workbuddy.ai/docs/workbuddy/From-Beginner-to-Expert-Guide/Function-Description/Connector' },
+  { k: 'doubao', name: 'Doubao', sub: 'Desktop', color: '#1F2937', logo: null, oauth: true, guide: 'https://www.doubao.com/work/docs/zh-cn/articles/705018132598-plugins' },
+  { k: 'deepseek', name: 'DeepSeek', sub: 'DeepSeek Harness', color: '#4D6BFE', logo: 'deepseek', oauth: true, guide: 'https://github.com/deepseek-ai/deepseek-harness/blob/master/packages/experimental/client-ui-connectors/README.md' },
+  { k: 'qwenwork', name: 'QwenWork', sub: 'Desktop', color: '#615CED', logo: 'qwen', oauth: true, guide: 'https://docs.qwenwork.ai/desktop/connectors' },
+  { k: 'qwen', name: 'Qwen', sub: 'Desktop', color: '#615CED', logo: 'qwen', oauth: false, needsKey: true, guide: 'https://p.qianwen.com/connector-guide/custom-mcp' },
+  { k: 'qwen_code', name: 'Qwen Code', sub: 'Terminal', color: '#615CED', logo: 'qwen', oauth: true, guide: 'https://qwenlm.github.io/qwen-code-docs/en/users/features/mcp/' },
+  { k: 'trae', name: 'TRAE', sub: 'IDE', color: '#000000', logo: 'trae', oauth: true, guide: 'https://docs.trae.ai/ide/add-mcp-servers' },
+  { k: 'cherry_studio', name: 'Cherry Studio', sub: 'Desktop', color: '#EA5E5D', logo: 'cherrystudio', oauth: true, guide: 'https://cherryai.com/docs/en/advanced-basic/extensions/mcp/' },
+  { k: 'copilot', name: 'Microsoft Copilot', sub: 'Microsoft', color: '#0F6CBD', logo: null, oauth: true, guide: 'https://support.microsoft.com/en-us/microsoft-copilot/connecting-microsoft-copilot-to-other-services' },
+  { k: 'github_copilot', name: 'GitHub Copilot', sub: 'Copilot app', color: '#1F2937', logo: null, oauth: true, guide: 'https://docs.github.com/en/copilot/how-tos/github-copilot-app/customize-github-copilot-app' },
+  { k: 'copilot_cli', name: 'GitHub Copilot CLI', sub: 'Terminal', color: '#1F2937', logo: null, oauth: true, guide: 'https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers' },
+  { k: 'grok_bot', name: 'Grok Bot', sub: 'Grok', color: '#000000', logo: 'grok', oauth: true, guide: 'https://docs.grok.com/grok-bot/mcp' },
+  { k: 'openclaw', name: 'OpenClaw', sub: 'Agents', color: '#E05540', logo: 'openclaw', oauth: true, guide: 'https://docs.openclaw.ai/tools/mcp' },
+  { k: 'hermes', name: 'Hermes Agent', sub: 'Nous Research', color: '#1F2937', logo: null, oauth: true, guide: 'https://hermesagent.com/docs/user-guide/features/mcp' },
+  { k: 'other', name: 'Other app', sub: 'MCP', color: '#1F2937', logo: null, oauth: true, guide: null },
 ];
 
+/** CLIENT_SETUPS in the chip's order, for lists that show all of them. */
+export const MCP_CLIENTS = [...CLIENT_SETUPS].sort((a, b) => CHIP_CLIENTS.indexOf(onboardingClientOf(a)) - CHIP_CLIENTS.indexOf(onboardingClientOf(b)));
+
+/** The client's name for this reader: some apps go by another name in Chinese, and "Other app" is a phrase. */
+export function useClientName() {
+  const t = useTranslations('dashboard');
+  const locale = useAppLocale()?.locale ?? 'en';
+  return (c) => (c.k === 'other' && t.has('clients.otherApp') ? t('clients.otherApp') : CHIP_LOCAL_LABELS[locale]?.[c.k] ?? c.name);
+}
+
+const installHint = { fontFamily: 'var(--font-sans)', fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' };
+const subscribeNothing = () => () => {};
+
 /**
- * The one-click install action above a client's manual steps
- * (lib/clients/install-links.mjs): a deep-link button for Claude, Cursor and
- * VS Code, a copyable command for terminal clients, nothing otherwise. Every
- * click or copy writes an `install_link_clicked` funnel row for the client.
+ * The install action above a client's manual steps, any kind that
+ * lib/onboarding/setup-action.mjs returns: a button, a terminal command, or
+ * values to copy with a button that copies the main one and opens the app.
+ * Nothing for a client without one. Every click or copy writes an
+ * `install_link_clicked` funnel row for the client.
  */
 function InstallAction({ client, action }) {
+  const t = useTranslations('dashboard');
+  const phone = useSyncExternalStore(subscribeNothing, () => isPhone(navigator.userAgent), () => false);
   if (!action || action.kind === 'steps') return null;
   const clientId = onboardingClientOf(client);
   const record = () => {
     recordActivationEvent('install_link_clicked', { client: clientId });
     trackProductEvent('mcp_connection_started', { client: clientId });
   };
-  if (action.kind === 'command') {
-    return (
-      <div data-install-action={action.client}>
-        <CopyField language="bash" value={action.command} label={action.label} onCopy={record} />
-        {action.note && <div style={{ marginTop: 6, fontSize: 12.5, lineHeight: 1.5, color: 'var(--fg-2)' }}>{action.note}</div>}
-      </div>
-    );
-  }
-  // claude.ai opens in a new tab; cursor:// and vscode: hand off to the app.
-  const external = action.href.startsWith('https:');
+  // Started before the new tab takes the focus, which would refuse the copy.
+  const open = () => {
+    if (action.copyOnOpen) navigator.clipboard?.writeText(action.copyOnOpen).catch(() => {});
+    record();
+  };
+  // Web pages open in a new tab; cursor://, vscode: and the like hand off to the app.
+  const newTab = (href) => (href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+  const after = action.after ?? (action.afterKey ? t(`clients.apps.${action.afterKey}`) : null);
   return (
-    <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-        <a
-          className="btn btn-primary"
-          href={action.href}
-          onClick={record}
-          {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-        >
-          {action.label}
-        </a>
-        {action.alt ? (
-          <a href={action.alt.href} onClick={record} style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)' }}>
-            {action.alt.label}
+    <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      {phone && action.phoneNote ? <div style={installHint}>{action.phoneNote}</div> : null}
+      {action.kind === 'command' ? <CopyField language="bash" value={action.command} multiline={action.command.includes('\n')} label={action.label} onCopy={record} /> : null}
+      {action.facts?.map((f) => (
+        <div key={f.labelKey} style={{ ...installHint, color: 'var(--fg-1)' }}>
+          <span style={{ color: 'var(--fg-3)' }}>{t(`clients.facts.${f.labelKey}`)}: </span>
+          {f.value ?? t(`clients.facts.${f.valueKey}`)}
+        </div>
+      ))}
+      {action.copy?.map((f) => (
+        <CopyField key={f.key} label={f.label} value={f.value} language={f.key === 'json' ? 'json' : undefined} multiline={f.key === 'json' || f.key === 'prompt'} onCopy={record} />
+      ))}
+      {action.href ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <a className="btn btn-primary" href={action.href} onClick={open} {...newTab(action.href)}>
+            {action.openLabel ?? action.label}
           </a>
-        ) : null}
-      </div>
-      {action.note ? (
-        <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>{action.note}</div>
+          {action.alt ? (
+            <a href={action.alt.href} onClick={record} {...newTab(action.alt.href)} style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-3)' }}>
+              {action.alt.label}
+            </a>
+          ) : null}
+        </div>
       ) : null}
+      {after ? <div style={installHint}>{after}</div> : null}
+      {action.note ? <div style={{ ...installHint, fontSize: 12, color: 'var(--fg-3)' }}>{action.note}</div> : null}
     </div>
   );
 }
@@ -555,9 +605,15 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
   const t = useTranslations('dashboard');
   const locale = useAppLocale()?.locale ?? 'en';
   const custom = customChatGPTSetup(client.k, mcpUrl, locale);
-  const action = custom ?? setupInstallAction(client.k, { locale, mcpUrl });
-  const steps = custom?.steps ?? client.stepKeys.map((k) => t(k));
+  const clientId = onboardingClientOf(client);
+  const name = useClientName()(client);
+  const action = custom ?? setupAction(clientId, { locale, mcpUrl });
+  const steps = custom?.steps ?? (client.stepKeys ?? []).map((k) => t(k));
   const config = client.config ? client.config(mcpUrl) : null;
+  const unsupported = action?.kind === 'unsupported';
+  const showUrl = !unsupported && !action?.copy?.some((f) => f.key === 'url');
+  const keyFallback = offersApiKey(clientId);
+  const guide = guidePath(clientId, locale);
   const [checking, setChecking] = useState(false);
   const [verified, setVerified] = useState(false);
 
@@ -578,12 +634,14 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         <div className="modal-h">
           <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <ClientLogo color={client.color} logo={client.logo} size={38} />
+              <ClientLogo color={client.color} logo={client.logo} letter={name[0]} size={38} />
               <div>
-                <h2 id="client-guide-title" style={{ margin: 0 }}>{t('clients.connectTitle', { name: client.name })}</h2>
-                <div className="sub" style={{ marginTop: 2 }}>
-                  {client.oauth ? t('clients.subOauth') : t('clients.subBearer')}
-                </div>
+                <h2 id="client-guide-title" style={{ margin: 0 }}>{client.k === 'other' ? t('clients.connectOther') : t('clients.connectTitle', { name })}</h2>
+                {!unsupported && (
+                  <div className="sub" style={{ marginTop: 2 }}>
+                    {client.oauth ? t('clients.subOauth') : t('clients.subBearer')}
+                  </div>
+                )}
               </div>
             </div>
             <button onClick={onClose} aria-label={t('clients.close')} style={{ background: 'transparent', border: 'none', cursor: 'pointer', color: 'var(--fg-3)', padding: 4, flexShrink: 0, lineHeight: 1 }}>
@@ -596,9 +654,9 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         <div className="modal-body">
           <InstallAction client={client} action={action} />
 
-          <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} />
+          {showUrl ? <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: clientId })} /> : null}
 
-          <ol style={{ margin: '4px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {steps.length > 0 ? <ol style={{ margin: '4px 0 0', padding: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 10 }}>
             {steps.map((s, i) => (
               <li key={i} style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
                 <span style={{
@@ -610,7 +668,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
                 <span style={{ fontFamily: 'var(--font-sans)', fontSize: 13, color: 'var(--fg-2)', lineHeight: 1.5, paddingTop: 1 }}>{s}</span>
               </li>
             ))}
-          </ol>
+          </ol> : null}
 
           {!custom && client.noteKey ? (
             <div style={{ display: 'flex', gap: 8, alignItems: 'flex-start', fontFamily: 'var(--font-sans)', fontSize: 12, color: 'var(--fg-3)', lineHeight: 1.5 }}>
@@ -619,13 +677,19 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
             </div>
           ) : null}
 
-          {config ? <CopyField language={client.k === 'api' ? 'bash' : 'json'} value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: client.k === 'api' ? 'curl' : client.k })} /> : null}
+          {config ? <CopyField language={client.k === 'api' ? 'bash' : 'json'} value={config} label={t('clients.configuration')} multiline onCopy={() => trackProductEvent('mcp_connection_started', { client: clientId })} /> : null}
 
-          {client.needsKey ? (
+          {guide ? (
+            <a data-full-guide href={guide} target="_blank" rel="noopener noreferrer" style={{ fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--brand)' }}>
+              {t('clients.fullGuide')}
+            </a>
+          ) : null}
+
+          {client.needsKey || keyFallback ? (
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', background: 'var(--brand-soft)', border: '1px solid rgba(37,71,229,0.15)', borderRadius: 8 }}>
               <Icon name="key" size={15} color="var(--brand)" />
               <span style={{ flex: 1, fontFamily: 'var(--font-sans)', fontSize: 12.5, color: 'var(--fg-2)', lineHeight: 1.5 }}>
-                {t('clients.needToken')}
+                {keyFallback ? t('clients.keyFallback') : t('clients.needToken')}
               </span>
               <button
                 onClick={() => { onGoToKeys?.(); onClose(); }}
@@ -657,7 +721,7 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
               rel="noopener noreferrer"
               style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '0 14px', height: 34, marginRight: 'auto', fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 500, color: 'var(--fg-2)', textDecoration: 'none' }}
             >
-              {t('clients.officialGuide', { name: client.name })}
+              {t('clients.officialGuide', { name })}
             </a>
           ) : null}
           <Btn variant="primary" onClick={onClose}>{t('clients.done')}</Btn>
@@ -672,10 +736,19 @@ function onboardingClientOf(c) {
   return c.k === 'api' ? 'curl' : c.k;
 }
 
-function ClientTiles({ waiting = false, client, pickClient }) {
+/** The apps this reader is most likely to use, then "More apps" for the rest. */
+function ClientTiles({ waiting = false, client, country = null, pickClient }) {
+  const t = useTranslations('dashboard');
+  const locale = useAppLocale()?.locale ?? 'en';
+  const nameOf = useClientName();
+  const { primary, more } = chipClientOrder({ locale, country });
+  const [opened, setOpened] = useState(false);
+  // The chosen app stays in sight when it is one of the rest.
+  const showMore = opened || (waiting && more.includes(client));
+  const shown = (showMore ? [...primary, ...more] : primary).map((id) => MCP_CLIENTS.find((c) => onboardingClientOf(c) === id));
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: 8 }}>
-      {MCP_CLIENTS.map((c) => {
+      {shown.map((c) => {
         const selected = waiting && onboardingClientOf(c) === client;
         return (
           <button
@@ -692,21 +765,24 @@ function ClientTiles({ waiting = false, client, pickClient }) {
             onMouseEnter={e => { e.currentTarget.style.borderColor = 'var(--brand)'; }}
             onMouseLeave={e => { if (!selected) e.currentTarget.style.borderColor = 'var(--border-1)'; }}
           >
-            <ClientLogo color={c.color} logo={c.logo} />
+            <ClientLogo color={c.color} logo={c.logo} letter={nameOf(c)[0]} />
             <div style={{ minWidth: 0 }}>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.name}</div>
-              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{c.sub}</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 13, fontWeight: 600, color: 'var(--fg-1)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(c)}</div>
+              <div style={{ fontFamily: 'var(--font-sans)', fontSize: 11, color: 'var(--fg-3)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{clientSub(c.sub, locale)}</div>
             </div>
           </button>
         );
       })}
+      {!showMore ? (
+        <button type="button" className="btn btn-ghost" data-client-more onClick={() => setOpened(true)}>{t('clients.more')}</button>
+      ) : null}
     </div>
   );
 }
 
 // The Overview card can be hidden by a welcome checklist, a credential, or
 // previous activity. An explicit request after connecting must always open.
-export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...guideProps }) {
+export function PostConnectGuide({ initialClient, country = null, onClientSelected, onClose, ...guideProps }) {
   const t = useTranslations('dashboard');
   const [client, setClient] = useState(() => MCP_CLIENTS.find(c => onboardingClientOf(c) === initialClient));
   const pickClient = (choice) => {
@@ -724,7 +800,7 @@ export function PostConnectGuide({ initialClient, onClientSelected, onClose, ...
           <h2 id="choose-client-title">{t('guide.chooseClient')}</h2>
         </div>
         <div className="modal-body">
-          <ClientTiles pickClient={pickClient} />
+          <ClientTiles country={country} pickClient={pickClient} />
         </div>
         <div className="modal-foot">
           <button type="button" className="btn btn-secondary" autoFocus onClick={onClose}>{t('clients.close')}</button>
@@ -801,7 +877,7 @@ export function FirstCallPrompt({ text, client }) {
 export function GettingStartedGuide({
   inboxes, inboxCount, callsThisMonth, mcpUrl, onConnect, onGoToKeys,
   initialClient = null, onClientSelected, canCheckConnection = true,
-  apiKeys = [], firstToolUsed = false,
+  apiKeys = [], firstToolUsed = false, country = null,
   pollMs = FIRST_CALL_POLL_MS, pollMaxMs = FIRST_CALL_POLL_MAX_MS,
 }) {
   const t = useTranslations('dashboard');
@@ -890,7 +966,7 @@ export function GettingStartedGuide({
         <div style={{ fontFamily: 'var(--font-sans)', fontSize: 12, fontWeight: 600, color: 'var(--fg-3)', marginBottom: 8 }}>
           {t('guide.chooseClient')}
         </div>
-        <ClientTiles waiting={waiting} client={client} pickClient={pickClient} />
+        <ClientTiles waiting={waiting} client={client} country={country} pickClient={pickClient} />
       </div>
     </>
   );
@@ -1210,7 +1286,7 @@ function StepDot({ num, done }) {
 }
 
 /* ---------------- Overview ---------------- */
-export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices }) {
+export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData, planLimits, actionAllowance = null, plan: _plan = 'free', mcpUrl, memberCount = 0, onConnect, onGoToKeys, onGoToMembers, onboardingClient = null, onClientSelected, businessShaped = false, userRole, onReconnect, onGoToInboxes, onGoToAutomations, firstToolUsed = false, referralEnabled = false, referralTileFacts = null, onGoToInvite, flowB = null, onGoToUsage, heardAboutPending = false, isOwner = false, welcome = null, welcomeActive = false, reviewAskPending = false, shellNotices = [], dismissedNotices = [], onDismissNotices, country = null }) {
   const airDashboard = useAirDashboard();
   const t = useTranslations('dashboard');
   // Onboarding Flow B (src/lib/onboarding/flow-b.mjs): `flowB` is null unless
@@ -1484,6 +1560,7 @@ export function OverviewPage({ inboxes, apiKeys = [], activity, stats, usageData
           onConnect={onConnect}
           onGoToKeys={onGoToKeys}
           initialClient={onboardingClient}
+          country={country}
           apiKeys={apiKeys}
           firstToolUsed={firstToolUsed}
           onClientSelected={onClientSelected}

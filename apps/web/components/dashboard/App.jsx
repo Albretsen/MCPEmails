@@ -1837,7 +1837,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
           <FirstRunBanner onConnect={() => openConnect('first_run')} />
         )}
 
-        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} shellNotices={[
+        {route === "overview" && <OverviewPage key={guideResumeKey} userRole={userRole} inboxes={inboxes} apiKeys={keys} activity={activityFeed ?? (airDashboard ? [] : SEED_ACTIVITY)} stats={overviewStats} usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} plan={workspace?.plan ?? 'free'} mcpUrl={mcpUrl} memberCount={members.length} onConnect={openConnect} onGoToKeys={() => setRoute("keys")} onGoToMembers={() => setRoute("members")} onboardingClient={postConnectGuide ? null : onboardingClient} onClientSelected={selectOnboardingClient} businessShaped={businessShaped} onReconnect={onReconnectInbox} onGoToInboxes={() => setRoute("inboxes")} onGoToAutomations={() => setRoute("automations")} firstToolUsed={workspace?.firstToolUsed === true} referralEnabled={workspace?.referralEnabled === true} referralTileFacts={referralTileFacts} heardAboutPending={serverWorkspace?.heardAboutPending === true} reviewAskPending={serverWorkspace?.reviewAskPending === true} dismissedNotices={dismissedNotices} onDismissNotices={dismissNotices} country={serverWorkspace?.country ?? null} shellNotices={[
           noticeOnArrival,
           serverWorkspace?.isOwner === true && ['past_due', 'unpaid'].includes(serverWorkspace?.subscriptionStatus),
           brokenInboxBannerState({ enabled: serverWorkspace?.inboxAlertBanner === true, route, userRole, inboxes }),
@@ -1898,6 +1898,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
       {!taskView && postConnectGuide && (
         <PostConnectGuide
           initialClient={postConnectGuide.client}
+          country={serverWorkspace?.country ?? null}
           onClientSelected={selectOnboardingClient}
           onClose={() => setPostConnectGuide(null)}
           mcpUrl={mcpUrl}

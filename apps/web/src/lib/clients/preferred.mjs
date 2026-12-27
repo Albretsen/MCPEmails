@@ -1,7 +1,7 @@
 /**
  * The visitor's AI assistant, for the client-first website (owner feedback F5).
  *
- * A visitor who arrives from Claude, ChatGPT, Cursor, Perplexity, Gemini or Muse sees
+ * A visitor who arrives from an AI assistant (AI_CLIENTS) sees
  * that assistant first in a few places on the marketing site: the home page
  * client marquee and hero diagram, the setup-guide links, the /docs client
  * tabs and the /docs/clients hub. Nothing else changes. In particular no
@@ -25,10 +25,12 @@
  * all load it.
  */
 import { sourceFromHost, sourceFromRefParams, sourceFromUtm } from '../acquisition-context.mjs';
-import { chipClientFromUrl, normalizeChipClient } from '../onboarding/clients.mjs';
+import { normalizeChipClient } from '../onboarding/clients.mjs';
 
 /** The assistants this can put first. Each is a /docs/<slug> client page. */
-export const AI_CLIENTS = Object.freeze(['claude', 'chatgpt', 'cursor', 'perplexity', 'gemini', 'muse']);
+export const AI_CLIENTS = Object.freeze([
+  'claude', 'chatgpt', 'cursor', 'perplexity', 'gemini', 'muse', 'grok', 'kimi', 'doubao', 'deepseek', 'qwen',
+]);
 
 /** Request header the proxy sets for the current render. */
 export const AI_CLIENT_HEADER = 'x-ai-client';
@@ -46,6 +48,11 @@ export const AI_CLIENT_NAMES = Object.freeze({
   perplexity: 'Perplexity',
   muse: 'Muse',
   gemini: 'Gemini',
+  grok: 'Grok',
+  kimi: 'Kimi',
+  doubao: 'Doubao',
+  deepseek: 'DeepSeek',
+  qwen: 'Qwen',
 });
 
 const AI_SET = new Set(AI_CLIENTS);
@@ -76,9 +83,14 @@ export function aiClientFromSignal(category) {
     case 'connector_cursor':
       return 'cursor';
     case 'perplexity':
-      return 'perplexity';
     case 'gemini':
-      return 'gemini';
+    case 'muse':
+    case 'grok':
+    case 'kimi':
+    case 'doubao':
+    case 'deepseek':
+    case 'qwen':
+      return category;
     default:
       return null;
   }
@@ -91,23 +103,14 @@ export function aiClientFromSignal(category) {
  * @param {string | null | undefined} referer the Referer header
  */
 export function aiClientFromRequest(url, referer) {
-  // Muse is a display preference only. Persisted acquisition categories
-  // have a separate allowlist in the signup trigger.
-  const isMuse = (tag) => /^muse(?:\.ai)?$/i.test(tag ?? '');
-  const utm = url.searchParams.get('utm_source');
-  if (isMuse(utm)) return 'muse';
-  const fromUtm = aiClientFromSignal(sourceFromUtm(utm));
+  const fromUtm = aiClientFromSignal(sourceFromUtm(url.searchParams.get('utm_source')));
   if (fromUtm) return fromUtm;
-  if (isMuse(url.searchParams.get('ref')) || isMuse(url.searchParams.get('source'))) return 'muse';
   const fromRef = aiClientFromSignal(sourceFromRefParams(url.searchParams));
   if (fromRef) return fromRef;
   if (typeof referer === 'string' && referer !== '') {
     try {
       const ref = new URL(referer);
-      if (ref.origin !== url.origin) {
-        if (chipClientFromUrl(ref.hostname) === 'muse') return 'muse';
-        return aiClientFromSignal(sourceFromHost(ref.hostname));
-      }
+      if (ref.origin !== url.origin) return aiClientFromSignal(sourceFromHost(ref.hostname));
     } catch {
       return null;
     }
@@ -140,7 +143,6 @@ export function orderClients(list, preferred, key = (item) => item) {
  */
 export function signupClientParam(slug) {
   if (typeof slug !== 'string') return null;
-  if (slug === 'gemini-cli') return 'gemini';
   return normalizeChipClient(slug.replace(/-/g, '_'));
 }
 

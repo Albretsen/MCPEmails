@@ -59,6 +59,10 @@ Deno.test("client from user agent, then key name", () => {
   assertEquals(chatClientFor("Google-Connector/1.0", "OAuth: Google"), "gemini");
   assertEquals(chatClientFor(null, "OAuth: Google (2)"), "gemini");
   assertEquals(chatClientFor(null, "OAuth: Google Sheets MCP"), null);
+  assertEquals(chatClientFor("gemini-cli/0.9", null), "gemini_cli");
+  assertEquals(chatClientFor("node", "OAuth: WorkBuddy Connector"), "workbuddy");
+  assertEquals(chatClientFor("node", "OAuth: Kimi"), "kimi");
+  assertEquals(chatClientFor("curl/8.7.1", null), null);
 });
 
 Deno.test("connect URL is signed and carries the hints", async () => {

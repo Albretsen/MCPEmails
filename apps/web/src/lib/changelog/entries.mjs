@@ -44,6 +44,13 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-27',
+    kind: 'improved',
+    title: 'More AI apps to choose from in setup and the dashboard',
+    body:
+      'When you connect an AI app in setup or in the dashboard, you can now also pick Gemini, Grok, Perplexity, Kimi, WorkBuddy, Doubao, DeepSeek, QwenWork, Qwen, Qwen Code, TRAE and Cherry Studio. You get a button that opens the app with the MCPEmails details filled in, or, where the app has no such button, the server address, configuration or command to copy.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'added',
     title: 'Setup guides for GitHub Copilot, Microsoft Copilot and Grok Bot',
     body:
