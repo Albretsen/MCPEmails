@@ -9,15 +9,20 @@
   },
   "clients": {
     "connectTitle": "{name} 연결",
+    "connectOther": "다른 앱 연결",
     "subOauth": "URL을 붙여넣고 승인하면 됩니다. API 키는 필요 없습니다.",
     "subBearer": "Bearer 토큰으로 인증합니다.",
     "close": "닫기",
     "mcpServerUrl": "MCP 서버 URL",
     "configuration": "구성",
     "needToken": "토큰이 먼저 필요하신가요?",
+    "keyFallback": "앱에 OAuth 로그인이 없나요? Authorization: Bearer 헤더에 API 키를 넣어 보내세요.",
     "createKeyLink": "API 키 만들기 →",
     "officialGuide": "{name} 공식 가이드 ↗",
+    "fullGuide": "전체 가이드",
     "done": "완료",
+    "more": "다른 앱",
+    "otherApp": "기타 앱",
     "claude": {
       "step1": "Claude에 커넥터 목록만 보이면 Add → Custom → Web을 선택하세요. 양식이 비어 있으면 이름에 MCPEmails를 입력하고 MCP 서버 URL을 붙여넣으세요.",
       "step2": "이름과 URL을 확인하고 Continue를 선택하세요.",
@@ -86,6 +91,20 @@
     "api": {
       "step1": "대시보드 → API 키에서 API 키를 만들고 복사하세요(한 번만 표시됩니다).",
       "step2": "Authorization: Bearer 헤더와 함께 위의 URL로 요청을 보내세요."
+    },
+    "facts": {
+      "transport": "전송 방식",
+      "auth": "인증",
+      "oauth": "OAuth 로그인"
+    },
+    "apps": {
+      "openclaw": "Gateway를 실행한 상태에서 두 줄을 함께 붙여넣고, 출력된 링크를 열어 브라우저에서 승인하세요. 2026.12.1보다 이전 버전에서는 먼저 openclaw gateway stop 명령을 실행하고, 로그인을 마친 뒤 openclaw gateway start 명령을 실행하세요.",
+      "hermes": "이 명령은 승인 페이지를 엽니다. 페이지는 읽기 전용으로 시작하므로, Hermes가 초안을 쓰거나 메일을 보내야 한다면 표준 또는 전체 접근을 선택한 뒤 승인하세요. 터미널에서 Enter 키를 눌러 도구를 활성화하고 새 Hermes 세션을 시작하세요.",
+      "copilot_cli": "그런 다음 Copilot CLI를 시작하고 /mcp auth mcpemails 명령을 실행한 뒤 MCPEmails에 로그인하세요.",
+      "github_copilot": "GitHub Copilot 앱에서 서버를 확인하고 추가한 다음 MCPEmails에 로그인하세요. 앱이 열리지 않으면 앱에서 Customize, MCP를 차례로 선택하고 서버를 직접 추가하세요. Visual Studio에서는 추가한 뒤 도구를 켜세요. 처음에는 꺼져 있습니다.",
+      "grok_bot": "메시지가 입력된 상태로 Grok Bot이 열립니다. 메시지를 보내고, Grok Bot이 요청하면 MCPEmails에 로그인하세요. Grok Bot은 Premium, Super 또는 Ultra 요금제에서 쓸 수 있습니다.",
+      "copilot": "개인용 Microsoft Copilot 앱에는 MCPEmails를 추가할 수 없습니다. 직장에서는 Microsoft Copilot Studio에서 만든 에이전트가 MCPEmails를 사용할 수 있습니다. GitHub Copilot도 가능합니다.",
+      "other": "사용하는 앱에 이 URL로 원격 MCP 서버를 추가하거나, 앱의 MCP 설정에 JSON을 붙여넣으세요. 앱에서 요청하면 MCPEmails에 로그인하세요."
     }
   },
   "guide": {

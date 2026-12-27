@@ -611,7 +611,7 @@ test('all mobile assistant guides render from the picker with isolated links and
   t.after(() => { window.scrollTo = scroll; });
   const view = await mobileSetup(t, { task:'assistant', initialClient:'constructor', safari:true });
   const ids = Array.from(view.container.querySelectorAll('[data-testid^="choose-"]'), item => item.dataset.testid);
-  assert.equal(ids.length,16);
+  assert.equal(ids.length,34);
   for (const id of ids) {
     await flush(() => q(view, '[data-testid="' + id + '"]').click());
     assert.match(q(view,'h1').textContent,/^Connect /);
@@ -623,7 +623,13 @@ test('all mobile assistant guides render from the picker with isolated links and
       'choose-claude': /duplicate URL/,
       'choose-cursor': /cursor.com\/install-mcp/,
       'choose-vscode': /insiders.vscode.dev\/redirect/,
-      'choose-gemini': /mcp auth mcpemails/,
+      'choose-gemini': /Gemini opens its form/,
+      'choose-gemini_cli': /mcp auth mcpemails/,
+      'choose-grok': /New Connector/,
+      'choose-workbuddy': /Paste the message.*mcpServers/s,
+      'choose-openclaw': /openclaw mcp add mcpemails --url \S+ --transport streamable-http --auth oauth\nopenclaw mcp login mcpemails/,
+      'choose-hermes': /hermes mcp add mcpemails --url \S+ --auth oauth/,
+      'choose-github_copilot': /type HTTP/,
       'choose-codex': /codex mcp login mcpemails/,
       'choose-claude_code': /claude mcp add --transport http/,
       'choose-jetbrains': /only if your client supports private request headers/,
@@ -634,7 +640,8 @@ test('all mobile assistant guides render from the picker with isolated links and
       'choose-warp': /Open MCP Servers/,
       'choose-other': /Streamable HTTP and OAuth/,
     };
-    assert.match(text(view), expected[id]);
+    assert.match(text(view), expected[id] ?? /mcp/i, id);
+    if (id === 'choose-openclaw') assert.ok(q(view, '[data-testid="setup-copy"] pre'), 'both commands in a multi-line box');
     assert.doesNotMatch(text(view), /serverUrl|codeium\/windsurf/);
     assert.doesNotMatch(text(view), /closes automatically/);
     await flush(() => q(view,'.setup-back').click());

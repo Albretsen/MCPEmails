@@ -287,6 +287,30 @@ const EXPECTED_LABELS: Record<string, string> = {
   connector_cursor: 'Cursor connector',
   connector_vscode: 'VS Code connector',
   connector_other: 'Other MCP client',
+  baidu: 'Baidu',
+  sogou: 'Sogou',
+  so360: '360 Search',
+  shenma: 'Shenma / Quark',
+  toutiao: 'Toutiao',
+  zhihu: 'Zhihu',
+  csdn: 'CSDN',
+  juejin: 'Juejin',
+  xiaohongshu: 'Xiaohongshu (RedNote)',
+  wechat: 'WeChat',
+  bilibili: 'Bilibili',
+  v2ex: 'V2EX',
+  doubao: 'Doubao',
+  kimi: 'Kimi',
+  deepseek: 'DeepSeek',
+  qwen: 'Qwen',
+  yuanbao: 'Yuanbao',
+  wenxin: 'Wenxin (Baidu AI)',
+  meta_ai: 'Meta AI',
+  muse: 'Muse',
+  grok: 'Grok',
+  modelscope: 'ModelScope',
+  clawhub: 'ClawHub',
+  cn_directory: 'Chinese directories',
   other: 'Other',
 };
 
@@ -296,6 +320,8 @@ test('every persisted acquisition source has a label a person would recognise', 
     assert.equal(prettyChannel(source), label, source);
     assert.equal(label.includes('_'), false, source);
   }
+  // Two sources that read the same on the wall could not be told apart.
+  assert.equal(new Set(Object.values(EXPECTED_LABELS)).size, SOURCES.size);
 });
 
 test('an id the map has never seen is still printed, not dropped', () => {

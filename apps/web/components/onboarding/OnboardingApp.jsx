@@ -1,7 +1,7 @@
 'use client';
 
 import { Suspense, use, useCallback, useEffect, useRef, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useLocale, useTranslations } from 'next-intl';
 import { initialStep, isOnboardingStep, nextStep, stepAfterInbox } from '@/lib/onboarding/flow';
 import { chipClientLabel, normalizeChipClient } from '@/lib/onboarding/clients.mjs';
 import { ClientChip } from './ClientChip';
@@ -27,6 +27,7 @@ import { isKey } from '@/lib/keyboard.mjs';
  * Props:
  *   variant         { flow, convert }  clientOnboardingVariant()
  *   initialClient   chip id, inferred server-side (clients.mjs)
+ *   country         where the workspace signed up (ISO code) or null; which apps come first
  *   provider        ?provider= slug or null
  *   mcpUrl          MCP endpoint
  *   userEmail       signed-in address
@@ -40,7 +41,7 @@ import { isKey } from '@/lib/keyboard.mjs';
  *                   onboarding_exited with the step it was closed on.
  *   onMounted()     called once the dialog renders (SetupModal's placeholder).
  */
-export function OnboardingApp({ variant, initialClient, provider = null, mcpUrl, userEmail = '', statusPromise, requestedStep = null, flowB = null, chatReturn = null, onClose, onMounted }) {
+export function OnboardingApp({ variant, initialClient, country = null, provider = null, mcpUrl, userEmail = '', statusPromise, requestedStep = null, flowB = null, chatReturn = null, onClose, onMounted }) {
   const t = useTranslations('onboarding');
   const [client, setClient] = useState(normalizeChipClient(initialClient) ?? 'claude');
   const dialogRef = useRef(null);
@@ -97,6 +98,7 @@ export function OnboardingApp({ variant, initialClient, provider = null, mcpUrl,
             requestedStep={requestedStep}
             client={client}
             changeClient={changeClient}
+            country={country}
             provider={provider}
             variant={variant}
             mcpUrl={mcpUrl}
@@ -117,8 +119,9 @@ export function OnboardingApp({ variant, initialClient, provider = null, mcpUrl,
 const STAGE = { inbox: 0, add_to_ai: 1, first_prompt: 2, wait: 2, it_works: 3 };
 const STAGES = 3;
 
-function OnboardingSteps({ statusPromise, requestedStep, client, changeClient, provider, variant, mcpUrl, userEmail, flowB, chatReturn = null, onClose, onExit, stepRef }) {
+function OnboardingSteps({ statusPromise, requestedStep, client, changeClient, country, provider, variant, mcpUrl, userEmail, flowB, chatReturn = null, onClose, onExit, stepRef }) {
   const t = useTranslations('onboarding');
+  const locale = useLocale();
   const initialStatus = use(statusPromise);
   const { status, refreshStatus, setPolling } = useOnboardingStatus(initialStatus);
   // goNext reads the latest status without being rebuilt on every poll.
@@ -195,7 +198,8 @@ function OnboardingSteps({ statusPromise, requestedStep, client, changeClient, p
 
   const Panel = STEP_PANELS[step];
   const stage = STAGE[step];
-  const clientLabel = chipClientLabel(client);
+  // "Add MCPEmails to your AI app", not "to Other app".
+  const clientLabel = client === 'other' ? t('chatReturn.yourApp') : chipClientLabel(client, locale);
 
   return (
     <>
@@ -227,6 +231,8 @@ function OnboardingSteps({ statusPromise, requestedStep, client, changeClient, p
           setPolling={setPolling}
           client={client}
           clientLabel={clientLabel}
+          country={country}
+          onClientChange={changeClient}
           provider={provider}
           variant={variant}
           mcpUrl={mcpUrl}
@@ -244,7 +250,7 @@ function OnboardingSteps({ statusPromise, requestedStep, client, changeClient, p
       </div>
       {step !== 'it_works' && (
         <div className="onb-foot">
-          <ClientChip client={client} onChange={changeClient} />
+          <ClientChip client={client} country={country} onChange={changeClient} />
           <button type="button" className="onb-skip" onClick={onExit} data-testid="onb-skip">{t('shell.skip')}</button>
         </div>
       )}

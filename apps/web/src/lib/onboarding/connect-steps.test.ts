@@ -14,11 +14,12 @@ import {
   configSnippet,
   connectedAtMs,
   curlFirstCall,
-  docsPath,
   failureKey,
+  firstPromptLink,
   helpTiers,
   isPhone,
   ladderState,
+  offersApiKey,
   openClientHref,
   promptKeys,
   successKey,
@@ -53,13 +54,48 @@ test('client kinds pick the prompt wording', () => {
   assert.equal(clientKind('curl'), 'api');
   assert.ok(usesApiKey('cline') && usesApiKey('jetbrains') && usesApiKey('curl'));
   assert.ok(!usesApiKey('claude') && !usesApiKey('cursor'));
+  assert.equal(clientKind('gemini'), 'chat');
+  assert.equal(clientKind('gemini_cli'), 'code');
+  assert.ok(usesApiKey('qwen') && !usesApiKey('qwen_code') && usesApiKey('qwen_code', true));
+  assert.ok(offersApiKey('qwen_code') && offersApiKey('other') && !offersApiKey('claude'));
 });
 
-test('prompts: ChatGPT and Claude say "Using MCPEmails,", coding clients name the tools, read-only keys never get a draft prompt', () => {
+test('the first prompt opens typed in where a link does that, and is copied for the rest', () => {
+  const prompt = 'Which emails need a reply? & more';
+  const typed = (client: string, options = {}) => {
+    const link = firstPromptLink(client, prompt, options)!;
+    assert.equal(link.typed, true, client);
+    return new URL(link.href);
+  };
+  assert.equal(typed('claude').origin + typed('claude').pathname, 'https://claude.ai/new');
+  assert.equal(typed('claude').searchParams.get('q'), prompt);
+  assert.equal(typed('grok').searchParams.get('q'), prompt);
+  assert.equal(typed('chatgpt').searchParams.get('prompt'), prompt);
+  assert.equal(typed('kimi').host, 'www.kimi.ai');
+  assert.equal(typed('kimi', { locale: 'zh' }).host, 'www.kimi.com');
+  assert.equal(typed('kimi').searchParams.get('prefill_prompt'), prompt);
+  assert.equal(typed('muse').searchParams.get('prompt'), prompt);
+  // Nothing is ever sent for the person.
+  for (const id of ['claude', 'chatgpt', 'grok', 'kimi', 'muse']) assert.doesNotMatch(firstPromptLink(id, prompt)!.href, /auto_?send|submit/i);
+  // The ChatGPT listing connects to production only.
+  assert.deepEqual(firstPromptLink('chatgpt', prompt, { mcpUrl: 'https://staging.example.org/api/mcp' }), { href: 'https://chatgpt.com/', typed: false });
+  for (const id of ['gemini', 'perplexity']) assert.equal(firstPromptLink(id, prompt)!.typed, false, id);
+  for (const id of ['cursor', 'claude_code', 'other', 'curl']) assert.equal(firstPromptLink(id, prompt), null, id);
+});
+
+test('a key made on request does not count as the app connecting', () => {
+  const granted = { handshake: { at: null }, credential: { sinceReset: true, latestAt: iso(T0 + 5_000) }, firstCall: { at: null } };
+  assert.equal(addToAiDone(granted, { client: 'other', openedAtMs: T0 }), true);
+  assert.equal(addToAiDone(granted, { client: 'other', openedAtMs: T0, keyed: true }), false);
+  assert.equal(ladderState(granted, { client: 'other', keyed: true }).rung, 0);
+});
+
+test('prompts: Claude says "Using MCPEmails,", ChatGPT names no product, coding clients name the tools, read-only keys never get a draft prompt', () => {
   const chat = promptKeys('chatgpt');
-  assert.equal(chat.replyRadar, 'prompts.replyRadar.chat');
+  assert.equal(chat.replyRadar, 'prompts.replyRadar.chatgpt');
+  assert.doesNotMatch(onboardingText('en', chat.replyRadar!), /MCP/);
   assert.equal(chat.draftReplies, 'prompts.draftReplies.drafts');
-  assert.ok(onboardingText('en', chat.replyRadar!).startsWith('Using MCPEmails,'));
+  assert.ok(onboardingText('en', promptKeys('claude').replyRadar!).startsWith('Using MCPEmails,'));
   const code = promptKeys('cursor');
   assert.ok(onboardingText('en', code.replyRadar!).startsWith('Use the MCPEmails tools to'));
   assert.equal(code.draftReplies, null);
@@ -156,8 +192,6 @@ test('links, configs and the curl request point at the given URL', () => {
   const url = 'https://mcpemails.com/api/mcp';
   assert.equal(openClientHref('claude'), 'https://claude.ai/new');
   assert.equal(openClientHref('cursor'), null);
-  assert.equal(docsPath('claude_code'), '/docs/claude-code');
-  assert.equal(docsPath('gemini'), '/docs/gemini-cli');
   assert.equal(JSON.parse(configSnippet('windsurf', url)!.text).mcpServers.mcpemails.serverUrl, url);
   assert.equal(JSON.parse(configSnippet('zed', url)!.text).context_servers.mcpemails.url, url);
   assert.equal(configSnippet('raycast', url), null);
@@ -208,6 +242,11 @@ test('service emails: the right link, the prompt, the client, every locale', () 
   assert.ok(help.subject.includes('Claude'));
   const guide = help.text.split('\n').filter((line) => line.startsWith('https://')).map((line) => new URL(line));
   assert.ok(guide.some((u) => u.host === 'mcpemails.com' && u.pathname === '/nb/docs/claude'));
+  // The Gemini app, not Gemini CLI; a local name in Chinese; the list for an app without a page.
+  assert.ok(helpStepsEmail('en', 'gemini', app).text.includes(`${app}/docs/gemini\n`));
+  const doubao = helpStepsEmail('zh', 'doubao', app);
+  assert.ok(doubao.text.includes(`${app}/zh/docs/doubao\n`) && doubao.subject.includes('豆包'));
+  assert.ok(helpStepsEmail('en', 'grok_bot', app).text.includes(`${app}/docs/grok-bot\n`));
   const morning = morningBriefEmail('de', 'chatgpt');
   assert.ok(morning.text.includes('MCPEmails'));
   assert.notEqual(morning.subject, morningBriefEmail('en', 'chatgpt').subject);

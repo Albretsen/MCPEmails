@@ -959,22 +959,6 @@ export function getInstallAction(clientSlug, { locale = 'en', mcpUrl = MCP_URL }
 }
 
 /**
- * The action the setup flow, the dashboard picker and the phone setup show.
- * Their client list is the older one: `gemini` is Gemini CLI there, ChatGPT
- * shows its steps, and Muse has a prompt of its own.
- *
- * @param {string} client  an onboarding client id
- * @param {{ locale?: string, mcpUrl?: string }} [options]
- */
-export function setupInstallAction(client, options = {}) {
-  if (client === 'muse') return null;
-  if (client === 'chatgpt') {
-    return { client: 'chatgpt', kind: 'steps', stepsKey: 'clients.chatgpt', label: copyFor(options.locale ?? 'en').steps };
-  }
-  return getInstallAction(client === 'gemini' ? 'gemini_cli' : client, options);
-}
-
-/**
  * The install action a public /docs/<slug> page shows in its hero, or null.
  * Not the 'steps' kind: those are already the page itself.
  */

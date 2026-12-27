@@ -1,8 +1,7 @@
 // ---------------------------------------------------------------------------
 // Every link the help page shows, in every language, against the pages that
 // really exist: the folders under app/[locale] and the provider and client
-// registries the dynamic routes answer from. Also docsPath, the guide links in
-// setup, which go through the same list.
+// registries the dynamic routes answer from.
 //
 // Run with: node --test --experimental-strip-types
 //   --import ./scripts/register-dom-tests.mjs src/lib/support/help-links.test.mjs
@@ -17,8 +16,6 @@ import { clientHubLocales } from '../clients/content.mjs';
 import { providerLocales } from '../connect/providers.mjs';
 import { releasedProviders } from '../connect/release.mjs';
 import { LOCALES as INVOICE_LOCALES, PATH as INVOICE_PATH } from '../invoices/landing.mjs';
-import { CHIP_CLIENTS } from '../onboarding/clients.mjs';
-import { docsPath } from '../onboarding/connect-steps.mjs';
 import { getHelpCenterData } from './help-center-data.mjs';
 import { HELP_LOCALES } from './help-content.mjs';
 import { articleLinkHref, partialPages } from './help-links.mjs';
@@ -98,17 +95,5 @@ test('a guide missing in the language opens in English, one that exists keeps th
 test('the list of partly translated guides matches the registries', () => {
   for (const [path, locales] of partialPages()) {
     assert.deepEqual([...locales].sort(), [...pageLocales(path)].sort(), path);
-  }
-});
-
-test('the setup guide link keeps the language wherever the guide exists in it', () => {
-  for (const client of CHIP_CLIENTS) {
-    const english = docsPath(client);
-    const locales = clientLocales(english.slice('/docs/'.length));
-    assert.ok(locales.includes('en'), client);
-    for (const locale of HELP_LOCALES) {
-      const want = locale !== 'en' && locales.includes(locale) ? `/${locale}${english}` : english;
-      assert.equal(docsPath(client, locale), want, `${client} ${locale}`);
-    }
   }
 });
