@@ -290,7 +290,7 @@
       "orProvider": "또는 이메일 서비스 선택",
       "orOther": "또는 다른 메일함",
       "orAppPassword": "또는 앱 비밀번호 사용",
-      "manual": "서버 직접 입력",
+      "manual": "서버 직접 입력 (IMAP / SMTP)",
       "sameTitle": "{domain} 주소 하나 더",
       "samePlaceholder": "billing",
       "sameHint": "서버는 {address} 주소와 같습니다. 비밀번호만 있으면 됩니다.",

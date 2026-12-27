@@ -2109,6 +2109,7 @@ function ConnectAttempt({
    */
   const handleAppPasswordSubmit = async (overrides) => {
     const submitMode = typeof overrides?.mode === 'string' ? overrides.mode : connectionMode;
+    if (fix?.passwordProblem && !form.password && !isMicrosoftConsumerAddress(form.email.trim())) return;
     if (!isReconnect && isMicrosoftConsumerAddress(form.email.trim())) {
       handleUseOutlook();
       return;
@@ -5056,6 +5057,7 @@ function ConnectAttempt({
                   variant={signInFirst ? 'secondary' : 'primary'}
                   icon="shield"
                   busy={submitting}
+                  disabled={Boolean(fix?.passwordProblem && !form.password)}
                   onClick={handleAppPasswordSubmit}
                 >
                   {submitting ? tr('connect.verifying') : isReconnect ? tr('connect.reconnectAction') : tr('connect.connectInbox')}

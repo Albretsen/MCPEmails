@@ -290,7 +290,7 @@
       "orProvider": "oppure scegli il provider",
       "orOther": "oppure un'altra casella",
       "orAppPassword": "oppure usa una password per le app",
-      "manual": "Inserisci tu i server",
+      "manual": "Inserisci tu i server (IMAP / SMTP)",
       "sameTitle": "Un altro indirizzo su {domain}",
       "samePlaceholder": "fatture",
       "sameHint": "Stessi server di {address}. Ti serve solo la password.",

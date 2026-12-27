@@ -290,7 +290,7 @@
       "orProvider": "或选择邮箱服务商",
       "orOther": "或连接其他邮箱",
       "orAppPassword": "或使用应用专用密码",
-      "manual": "自己填写服务器",
+      "manual": "自己填写服务器 (IMAP / SMTP)",
       "sameTitle": "{domain} 的另一个地址",
       "samePlaceholder": "caiwu",
       "sameHint": "服务器与 {address} 相同，只需要填写密码。",

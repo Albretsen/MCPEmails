@@ -290,7 +290,7 @@
       "orProvider": "ou choisissez un fournisseur",
       "orOther": "ou une autre boîte",
       "orAppPassword": "ou utilisez un mot de passe d’application",
-      "manual": "Saisir les serveurs à la main",
+      "manual": "Saisir les serveurs à la main (IMAP / SMTP)",
       "sameTitle": "Une autre adresse sur {domain}",
       "samePlaceholder": "factures",
       "sameHint": "Mêmes serveurs que {address}. Il vous faut seulement le mot de passe.",

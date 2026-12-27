@@ -43,7 +43,7 @@ That's the whole client side. Tokens are scoped to exactly what you approved, an
 
 If you live in an editor, the [email setup for Cursor, Cline, and VS Code](/blog/email-for-ai-agents-cursor-cline-vscode) covers that path end to end.
 
-Now the inbox. Every provider below starts the same way: **Dashboard → Inboxes → Connect Inbox**, then pick your provider.
+Now the inbox. Every provider below starts the same way: **Dashboard → Inboxes → Connect Inbox**, then enter your email address.
 
 ## Connect each provider
 
@@ -96,7 +96,7 @@ That's it: Fastmail behaves exactly like the other IMAP providers from the agent
 Anything that speaks IMAP/SMTP works through one connector. The pattern is identical to iCloud and Fastmail: make an app password at your provider, then paste it. Zoho also has **Sign in with Zoho**, which needs no app password.
 
 1. In your provider's security settings, create an **app password** (Yahoo, Zoho, and Yandex all bury this under account security). Use a real app password, not your login password; most providers block plain-password IMAP now anyway.
-2. **Dashboard → Inboxes → Connect Inbox**, then your provider's card (Yahoo, Zoho and Yandex have their own) or **IMAP** for any other host.
+2. **Dashboard → Inboxes → Connect Inbox**, then enter your email address.
 3. Enter your email address and the app password. MCPEmails autodetects common servers; if yours is unusual, drop in the IMAP and SMTP host/port your provider lists.
 4. Save. The inbox connects and is ready.
 

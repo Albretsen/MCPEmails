@@ -100,7 +100,7 @@ Choose **Outlook** and click **Connect with Microsoft**. There is no password to
 
 ### Yahoo and other IMAP accounts
 
-Create an app password with your provider, choose **Yahoo** or **IMAP / SMTP**, and enter the address and password. Common hosts fill in their server settings from the address.
+Create an app password with your provider, enter the address, and continue to the password field. Common hosts fill in their server settings from the address.
 
 Connect each Apple Mail account you want Claude to reach; how many inboxes you can add depends on your [plan](/pricing). Claude finds them with \`inbox_list\`, so you never paste an account ID into a prompt.
 

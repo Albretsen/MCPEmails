@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-27',
+    kind: 'improved',
+    title: 'Connect an inbox with your email address',
+    body: "Enter your address and MCPEmails looks up the mail servers for you. If you stop halfway, you can resume in the same browser. Zoho addresses outside the US now use their regional servers.",
+  },
+  {
+    date: '2026-12-27',
     kind: 'added',
     title: 'Setup guides for GitHub Copilot, Microsoft Copilot and Grok Bot',
     body:

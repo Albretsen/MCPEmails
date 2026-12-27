@@ -9799,6 +9799,23 @@ export type Database = {
           week_index: number
         }[]
       }
+      growth_connect_release: {
+        Args: { p_internal_domains: string[]; p_internal_emails: string[] }
+        Returns: {
+          attempted: number
+          attempts: number
+          connected: number
+          failures: number
+          opened: number
+          paths: Json
+          period: string
+          progressed: number
+          rollout: string
+          selected: number
+          since_at: string
+          until_at: string
+        }[]
+      }
       growth_daily_metrics: {
         Args: { p_days: number }
         Returns: {

@@ -290,7 +290,7 @@
       "orProvider": "o elige un proveedor",
       "orOther": "u otro buzón",
       "orAppPassword": "o usa una contraseña de aplicación",
-      "manual": "Introducir los servidores a mano",
+      "manual": "Introducir los servidores a mano (IMAP / SMTP)",
       "sameTitle": "Otra dirección en {domain}",
       "samePlaceholder": "facturas",
       "sameHint": "Los mismos servidores que {address}. Solo necesitas la contraseña.",

@@ -142,9 +142,11 @@ test('AOL typed as Other: the AOL fix, password cleared, Test again re-sends wha
   assert.equal(events.filter((e) => e.stage === 'connect_fix_link_clicked').length, 1);
 
   const again = q(view, '.cm-fix-test-again');
+  assert.equal(buttonNamed(view, chrome.connect.connectInbox).disabled, true);
   assert.equal(again.disabled, true, 'nothing to test until the new password is in');
   await type(q(view, '#cm-password'), 'abcd efgh ijkl mnop');
   assert.equal(q(view, '.cm-fix-test-again').disabled, false);
+  assert.equal(buttonNamed(view, chrome.connect.connectInbox).disabled, false);
   await flush(async () => { q(view, '.cm-fix-test-again').click(); });
   await waitFor(() => requests.length === 2, { message: 'the second check' });
   assert.equal(requests[1].email, 'someone@aol.com');

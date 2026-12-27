@@ -122,7 +122,7 @@
         },
         {
           "h": "Yahoo Mail mit MCPEmails verbinden",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>Yahoo Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
         }
       ]
     },
@@ -136,7 +136,7 @@
         },
         {
           "h": "iCloud Mail mit MCPEmails verbinden",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>iCloud Mail</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie die vollständige Adresse und das App-Passwort nur hier ein, nie im Chat."
         }
       ]
     },
@@ -150,7 +150,7 @@
         },
         {
           "h": "Postfach in MCPEmails hinzufügen",
-          "p": "Wählen Sie im Dashboard <b>Postfach verbinden</b>, <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Prüfen Sie nach Eingabe der Adresse die Serverdaten. Geben Sie das Passwort nur hier ein. Unter <b>Erweiterte Einstellungen</b> können Sie einen abweichenden Benutzernamen angeben. Klicken Sie auf <b>Postfach verbinden</b>."
+          "p": "Wählen Sie im Dashboard <b>Postfach verbinden</b>. Prüfen Sie nach Eingabe der Adresse die Serverdaten. Geben Sie das Passwort nur hier ein. Unter <b>Erweiterte Einstellungen</b> können Sie einen abweichenden Benutzernamen angeben. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
     },
@@ -164,7 +164,7 @@
         },
         {
           "h": "Postfach in MCPEmails hinzufügen",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das E-Mail-Passwort nur hier ein, nie im Chat. Die STRATO-Server sind vorausgefüllt. Klicken Sie auf <b>Postfach verbinden</b>."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie die vollständige Adresse und das E-Mail-Passwort nur hier ein, nie im Chat. Die STRATO-Server sind vorausgefüllt. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
     },
@@ -178,7 +178,7 @@
         },
         {
           "h": "Postfach in MCPEmails hinzufügen",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Geben Sie Ihre vollständige GMX-Adresse und Ihr GMX-Passwort nur hier ein, nie im Chat. Lehnt GMX das Passwort ab oder ist die Zwei-Faktor-Authentifizierung aktiv, erstellen Sie bei GMX unter Account verwalten, Login & Sicherheit ein App-Passwort und tragen Sie stattdessen dieses ein. Klicken Sie auf <b>Postfach verbinden</b>."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie Ihre vollständige GMX-Adresse und Ihr GMX-Passwort nur hier ein, nie im Chat. Lehnt GMX das Passwort ab oder ist die Zwei-Faktor-Authentifizierung aktiv, erstellen Sie bei GMX unter Account verwalten, Login & Sicherheit ein App-Passwort und tragen Sie stattdessen dieses ein. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
     },
@@ -192,7 +192,7 @@
         },
         {
           "h": "Postfach in MCPEmails hinzufügen",
-          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>, dann <b>IMAP / SMTP</b> und <b>Zugangsdaten eingeben</b>. Geben Sie die vollständige Adresse und das Passwort der Adresse nur hier ein. Prüfen Sie die Servernamen: <code>imap.ionos.com</code> und <code>smtp.ionos.com</code> gelten für ionos.com. Für ionos.de tragen Sie <code>imap.ionos.de</code> und <code>smtp.ionos.de</code> ein, für ionos.co.uk die .co.uk-Namen. Klicken Sie auf <b>Postfach verbinden</b>."
+          "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie die vollständige Adresse und das Passwort der Adresse nur hier ein. Prüfen Sie die Servernamen: <code>imap.ionos.com</code> und <code>smtp.ionos.com</code> gelten für ionos.com. Für ionos.de tragen Sie <code>imap.ionos.de</code> und <code>smtp.ionos.de</code> ein, für ionos.co.uk die .co.uk-Namen. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
     }

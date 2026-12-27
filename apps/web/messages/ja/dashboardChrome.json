@@ -290,7 +290,7 @@
       "orProvider": "またはプロバイダーを選択",
       "orOther": "または別の受信トレイ",
       "orAppPassword": "またはアプリ パスワードを使う",
-      "manual": "サーバーを自分で入力",
+      "manual": "サーバーを自分で入力 (IMAP / SMTP)",
       "sameTitle": "{domain}のアドレスをもう1つ",
       "samePlaceholder": "seikyu",
       "sameHint": "サーバーは{address}と同じです。必要なのはパスワードだけです。",

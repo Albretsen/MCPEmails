@@ -290,7 +290,7 @@
       "orProvider": "oder Anbieter wählen",
       "orOther": "oder ein anderes Postfach",
       "orAppPassword": "oder App-Passwort verwenden",
-      "manual": "Server selbst eingeben",
+      "manual": "Server selbst eingeben (IMAP / SMTP)",
       "sameTitle": "Weitere Adresse bei {domain}",
       "samePlaceholder": "rechnung",
       "sameHint": "Gleiche Server wie bei {address}. Sie brauchen nur das Passwort.",

@@ -290,7 +290,7 @@
       "orProvider": "eller velg leverandør",
       "orOther": "eller en annen postkasse",
       "orAppPassword": "eller bruk et app-passord",
-      "manual": "Skriv inn serverne selv",
+      "manual": "Skriv inn serverne selv (IMAP / SMTP)",
       "sameTitle": "En til på {domain}",
       "samePlaceholder": "faktura",
       "sameHint": "Samme servere som {address}. Du trenger bare passordet.",

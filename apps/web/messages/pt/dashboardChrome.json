@@ -290,7 +290,7 @@
       "orProvider": "ou escolha um provedor",
       "orOther": "ou outra caixa de entrada",
       "orAppPassword": "ou use uma senha de app",
-      "manual": "Informar os servidores manualmente",
+      "manual": "Informar os servidores manualmente (IMAP / SMTP)",
       "sameTitle": "Outro endereço em {domain}",
       "samePlaceholder": "financeiro",
       "sameHint": "Mesmos servidores de {address}. Você só precisa da senha.",

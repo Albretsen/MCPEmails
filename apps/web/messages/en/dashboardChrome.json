@@ -290,7 +290,7 @@
       "orProvider": "or pick a provider",
       "orOther": "or a different inbox",
       "orAppPassword": "or use an app password",
-      "manual": "Enter the servers yourself",
+      "manual": "Enter the servers yourself (IMAP / SMTP)",
       "sameTitle": "Another address at {domain}",
       "samePlaceholder": "invoices",
       "sameHint": "Same servers as {address}. You only need the password.",

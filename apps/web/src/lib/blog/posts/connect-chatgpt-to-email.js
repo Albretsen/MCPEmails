@@ -37,7 +37,7 @@ If your ChatGPT workspace allows neither Any Mailbox nor a custom MCP server, th
 
 ## Step 1: Connect your inbox to MCPEmails
 
-In the MCPEmails dashboard, open **Inboxes**, then **Connect Inbox**, then pick your provider.
+In the MCPEmails dashboard, open **Inboxes**, then **Connect Inbox**, then enter your email address.
 
 ### Gmail and Google Workspace
 
@@ -53,7 +53,7 @@ Outlook connects with Sign in with Microsoft, not an app password: choose **Outl
 
 ### Any other IMAP mailbox
 
-Choose **IMAP / SMTP**, then **Enter credentials**. Check the server names and ports against your host’s settings. Use a mailbox or app password as required. Under **Advanced settings** you can enter a separate username or choose **Receive only**. See the [provider matrix](/docs/providers) and [setup guides](/connect).
+Enter your email address and click **Continue**. Check the server names and ports against your host’s settings. Use a mailbox or app password as required. Under **Advanced settings** you can enter a separate username or choose **Receive only**. See the [provider matrix](/docs/providers) and [setup guides](/connect).
 
 Connect more than one mailbox if your plan allows it. ChatGPT discovers them with \`inbox_list\`, so you never paste a mailbox id into a prompt.
 

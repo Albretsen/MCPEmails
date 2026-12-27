@@ -42,7 +42,7 @@ Skip this section if you use Sign in with Fastmail.
 3. Name it (\`MCPEmails\` works), and for access choose **Mail (IMAP/SMTP)** so it can both read and send.
 4. Fastmail generates the password once. Copy it before you close the dialog.
 
-Fastmail's IMAP host is \`imap.fastmail.com\` and SMTP is \`smtp.fastmail.com\`. Again, picking Fastmail in MCPEmails sets these automatically. The [Fastmail settings page](/connect/fastmail) has them too.
+Fastmail's IMAP host is \`imap.fastmail.com\` and SMTP is \`smtp.fastmail.com\`. Again, entering your Fastmail address in MCPEmails sets these automatically. The [Fastmail settings page](/connect/fastmail) has them too.
 
 ## Connect a generic IMAP inbox (everything else)
 

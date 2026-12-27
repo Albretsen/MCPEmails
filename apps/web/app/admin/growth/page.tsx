@@ -98,6 +98,7 @@
  * board carries neither table and must not gain one.
  */
 
+import { ConnectRelease } from '../../../components/admin/growth/ConnectRelease';
 import { InboxGrowth } from '../../../components/admin/growth/board/inbox';
 import { AirGrowth } from '../../../components/admin/growth/board/air';
 import { MobileGrowth } from '../../../components/admin/growth/board/mobile';
@@ -223,6 +224,7 @@ export default async function GrowthBoardPage({
             <a className="gb-link" href="/admin/growth/projection">Projection</a>
             <a className="gb-link" href="/admin/growth/users">People</a>
             <a className="gb-link" href="/admin/growth/kiosk">Kiosk</a>
+            <a className="gb-link" href="#connect-release">Inbox comparison</a>
             <a className="gb-link" href="/admin/growth/experiments">Experiments</a>
             <a className="gb-link" href="/admin/growth/watch">Early warning</a>
             <a className="gb-link" href="/admin/growth/dunning">Dunning</a>
@@ -314,6 +316,11 @@ export default async function GrowthBoardPage({
           <Band id="invoices" title="Invoices" question="who collects and exports documents" />
           <Suspense fallback={<Skeleton span={12} />}>
             <InvoiceGrowth days={days} />
+          </Suspense>
+
+          <Band id="connect-release" title="Connect an inbox" question="did starting with the address help?" />
+          <Suspense fallback={<Skeleton span={12} />}>
+            <ConnectRelease />
           </Suspense>
 
           <Band id="onboarding" title="Onboarding" question="does the new setup help, and is the test sound" />
