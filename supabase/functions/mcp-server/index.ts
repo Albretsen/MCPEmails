@@ -760,6 +760,8 @@ import {
   USAGE_LIMIT_SUPPORT_EMAIL,
   shortChatGptRefusal,
 } from "./usage-limit-message.ts";
+import { firstCapMessage } from "./first-cap-message.ts";
+import { firstCapArm, type FirstCapIo } from "./first-cap-experiment.ts";
 import {
   CLOSED_PRO_GATE,
   decideProFeatureAccess,
@@ -5221,6 +5223,7 @@ type CapAudit = {
   phase: "free_cap";
   client: "chatgpt" | "codex" | "unknown" | "other";
   arm: "control" | "short" | null;
+  first_cap_arm?: "control" | "resume";
 };
 
 interface ActionLimitCheck {
@@ -5255,21 +5258,15 @@ function usageLimitResult(
   showAnnualSavings = false,
   short = false,
   price: PersonalPrice = PERSONAL_PRICE_USD,
+  resumeTool?: string,
 ): JsonRpcSuccessResponse {
   const { plan, usedActions, cap, periodEnd } = refusal;
   // The link rides only with the wording that prints it, and only for Free.
   const link = plan === "free" && wording === "checkout" ? checkout : null;
-  const baseText = buildUsageLimitText(
-    plan,
-    usedActions,
-    cap,
-    periodEnd,
-    APP_URL,
-    wording,
-    link ? { url: link.url, minutes: link.minutes } : null,
-    showAnnualSavings,
-    price,
-  );
+  const checkoutCopy = link ? { url: link.url, minutes: link.minutes } : null;
+  const baseText = resumeTool && plan === "free" && wording !== "directory"
+    ? firstCapMessage(resumeTool, usedActions, cap, periodEnd, APP_URL, checkoutCopy, showAnnualSavings, price)
+    : buildUsageLimitText(plan, usedActions, cap, periodEnd, APP_URL, wording, checkoutCopy, showAnnualSavings, price);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -5459,9 +5456,21 @@ async function actionLimitResponse(
       const price = reservation.plan === "free" && wording !== "directory"
         ? await workspacePersonalPrice(workspaceId)
         : undefined;
+      // Keep the directory response and ChatGPT experiment isolated. Only a
+      // refused interactive call can enroll, never an unattended rule.
+      const firstArm = eligibleCap && wording !== "directory" && !INTROSPECTION_ONLY &&
+          !onInboxSurface() && !apiKey.directory_grant && !apiKey.credentialScopeUnavailable &&
+          !isOpenAiOAuthKeyName(apiKey.name) && Number.isFinite(Date.parse(reservation.periodEnd))
+        ? await firstCapArm(workspaceId, reservation.firstRefusalOfPeriod, firstCapIo)
+        : null;
       return {
-        capAudit: eligibleCap ? { phase: "free_cap", client, arm } : undefined,
-        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short", price),
+        capAudit: eligibleCap
+          ? { phase: "free_cap", client, arm, ...(firstArm ? { first_cap_arm: firstArm } : {}) }
+          : undefined,
+        response: usageLimitResult(
+          requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short", price,
+          firstArm === "resume" ? toolName : undefined,
+        ),
         reservationId: null,
       };
     }
@@ -5507,6 +5516,28 @@ const checkoutLinkIo: CheckoutLinkIo = {
     if (error) throw new Error(`checkout_link_issue: ${error.message}`);
     const row = Array.isArray(data) ? data[0] : data;
     return (row ?? null) as { id: string; expires_at: string; reused: boolean } | null;
+  },
+};
+
+const firstCapIo: FirstCapIo = {
+  experiment: checkoutLinkIo.experiment,
+  async isFirstRefusal(workspaceId) {
+    const hits = await supabase.from("usage_limit_events").select("id")
+      .eq("workspace_id", workspaceId).eq("effective_plan", "free")
+      .eq("cap", 150).eq("limit_kind", "actions").limit(2);
+    return !hits.error && hits.data?.length === 1;
+  },
+  async prior(key, subjectId) {
+    const prior = await supabase.from("experiment_assignments").select("variant_id")
+      .eq("experiment_key", key).eq("subject_id", subjectId).maybeSingle();
+    return prior.error ? null : prior.data?.variant_id ?? null;
+  },
+  async assign(key, subjectId, variantId) {
+    const { data, error } = await supabase.rpc("experiment_assign", {
+      p_key: key, p_subject_id: subjectId, p_variant_id: variantId,
+    });
+    if (error || typeof data !== "string" || !data) throw new Error("First cap assignment unavailable");
+    return data;
   },
 };
 

@@ -49,6 +49,8 @@ interface Call {
 }
 
 interface World {
+  firstArm?: "control" | "resume" | "missing";
+  storedFirstArm?: string;
   chatClient?: string;
   chatArm?: "control" | "short" | "unavailable";
   savingsArm?: "control" | "savings" | "unavailable";
@@ -163,6 +165,22 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
     w.paywallReached = true;
     return json(first);
   }
+  if (query.get("key") === "eq.first_cap_experience" && target === "experiments") {
+    return one(w.firstArm ? {
+      key: "first_cap_experience", status: "running",
+      variants: [{ id: "control", weight: 50 }, { id: "resume", weight: 50 }],
+    } : null);
+  }
+  if (w.firstArm) {
+    if (target === "usage_limit_events" && query.get("limit") === "2") return json(w.limitEvents.slice(0, 2));
+    if (target === "experiment_assignments" && query.get("experiment_key") === "eq.first_cap_experience") {
+      return one(w.storedFirstArm ? { variant_id: w.storedFirstArm } : null);
+    }
+    if (target === "rpc/experiment_assign" && body?.p_key === "first_cap_experience") {
+      if (w.firstArm === "missing") return json(null);
+      return json(w.storedFirstArm ??= w.firstArm);
+    }
+  }
   if (w.chatArm) {
     if (target === "experiments") return one({
       key: "chatgpt_cap_clarity", status: "running",
@@ -240,6 +258,9 @@ function answer(w: World, call: Call, wantsObject: boolean): Response {
   if (target === "triage_runs" && method === "POST") return one({ id: "99999999-9999-4999-8999-999999999999" });
 
   // ── What an interactive tools/call reads before its handler ──────────────
+  if (target === "rpc/credential_inbox_scope_for_key") {
+    return json({ key_id: KEY_ID, restricted: false, inbox_ids: null });
+  }
   if (target === "api_keys" && method === "GET") {
     // Authentication looks a key up by hash. The runner's own lookup is by id,
     // and answers nothing: no test here lets a rule get as far as a mailbox.
@@ -680,7 +701,9 @@ Deno.test("checkout link: with the rollout off a refused call is exactly today's
   // deno-lint-ignore no-explicit-any
   const body = await toolCall(w, CHECKOUT_OFF) as any;
   assert(refused(body));
-  for (const label of CHECKOUT_QUERIES) assertEquals(count(w, label), 0, label);
+  assertEquals(count(w, "RPC checkout_link_issue"), 0);
+  assertEquals(count(w, "RPC experiment_assign"), 0);
+  assertEquals(w.calls.filter(c => c.target === "experiments").map(c => c.query.get("key")), ["eq.first_cap_experience"]);
   const meta = body.result._meta["com.mcpemails/usage_limit"];
   assertEquals(meta.checkout_url, undefined);
   assert(!body.result.content[0].text.includes("/u/"));
@@ -730,4 +753,39 @@ Deno.test("ChatGPT cap clarity uses a stored workspace arm and excludes Codex an
   const repeat = world({ chatClient: "openai-mcp", chatArm: "unavailable", limitEvents: [{}] });
   assert(refused(await toolCall(repeat)));
   assertEquals(count(repeat, "RPC experiment_assign"), 0);
+});
+
+Deno.test("first cap: persist once, reuse on retries and preserve checkout, savings and machine fields", async () => {
+  for (const firstArm of ["control", "resume", "missing"] as const) {
+    const w = world({ firstArm, savingsArm: "savings" });
+    for (let i = 0; i < 2; i++) {
+      const body = await toolCall(w, CHECKOUT_ON);
+      assert(refused(body));
+      const result = body.result as { content: { text: string }[]; _meta: Record<string, Row>; isError: boolean };
+      const meta = result._meta["com.mcpemails/usage_limit"];
+      const text = result.content[0].text;
+      assert(result.isError && meta.retryable === false && meta.reset_at === PERIOD_END);
+      assert(typeof meta.checkout_url === "string" && text.includes(meta.checkout_url));
+      assert(text.includes("$21.60 (20%)") && text.includes("read 145 emails"));
+      assertEquals(text.includes("Your signature wasn't retrieved."), firstArm === "resume");
+      assertEquals(text.includes("2026-11-01 00:00 UTC"), firstArm === "resume");
+      const audit = w.inserted.activity_log.at(-1)?.error_details as Row;
+      assertEquals(audit.first_cap_arm, firstArm === "missing" ? undefined : firstArm);
+      assertEquals(audit.arm, null);
+    }
+    const assignments = w.calls.filter(c => c.body?.p_key === "first_cap_experience");
+    assertEquals(assignments.length, 1);
+    assertEquals(assignments[0].body?.p_subject_id, WORKSPACE.replaceAll("-", ""));
+  }
+});
+
+Deno.test("first cap: skip earlier periods, an automation crossing, paid plans and directory clients", async () => {
+  for (const overrides of [
+    { limitEvents: [{}] }, { paywallReached: true }, { allowance: freeAllowance({ plan: "personal" }) },
+    { chatClient: "openai-mcp" }, { chatClient: "openai-mcp (Codex)" },
+  ]) {
+    const w = world({ firstArm: "resume", ...overrides });
+    assert(refused(await toolCall(w, CHECKOUT_OFF)));
+    assertEquals(w.calls.filter(c => c.body?.p_key === "first_cap_experience").length, 0);
+  }
 });
