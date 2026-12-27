@@ -71,7 +71,7 @@ async function finish(actor: Actor, row: Grant, text: string): Promise<AgentOutc
       // Any interruption from here might follow a successful provider write.
       // Never automatically retry a job, even after a timeout or process exit.
       state = 'uncertain';
-      await saveReply(actor, row.inbox_id, source, text, row.id);
+      await saveReply(actor, row.inbox_id, source, text, row.id, Date.parse(row.expires_at));
       state = 'completed';
     }
   } catch {

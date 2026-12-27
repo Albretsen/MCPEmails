@@ -106,7 +106,7 @@ test('rejects address lists, hidden controls, invalid destinations and missing r
 test('rechecks the original and writes only a single reply with the job’s idempotency key', async () => {
   const source = await readSource(actor, box.id, 'message');
   calls = [];
-  await saveReply(actor, box.id, source, 'Body', 'job');
+  await saveReply(actor, box.id, source, 'Body', 'job', Date.now() + 60_000);
   assert.deepEqual(calls.map(x => x.name), ['email_read', 'draft', 'draft_read']);
   assert.deepEqual(calls[1].args, {
     inbox_id: box.id, action: 'reply', body: 'Body', idempotency_key: 'a2a:job',
@@ -126,7 +126,7 @@ test('refuses changed source or destination before writing, and revokes the temp
   for (const change of [{ reply_to: null }, { from: { email: 'other@example.com' } },
     { is_answered: true }, { rfc_message_id: 'reused' }, { reply_to_all: [{ email }, { email }] }]) {
     original = { ...initial, ...change };
-    await assert.rejects(saveReply(actor, box.id, source, 'Body', 'job'));
+    await assert.rejects(saveReply(actor, box.id, source, 'Body', 'job', Date.now() + 60_000));
   }
   assert.ok(calls.every(call => call.name === 'email_read'));
   assert.ok(db.table('api_keys').every(k => k.deleted_at));
@@ -138,7 +138,14 @@ test('never reports successful placement after ambiguous provider read-back', as
   for (const change of [{ inbox_id: 'other' }, { draft_id: 'other' }, { to: [email, 'other@example.com'] },
     { cc: [email] }, { bcc: [email] }, { attachment_count: 1 }, { body_text: 'Body changed' }, { threaded: false }]) {
     readback = { ...initial, ...change };
-    await assert.rejects(saveReply(actor, box.id, source, 'Body', 'job'));
+    await assert.rejects(saveReply(actor, box.id, source, 'Body', 'job', Date.now() + 60_000));
   }
+  assert.ok(db.table('api_keys').every(k => k.deleted_at));
+});
+
+test('a permission that expires before the write never reaches the draft operation', async () => {
+  const source = await readSource(actor, box.id, 'message');
+  await assert.rejects(saveReply(actor, box.id, source, 'Body', 'job', Date.now() - 1));
+  assert.ok(calls.every(call => call.name === 'email_read'));
   assert.ok(db.table('api_keys').every(k => k.deleted_at));
 });

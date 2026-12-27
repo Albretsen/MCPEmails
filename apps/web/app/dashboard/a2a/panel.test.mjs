@@ -59,6 +59,9 @@ test('authorize a single selected message, then submit text with bearer authorit
   assert.deepEqual(requests.at(-1).data, { action: 'create', inboxId: 'box', messageId: 'm1', sourceHash: 'bound', agent: 'Test agent' });
   assert.equal(root.innerHTML.includes(token), false);
   assert.equal(root.querySelector('pre').textContent.includes('reply@example.invalid'), false);
+  const example = root.querySelector('pre').textContent;
+  assert.match(example, /printf .*\$A2A_TOKEN.*\| curl -sS -H @-/);
+  assert.doesNotMatch(example.split('| curl')[1], /A2A_TOKEN/);
   const clipboard = [];
   Object.defineProperty(win.navigator, 'clipboard', { configurable: true, value: { writeText: async value => clipboard.push(value) } });
   await click(root, copy.en.secret);

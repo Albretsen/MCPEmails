@@ -150,11 +150,13 @@ function verifyDestination(to: unknown, recipient: string) {
 }
 
 export function saveReply(
-  actor: Actor, inboxId: string, source: Message, text: string, jobId: string,
+  actor: Actor, inboxId: string, source: Message, text: string, jobId: string, expiresAt: number,
 ): Promise<void> {
   return withMailbox(actor, inboxId, true, async (call, box) => {
     const live = await inspectSource(call, box, source.id);
     check(live.sourceHash === source.sourceHash && live.recipient === source.recipient);
+    // Authorization and the provider read can straddle the grant deadline.
+    check(Date.now() < expiresAt);
     const saved = await call('draft', {
       action: 'reply', message_id: live.id, body: text, reply_all: false,
       include_signature: false, idempotency_key: 'a2a:' + jobId,

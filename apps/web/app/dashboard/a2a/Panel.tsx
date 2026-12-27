@@ -63,7 +63,7 @@ function External({ t, token, id }: { t: Text; token: string; id: string }) {
   const url = new URL(endpoint, window.location.origin).href;
   const payload = JSON.stringify(sendMessage(t.sample, id)).replaceAll("'", "'\\''");
   const curl = [
-    'curl -sS ' + url, '-H "Authorization: Bearer $A2A_TOKEN"',
+    `printf 'Authorization: Bearer %s\\n' "$A2A_TOKEN" | curl -sS -H @- ${url}`,
     "-H 'A2A-Version: 1.0'", "-H 'Content-Type: application/json'", "--data-binary '" + payload + "'",
   ].join(' \\' + '\n  ');
   return <details>
