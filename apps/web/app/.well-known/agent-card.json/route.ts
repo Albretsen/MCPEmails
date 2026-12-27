@@ -3,9 +3,7 @@ import { discoveryDocumentResponse, discoveryPreflightResponse } from '@/lib/dis
 import { issuerBase } from '@/lib/oauth/metadata';
 
 export const runtime = 'nodejs';
-export const preferredRegion = 'arn1';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
 
 export function GET(request: Request) {
   if (!a2aEnabled()) return new Response(null, { status: 404 });

@@ -43,6 +43,8 @@ export const ROUTE_MAX_DURATIONS = {
   'app/inbox-host/[[...path]]/route.ts': 20,
   'app/api/internal/invoices/dispatch/route.ts': 300,
   'app/api/invoices/route.ts': 300,
+  'app/api/a2a/handoffs/route.ts': 120, // verify the original through the mailbox provider
+  'app/api/a2a/route.ts': 120, // recheck source, write and read back through MCP
   'app/api/automations/preview/route.ts': 90,
   'app/api/inboxes/[id]/connection/route.ts': 120, // as inboxes/imap: a new password is checked on both halves
   'app/api/inboxes/app-password/route.ts': 90, // a server may take 20 s to judge the password, on both halves
@@ -97,6 +99,7 @@ export const ROUTES = [
   ['app/(auth)/forgot-password/page.js', 'arn1', '0', '-'],
   ['app/(auth)/login/page.js', 'arn1', '1', '-'],
   ['app/(auth)/reset-password/page.js', 'arn1', '1', '-'],
+  ['app/.well-known/agent-card.json/route.ts', 'arn1', '0', '-'],
   ['app/.well-known/ai-catalog.json/route.ts', 'arn1', '0', '-'],
   ['app/.well-known/glama.json/route.ts', 'arn1', '0', '-'],
   ['app/.well-known/muse-challenge/fa9f79c62b6d5c493ec06939eda417ab5d6ab1452e10b81019a83ef8ffd81635/route.ts', 'arn1', '0', '-'],
@@ -177,6 +180,8 @@ export const ROUTES = [
   ['app/admin/referrals/page.tsx', 'arn1', '2+', '-'],
   ['app/admin/referrals/rewards.csv/route.ts', 'arn1', '2+ (paged)', '-'],
   ['app/api/[[...unmatched]]/route.ts', 'arn1', '0', '-'],
+  ['app/api/a2a/handoffs/route.ts', 'arn1', '4+', 'Staging MCP mailbox reads'],
+  ['app/api/a2a/route.ts', 'arn1', '5+', 'Staging MCP draft and verification'],
   ['app/api/admin/experiments/[key]/preview/route.ts', 'arn1', '2+', '-'],
   ['app/api/admin/growth/metric/[key]/route.ts', 'arn1', '2+', '-'],
   ['app/api/admin/oauth-clients/route.ts', 'arn1', '2-4', '-'],
@@ -401,6 +406,7 @@ export const ROUTES = [
   ['app/auth/sso/route.ts', 'arn1', '2', '-'],
   ['app/authorize/directory/page.js', 'arn1', '1 (auth)', '-'],
   ['app/authorize/page.js', 'arn1', '8', 'CIMD fetch (client-hosted, memoised)'],
+  ['app/dashboard/a2a/page.tsx', 'arn1', '1', '-'],
   ['app/dashboard/[[...section]]/page.js', 'arn1', '5 serial stages', '-'],
   ['app/delete-account/page.js', 'arn1', '1', 'Verify current browser session'],
   ['app/data/guides/[lang]/[file]/route.js', 'arn1', '0', '-'],

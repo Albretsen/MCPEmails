@@ -4,7 +4,6 @@ import { createClient } from '@/lib/supabase/server';
 import Panel from './Panel';
 
 export const dynamic = 'force-dynamic';
-export const preferredRegion = 'arn1';
 export const metadata = { title: 'A2A · MCPEmails', robots: { index: false, follow: false } };
 
 export default async function Handoffs() {

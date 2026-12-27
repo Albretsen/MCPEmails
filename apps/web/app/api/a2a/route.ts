@@ -3,7 +3,6 @@ import { handleAgentRequest } from '@/lib/a2a/protocol';
 import { runAgentOperation } from '@/lib/a2a/service';
 
 export const runtime = 'nodejs';
-export const preferredRegion = 'arn1';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
