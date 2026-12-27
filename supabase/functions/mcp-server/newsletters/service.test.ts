@@ -22,7 +22,7 @@ const FRIDAY = "2027-01-08T09:00:00+01:00";
 
 function host(w: World, more: Partial<NewsletterHost> = {}): NewsletterHost {
   return {
-    deps: w.deps, planAllows: () => Promise.resolve(true),
+    openAiOAuth: false, deps: w.deps, planAllows: () => Promise.resolve(true),
     inboxes: () => Promise.resolve([{ id: "i1", address: "orders@harbourlane.example" }, { id: "i2", address: "maria@example.test" }]),
     emails: () => Promise.resolve([]), ...more,
   };
@@ -64,6 +64,22 @@ Deno.test("the tools are shown only where newsletters are on and an account is c
   rollout.enabled = false;
   assertEquals(await names(KEY, true), []);
   assertEquals(why(await call(w, "newsletter_list", {})), "not_enabled");
+});
+
+Deno.test("cached newsletter calls respect rollout and mail access before reading messages", async () => {
+  const w = await world();
+  const rollout = w.db.rows("newsletter_rollout")[0];
+  Object.assign(rollout, { chatgpt: false, removals: false });
+  const args = { list_id: "regulars", inbox_id: "i1", message_ids: ["m1"] };
+  let reads = 0;
+  const emails = () => { reads++; return Promise.resolve([]); };
+  assertEquals(why(await call(w, "newsletter_list", {}, { openAiOAuth: true })), "not_enabled");
+  assertEquals(why(await call(w, "newsletter_unsubscribe", args, { emails })), "not_enabled");
+  Object.assign(rollout, { chatgpt: true, removals: true });
+  assertEquals((await call(w, "newsletter_list", {}, { openAiOAuth: true })).logStatus, "success");
+  const denied = await newsletterCall(host(w, { emails }), { ...KEY, scopes: [] }, "newsletter_unsubscribe", args);
+  assertEquals(why(denied), "no_access");
+  assertEquals(reads, 0);
 });
 
 Deno.test("reading is marked as reading, and only that", () => {

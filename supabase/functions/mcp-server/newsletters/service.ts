@@ -30,6 +30,7 @@ export interface NewsletterKey {
 }
 
 export interface NewsletterHost {
+  openAiOAuth: boolean;
   deps: Deps;
   /** Pro or Business. Null: the plan could not be read. */
   planAllows(): Promise<boolean | null>;
@@ -85,7 +86,15 @@ export async function newsletterCall(host: NewsletterHost, key: NewsletterKey, n
   const place: Place = { platform: "The platform", app: deps.appUrl, timeZone: "UTC" };
   try {
     const [policy, member] = await Promise.all([readNewsletterPolicy(deps.db, key.workspace_id, deps.appUrl), isMember(deps.db, key)]);
-    if (!policy.enabled || !member) return refuse(name, { ok: false, code: "not_enabled" }, place);
+    // Clients can call a cached tool after its listing disappears. Gate it
+    // before opening a provider account or reading any mailbox content.
+    if (!policy.enabled || !member || (host.openAiOAuth && !policy.chatgpt) ||
+      (name === "newsletter_unsubscribe" && !policy.removals)) {
+      return refuse(name, { ok: false, code: "not_enabled" }, place);
+    }
+    if (name === "newsletter_unsubscribe" && !key.scopes.includes("read:email")) {
+      return refuse(name, { ok: false, code: "no_access" }, place);
+    }
     const accounts = await accountsForApp(deps, policy, key.workspace_id, key.id, { fresh: name === "newsletter_list" });
     if (!accounts.length) return refuse(name, { ok: false, code: "not_connected" }, place);
     // Reading, results and stopping something never depend on the plan.

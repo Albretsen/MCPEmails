@@ -1545,8 +1545,9 @@ function mayUseNewsletters(key: ApiKeyRow) {
 }
 
 /** What the newsletter tools may ask of this server, for one key. */
-function newsletterHost(key: ApiKeyRow): NewsletterHost {
+function newsletterHost(key: ApiKeyRow, openAiOAuth: boolean): NewsletterHost {
   return {
+    openAiOAuth,
     deps: {
       db: supabase, encrypt: encryptForStorage, decrypt: decryptStoredToken, fetch, now: () => new Date(), appUrl: APP_URL,
       env: (name) => Deno.env.get(name), hostAllowed: publicHost(guardHttpsHost),
@@ -39779,7 +39780,9 @@ async function runExecutor(
     });
   }
   if (isNewsletterTool(dispatchName)) {
-    return mayUseNewsletters(apiKeyIn) ? await newsletterCall(newsletterHost(apiKeyIn), apiKeyIn, dispatchName, rawArgs) : null;
+    if (!mayUseNewsletters(apiKeyIn)) return null;
+    const openAiOAuth = isOAuthIssuedKey(apiKeyIn) && await isOpenAiClientKey(apiKeyIn);
+    return await newsletterCall(newsletterHost(apiKeyIn, openAiOAuth), apiKeyIn, dispatchName, rawArgs);
   }
   const gate = await mailboxAccessGate(dispatchName, rawArgs, apiKeyIn);
   if ("refusal" in gate) return gate.refusal;
