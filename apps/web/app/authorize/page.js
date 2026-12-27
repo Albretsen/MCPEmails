@@ -582,6 +582,7 @@ export default async function AuthorizePage({ searchParams }) {
       inboxStep={!directory && showInboxStep ? {
         client: chipClient,
         userEmail: user.email ?? '',
+        workspaceId: workspace.id,
         // Where a Microsoft sign-in started on the step comes back to.
         returnTo: authorizeReturnPath(params),
       } : null}

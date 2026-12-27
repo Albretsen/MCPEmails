@@ -67,7 +67,7 @@ import { yahooOAuthEnabled } from '@/lib/auth/yahoo-oauth-flag.mjs';
 import { ConnectStart, hasMouse } from './ConnectStart';
 import { connectIntentStorage } from '@/lib/connect/intent-carry.mjs';
 import { clearConnectResume, rememberConnectResume, resumeReasonFor } from '@/lib/connect/resume';
-import { kindForCard, sameServersHint } from '@/lib/connect/start';
+import { kindForCard, sameServersHint, startFor } from '@/lib/connect/start';
 import { detectFromAddress, funnelProviderForKind, isCompleteAddress, kindFromProviderSlug } from '@/lib/onboarding/inbox-detect';
 import { CONNECTION_ADDRESSES_PATH } from '@/lib/email/outbound-addresses';
 
@@ -873,8 +873,10 @@ function ConnectAttempt({
   settled = false,
   // They asked for another mailbox than the one they had begun with.
   another = false,
-  // The signed-in account's own address, and the inboxes the dashboard shows.
+  // The signed-in account's own address, the workspace it is in, and the inboxes
+  // the dashboard shows.
   account = null,
+  workspace = null,
   inboxes = [],
   onClose,
   onConnect,
@@ -968,6 +970,7 @@ function ConnectAttempt({
     ? preselect
     : null;
   const seedForm = seed?.card === 'generic' ? (seed.form ?? null) : null;
+  const seedHosts = seed?.card === 'mailbox-org' ? prefillFromDomain('mailbox.org') : seedForm;
   const restoredSnapshot = restored?.snapshot ?? null;
   const [sharedMailbox, setSharedMailbox] = useState(false);
   const [sharedAddress, setSharedAddress] = useState(seed?.email ?? '');
@@ -992,26 +995,21 @@ function ConnectAttempt({
    * "re-enter my password". The type is changed on the inbox itself, under
    * Advanced > Connection type (ConnectionTypeEditor.jsx).
    */
-  const [connectionMode, setConnectionMode] = useState(reconnect?.connectionMode ?? restoredSnapshot?.connectionMode ?? seed?.connectionMode ?? 'both');
+  const [connectionMode, setConnectionMode] = useState(reconnect?.connectionMode ?? restoredSnapshot?.connectionMode ?? 'both');
   // Connection route (lib/email/relay-mode.ts): 'auto', 'direct' or 'relay'.
   // Sent only when not 'auto'; a reconnect keeps the stored route and shows it.
   const [relayMode, setRelayMode] = useState(reconnect?.relayMode ?? restoredSnapshot?.relayMode ?? 'auto');
-  const defaultForm = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
+  const [form, setForm] = useState(() => restoredSnapshot ? { ...restoredSnapshot.form, password: '' } : ({
     email: reconnect?.address ?? seed?.email ?? '',
     username: reconnect?.username ?? '',
     password: '',
-    imapHost: reconnect?.imapHost ?? seedForm?.imapHost ?? '',
-    imapPort: reconnect?.imapPort ?? seedForm?.imapPort ?? GENERIC_IMAP_DEFAULTS.imapPort,
-    smtpHost: reconnect?.smtpHost ?? seedForm?.smtpHost ?? '',
-    smtpPort: reconnect?.smtpPort ?? seedForm?.smtpPort ?? GENERIC_IMAP_DEFAULTS.smtpPort,
-    imapSecurity: reconnect?.imapSecurity ?? seedForm?.imapSecurity ?? (reconnect?.imapPort === 143 ? 'starttls' : 'tls'),
-    smtpSecurity: reconnect?.smtpSecurity ?? seedForm?.smtpSecurity ?? (reconnect?.smtpPort === 587 ? 'starttls' : 'tls'),
+    imapHost: reconnect?.imapHost ?? seedHosts?.imapHost ?? '',
+    imapPort: reconnect?.imapPort ?? seedHosts?.imapPort ?? GENERIC_IMAP_DEFAULTS.imapPort,
+    smtpHost: reconnect?.smtpHost ?? seedHosts?.smtpHost ?? '',
+    smtpPort: reconnect?.smtpPort ?? seedHosts?.smtpPort ?? GENERIC_IMAP_DEFAULTS.smtpPort,
+    imapSecurity: reconnect?.imapSecurity ?? seedHosts?.imapSecurity ?? (reconnect?.imapPort === 143 ? 'starttls' : 'tls'),
+    smtpSecurity: reconnect?.smtpSecurity ?? seedHosts?.smtpSecurity ?? (reconnect?.smtpPort === 587 ? 'starttls' : 'tls'),
   }));
-  // Keep credentials and hosts isolated when going back and choosing another card.
-  const mailboxOrgForm = useState(() => ({
-    ...prefillFromDomain('mailbox.org'), email: seed?.email ?? '', username: '', password: '',
-  }));
-  const [form, setForm] = isMailboxOrg ? mailboxOrgForm : defaultForm;
   /**
    * Zoho's data center and account class, recovered from the stored host on a
    * reconnect.
@@ -1220,7 +1218,7 @@ function ConnectAttempt({
     // A receive-only or send-only inbox opens it too: the connection type is
     // in the panel, and it is the reason half the form is missing. So does a
     // host whose mailboxes have a login name of their own: its field is there.
-    const partial = ['imap', 'smtp'].includes(reconnect?.connectionMode ?? seed?.connectionMode);
+    const partial = ['imap', 'smtp'].includes(reconnect?.connectionMode);
     return (
       seed?.ownLogin === true ||
       imapSecurity !== 'tls' ||
@@ -1474,7 +1472,7 @@ function ConnectAttempt({
    * form for good. Hosts the user typed, or a landing page brought, stay.
    */
   const discoveredHostsRef = useRef(
-    seedForm && (seed.email || SERVERS_FOLLOW_ADDRESS.has(seed.slug)) ? { imapHost: seedForm.imapHost, smtpHost: seedForm.smtpHost } : null
+    seedHosts && (seed.email || SERVERS_FOLLOW_ADDRESS.has(seed.slug)) ? { imapHost: seedHosts.imapHost, smtpHost: seedHosts.smtpHost } : null
   );
 
   /**
@@ -1621,6 +1619,59 @@ function ConnectAttempt({
   };
 
   /**
+   * What this step was chosen by. An address chose it: then another address
+   * chooses again. They picked it themselves (a button, a landing page, "enter
+   * the servers yourself"): then it stays for a domain nobody knows, which can
+   * sit with any provider, but not for an address that is another provider's.
+   */
+  const pickedRef = useRef(restoredSnapshot?.picked ?? (!seed?.email || seed.picked === true));
+  const stepDomainRef = useRef(emailDomain(form.email));
+
+  /**
+   * Move to the step of the address in the field, or stay. True when it moved.
+   * Without this, me@gmail.com corrected to me@firm.example on the Gmail step
+   * sent that mailbox's password to Google.
+   */
+  const followAddress = (email) => {
+    const domain = emailDomain(email.trim());
+    if (isReconnect || submitting || !isCompleteAddress(email) || domain === stepDomainRef.current) return false;
+    const known = detectFromAddress(email);
+    if (pickedRef.current && (isGeneric || !known)) return false;
+    const next = startFor(email, known);
+    // No password step to move to: the notice under the address has the button.
+    if (next.card === 'outlook') return false;
+    stepDomainRef.current = domain;
+    if (next.zoho) {
+      setZohoRegion(next.zoho.region);
+      setZohoAccountType(next.zoho.accountType);
+    }
+    if (next.yandexAccountType) setYandexAccountType(next.yandexAccountType);
+    // The IMAP form finds mailbox.org's servers by the address.
+    const card = next.card === 'mailbox-org' ? 'generic' : next.card;
+    if (card === selectedCard) return false;
+    pickedRef.current = false;
+    setSelectedCard(card);
+    showError(null);
+    return true;
+  };
+
+  /** The address stands still, or they left the field. */
+  const settleAddress = (email) => {
+    if (!followAddress(email)) detectMailSettings(email);
+  };
+
+  /**
+   * Connect, before the address has stood still. True when the form was for the
+   * address before: the step has moved, or the servers found for it are gone.
+   */
+  const wasForAnother = (email) => {
+    if (followAddress(email)) return true;
+    const found = discoveredHostsRef.current;
+    if (found) detectMailSettings(email);
+    return discoveredHostsRef.current !== found;
+  };
+
+  /**
    * Run detection while the user is still typing, not only when they leave the
    * field.
    *
@@ -1632,23 +1683,28 @@ function ConnectAttempt({
    * would match half-typed domains, and on the network path it would be a DNS
    * query per keystroke. `detectMailSettings` also remembers the last domain it
    * ran for, so the blur handler and this timer cannot produce two lookups for
-   * the same address. AOL does not wait: its address alone has just changed the
-   * Yahoo form into this one, and half a second of it empty reads as a mistake.
+   * the same address.
    */
   useEffect(() => {
-    if (!isGeneric || isReconnect || step !== 2) return undefined;
+    if (isReconnect || step !== 2) return undefined;
     const email = form.email;
-    const timer = setTimeout(() => detectMailSettings(email), detectFromAddress(email)?.kind === 'aol' ? 0 : 500);
+    const timer = setTimeout(() => settleAddress(email), 500);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [form.email, isGeneric, isReconnect, step]);
+  }, [form.email, selectedCard, isReconnect, step]);
+  // A form that has just taken the place of another one does not wait: half a
+  // second of it empty reads as a mistake.
+  useEffect(() => {
+    if (step === 2) detectMailSettings(form.email);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedCard]);
 
   /**
    * Keep which mailbox this is about, so the first screen can offer it again
    * when they come back (lib/connect/resume.ts). The address and the kind of
    * provider, in this browser only, until it connects.
    */
-  const rememberMailbox = (address, reason) => rememberConnectResume(connectIntentStorage(), account, {
+  const rememberMailbox = (address, reason) => rememberConnectResume(connectIntentStorage(), { account, workspace }, {
     address, kind: kindForCard(selectedCard, address), reason,
   });
   useEffect(() => {
@@ -2043,6 +2099,7 @@ function ConnectAttempt({
    */
   const handleAppPasswordSubmit = async (overrides) => {
     const submitMode = typeof overrides?.mode === 'string' ? overrides.mode : connectionMode;
+    if (wasForAnother(form.email)) return;
     showError(null);
 
     const email = form.email.trim().toLowerCase();
@@ -2220,6 +2277,7 @@ function ConnectAttempt({
           zohoAccountType,
           yandexLogin,
           yandexAccountType,
+          picked: pickedRef.current,
         };
     if (snapshot) {
       checkMemory.pending = { snapshot, startedAt };
@@ -3052,8 +3110,8 @@ function ConnectAttempt({
                   value={form.email}
                   onChange={e => {
                     const email = e.target.value;
-                    // The Yahoo button stands for AOL too, which has servers of its own.
-                    if (provider === 'yahoo' && detectFromAddress(email)?.kind === 'aol') setSelectedCard('generic');
+                    // A domain nobody knows can be half of one, and waits.
+                    if (detectFromAddress(email)) followAddress(email);
                     setForm(prev => ({ ...prev, email }));
                   }}
                   // On blur rather than on change: reacting mid-typing would
@@ -3062,7 +3120,7 @@ function ConnectAttempt({
                   // Blur runs it as well as the debounce below, because a
                   // user who types fast and tabs immediately should not have to
                   // wait out a timer that the tab just made pointless.
-                  onBlur={e => detectMailSettings(e.target.value)}
+                  onBlur={e => settleAddress(e.target.value)}
                   // The mailbox being connected, not an account on this site.
                   // See NOT_A_LOGIN_FIELD: `autoComplete="email"` here, beside a
                   // current-password field, is what asked the browser to offer
@@ -3656,6 +3714,7 @@ function ConnectAttempt({
             tr={tr}
             locale={appLocale}
             account={account}
+            workspace={workspace}
             inboxes={inboxes}
             address={form.email}
             another={another}

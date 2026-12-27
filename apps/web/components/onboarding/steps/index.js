@@ -40,6 +40,8 @@
  *   returnTo        optional, InboxStep only: the /authorize URL a Microsoft
  *                   sign-in returns to when the step runs inside OAuth consent
  *                   (components/auth/AuthorizeInboxStep.jsx); null on /onboarding
+ *   workspaceId     optional, InboxStep only: for the consent page, which starts
+ *                   without a `status`
  *
  * Panels must not import from components/dashboard/*: /onboarding has its own
  * JS budget (under 170 KB brotli first load, plan A9). Strings go in the

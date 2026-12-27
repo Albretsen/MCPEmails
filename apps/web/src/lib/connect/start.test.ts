@@ -21,7 +21,7 @@ const found = (over: Partial<InboxDetection> = {}): InboxDetection => ({
 });
 
 const inbox = (over: Partial<ConnectedInbox> = {}): ConnectedInbox => ({
-  address: 'post@firm.example', provider: 'imap', service: 'generic', status: 'active', connectionMode: 'both',
+  address: 'post@firm.example', provider: 'imap', service: 'generic', status: 'active',
   imapHost: 'mail.firm.example', imapPort: 993, imapSecurity: 'tls', smtpHost: 'send.firm.example', smtpPort: 587, smtpSecurity: 'starttls',
   ...over,
 });
@@ -75,8 +75,10 @@ test('iCloud and Yahoo on an own domain keep the form that has a login name', ()
 });
 
 test('Zoho: the region comes from the address or its servers, the account type from the domain', () => {
-  assert.deepEqual(known('me@zoho.eu').zoho, { region: 'eu', accountType: 'personal' });
-  assert.equal(known('me@zoho.com').zoho?.accountType, 'personal');
+  for (const [domain, region] of [
+    ['zoho.com', 'com'], ['zohomail.com', 'com'], ['zoho.eu', 'eu'], ['zohomail.eu', 'eu'], ['zohomail.in', 'in'],
+    ['zohomail.com.au', 'com.au'], ['zohomail.jp', 'jp'], ['zohomailcloud.ca', 'ca'],
+  ]) assert.deepEqual(known(`me@${domain}`).zoho, { region, accountType: 'personal' }, domain);
   const own = startFor('me@firm.example', found({ kind: 'zoho', settings: { ...found().settings!, imapHost: 'imappro.zoho.eu' } }));
   assert.deepEqual(own.zoho, { region: 'eu', accountType: 'organization' });
 });
@@ -94,6 +96,13 @@ test('a button takes the typed address along only when it can be that provider\'
   assert.equal(startForCard('gmail', 'me@firm.example').email, 'me@firm.example');
   assert.equal(startForCard('gmail', 'me@gmail.com').email, 'me@gmail.com');
   assert.deepEqual([startForCard('gmail', 'me@yahoo.com').card, startForCard('gmail', 'me@yahoo.com').email], ['gmail', '']);
+});
+
+test('who chose the step: they did, unless the address names the provider', () => {
+  assert.equal(startForCard('gmail', 'me@firm.example').picked, true);
+  assert.equal(startByHand('me@firm.example').picked, true);
+  assert.equal(startForCard('gmail', 'me@gmail.com').picked, undefined);
+  assert.equal(startFor('me@firm.example', found()).picked, undefined);
 });
 
 test('a button for several services lets the address pick the servers', () => {
@@ -132,10 +141,11 @@ test('another address on the domain: the same provider when it has a step', () =
   assert.deepEqual(startLike('a@firm.example', inbox({ service: 'zoho', imapHost: 'imappro.zoho.eu' }))?.zoho, { region: 'eu', accountType: 'organization' });
 });
 
-test('a mailbox with one half gives that half, and one with no servers gives nothing', () => {
-  const receive = startLike('a@firm.example', inbox({ connectionMode: 'imap', smtpHost: null }));
-  assert.deepEqual([receive?.connectionMode, receive?.form?.smtpHost], ['imap', '']);
-  assert.equal(startLike('a@firm.example', inbox({ imapHost: null })), null);
+test('only a mailbox that both sends and receives is copied', () => {
+  for (const half of [{ smtpHost: null }, { imapHost: null }]) {
+    assert.equal(startLike('a@firm.example', inbox(half)), null, JSON.stringify(half));
+    assert.equal(mailboxToCopy([inbox({ address: 'whole@firm.example' }), inbox(half)], 'firm.example')?.address, 'whole@firm.example');
+  }
   assert.equal(startLike('a@firm.example', { address: 'post@firm.example' }), null, 'connected a moment ago');
 });
 

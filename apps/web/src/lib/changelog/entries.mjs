@@ -45,6 +45,26 @@ export const ENTRIES = [
   {
     date: '2026-12-27',
     kind: 'fixed',
+    title: 'Saved drafts are shown in the chat where there is no draft card',
+    body:
+      'In assistants that do not show the editable draft card, such as Muse, Kimi and Perplexity, the assistant now shows you the recipients, the subject and the full text of a draft it saves, in the chat. Before, it could point you to a card that was not there, so you did not see what had been saved.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Signing out closes the dashboard in every tab',
+    body: 'After you sign out, the Back button and any other open dashboard tab now take you to the sign-in page. Before, they could still show the dashboard, although you were signed out and nothing in it worked.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Busy NetEase business mailboxes stay connected',
+    body:
+      'When NetEase business mail turns away sign-ins because many requests arrive at once, MCPEmails now waits and tries again. Before, those requests failed and the inbox could be shown as needing to be reconnected although its password was right.',
+  },
+  {
+    date: '2026-12-27',
+    kind: 'fixed',
     title: 'Yahoo Mail addresses from Taiwan, Hong Kong and more of Asia are recognised',
     body:
       "The email settings lookup now recognises Yahoo Mail addresses from Taiwan, Hong Kong, Singapore and other countries in Asia, shows Yahoo's servers and says that Yahoo needs an app password. Before, it found no settings for an address such as name@yahoo.com.tw.",
