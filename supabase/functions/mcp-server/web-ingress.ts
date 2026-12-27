@@ -11,7 +11,7 @@
  *
  *   1. Auth discovery. A request with no credential gets the old route's 401
  *      body, and every 401 carries the WWW-Authenticate challenge pointing at
- *      the mcpemails.com protected resource metadata with `scope="read:email"`.
+ *      the mcpemails.com protected resource metadata.
  *      MCP clients (Claude, ChatGPT, Cursor, Codex) start OAuth from it. A
  *      challenge the server set itself (the 403 scope step-up) wins.
  *   2. Legacy `?key=` / `?api_key=` credentials become a Bearer header. The
@@ -87,11 +87,6 @@ const PASSED_THROUGH_HEADERS = [
   "X-Accel-Buffering",
 ];
 
-/** The scope a first-time connection consents to. See the long note that
- * lived on FIRST_CONSENT_SCOPE in the removed apps/web route: every read-only
- * tool resolves to `read:email`; everything else is reached by step-up. */
-export const FIRST_CONSENT_SCOPE = "read:email";
-
 export const SSE_UPGRADE_AFTER_MS = 90_000;
 export const HEARTBEAT_MS = 15_000;
 /** Under Vercel's 120 s first-byte limit, with room for the Supabase gateway
@@ -132,10 +127,9 @@ export function isWebIngress(req: Request): boolean {
  * error param (RFC 6750 section 3.1).
  */
 export function discoveryChallenge(appUrl: string, invalidToken = false): string {
-  return `Bearer realm="MCPEmails", ` +
-    (invalidToken ? `error="invalid_token", ` : "") +
-    `resource_metadata="${appUrl}/.well-known/oauth-protected-resource", ` +
-    `scope="${FIRST_CONSENT_SCOPE}"`;
+  // Some clients parse only a single resource_metadata parameter on discovery.
+  const metadata = `resource_metadata="${appUrl}/.well-known/oauth-protected-resource"`;
+  return invalidToken ? `Bearer error="invalid_token", ${metadata}` : `Bearer ${metadata}`;
 }
 
 export interface WebIngressOptions {

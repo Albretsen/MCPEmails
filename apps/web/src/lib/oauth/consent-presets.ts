@@ -12,10 +12,10 @@
 //
 // Both halves of that stopped being true on 2026-09-09:
 //
-//   1. /api/mcp (mcp-server/web-ingress.ts since 2026-10-20) answers an unauthenticated call with
+//   1. /api/mcp (mcp-server/web-ingress.ts since 2026-10-20) originally answered with
 //      WWW-Authenticate scope="read:email" alone instead of all nine scopes, so
-//      the authorize request claude.ai actually sends is `scope=read:email`.
-//      Verified on the wire against real claude.ai.
+//      claude.ai sent `scope=read:email`. As of 2026-12-27 discovery gives
+//      only the metadata URL. Clients choose their own initial scopes.
 //   2. supabase/functions/mcp-server/scope-challenge.ts answers a call that
 //      needs a scope the token lacks with HTTP 403 and
 //      error="insufficient_scope", so a client can step up, re-consent for that

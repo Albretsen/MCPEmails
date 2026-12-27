@@ -34,6 +34,8 @@ import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import * as mcpAuthorizationServer from '../api/mcp/.well-known/oauth-authorization-server/route.ts';
+import * as mcpProtectedResource from '../api/mcp/.well-known/oauth-protected-resource/route.ts';
 import * as authorizationServer from './oauth-authorization-server/route.ts';
 import * as protectedResource from './oauth-protected-resource/route.ts';
 import * as openIdConfiguration from './openid-configuration/route.ts';
@@ -225,6 +227,16 @@ for (const document of DOCUMENTS) {
     assert.equal(await response.text(), '');
   });
 }
+
+test('MCP-relative discovery serves the root documents and preflights directly', () => {
+  for (const [alias, root] of [
+    [mcpAuthorizationServer, authorizationServer],
+    [mcpProtectedResource, protectedResource],
+  ]) {
+    assert.equal(alias.GET, root.GET);
+    assert.equal(alias.OPTIONS, root.OPTIONS);
+  }
+});
 
 test('the path-suffixed protected-resource route is the root route, re-exported', () => {
   // RFC 9728 lets a client ask for /.well-known/oauth-protected-resource/<path>.

@@ -27,7 +27,7 @@ Deno.test("a dashboard key keeps its plain hash, the main challenge, the query c
   assertStringIncludes(JSON.stringify(list.calls.map((c) => String(c.query))), hash);
   assert(list.body.result.tools.some((tool: { name: string }) => tool.name === "automation"));
   const none = await run(world(), rpc("tools/list", {}, { token: null, url: WEB }));
-  assertStringIncludes(none.headers["www-authenticate"], `/.well-known/oauth-protected-resource", scope="read:email"`);
+  assertEquals(none.headers["www-authenticate"], 'Bearer resource_metadata="https://mcpemails.com/.well-known/oauth-protected-resource"');
   assertEquals((await run(world(), rpc("prompts/list"))).status, 200);
   const init = await run(world(), rpc("initialize", { protocolVersion: "2025-11-25", capabilities: {} }));
   assertEquals(init.body.result.serverInfo.name, "mcpemails");

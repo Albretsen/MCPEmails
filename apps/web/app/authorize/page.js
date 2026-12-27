@@ -252,12 +252,9 @@ export default async function AuthorizePage({ searchParams }) {
   // selectable); it decides which card the screen OPENS on, and it feeds the
   // "previously approved" hint below.
   //
-  // Since 2026-09-09 the /api/mcp challenge (now mcp-server/web-ingress.ts) asks for
-  // `read:email` alone rather than all nine scopes, so this is now a real
-  // signal for the clients that send one: claude.ai's authorize request arrives
-  // as `scope=read:email`, verified on the wire. The default-selection rule is
-  // in lib/oauth/consent-presets.ts, which also explains why a request with no
-  // `scope` param at all keeps the older, wider default.
+  // The initial /api/mcp challenge points to metadata without suggesting a
+  // scope. Use the client's request here. See lib/oauth/consent-presets.ts
+  // for the default when the client omits scope.
   let clientRequestedScopes = rawScope
     .split(/[\s,]+/)
     .filter(Boolean)

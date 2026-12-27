@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-27',
+    kind: 'fixed',
+    title: 'Sign-in discovery for more MCP clients',
+    body: 'Some clients stopped before opening the sign-in page because they looked for OAuth settings under the MCP endpoint. They can now find the same settings there and at the site root.',
+  },
+  {
+    date: '2026-12-27',
     kind: 'added',
     title: 'Sign the standard Data Processing Agreement online',
     body: 'Sign in with a verified email, review the agreement and sign for your organization. Albretsen AS countersigns automatically. Download the PDF immediately or return to the signing page for another copy.',
