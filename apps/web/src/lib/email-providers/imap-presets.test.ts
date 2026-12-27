@@ -142,7 +142,7 @@ test('a Zoho address domain or mail record names its data center', () => {
     ['smtpin.zoho.in', 'imap.zoho.in'], ['mx.zoho.com.au', 'imap.zoho.com.au'], ['zohomail.jp', 'imap.zoho.jp'], ['mx.zohocloud.ca', 'imap.zohocloud.ca'],
   ]) assert.equal(zohoHostsByName(name)?.imapHost, imapHost, name);
   // One we have no servers for, and names that only look like Zoho's.
-  for (const name of ['mx.zoho.sa', 'notzoho.eu', 'zoho.eu.example', 'zoho-mail.eu', '']) assert.equal(zohoHostsByName(name), null, name);
+  for (const name of ['mx.zoho.sa', 'notzoho.eu', 'zoho.eu.example', 'zoho-mail.eu', 'zohomailmail.eu', 'zohocloudmail.ca', '']) assert.equal(zohoHostsByName(name), null, name);
 });
 
 test('stored hosts are matched case-insensitively and whitespace-tolerantly', () => {

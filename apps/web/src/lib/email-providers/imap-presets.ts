@@ -275,8 +275,12 @@ export function zohoSettingsFromHost(
  * smtpin.zoho.in, mx.zohocloud.ca). An account can sign in only at its own.
  */
 export function zohoHostsByName(name: string): { imapHost: string; smtpHost: string } | null {
-  const ending = /(?:^|\.)zoho(?:mail|cloud)*\.(.+)$/.exec(name)?.[1];
-  const region = ZOHO_REGIONS.find((r) => r.value === ending);
+  const region = ZOHO_REGIONS.find(({ value }) =>
+    ['zoho', 'zohomail', 'zohocloud'].some(label => {
+      const domain = label + '.' + value;
+      return name === domain || name.endsWith('.' + domain);
+    })
+  );
   return region ? zohoHosts(region.value) : null;
 }
 
