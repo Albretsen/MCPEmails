@@ -5,7 +5,7 @@ SELECT plan(9);
 SELECT is(
   (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosrc LIKE '%"x-region":"eu-central-1"%'),
-  10::bigint, 'all ten Edge Function dispatchers include the region policy');
+  11::bigint, 'all eleven Edge Function dispatchers include the region policy');
 SELECT is(
   (SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE n.nspname = 'public' AND p.prosrc LIKE '%public._functions_base_url()%'

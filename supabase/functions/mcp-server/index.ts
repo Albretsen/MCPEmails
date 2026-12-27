@@ -641,7 +641,11 @@ import {
   recipientRuleUnavailableText,
   recipientsOutsideDomains,
 } from "./recipient-domain-rule.ts";
-import { resolveAppUrl } from "./app-env.ts";
+import { resolveAppEnv, resolveAppUrl } from "./app-env.ts";
+import { STAGING_ORIGIN } from "./staging-region.ts";
+import { dispatchEmailWatches, runEmailWatch, type ScanResult, type Watch, WatchError, type WatchItem, watchPermitted } from "./email-watch.ts";
+import { initialImapWatchCursor, isImapWatchCursorCurrent, scanEmailWatch, scanImapEmailWatch } from "./email-watch-scan.ts";
+import { watchSpec, watchTools, watchWrite } from "./email-watch-tools.ts";
 import {
   addressList,
   type BrakeDb,
@@ -761,6 +765,8 @@ import {
   USAGE_LIMIT_SUPPORT_EMAIL,
   shortChatGptRefusal,
 } from "./usage-limit-message.ts";
+import { firstCapMessage } from "./first-cap-message.ts";
+import { firstCapArm, type FirstCapIo } from "./first-cap-experiment.ts";
 import {
   CLOSED_PRO_GATE,
   decideProFeatureAccess,
@@ -1582,6 +1588,11 @@ function newsletterHost(key: ApiKeyRow, openAiOAuth: boolean): NewsletterHost {
  * when APP_ENV is not production: a missing one throws here, at boot (app-env.ts).
  */
 const APP_URL = resolveAppUrl({ APP_ENV: Deno.env.get("APP_ENV"), APP_URL: Deno.env.get("APP_URL") });
+
+const watchPilot = resolveAppEnv(Deno.env.get("APP_ENV")) === "staging" && APP_URL === STAGING_ORIGIN;
+function emailWatchEnabled(): boolean {
+  return watchPilot && !onInboxSurface();
+}
 
 /**
  * Build the URL the user should open to reconnect a broken inbox.
@@ -5264,6 +5275,7 @@ type CapAudit = {
   phase: "free_cap";
   client: "chatgpt" | "codex" | "unknown" | "other";
   arm: "control" | "short" | null;
+  first_cap_arm?: "control" | "resume";
 };
 
 interface ActionLimitCheck {
@@ -5298,21 +5310,15 @@ function usageLimitResult(
   showAnnualSavings = false,
   short = false,
   price: PersonalPrice = PERSONAL_PRICE_USD,
+  resumeTool?: string,
 ): JsonRpcSuccessResponse {
   const { plan, usedActions, cap, periodEnd } = refusal;
   // The link rides only with the wording that prints it, and only for Free.
   const link = plan === "free" && wording === "checkout" ? checkout : null;
-  const baseText = buildUsageLimitText(
-    plan,
-    usedActions,
-    cap,
-    periodEnd,
-    APP_URL,
-    wording,
-    link ? { url: link.url, minutes: link.minutes } : null,
-    showAnnualSavings,
-    price,
-  );
+  const checkoutCopy = link ? { url: link.url, minutes: link.minutes } : null;
+  const baseText = resumeTool && plan === "free" && wording !== "directory"
+    ? firstCapMessage(resumeTool, usedActions, cap, periodEnd, APP_URL, checkoutCopy, showAnnualSavings, price)
+    : buildUsageLimitText(plan, usedActions, cap, periodEnd, APP_URL, wording, checkoutCopy, showAnnualSavings, price);
   return {
     jsonrpc: "2.0",
     id: requestId,
@@ -5502,9 +5508,21 @@ async function actionLimitResponse(
       const price = reservation.plan === "free" && wording !== "directory"
         ? await workspacePersonalPrice(workspaceId)
         : undefined;
+      // Keep the directory response and ChatGPT experiment isolated. Only a
+      // refused interactive call can enroll, never an unattended rule.
+      const firstArm = eligibleCap && wording !== "directory" && !INTROSPECTION_ONLY &&
+          !onInboxSurface() && !apiKey.directory_grant && !apiKey.credentialScopeUnavailable &&
+          !isOpenAiOAuthKeyName(apiKey.name) && Number.isFinite(Date.parse(reservation.periodEnd))
+        ? await firstCapArm(workspaceId, reservation.firstRefusalOfPeriod, firstCapIo)
+        : null;
       return {
-        capAudit: eligibleCap ? { phase: "free_cap", client, arm } : undefined,
-        response: usageLimitResult(requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short", price),
+        capAudit: eligibleCap
+          ? { phase: "free_cap", client, arm, ...(firstArm ? { first_cap_arm: firstArm } : {}) }
+          : undefined,
+        response: usageLimitResult(
+          requestId, reservation, wording, checkout, monthSummary, showAnnualSavings, arm === "short", price,
+          firstArm === "resume" ? toolName : undefined,
+        ),
         reservationId: null,
       };
     }
@@ -5550,6 +5568,28 @@ const checkoutLinkIo: CheckoutLinkIo = {
     if (error) throw new Error(`checkout_link_issue: ${error.message}`);
     const row = Array.isArray(data) ? data[0] : data;
     return (row ?? null) as { id: string; expires_at: string; reused: boolean } | null;
+  },
+};
+
+const firstCapIo: FirstCapIo = {
+  experiment: checkoutLinkIo.experiment,
+  async isFirstRefusal(workspaceId) {
+    const hits = await supabase.from("usage_limit_events").select("id")
+      .eq("workspace_id", workspaceId).eq("effective_plan", "free")
+      .eq("cap", 150).eq("limit_kind", "actions").limit(2);
+    return !hits.error && hits.data?.length === 1;
+  },
+  async prior(key, subjectId) {
+    const prior = await supabase.from("experiment_assignments").select("variant_id")
+      .eq("experiment_key", key).eq("subject_id", subjectId).maybeSingle();
+    return prior.error ? null : prior.data?.variant_id ?? null;
+  },
+  async assign(key, subjectId, variantId) {
+    const { data, error } = await supabase.rpc("experiment_assign", {
+      p_key: key, p_subject_id: subjectId, p_variant_id: variantId,
+    });
+    if (error || typeof data !== "string" || !data) throw new Error("First cap assignment unavailable");
+    return data;
   },
 };
 
@@ -6276,6 +6316,7 @@ interface ToolDefinition {
  * it holds the tool's `requiredScope` OR any of its optional `altScopes`.
  */
 function isToolAuthorized(tool: ToolDefinition, scopes: string[]): boolean {
+  if (watchWrite(tool.name) && !scopes.includes("read:email")) return false;
   if (scopes.includes(tool.requiredScope)) return true;
   if (tool.altScopes) {
     for (const alt of tool.altScopes) {
@@ -6382,10 +6423,10 @@ function toolsForListing(apiKey: ApiKeyRow, perOperation = false): ToolDefinitio
     // A single reachable action is insufficient for mixed-scope tools:
     // snooze is allowed, but cancelling it requires manage:automations.
     // Contact lookup can read correspondents using read:email alone.
-    return advertised.filter((tool) =>
+    return advertised.filter((tool) => tool.name !== "email_watch_list" && (
       allowed.includes(tool.requiredScope) ||
       (tool.name === "contact_search" && isToolAuthorized(tool, ["read:email"]))
-    ).map((tool) => ({
+    )).map((tool) => ({
       ...tool,
       ...(tool.name === "contact_search" ? { securityScopes: ["read:email"] } : {}),
       description: directoryDescriptions[tool.name] ?? tool.description,
@@ -7198,6 +7239,7 @@ const LEGACY_TOOLS: ToolDefinition[] = [
     },
   },
 
+  ...(emailWatchEnabled() ? watchTools(INBOX_ID_PROPERTY, INBOX_PROPERTY) : []),
   {
     name: "inbox_memory",
     title: "View Inbox Review and Shortcuts",
@@ -10828,6 +10870,7 @@ interface ConsolidatedSpec {
 }
 
 const CONSOLIDATED_SPECS: Record<string, ConsolidatedSpec> = {
+  ...(emailWatchEnabled() ? { email_watch: watchSpec } : {}),
   email_read: {
     title: "Read Email",
     description:
@@ -11959,6 +12002,10 @@ const TOOL_REGISTRY: ToolDefinition[] = [
   buildConsolidatedTool("draft", CONSOLIDATED_SPECS.draft),
   LEGACY_BY_NAME.get("schedule_list")!,
   buildConsolidatedTool("schedule", CONSOLIDATED_SPECS.schedule),
+  ...(emailWatchEnabled() ? [
+    LEGACY_BY_NAME.get("email_watch_list")!,
+    buildConsolidatedTool("email_watch", watchSpec),
+  ] : []),
   // Pro (reminders): listed only once the Pro features are visible to the
   // workspace; hideProFeaturesFromListing drops both before then.
   LEGACY_BY_NAME.get("inbox_memory")!,
@@ -19095,6 +19142,133 @@ async function handleDownloadLink(req: Request, id: string | null): Promise<Resp
   });
 }
 
+async function watchInbox(args: Record<string, unknown>, key: ApiKeyRow): Promise<InboxRow> {
+  const resolution = await resolveInboxArg(args, key);
+  if (!resolution.ok) {
+    if (resolution.reason === "ambiguous") throw new WatchError("inbox_ambiguous", "Choose one inbox from inbox_list.");
+    if (resolution.reason === "needs_reconnect") throw new WatchError("inbox_needs_reconnect", "Reconnect this inbox before checking the watch.");
+    throw new WatchError("inbox_not_found", "Choose one connected inbox this key can read.");
+  }
+  const row = resolution.inbox;
+  if (row.workspace_id !== key.workspace_id || !watchPermitted(key, false, row.id) ||
+      (isImapInbox(row) && !imapConfigured(row))) {
+    throw new WatchError("inbox_not_found", "Choose one connected inbox this key can read.");
+  }
+  return row;
+}
+
+async function watchDelivery(w: Watch, items: WatchItem[], extract: boolean, key: ApiKeyRow) {
+  const inbox = await watchInbox({ inbox_id: w.inbox_id }, key);
+  const session = imapSessionFor(inbox);
+  try {
+    if (session && !await isImapWatchCursorCurrent(w.cursor, await session.select("INBOX"))) {
+      throw new WatchError("watch_uidvalidity_changed", "The mailbox identifiers changed. Delete this watch and recreate it to collect new messages.");
+    }
+    const results: Record<string, unknown>[] = [];
+    for (const item of items) {
+      const ref = { item_id: item.id, message_id: item.message_id };
+      let message: ReadEmailResult;
+      try {
+        message = await readOneMessage(inbox, item.message_id, {
+          include_html: false, include_attachments: false, mark_as_read: false,
+          imap_session: session ?? undefined,
+          body_window: { offset: 0, html_offset: 0, max_chars: 1, recovery: () => "" },
+        });
+      } catch (err) {
+        if (err instanceof Error && err.message === "message_not_found") {
+          results.push({ ...ref, error: "message_not_found" });
+          continue;
+        }
+        throw new WatchError("watch_read_failed", "Could not read a queued message. Pending items are unchanged.");
+      }
+      const attachments = message.attachments.map(({ attachment_index, filename, mime_type, size_bytes }) =>
+        ({ attachment_index, filename, mime_type, size_bytes }));
+      const row: Record<string, unknown> = {
+        ...ref, subject: message.subject, from: message.from, date: message.date,
+        attachments: attachments.slice(0, 50), attachments_truncated: attachments.length > 50,
+      };
+      if (extract) {
+        const file = attachments.find(a =>
+          /\.(pdf|txt|csv|tsv|md|html?|xml|json|rtf|docx?|xlsx|pptx|odt|ods|odp|epub|eml|msg|ics|vcf|zip|tar|gz|tgz)$/i.test(a.filename) ||
+          /^(text\/|application\/pdf$)/i.test(a.mime_type)
+        );
+        if (file) {
+          const outcome = await executeExtractAttachment({
+            inbox_id: inbox.id, message_id: item.message_id, attachment_index: file.attachment_index,
+          }, key);
+          row.attachment_index = file.attachment_index;
+          const extraction = outcome.result.structuredContent?.extraction as Record<string, unknown> | undefined;
+          if (outcome.logStatus === "success" && extraction) {
+            const text = typeof extraction.text === "string" ? extraction.text : "";
+            row.extraction = {
+              outcome: extraction.outcome, text: text.slice(0, 8000),
+              truncated: !!extraction.truncated || text.length > 8000, untrusted_content: true,
+            };
+          } else row.extraction = { outcome: "failed" };
+        } else row.extraction = { outcome: "no_supported_document" };
+      }
+      results.push(row);
+    }
+    return results;
+  } finally {
+    await session?.close();
+  }
+}
+
+async function executeEmailWatch(tool: string, rawArgs: unknown, key: ApiKeyRow): Promise<ExecutorOutcome> {
+  try {
+    const payload = await runEmailWatch(supabase, key, tool, rawArgs, {
+      async start(args) {
+        const inbox = await watchInbox(args, key);
+        const session = imapSessionFor(inbox);
+        try {
+          const cursor = session ? await initialImapWatchCursor(await session.select("INBOX")) : {};
+          return { inbox_id: inbox.id, cursor };
+        } finally {
+          await session?.close();
+        }
+      },
+      deliver: (w, items, extract) => watchDelivery(w, items, extract, key),
+    });
+    return { result: jsonOk(markUntrusted(payload)), logStatus: "success", logErrorCode: null };
+  } catch (err) {
+    const failure = err instanceof WatchError ? err :
+      new WatchError("watch_unavailable", "Could not check this inbox. Retry or check its connection.");
+    return {
+      result: { content: [{ type: "text", text: failure.message }], isError: true, _meta: { code: failure.code } },
+      logStatus: "error", logErrorCode: failure.code,
+    };
+  }
+}
+
+async function scanWatch(w: Watch): Promise<ScanResult> {
+  // Refresh permissions at every lease. The OAuth access token can expire
+  // while its refresh grant remains valid, just as for scheduled automations.
+  const actor = await triageStore.loadApiKey(w.api_key_id);
+  if (!actor || actor.deleted_at || actor.workspace_id !== w.workspace_id || !watchPermitted(actor, true, w.inbox_id)) {
+    return { ok: false, error: "watch_access_revoked" };
+  }
+  const grant = await triageStore.loadKeyGrant!(w.api_key_id);
+  if (grant ? !grant.live : actor.expires_at && !(Date.parse(actor.expires_at) > Date.now())) {
+    return { ok: false, error: "watch_access_revoked" };
+  }
+  const key = triageApiKeyAsApiKeyRow(actor);
+  try {
+    const inbox = await watchInbox({ inbox_id: w.inbox_id }, key);
+    const session = imapSessionFor(inbox);
+    if (session) {
+      try {
+        return await scanImapEmailWatch(w, await session.select("INBOX"));
+      } finally {
+        await session.close();
+      }
+    }
+    return await scanEmailWatch({ ...w, provider: inbox.provider }, args => executeSearchEmails(args, key, true));
+  } catch (err) {
+    return { ok: false, error: err instanceof WatchError ? err.code : "watch_scan_failed" };
+  }
+}
+
 // Resolve exactly one mailbox with the key's narrowed scope, then count only
 // that mailbox. Never expose a workspace-wide count to a restricted key.
 async function executeInvoiceStatus(rawArgs: unknown, apiKey: ApiKeyRow) {
@@ -25116,6 +25290,7 @@ async function searchGmailMessages(
   limit: number,
   offset: number,
   includeFolders: string[],
+  strictWatch = false,
 ): Promise<SearchEmailsResult> {
   const accessToken = await withFreshGmailToken(inbox);
 
@@ -25207,6 +25382,11 @@ async function searchGmailMessages(
 
   // Fetch message metadata in parallel.
   const metaResults = await gmailPageMetadata(accessToken, pageRefs, "summary", true);
+  // Interactive search has display fallbacks. A checkpoint must never
+  // advance on an incomplete provider response or a fabricated arrival date.
+  if (strictWatch && metaResults.some(msg => !msg.id || !msg.internalDate || !msg.payload)) {
+    throw new Error("watch_missing_metadata");
+  }
 
   const messages: SearchEmailSummary[] = metaResults.map((msg, i) => {
     const hdrs: Record<string, string> = {};
@@ -25304,6 +25484,7 @@ async function searchOutlookMessages(
   limit: number,
   offset: number,
   includeFolders: string[],
+  strictWatch = false,
 ): Promise<SearchEmailsResult> {
   const accessToken = await withFreshOutlookToken(inbox);
 
@@ -25443,6 +25624,9 @@ async function searchOutlookMessages(
     ),
   ]);
 
+  if (strictWatch && merged.page.some(({ message: msg }) =>
+    !msg.id || !msg.receivedDateTime || typeof msg.hasAttachments !== "boolean"
+  )) throw new Error("watch_missing_metadata");
   const messages: SearchEmailSummary[] = merged.page.map(({ folder, message: msg }) => ({
     id: immutableIds.get(msg.id) ?? msg.id,
     from: {
@@ -26002,6 +26186,7 @@ function noSearchCriterionError(tool: string): {
 async function executeSearchEmails(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
+  strictWatch = false,
 ): Promise<{
   result: { content: { type: string; text: string }[]; isError?: boolean };
   logStatus: "success" | "error";
@@ -26117,11 +26302,11 @@ async function executeSearchEmails(
     switch (inbox.provider) {
       case "gmail":
         runSearch = (folders) =>
-          searchGmailMessages(inbox, search, limit, offset, folders);
+          searchGmailMessages(inbox, search, limit, offset, folders, strictWatch);
         break;
       case "outlook":
         runSearch = (folders) =>
-          searchOutlookMessages(inbox, search, limit, offset, folders);
+          searchOutlookMessages(inbox, search, limit, offset, folders, strictWatch);
         break;
       case "imap":
         // needPreview is true here and only here: email_search DECLARES
@@ -39913,6 +40098,14 @@ async function runExecutor(
   if (dispatchName === "email_read_batch") return await executeReadEmails(rawArgs, apiKey);
   if (dispatchName === "email_attachment") return await executeReadAttachment(rawArgs, apiKey);
   if (dispatchName === "email_original") return await executeReadOriginal(rawArgs, apiKey);
+  if (dispatchName === "email_watch_list" || watchWrite(dispatchName)) {
+    // The in-process executor also has callers outside the MCP scope gate.
+    if (!emailWatchEnabled() || apiKey.directory_grant || apiKey.credentialScopeUnavailable || !apiKey.scopes.includes("read:email")) return null;
+    if (dispatchName === "email_watch_list") return await executeEmailWatch(dispatchName, rawArgs ?? {}, apiKey);
+    if (!apiKey.scopes.includes("manage:automations") || dispatchName === "email_watch") return null;
+    const action = dispatchName.slice("email_watch_".length);
+    return await executeEmailWatch("email_watch", { ...rawArgs as Record<string, unknown>, action }, apiKey);
+  }
   if (Object.hasOwn(MEMORY_OPERATIONS, dispatchName)) {
     return await executeInboxMemory(dispatchName, rawArgs, apiKey);
   }
@@ -40203,6 +40396,7 @@ async function handleToolsCall(
     (calendarAccessEnabled(apiKey) ? [...calendarTools, ...contactTools].find(t => t.name === toolName) : undefined) ??
     (mayUseNewsletters(apiKey) ? newsletterTools.find((t) => t.name === toolName) : undefined);
   if (onInboxSurface() && !isInboxTool(toolName)) tool = undefined;
+  if ((apiKey.directory_grant || apiKey.credentialScopeUnavailable) && (toolName === "email_watch_list" || watchWrite(toolName))) tool = undefined;
 
   // ── Pro feature gate (pro-features.ts) ───────────────────────────────────
   // Read only when this call touches a Pro tool or argument. Not visible: a
@@ -40657,7 +40851,7 @@ async function handleToolsCall(
   const ruleActionScope =
     dispatchName === "automation_create" || dispatchName === "automation_update"
       ? automationRuleActionScope(rawArgs)
-      : null;
+      : watchWrite(dispatchName) ? "read:email" : null;
   const ruleActionScopeMissing = ruleActionScope !== null &&
     !apiKey.scopes.includes(ruleActionScope);
   if (!scopeAuthorized || ruleActionScopeMissing) {
@@ -40695,7 +40889,9 @@ async function handleToolsCall(
       ? [ruleActionScope!]
       : [effectiveScope, ...(effectiveAltScopes ?? [])];
     const additionalScopes = !scopeAuthorized && ruleActionScopeMissing ? [ruleActionScope!] : [];
-    const ruleClause = additionalScopes.length > 0
+    const ruleClause = watchWrite(dispatchName)
+      ? " Managing a watch requires both manage:automations and read:email."
+      : additionalScopes.length > 0
       ? ` The rule action also needs the '${additionalScopes[0]}' scope.`
       : scopeAuthorized
       ? " (The automation runs as this key, so the key must hold the scope its rule action needs.)"
@@ -46970,6 +47166,20 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
       console.error("[dispatch] upload purge failed:", err instanceof Error ? err.message : err);
     }
     return handleScheduledDispatch();
+  }
+
+  if (reqUrl.pathname.endsWith("/email-watch-dispatch")) {
+    if (!emailWatchEnabled()) return new Response(null, { status: 404 });
+    if (req.method !== "POST") return new Response(null, { status: 405 });
+    const secret = Deno.env.get("DISPATCH_SECRET");
+    if (!secret || !timingSafeStringEqual(req.headers.get("x-dispatch-secret") ?? "", secret)) {
+      return new Response(null, { status: 401 });
+    }
+    return acknowledgeThenRun(
+      "email_watch_dispatch",
+      () => runGraphBackground(() => dispatchEmailWatches(supabase, scanWatch)),
+      () => console.error("[email-watch] dispatch failed"),
+    );
   }
 
   // ── Automations dispatcher route ──────────────────────────────────────────

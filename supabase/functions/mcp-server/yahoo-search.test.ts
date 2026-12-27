@@ -72,7 +72,7 @@ async function simulate(s: Scenario) {
   };
   if (s.stall) {
     globalThis.setTimeout = ((fn: () => void, ms?: number, ...args: unknown[]) =>
-      timer(fn, ms === 30_000 ? 300 : ms, ...args)) as typeof setTimeout;
+      Reflect.apply(timer, globalThis, [fn, ms === 30_000 ? 300 : ms, ...args])) as typeof setTimeout;
   }
   try {
     const inbox = await inboxRow("gmail", {

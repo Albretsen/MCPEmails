@@ -208,6 +208,7 @@ export type BillableActionReservation =
   /** Refused by the cap. Everything the refusal text and `_meta` need. */
   | {
     outcome: "refused";
+    firstRefusalOfPeriod: boolean;
     plan: string;
     usedActions: number;
     cap: number;
@@ -245,7 +246,7 @@ async function recordCapReached(
   allowance: ActionAllowanceRow,
   decision: MeterDecision,
   usedActions: number,
-): Promise<void> {
+): Promise<boolean> {
   const firstRefusalOfPeriod = await io.recordLimitEvent({
     workspaceId, plan: allowance.plan, usedActions, cap: decision.cap, periodStart: decision.periodStart,
   });
@@ -256,6 +257,7 @@ async function recordCapReached(
       payload: usagePayload(allowance, decision, usedActions),
     });
   }
+  return firstRefusalOfPeriod;
 }
 
 /**
@@ -328,9 +330,9 @@ export async function reserveBillableAction(
   }
 
   const usedActions = result?.used_actions ?? decision.cap;
-  await recordCapReached(io, workspaceId, allowance, decision, usedActions);
+  const firstRefusalOfPeriod = await recordCapReached(io, workspaceId, allowance, decision, usedActions);
   return {
-    outcome: "refused", plan: allowance.plan, usedActions, cap: decision.cap,
+    outcome: "refused", firstRefusalOfPeriod, plan: allowance.plan, usedActions, cap: decision.cap,
     periodStart: decision.periodStart, periodEnd: decision.periodEnd,
   };
 }
