@@ -42,6 +42,7 @@ import {
   securityForPort,
   normalizeAppPassword,
 } from '@/lib/email-providers/imap-presets';
+import { CODE_DOMAINS } from '@/lib/email-providers/authorization-code';
 import { ZOHO_DATA_CENTERS } from '@/lib/email-providers/zoho-oauth';
 // The server's port allowlist, imported rather than restated. It lives in its
 // own module because host-guard.ts, where the policy is enforced, depends on
@@ -109,9 +110,7 @@ const CLIENT_NAMES = {
  * T-Online is not here: its mail-program password is chosen by the user.
  */
 const GENERATED_TOKEN_PRESETS = new Set([
-  'aol', 'qq', 'mail-ru', 'infomaniak',
-  'netease-163', 'netease-126', 'netease-yeah', 'netease-vip-163', 'netease-vip-126', 'netease-188',
-  'sina', 'sina-cn', 'china-mobile-139',
+  'aol', 'mail-ru', 'infomaniak', ...Object.keys(CODE_DOMAINS),
 ]);
 
 /**

@@ -388,3 +388,16 @@ test('china: Microsoft 365 run by 21Vianet is not sent to the Microsoft sign-in'
   const none: InboxDetection = { kind: 'imap', label: null, source: 'none', settings: null, customDomain: true };
   assert.equal(withChinaMicrosoft(none, [{ exchange: 'mx.gongsi.no', priority: 0 }]), none);
 });
+
+test('read-only connections clean up codes for the actual server and preserve company passwords', () => {
+  const email = 'me@qq.com';
+  const detection = detectFromAddress(email)!;
+  const password = 'abcd\u00a0efgh ijkl\ufeffmnop';
+  const request = (imapHost: string) => connectRequestFor({ email, detection, password, readOnly: true, manual: { imapHost } });
+  for (const host of ['IMAP.QQ.COM', 'imap.vip.163.com', 'imap.vip.126.com', 'imap.188.com', 'imap.sina.com', 'imap.sina.cn']) {
+    assert.equal(request(host)?.body.appPassword, 'abcdefghijklmnop', host);
+  }
+  for (const host of ['imap.exmail.qq.com', 'imap.qiye.163.com', 'imap.qq.com.example', 'imap.example.org']) {
+    assert.equal(request(host)?.body.appPassword, password, host);
+  }
+});

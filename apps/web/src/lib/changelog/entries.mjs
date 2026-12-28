@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-28',
+    kind: 'fixed',
+    title: 'Pasting mailbox authorization codes',
+    body: 'Spaces copied with a QQ Mail, Foxmail, NetEase, Sina or 139 Mail authorization code could prevent a connection. You can now paste the code as displayed, and signup explains when to use it.',
+  },
+  {
     date: '2026-12-27',
     kind: 'fixed',
     title: 'Sign-in discovery for more MCP clients',
