@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "Gemini-appen + e-post",
     "titleLine1": "Koble e-posten din til Gemini-appen",
     "titleLine2": "med en egendefinert MCP-kobling",
-    "lead": "Ja, du kan koble e-posten din til Gemini-appen, gjennom en egendefinert MCP-kobling. Gemini kan allerede lese Gmail gjennom Googles egne apper, men Googles liste over tilkoblede apper har ingen for Outlook, Microsoft 365, Yahoo eller iCloud. MCPEmails legger til dem og alle IMAP-postkasser med én lenke på gemini.google.com og én innlogging. Googles hjelpeside oppgir egendefinerte koblinger for personlige Google-kontoer, 18 år eller eldre, med History slått på, og nevner USA og engelsk. Valget vises også for mange kontoer andre steder.",
+    "lead": "Gemini kan lese e-post i Gmail og, for enkelte brukere, i Apple Mail på Mac. Vil du koble til Outlook, Microsoft 365, Yahoo, iCloud eller IMAP direkte, legger du til MCPEmails som en egendefinert MCP-kobling på gemini.google.com. Googles hjelpeside oppgir egendefinerte koblinger for personlige Google-kontoer, 18 år eller eldre, med History slått på, og nevner USA og engelsk. Valget vises også for mange kontoer andre steder.",
     "meta0": "1 innboks gratis, for alltid",
     "meta1": "OAuth, ingen API-nøkkel nødvendig",
     "meta2": "E-post hentes direkte, lagres aldri",

@@ -12,7 +12,7 @@
  * ---------------------------------------------------------------------------
  * RULES FOR EDITING THIS PAGE
  * ---------------------------------------------------------------------------
- * 1. Every claim about Claude, ChatGPT or a mail provider's own MCP server is
+ * 1. Every claim about Claude, ChatGPT, Gemini or a mail provider's own MCP server is
  *    backed by an entry in SOURCES, read on its `checkedOn` date. Change a
  *    claim, re-read its source, move the date. These products changed three
  *    times between May and October 2026, and an undated "they cannot do X"
@@ -33,14 +33,14 @@
  *    states it; the help article is undated.
  */
 
-/** The date every third-party claim on this page was last read at its source (ISO). */
+/** Earliest source check on this page (ISO). */
 export const CHECKED_ON = '2026-10-19';
 
 /** First published, for JSON-LD. The route was added on this date. */
 export const DATE_PUBLISHED = '2026-05-29';
 
 /** Last content change, for JSON-LD and the sitemap. */
-export const DATE_MODIFIED = '2026-11-11';
+export const DATE_MODIFIED = '2026-12-28';
 
 export const PATH = '/native-connectors-vs-mcp';
 
@@ -59,6 +59,7 @@ export const SOURCES = [
   { id: 'chatgptApps', url: 'https://help.openai.com/en/articles/11487775-apps-in-chatgpt', checkedOn: '2026-10-19' },
   { id: 'fastmailMcp', url: 'https://www.fastmail.help/hc/en-us/articles/15869557281295', checkedOn: '2026-10-19' },
   { id: 'zohoMcp', url: 'https://www.zoho.com/mail/help/mcp/getting-started.html', checkedOn: '2026-10-19' },
+  { id: 'geminiMail', url: 'https://gemini.google/release-notes/', checkedOn: '2026-12-28' },
   { id: 'googleGmailMcp', url: 'https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server', checkedOn: '2026-10-19' },
 ];
 

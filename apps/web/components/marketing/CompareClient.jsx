@@ -190,7 +190,7 @@ export default function CompareClient({ c, checkedOn, isEnglish, locale, guideIn
           >
             {SOURCES.map((s) => (
               <li key={s.id} style={{ overflowWrap: 'anywhere' }}>
-                <span>{c.sources.items[s.id]}: </span>
+                <span>{c.sources.items[s.id]} (<time dateTime={s.checkedOn}>{s.checkedOn}</time>) </span>
                 <a href={s.url} rel="nofollow noopener noreferrer" target="_blank">{s.url}</a>
               </li>
             ))}

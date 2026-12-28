@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "対応範囲",
         "h": "すべてのメールボックスを1つの接続で",
-        "p": "MCPEmailsは、Gmail、Outlook（個人のOutlook.comを含む）、iCloud、Yahoo、Fastmail、Zoho、Yandex、そしてあらゆるIMAPメールボックスを、1つのMCP URLでまとめて接続します。組み込みコネクタが届くのはGmailとMicrosoftのメール、プロバイダー独自のサーバーが届くのはそのプロバイダーだけです。"
+        "p": "MCPEmails では、仕事用の Outlook と個人用の Yahoo のメールを同じチャットで検索できます。各プロバイダーに直接接続するため、パソコンの電源を切っていても Claude、ChatGPT、Gemini からメールを利用できます。"
       },
       "actions": {
         "tag": "コントロール",
@@ -82,6 +82,10 @@
         "a": "はい。ClaudeのGmailコネクタは送信、返信、転送ができ、既定ではそのたびに承認を求めます。ChatGPTは、Plus、Pro、Business、Enterpriseプランのウェブ版で、接続したGmailまたはOutlookのアカウントからメールを作成して送信できます。使っているメールボックスがGmailだけで、そのどちらか1つのアプリしか使わないなら、組み込みコネクタで十分かもしれません。"
       },
       {
+        "q": "Gemini を使っていても MCPEmails は必要ですか？",
+        "a": "Gmail とカレンダーの朝の要約が目的なら、まず Gemini エージェントを試してください。Google は米国、カナダ、オーストラリア、韓国で個人アカウントを持つ成人向けに提供を開始しました。Mac 版 Gemini では Apple Mail のスレッドを探したり、返信の下書きを作成したりできます。こちらは米国で個人アカウントを持つ成人向けに英語で提供が始まりました。対応プロバイダーや全アカウントを一度に検索できるかどうかは公表されていません。MCPEmails なら複数の AI アプリで使うメールボックスを自分で選べます。"
+      },
+      {
         "q": "使っているメールプロバイダーに独自のMCPサーバーがあります。ほかに何か必要ですか？",
         "a": "必要ないかもしれません。FastmailとZoho Mailは、どのMCPクライアントでも使える公式のMCPサーバーを提供しており、GoogleのGmail MCPサーバーは開発者向けプレビュー中です。ただし、それぞれ自社のメールボックスにしか届きません。MCPEmailsは、複数のメールボックスを1つの接続にまとめたい場合、iCloud、Yahoo、YandexなどのIMAPホストを使う場合、そしてClaudeのTeamまたはEnterpriseプランで個人のOutlook.comアカウントを使う場合（これらのプランではClaudeのMicrosoft 365コネクタに個人アカウントの選択肢がありません）のためのものです。"
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "OpenAIヘルプセンター：ChatGPTのアプリ",
       "fastmailMcp": "Fastmail: FastmailのMCPサーバーを通じたAIツールの接続",
       "zohoMcp": "Zoho Mail MCP: はじめに",
-      "googleGmailMcp": "Google for Developers: Gmail MCPサーバーの設定"
+      "googleGmailMcp": "Google for Developers: Gmail MCPサーバーの設定",
+      "geminiMail": "Google Gemini の 2026 年 12 月 14 日と 15 日のリリースノート（エージェントと Apple Mail）"
     }
   },
   "guide": {

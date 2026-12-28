@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "App Gemini + e-mail",
     "titleLine1": "Conecte seu e-mail ao app Gemini",
     "titleLine2": "com um conector MCP personalizado",
-    "lead": "Sim, você pode conectar seu e-mail ao app Gemini por um conector MCP personalizado. O Gemini já lê o Gmail pelos apps do próprio Google, mas a lista de apps conectados do Google não tem nenhum para Outlook, Microsoft 365, Yahoo ou iCloud. O MCPEmails acrescenta esses e qualquer caixa de correio IMAP com um link no gemini.google.com e um login. A página de ajuda do Google lista os conectores personalizados para Contas do Google pessoais, 18 anos ou mais, com o Histórico ativado, e cita os EUA e o inglês. A opção também aparece em muitas contas de outros países.",
+    "lead": "O Gemini pode ler o Gmail e, em contas elegíveis, o Apple Mail no Mac. Para conectar Outlook, Microsoft 365, Yahoo, iCloud ou IMAP diretamente, adicione o MCPEmails como conector MCP personalizado em gemini.google.com. A página de ajuda do Google lista os conectores personalizados para Contas do Google pessoais, 18 anos ou mais, com o Histórico ativado, e cita os EUA e o inglês. A opção também aparece em muitas contas de outros países.",
     "meta0": "1 caixa de entrada grátis, para sempre",
     "meta1": "OAuth, sem chave de API",
     "meta2": "E-mails buscados ao vivo, nunca armazenados",

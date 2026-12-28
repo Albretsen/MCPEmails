@@ -44,7 +44,7 @@ const post = {
     'The Gemini app with the Connect to an MCP server dialog and a server URL filled in',
   authorId: 'asgeir',
   publishedAt: '2026-12-26T09:00:00.000Z',
-  updatedAt: '2026-12-26T09:00:00.000Z',
+  updatedAt: '2026-12-28T09:00:00.000Z',
   tags: ['Gemini', 'MCP', 'Tutorial', 'OAuth'],
   featured: false,
   content: `**Open gemini.google.com, click Customize, then Connectors, then + Custom, and paste the server's URL.** Click Next, accept Google's notice, click Connect and finish the server's sign-in. A link of the form \`gemini.google.com/customize/connectors?mcp_url=\` followed by the encoded URL opens the same dialog with the URL already filled in, on a computer or in a phone's browser.
@@ -124,7 +124,7 @@ The Gemini app does not let a work or school account add a custom app. Google's 
 
 ## Example: email in Gemini
 
-Gemini reads Gmail on its own, and Google's list of connected apps has none for Outlook, Microsoft 365, Yahoo or iCloud. MCPEmails fills that gap as a custom MCP server:
+Gemini can read connected Gmail. [Gemini on Mac also connects to Apple Mail](https://gemini.google/release-notes/) for eligible accounts, though Google does not list the mail providers it covers. To connect Outlook, Microsoft 365, Yahoo, iCloud or an IMAP mailbox directly, add MCPEmails as a custom MCP server.
 
 1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
 2. Open the MCPEmails link above, or add \`https://mcpemails.com/api/mcp\` by hand.

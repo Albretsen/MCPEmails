@@ -315,11 +315,11 @@
           "description": "Connect Yahoo Mail to Gemini: a Yahoo app password, MCPEmails, and a link that opens Gemini's add dialog with the URL filled in. One inbox free."
         },
         "h1": "Connect Yahoo Mail to Gemini",
-        "answer": "Gemini has no Yahoo Mail connection of its own. Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your Yahoo mail.",
+        "answer": "Connect your Yahoo inbox to MCPEmails with a Yahoo app password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your Yahoo mail.",
         "faq": [
           {
             "q": "Can Gemini read Yahoo Mail?",
-            "a": "Not on its own. Gemini's built-in mail access is Gmail. Adding MCPEmails as a custom connector gives Gemini your Yahoo inbox, once you have connected it to MCPEmails with a Yahoo app password."
+            "a": "Gemini for Mac can connect to Apple Mail on eligible accounts. Google does not specify which Yahoo Mail accounts that covers. To connect directly through MCPEmails, use a Yahoo app password."
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
@@ -541,11 +541,11 @@
           "description": "Connect iCloud Mail to Gemini: an Apple app-specific password, MCPEmails, and a link that opens Gemini's add dialog with the URL filled in. One inbox free."
         },
         "h1": "Connect iCloud Mail to Gemini",
-        "answer": "Gemini has no iCloud Mail connection of its own. Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your iCloud mail.",
+        "answer": "Connect your iCloud inbox to MCPEmails with an Apple app-specific password, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, at gemini.google.com on a computer or in a phone's browser. Gemini can then read, search, draft, send and organize your iCloud mail.",
         "faq": [
           {
             "q": "Can Gemini read iCloud Mail?",
-            "a": "Not on its own. Gemini's built-in mail access is Gmail. Adding MCPEmails as a custom connector gives Gemini your iCloud inbox, once you have connected it to MCPEmails with an app-specific password."
+            "a": "Gemini for Mac can connect to Apple Mail on eligible accounts. Google does not specify which iCloud Mail accounts that covers. To connect directly through MCPEmails, use an Apple app-specific password."
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
@@ -751,11 +751,11 @@
           "description": "Connect your IMAP mailbox to Gemini with a custom connector. Check account eligibility, server settings and permissions before you send."
         },
         "h1": "Connect IMAP Email to Gemini",
-        "answer": "Gemini has no IMAP connection of its own. Add your mailbox to MCPEmails with its IMAP and SMTP settings, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, where your Google account offers custom connectors. Start with read access; sending needs SMTP and send permission.",
+        "answer": "Add your mailbox to MCPEmails with its IMAP and SMTP settings, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp, where your Google account offers custom connectors. Start with read access; sending needs SMTP and send permission.",
         "faq": [
           {
             "q": "Does Gemini support IMAP?",
-            "a": "Not directly. Use a custom connector where your account offers one. MCPEmails connects to a publicly reachable IMAP host using a mailbox password or an app password."
+            "a": "Gemini for Mac can connect to Apple Mail on eligible accounts. Google does not specify which IMAP accounts that covers. MCPEmails connects directly to your IMAP server. To send mail, add your SMTP settings and grant sending permission."
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
@@ -1056,10 +1056,10 @@
       "gemini": {
         "meta": {
           "title": "Connect Outlook to Gemini",
-          "description": "Gemini has no Outlook app of its own. Connect Outlook.com, Hotmail or Microsoft 365 with Sign in with Microsoft, then add one custom connector in Gemini."
+          "description": "Connect Outlook.com, Hotmail or Microsoft 365 with Sign in with Microsoft, then add one custom connector in Gemini."
         },
         "h1": "Connect Outlook to Gemini",
-        "answer": "Yes, Gemini can read and send Outlook mail, but not with an app of its own: Google's list of connected apps for the Gemini app has no Outlook or Microsoft 365 app. Connect your Outlook.com, Hotmail or Microsoft 365 mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp. Google's help page lists custom connectors for personal Google Accounts, 18 or over, with History on, and names the US and English; the option also shows for many accounts elsewhere.",
+        "answer": "Connect your Outlook.com, Hotmail or Microsoft 365 mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp. Google's help page lists custom connectors for personal Google Accounts, 18 or over, with History on, and names the US and English; the option also shows for many accounts elsewhere.",
         "related": {
           "href": "/blog/can-gemini-read-my-email",
           "label": "Can Gemini read my email?"
@@ -1067,7 +1067,7 @@
         "faq": [
           {
             "q": "Can Gemini access Outlook?",
-            "a": "Not on its own in the Gemini app: Google's list of connected apps has no Outlook or Microsoft 365 app. With MCPEmails added as a custom connector, Gemini can read, search, draft, send and organize the Outlook mailbox you connected."
+            "a": "Gemini for Mac can connect to Apple Mail on eligible accounts. Google does not specify which Outlook accounts that covers. For direct access through MCPEmails, use Sign in with Microsoft."
           },
           {
             "q": "Does it work with Hotmail, Live and Microsoft 365?",

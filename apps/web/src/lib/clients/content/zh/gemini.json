@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "Gemini 应用 + 邮箱",
     "titleLine1": "把邮箱连接到 Gemini 应用",
     "titleLine2": "用自定义 MCP 连接器",
-    "lead": "可以，Gemini 应用能通过自定义 MCP 连接器接入你的邮箱。Gemini 已经能通过 Google 自己的应用读取 Gmail，但 Google 的已连接应用列表里没有 Outlook、Microsoft 365、Yahoo 和 iCloud。MCPEmails 补上这些邮箱，以及 QQ邮箱、163 邮箱和其他 IMAP 邮箱：在 gemini.google.com 打开一条链接，登录一次。Google 帮助页面列出的条件是个人 Google 账户、年满 18 岁、开启 History，并提到美国和英语；其他地区的不少账户也能看到这个入口。",
+    "lead": "Gemini 可以读取 Gmail，符合条件的账号还可以在 Mac 上连接 Apple Mail。要直接连接 Outlook、Microsoft 365、Yahoo、iCloud、QQ邮箱、163 邮箱或其他 IMAP 邮箱，请在 gemini.google.com 将 MCPEmails 添加为自定义 MCP 连接器。Google 帮助页面列出的条件是个人 Google 账户、年满 18 岁、开启 History，并提到美国和英语；其他地区的不少账户也能看到这个入口。",
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",

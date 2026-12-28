@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "覆盖范围",
         "h": "所有邮箱，一个连接",
-        "p": "MCPEmails 可连接 Gmail、Outlook（包括个人 Outlook.com 账户）、iCloud、Yahoo、Fastmail、Zoho、Yandex 以及任何 IMAP 邮箱，多个邮箱可同时放在同一个 MCP URL 后面。内置连接器只能连接 Gmail 和 Microsoft 邮件，服务商自家的服务器只能连接该服务商。"
+        "p": "使用 MCPEmails，你可以在同一段对话中搜索工作用的 Outlook 邮箱和个人 Yahoo 邮箱。MCPEmails 直接连接各家邮件服务商，即使电脑关机，也能在 Claude、ChatGPT 或 Gemini 中使用这些邮箱。"
       },
       "actions": {
         "tag": "掌控",
@@ -82,6 +82,10 @@
         "a": "可以。Claude 的 Gmail 连接器能发送、回复和转发，默认在每次执行这些操作前请求你的批准。ChatGPT 在网页版的 Plus、Pro、Business 和 Enterprise 套餐中，可以通过已连接的 Gmail 或 Outlook 账户起草并发送邮件。如果 Gmail 是你唯一的邮箱，而你只用其中一个应用，内置连接器可能就够用了。"
       },
       {
+        "q": "用 Gemini 还需要 MCPEmails 吗？",
+        "a": "如果只想每天早上查看 Gmail 和日历摘要，可以先试试 Gemini 智能体。Google 首先面向美国、加拿大、澳大利亚和韩国的个人账号成年用户推出了这项功能。Mac 版 Gemini 还可以在 Apple Mail 中查找邮件对话、起草回复。这项功能最初面向美国的个人账号成年用户推出，支持英语。Google 没有说明支持哪些邮件服务商，也没有说明一次搜索能否覆盖所有账号。使用 MCPEmails，你可以自行选择要在多个 AI 应用中使用的邮箱。"
+      },
+      {
         "q": "我的邮件服务商有自己的 MCP 服务器，我还需要别的吗？",
         "a": "也许不需要。Fastmail 和 Zoho Mail 都有官方 MCP 服务器，可在任何 MCP 客户端中使用；Google 的 Gmail MCP 服务器处于开发者预览阶段。它们各自只能连接自家服务商。MCPEmails 适合把多个邮箱放在同一个连接后面，适合 iCloud、Yahoo、Yandex 及其他 IMAP 服务，也适合在 Claude Team 或 Enterprise 计划上使用个人 Outlook.com 账户，因为这些计划上 Claude 的 Microsoft 365 连接器不提供个人账户选项。"
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "OpenAI 帮助中心：ChatGPT 中的应用",
       "fastmailMcp": "Fastmail：通过 Fastmail 的 MCP 服务器连接 AI 工具",
       "zohoMcp": "Zoho Mail MCP：入门",
-      "googleGmailMcp": "Google for Developers：配置 Gmail MCP 服务器"
+      "googleGmailMcp": "Google for Developers：配置 Gmail MCP 服务器",
+      "geminiMail": "Google Gemini 2026 年 12 月 14 日和 15 日更新说明（智能体和 Apple Mail）"
     }
   },
   "guide": {

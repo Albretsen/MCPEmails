@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "지원 범위",
         "h": "모든 메일함을 연결 하나로",
-        "p": "MCPEmails는 Gmail, 개인용 Outlook.com을 포함한 Outlook, iCloud, Yahoo, Fastmail, Zoho, Yandex와 모든 IMAP 메일함을 연결하며, 여러 메일함을 MCP URL 하나로 동시에 사용할 수 있습니다. 내장 커넥터는 Gmail과 Microsoft 메일에 닿고, 메일 서비스의 자체 서버는 그 서비스에만 닿습니다."
+        "p": "MCPEmails를 사용하면 같은 대화에서 업무용 Outlook과 개인 Yahoo 메일을 검색할 수 있습니다. 각 메일 서비스에 직접 연결하므로 컴퓨터가 꺼져 있어도 Claude, ChatGPT, Gemini에서 해당 메일함을 사용할 수 있습니다."
       },
       "actions": {
         "tag": "제어",
@@ -82,6 +82,10 @@
         "a": "네. Claude의 Gmail 커넥터는 보내기, 답장, 전달을 지원하며, 기본적으로 각 작업 전에 승인을 요청합니다. ChatGPT는 Plus, Pro, Business, Enterprise 요금제의 웹 버전에서 연결된 Gmail 또는 Outlook 계정으로 초안을 작성하고 보낼 수 있습니다. 메일함이 Gmail 하나뿐이고 이 앱 중 하나만 쓴다면 내장 커넥터만으로 충분할 수 있습니다."
       },
       {
+        "q": "Gemini를 써도 MCPEmails가 필요한가요?",
+        "a": "아침마다 Gmail과 캘린더 요약을 받고 싶다면 먼저 Gemini 에이전트를 사용해 보세요. Google은 미국, 캐나다, 호주, 한국에서 개인 계정을 사용하는 성인을 대상으로 이 기능을 출시했습니다. Mac용 Gemini는 Apple Mail에서 대화를 찾고 답장 초안을 작성할 수도 있습니다. 이 기능은 미국에서 개인 계정을 사용하는 성인에게 영어로 먼저 출시됐습니다. Google은 지원하는 메일 서비스나 한 번에 모든 계정을 검색할 수 있는지 밝히지 않았습니다. MCPEmails에서는 여러 AI 앱에 연결할 메일함을 직접 선택할 수 있습니다."
+      },
+      {
         "q": "제 메일 서비스에 자체 MCP 서버가 있습니다. 다른 것이 더 필요한가요?",
         "a": "필요 없을 수도 있습니다. Fastmail과 Zoho Mail은 어떤 MCP 클라이언트에서든 동작하는 공식 MCP 서버를 운영하고, Google의 Gmail MCP 서버는 개발자 프리뷰 단계입니다. 각 서버는 자사 서비스에만 닿습니다. MCPEmails는 여러 메일함을 연결 하나로 쓰려는 경우, iCloud, Yahoo, Yandex 및 그 밖의 IMAP 호스트를 쓰는 경우, 그리고 Claude의 Microsoft 365 커넥터가 개인 계정을 지원하지 않는 Claude Team 또는 Enterprise 요금제에서 개인용 Outlook.com 계정을 쓰려는 경우를 위한 서비스입니다."
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "OpenAI 도움말 센터: ChatGPT의 앱",
       "fastmailMcp": "Fastmail: Fastmail MCP 서버로 AI 도구 연결하기",
       "zohoMcp": "Zoho Mail MCP: 시작하기",
-      "googleGmailMcp": "Google for Developers: Gmail MCP 서버 구성"
+      "googleGmailMcp": "Google for Developers: Gmail MCP 서버 구성",
+      "geminiMail": "Google Gemini 2026년 12월 14일 및 15일 출시 노트(에이전트 및 Apple Mail)"
     }
   },
   "guide": {

@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "Copertura",
         "h": "Tutte le caselle, un solo collegamento",
-        "p": "MCPEmails collega Gmail, Outlook (compreso Outlook.com personale), iCloud, Yahoo, Fastmail, Zoho, Yandex e qualsiasi casella IMAP, anche più di una alla volta dietro un unico URL MCP. Un connettore integrato raggiunge Gmail e la posta di Microsoft, e il server di un provider raggiunge quel provider."
+        "p": "Con MCPEmails puoi cercare nella casella Outlook di lavoro e nel tuo account Yahoo personale nella stessa chat. MCPEmails si collega direttamente a ciascun provider, così puoi usare le caselle in Claude, ChatGPT o Gemini anche a computer spento."
       },
       "actions": {
         "tag": "Controllo",
@@ -82,6 +82,10 @@
         "a": "Sì. Il connettore Gmail di Claude invia, risponde e inoltra, e per impostazione predefinita chiede la tua approvazione prima di ciascuna di queste azioni. ChatGPT può preparare bozze e inviare tramite un account Gmail o Outlook collegato, sul web, con i piani Plus, Pro, Business ed Enterprise. Se Gmail è la tua unica casella e usi solo una di queste app, il connettore integrato potrebbe essere tutto ciò che ti serve."
       },
       {
+        "q": "Mi serve MCPEmails se uso Gemini?",
+        "a": "Per un riepilogo mattutino di Gmail e Calendar, prova prima l’agente Gemini. Google lo ha lanciato per gli adulti con account personali negli Stati Uniti, in Canada, in Australia e in Corea del Sud. Su Mac, Gemini può anche trovare conversazioni e preparare risposte in Apple Mail. Questa funzione ha debuttato negli Stati Uniti in inglese per gli adulti con account personali. Google non specifica quali provider supporta né se una ricerca copre tutti gli account. Con MCPEmails scegli quali caselle usare in più app di IA."
+      },
+      {
         "q": "Il mio provider di posta ha un proprio server MCP. Mi serve altro?",
         "a": "Forse no. Fastmail e Zoho Mail hanno server MCP ufficiali che funzionano in qualsiasi client MCP, e il server MCP per Gmail di Google è in anteprima per sviluppatori. Ognuno raggiunge solo il proprio provider. MCPEmails serve per avere più caselle dietro un solo collegamento, per iCloud, Yahoo, Yandex e altri host IMAP, e per un account personale Outlook.com con un piano Team o Enterprise di Claude, dove il connettore Microsoft 365 di Claude non offre gli account personali."
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "Centro assistenza di OpenAI: app in ChatGPT",
       "fastmailMcp": "Fastmail: collegare strumenti AI tramite il server MCP di Fastmail",
       "zohoMcp": "Zoho Mail MCP: primi passi",
-      "googleGmailMcp": "Google for Developers: configurare il server MCP per Gmail"
+      "googleGmailMcp": "Google for Developers: configurare il server MCP per Gmail",
+      "geminiMail": "Note di rilascio di Google Gemini del 14 e 15 dicembre 2026 (agente e Apple Mail)"
     }
   },
   "guide": {

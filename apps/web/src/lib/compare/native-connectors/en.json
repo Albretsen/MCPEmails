@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "Coverage",
         "h": "Every mailbox, one connection",
-        "p": "MCPEmails connects Gmail, Outlook including personal Outlook.com, iCloud, Yahoo, Fastmail, Zoho, Yandex and any IMAP mailbox, several at once behind one MCP URL. A built-in connector reaches Gmail and Microsoft mail, and a provider's own server reaches that provider."
+        "p": "With MCPEmails, you can search a work Outlook inbox and a personal Yahoo account from the same chat. MCPEmails connects to each provider directly, so you can use those mailboxes in Claude, ChatGPT or Gemini even when your computer is off."
       },
       "actions": {
         "tag": "Control",
@@ -82,6 +82,10 @@
         "a": "Yes. Claude's Gmail connector sends, replies and forwards, and by default asks for your approval before each of those actions. ChatGPT can draft and send through a connected Gmail or Outlook account on the web on Plus, Pro, Business and Enterprise plans. If Gmail is your only mailbox and you only use one of those apps, the built-in connector may be all you need."
       },
       {
+        "q": "Do I need MCPEmails if I use Gemini?",
+        "a": "For a morning brief from Gmail and Calendar, try Gemini agent first. Google launched it for adults with personal accounts in the US, Canada, Australia and South Korea. Gemini for Mac can find threads and draft replies in Apple Mail. That rollout began in the US for adults using personal accounts in English. Google does not say which providers it covers or whether one search spans every account. Choose MCPEmails if you want to select specific mailboxes and use them across AI apps."
+      },
+      {
         "q": "My mail provider has its own MCP server. Do I need anything else?",
         "a": "Possibly not. Fastmail and Zoho Mail run official MCP servers that work in any MCP client, and Google's Gmail MCP server is in developer preview. Each reaches only its own provider. MCPEmails is for several mailboxes behind one connection, for iCloud, Yahoo, Yandex and other IMAP hosts, and for a personal Outlook.com account on a Claude Team or Enterprise plan, where Claude's Microsoft 365 connector does not offer personal accounts."
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "OpenAI Help Center: apps in ChatGPT",
       "fastmailMcp": "Fastmail: connecting AI tools via Fastmail's MCP server",
       "zohoMcp": "Zoho Mail MCP: getting started",
-      "googleGmailMcp": "Google for Developers: configure the Gmail MCP server"
+      "googleGmailMcp": "Google for Developers: configure the Gmail MCP server",
+      "geminiMail": "Google Gemini release notes, December 14 and 15, 2026 (agent and Apple Mail)"
     }
   },
   "guide": {

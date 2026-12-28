@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "Gemini-App + E-Mail",
     "titleLine1": "Verbinden Sie Ihre E-Mails mit der Gemini-App",
     "titleLine2": "über einen benutzerdefinierten MCP-Konnektor",
-    "lead": "Ja, Sie können Ihre E-Mails mit der Gemini-App verbinden, über einen benutzerdefinierten MCP-Konnektor. Gmail kann Gemini schon über Googles eigene Apps lesen, aber in Googles Liste der verbundenen Apps gibt es keine für Outlook, Microsoft 365, Yahoo oder iCloud. MCPEmails ergänzt diese und jedes IMAP-Postfach mit einem Link auf gemini.google.com und einer Anmeldung. Die Hilfeseite von Google führt benutzerdefinierte Konnektoren für private Google-Konten auf, ab 18 Jahren und mit aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern.",
+    "lead": "Gemini kann Gmail lesen und für berechtigte Konten auf dem Mac auch Apple Mail. Für den direkten Zugriff auf Outlook, Microsoft 365, Yahoo, iCloud oder IMAP fügen Sie MCPEmails auf gemini.google.com als benutzerdefinierten MCP-Konnektor hinzu. Die Hilfeseite von Google führt benutzerdefinierte Konnektoren für private Google-Konten auf, ab 18 Jahren und mit aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern.",
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",

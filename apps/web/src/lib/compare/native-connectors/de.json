@@ -31,7 +31,7 @@
       "coverage": {
         "tag": "Abdeckung",
         "h": "Alle Postfächer, eine Verbindung",
-        "p": "MCPEmails verbindet Gmail, Outlook einschließlich privater Outlook.com-Konten, iCloud, Yahoo, Fastmail, Zoho, Yandex und jedes IMAP-Postfach, mehrere gleichzeitig hinter einer MCP-URL. Ein integrierter Konnektor erreicht Gmail und Microsoft, der eigene Server eines Anbieters erreicht nur diesen Anbieter."
+        "p": "Mit MCPEmails können Sie im selben Chat Ihr berufliches Outlook-Postfach und Ihr privates Yahoo-Konto durchsuchen. MCPEmails verbindet sich direkt mit jedem Anbieter. So können Sie die Postfächer in Claude, ChatGPT oder Gemini nutzen, auch wenn Ihr Computer ausgeschaltet ist."
       },
       "actions": {
         "tag": "Kontrolle",
@@ -82,6 +82,10 @@
         "a": "Ja. Der Gmail-Konnektor von Claude sendet, antwortet und leitet weiter und fragt standardmäßig vor jeder dieser Aktionen nach Ihrer Freigabe. ChatGPT kann im Web über ein verbundenes Gmail- oder Outlook-Konto Entwürfe erstellen und senden, in den Tarifen Plus, Pro, Business und Enterprise. Wenn Gmail Ihr einziges Postfach ist und Sie nur eine dieser Apps nutzen, reicht Ihnen vielleicht der integrierte Konnektor."
       },
       {
+        "q": "Brauche ich MCPEmails, wenn ich Gemini nutze?",
+        "a": "Für einen morgendlichen Überblick über Gmail und Kalender probieren Sie zuerst den Gemini-Agenten aus. Google hat ihn für Erwachsene mit privaten Konten in den USA, Kanada, Australien und Südkorea eingeführt. Auf dem Mac kann Gemini auch in Apple Mail Unterhaltungen finden und Antworten entwerfen. Diese Funktion startete in den USA auf Englisch für Erwachsene mit privaten Konten. Google nennt weder die unterstützten Anbieter noch den Umfang einer Suche über mehrere Konten. Mit MCPEmails wählen Sie die Postfächer aus, die Sie in mehreren KI-Apps nutzen möchten."
+      },
+      {
         "q": "Mein E-Mail-Anbieter hat einen eigenen MCP-Server. Brauche ich noch etwas anderes?",
         "a": "Vielleicht nicht. Fastmail und Zoho Mail betreiben offizielle MCP-Server, die in jedem MCP-Client funktionieren, und der Gmail-MCP-Server von Google ist als Developer Preview verfügbar. Jeder erreicht nur seinen eigenen Anbieter. MCPEmails ist für mehrere Postfächer hinter einer Verbindung gedacht, für iCloud, Yahoo, Yandex und andere IMAP-Hoster sowie für ein privates Outlook.com-Konto in einem Team- oder Enterprise-Tarif von Claude, wo der Microsoft-365-Konnektor von Claude keine privaten Konten anbietet."
       },
@@ -110,7 +114,8 @@
       "chatgptApps": "OpenAI Help Center: Apps in ChatGPT",
       "fastmailMcp": "Fastmail: KI-Tools über den MCP-Server von Fastmail verbinden",
       "zohoMcp": "Zoho Mail MCP: Erste Schritte",
-      "googleGmailMcp": "Google for Developers: Gmail-MCP-Server konfigurieren"
+      "googleGmailMcp": "Google for Developers: Gmail-MCP-Server konfigurieren",
+      "geminiMail": "Versionshinweise zu Google Gemini vom 14. und 15. Dezember 2026 (Agent und Apple Mail)"
     }
   },
   "guide": {

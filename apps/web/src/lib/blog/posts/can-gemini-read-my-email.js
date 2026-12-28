@@ -36,8 +36,10 @@
 //     summarize, "Draft & reply" (compose drafts, forward, reply) and labels;
 //     Gemini asks for review and confirmation before sending; 18 or over,
 //     personal Google Account, History on; not offered in the EEA, Nigeria,
-//     Switzerland or the UK; tasks can use custom apps. Do not write that
-//     Gemini watches a mailbox or alerts you by itself.
+//     Switzerland or the UK; tasks can use custom apps.
+// Updated 2026-12-28 from gemini.google/release-notes/ and Gemini help
+// 19051148. Agent permissions include Always allow. Apple Mail on Mac is
+// separate from Workspace and Google does not enumerate mailbox coverage.
 //   - support.google.com/gemini/answer/17209137 (custom apps, with its Android
 //     and iPhone tabs): 18 or over, personal Google Account, History on; the
 //     page names the US and English; on a phone, add it at gemini.google.com
@@ -62,34 +64,37 @@ const post = {
   slug: 'can-gemini-read-my-email',
   // Keep links to the previous section headings working after the December update.
   headingAliases: {
+    'apple-mail-on-mac': 'what-gemini-does-not-reach',
     'what-gemini-can-read-in-gmail': 'gmail-what-gemini-does-on-its-own',
   },
   title: 'Can Gemini Read My Email? What It Sees, How to Turn It Off',
   description:
-    'Yes. Gemini can read Gmail on your Google account. See what it can see, where to turn it off, and how to connect Outlook, Yahoo, iCloud or IMAP mail.',
+    'Learn what Gemini can read in Gmail and Apple Mail on Mac, how to turn off Gmail access and how to connect Outlook, Yahoo, iCloud or IMAP mail.',
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'Gemini reading email from Gmail, Outlook, Yahoo, iCloud and IMAP mailboxes through a custom app',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-26T09:00:00.000Z',
+  updatedAt: '2026-12-28T09:00:00.000Z',
   tags: ['Gemini', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
-  content: `**Yes. Gemini can read the Gmail of the Google account you are signed in with: it summarizes emails, answers questions about them and finds information in them.** To stop it, disconnect Google Workspace in Gemini under Customize, Connectors, or turn off smart features in Gmail's settings. Other mailboxes, such as Outlook, Yahoo, iCloud or a company mailbox on an IMAP host, are out of Gemini's reach until you add a custom connector such as MCPEmails.
+  content: `**Yes. Gemini can search your connected Gmail, summarize a thread and tell you which questions still need a reply.** On a Mac, eligible accounts can also connect Gemini to Apple Mail. Which messages it can see depends on the connections you enable.
 
-Each section links the Google help page it rests on, because these settings change often.
+To stop access through Google Workspace, [disconnect it in Gemini](#how-to-turn-off-geminis-access-to-gmail). If you also connected Apple Mail or a custom app, check those connections separately.
 
-**Jump to:** [What Gemini reads](#what-gemini-can-read-in-gmail) · [Turn it off](#how-to-turn-off-geminis-access-to-gmail) · [What Gemini does not reach](#what-gemini-does-not-reach) · [Other mailboxes](#add-any-mailbox-as-a-custom-app) · [Other Google tools](#gemini-cli-and-google-antigravity) · [Sending](#can-gemini-send-emails) · [FAQ](#faq)
+**Jump to:** [Gmail](#what-gemini-can-read-in-gmail) · [Turn it off](#how-to-turn-off-geminis-access-to-gmail) · [Apple Mail on Mac](#apple-mail-on-mac) · [Other mailboxes](#add-any-mailbox-as-a-custom-app) · [Other Google tools](#gemini-cli-and-google-antigravity) · [Sending](#can-gemini-send-emails) · [FAQ](#faq)
 
 ## What Gemini can read in Gmail
 
-Google puts Gemini next to Gmail in three places. All three work on the Gmail of the Google account you are signed in with, and on no other mailbox.
+These Gmail features use the Google account you are signed in with.
 
 **The Gemini app, through Google Workspace.** Gmail is part of the Google Workspace connected app. According to [Google's Gmail help for Gemini](https://support.google.com/gemini/answer/15229592), Gemini can find information in your mail, summarize emails and answer questions about them, and use what it finds in other apps, for example adding a trip to Calendar. It cannot see comments or images in Gmail, and it cannot count emails or report your storage. This works only when History is on in Gemini and **Smart features in other Google products** is on in Gmail's settings. On a work or school account, an administrator has to allow connected apps first.
 
 **Gemini in Gmail.** The side panel inside Gmail [summarizes threads, creates or refines drafts, organizes your inbox, finds details and proposes meeting times](https://support.google.com/mail/answer/14355636). It needs an eligible Google Workspace or Google AI plan; personal accounts can get it through Google Workspace Experiments. Google says conversations with Gemini in Gmail are not saved to your Gemini History.
 
 **Tasks in the Gemini app.** Google's [help page for tasks](https://support.google.com/gemini/answer/17094507) lists three Gmail actions: search and summarize, "Draft & reply" (compose drafts, forward, reply) and labels. The page asks for a personal Google Account, age 18 or over and History on, and says tasks are not offered in the European Economic Area, Nigeria, Switzerland or the United Kingdom.
+
+**Gemini agent.** With Gmail and Calendar connected, the [agent](https://support.google.com/gemini/answer/19051148?hl=en) can give you a morning brief, flag urgent updates and work on tasks in the background. [Google announced a free rollout](https://gemini.google/release-notes/) for adults with personal Google accounts in the US, Canada, Australia and South Korea. It requires History and Tasks to be on.
 
 ## How to turn off Gemini's access to Gmail
 
@@ -101,13 +106,13 @@ There are two switches, one on each side.
 2. Open **Connectors** and find **Google Workspace**.
 3. Click **More options**, then **Disconnect**.
 
-The Gemini app then no longer reaches Gmail, or the other Workspace apps behind the same connection.
+This disconnects Gmail and the other apps that share the Google Workspace connection. Check whether you also gave Gemini access to the same inbox through Apple Mail or a custom app.
 
 **In Gmail: turn off smart features.** Following [Google's smart features help](https://support.google.com/mail/answer/10079371):
 
 1. In Gmail on a computer, click **Settings**, then **See all settings**.
 2. On the **General** tab, find **Google Workspace smart features** and click **Manage Workspace smart feature settings**.
-3. Turn off **Smart features in other Google products** to stop the Gemini app from using your Gmail on a personal account.
+3. Turn off **Smart features in other Google products** to stop sharing Gmail data with Gemini through this setting on a personal account.
 4. Turn off **Smart features in Google Workspace** to remove the Gemini features inside Gmail and the other Workspace apps, such as summaries and drafts.
 5. Click **Save**.
 
@@ -115,17 +120,13 @@ The same tab has a **Smart features** box, **Turn on smart features in Gmail, Ch
 
 Google's page for Gemini in Gmail names no separate off switch for the side panel; the Workspace smart features setting above is the one Google documents. On a work or school account, the administrator controls these settings.
 
-## What Gemini does not reach
+## Apple Mail on Mac
 
-Google's [list of connected apps and where they work](https://support.google.com/gemini/table/17434654) has no Outlook, Microsoft 365, Yahoo or iCloud app. Zoho Mail is listed for India only. So the Gemini app has no built-in route to:
+[Google's December 15 release notes](https://gemini.google/release-notes/) describe a separate Apple Mail connection in the Gemini app for Mac. You can ask it to find an old thread, draft a reply or turn a promise you made by email into an Apple Reminder. The rollout started in the US, in English, for people aged 18 or over with a personal Google account.
 
-- **Outlook.com, Hotmail and Microsoft 365** mailboxes.
-- **Yahoo Mail and AOL.**
-- **iCloud Mail.**
-- **Company mailboxes on an IMAP host**: Fastmail, IONOS, STRATO, a cPanel host or your own server.
-- **Several providers behind one connection**, so that one question searches info@, your own address and a personal Gmail together.
+**Does that include every account in Apple Mail?** Google does not list supported mail providers or say whether a single search covers all your accounts. If you use Outlook, Yahoo, iCloud or an IMAP mailbox in Apple Mail, try asking Gemini to find a specific message you know is in that account.
 
-Gemini reads none of these unless you connect them yourself.
+If you want to choose exactly which inboxes to share, or use them from another device without relying on your Mac, you can connect them directly to MCPEmails. [Compare built-in email connections and MCP](/native-connectors-vs-mcp).
 
 ## Add any mailbox as a custom app
 
@@ -175,11 +176,13 @@ Google's developer tools run Gemini models too, and both take the same MCPEmails
 
 ## Can Gemini send emails?
 
-Yes, with a confirmation step. Which mail it can send from depends on the route.
+Yes. Check which account Gemini is using and what permissions you gave it.
 
 ### Gemini's own Gmail features
 
-Google's help page for tasks lists drafting, replying and forwarding in Gmail, and says Gemini is designed to always ask for your review and confirmation before sending communications. The Gemini in Gmail help page describes creating and refining drafts, and does not say the side panel sends them for you. Either way it is the Gmail account you are signed in with.
+[Google's agent permissions](https://support.google.com/gemini/answer/19051148?hl=en) let you deny a send, allow it once or choose **Always allow**. A standing permission applies to both the agent and regular task threads. Choose **Allow once** if you want to review each send.
+
+Google describes drafting replies through Apple Mail on Mac. Its announcement does not specify whether that connection can send them.
 
 ### Custom apps
 
@@ -199,22 +202,22 @@ Whichever route you use, treat what is inside an email as data, not instructions
 ## FAQ
 
 **Can Gemini read my email?**
-Yes, for Gmail on the Google account you are signed in with: through the Google Workspace connected app in the Gemini app and through Gemini in Gmail. It reads no other mailbox unless you connect one through an MCP server such as MCPEmails.
+Yes. Gemini can read your connected Gmail. The Mac app also offers an Apple Mail connection for eligible accounts, and you can grant access to specific mailboxes through a custom app.
 
 **How do I stop Gemini from reading my Gmail?**
-In Gemini, open Customize, Connectors, Google Workspace, More options, Disconnect. In Gmail, open Settings, See all settings, General, Manage Workspace smart feature settings, turn off the smart features and save.
+In Gemini, open Customize, Connectors, Google Workspace, More options, Disconnect. In Gmail, open Settings, See all settings, General, Manage Workspace smart feature settings, turn off the smart features and save. Review Apple Mail and any custom apps separately.
 
 **When can Gemini access my Gmail?**
-The Gemini app reaches Gmail only while Google Workspace is connected, History is on and smart features are on in Gmail. Turn any of those off and it has no access. Google says smart features are off by default in the European Economic Area, Japan, Switzerland and the United Kingdom.
+The Google Workspace connection requires History in Gemini and smart features in Gmail. Google says smart features are off by default in the European Economic Area, Japan, Switzerland and the United Kingdom.
 
 **Can Gemini read my Outlook or Hotmail email?**
-Not with a built-in app: Google's connected apps list has no Outlook or Microsoft app. Connect the mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom app. A work account may need its IT admin to approve the app once.
+Google does not specify which Outlook accounts its Apple Mail connection can search. For direct access, connect Outlook.com, Hotmail or Microsoft 365 to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini. A work account may require IT approval.
 
 **Can Gemini read Yahoo or iCloud email?**
-Not on its own. Connect the mailbox to MCPEmails with an app password from Yahoo or Apple, then add MCPEmails as a custom app.
+Google does not specify whether the Apple Mail connection covers Yahoo or iCloud. You can connect either mailbox to MCPEmails with an app password from Yahoo or Apple, then add MCPEmails as a custom app.
 
 **Can Gemini send emails?**
-Yes. Gemini's Gmail actions include drafting, replying and forwarding, and Google says it asks you to confirm before sending. Through MCPEmails, Gemini sends from any connected mailbox if you gave it sending access, after Google's own confirmation.
+Yes. Gemini agent can send through Gmail with your permission. You can allow a single send or grant ongoing permission. Through MCPEmails, you can limit sending by mailbox and require a person to approve each send.
 
 **Why don't I see + Custom in Gemini?**
 Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. If it is missing on yours, it has not reached your account yet, or you are signed in with a work or school account.
@@ -230,7 +233,7 @@ No. Message content is fetched live from your provider on each request and dropp
 
 ## Next step
 
-If your mail is all in one Gmail account, Gemini's own Gmail features cover it, and the two switches above turn them off. For any other mailbox, [start free](/signup), connect it, add \`https://mcpemails.com/api/mcp\` as a custom app in Gemini and ask what needs a reply today.`,
+For one Gmail inbox, start with Google Workspace in Gemini. On a Mac, try the Apple Mail connection if it is available to you. To use the same inboxes in Gemini, Claude and ChatGPT, [connect a mailbox for free](/signup) and add MCPEmails to each app.`,
 };
 
 export default post;

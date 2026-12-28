@@ -21,9 +21,11 @@ function guideInLocale(locale) {
  * ranks the MCP servers themselves.
  */
 
-/** "19 October 2026" in the page's language. UTC, so build machine time zones cannot shift the day. */
-function formatDate(locale, iso) {
-  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(`${iso}T00:00:00Z`));
+// Sources are checked independently. Show their actual range in the page locale.
+function sourceDateRange(locale) {
+  const dates = N.SOURCES.map(({ checkedOn }) => new Date(checkedOn)).sort((a, b) => a - b);
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' })
+    .formatRange(dates[0], dates.at(-1));
 }
 
 export async function generateMetadata({ params }) {
@@ -103,7 +105,7 @@ export default async function ComparePage({ params }) {
       />
       <CompareClient
         c={c}
-        checkedOn={formatDate(locale, N.CHECKED_ON)}
+        checkedOn={sourceDateRange(locale)}
         isEnglish={locale === 'en'}
         locale={locale}
         guideInLocale={guideInLocale(locale)}

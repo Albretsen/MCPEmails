@@ -281,11 +281,11 @@
           "description": "Gemini hat keinen eigenen Zugang zu Yahoo Mail. So geht es mit App-Passwort, MCPEmails und einem Link, der den Dialog in Gemini öffnet. Ein Postfach kostenlos."
         },
         "h1": "Yahoo Mail mit Gemini verbinden",
-        "answer": "Gemini hat keine eigene Verbindung zu Yahoo Mail. Verbinden Sie Ihr Yahoo-Postfach mit einem Yahoo App-Passwort mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre Yahoo-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "answer": "Verbinden Sie Ihr Yahoo-Postfach mit einem Yahoo App-Passwort mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre Yahoo-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
         "faq": [
           {
             "q": "Kann Gemini Yahoo Mail lesen?",
-            "a": "Nicht von sich aus. Der eingebaute E-Mail-Zugang von Gemini ist Gmail. Mit MCPEmails als eigenem Connector erreicht Gemini Ihr Yahoo-Postfach, sobald Sie es mit einem Yahoo App-Passwort mit MCPEmails verbunden haben."
+            "a": "Gemini für Mac kann bei berechtigten Konten auf Apple Mail zugreifen. Google gibt nicht an, welche Yahoo Mail-Konten das umfasst. Für die direkte Verbindung über MCPEmails verwenden Sie ein Yahoo App-Passwort."
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",
@@ -469,11 +469,11 @@
           "description": "Gemini hat keinen eigenen Zugang zu iCloud Mail. So geht es mit App-spezifischem Passwort von Apple, MCPEmails und einem Link, der den Dialog in Gemini öffnet."
         },
         "h1": "iCloud Mail mit Gemini verbinden",
-        "answer": "Gemini hat keine eigene Verbindung zu iCloud Mail. Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre iCloud-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
+        "answer": "Verbinden Sie Ihr iCloud-Postfach mit einem App-spezifischen Passwort von Apple mit MCPEmails und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Danach kann Gemini Ihre iCloud-E-Mails lesen, durchsuchen, entwerfen, senden und sortieren.",
         "faq": [
           {
             "q": "Kann Gemini iCloud Mail lesen?",
-            "a": "Nicht von sich aus. Der eingebaute E-Mail-Zugang von Gemini ist Gmail. Mit MCPEmails als eigenem Connector erreicht Gemini Ihr iCloud-Postfach, sobald Sie es mit einem App-spezifischen Passwort mit MCPEmails verbunden haben."
+            "a": "Gemini für Mac kann bei berechtigten Konten auf Apple Mail zugreifen. Google gibt nicht an, welche iCloud Mail-Konten das umfasst. Für die direkte Verbindung über MCPEmails verwenden Sie ein App-spezifisches Passwort von Apple."
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",
@@ -641,11 +641,11 @@
           "description": "So verbinden Sie ein Firmen- oder Hosting-Postfach per IMAP mit Gemini: Postfach in MCPEmails eintragen, dann MCPEmails in Gemini als Connector hinzufügen."
         },
         "h1": "IMAP-Postfach mit Gemini verbinden",
-        "answer": "Gemini hat keine eigene IMAP-Verbindung. Tragen Sie Ihr Postfach mit seinen IMAP- und SMTP-Daten in MCPEmails ein und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Beginnen Sie mit dem Nur-Lese-Zugriff. Zum Versenden brauchen Sie SMTP und eine Sendeberechtigung.",
+        "answer": "Tragen Sie Ihr Postfach mit seinen IMAP- und SMTP-Daten in MCPEmails ein und fügen Sie MCPEmails dann in Gemini als eigenen Connector mit der URL https://mcpemails.com/api/mcp hinzu, auf gemini.google.com am Computer oder im Browser des Smartphones. Beginnen Sie mit dem Nur-Lese-Zugriff. Zum Versenden brauchen Sie SMTP und eine Sendeberechtigung.",
         "faq": [
           {
             "q": "Unterstützt Gemini IMAP?",
-            "a": "Nicht direkt. Mit MCPEmails als eigenem Connector erreicht Gemini jedes Postfach auf einem öffentlich erreichbaren IMAP-Server, angemeldet mit dem Postfach-Passwort oder einem App-Passwort."
+            "a": "Gemini für Mac kann bei berechtigten Konten auf Apple Mail zugreifen. Google gibt nicht an, welche IMAP-Konten das umfasst. MCPEmails verbindet sich direkt mit Ihrem IMAP-Server. Zum Senden brauchen Sie SMTP und eine Sendeberechtigung."
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",

@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "App de Gemini + correo",
     "titleLine1": "Conecta tu correo a la app de Gemini",
     "titleLine2": "con un conector MCP personalizado",
-    "lead": "Sí, puedes conectar tu correo a la app de Gemini mediante un conector MCP personalizado. Gemini ya puede leer Gmail con las apps propias de Google, pero la lista de apps conectadas de Google no tiene ninguna para Outlook, Microsoft 365, Yahoo ni iCloud, así que MCPEmails añade esos buzones y cualquier buzón IMAP con un enlace en gemini.google.com y un inicio de sesión. La página de ayuda de Google indica los conectores personalizados para cuentas personales de Google, con 18 años o más y History activado, y nombra EE. UU. y el inglés. La opción también aparece en muchas cuentas de otros lugares.",
+    "lead": "Gemini puede leer Gmail y, en cuentas compatibles, Apple Mail en el Mac. Para conectar Outlook, Microsoft 365, Yahoo, iCloud o IMAP directamente, añade MCPEmails como conector MCP personalizado en gemini.google.com. La página de ayuda de Google indica los conectores personalizados para cuentas personales de Google, con 18 años o más y History activado, y nombra EE. UU. y el inglés. La opción también aparece en muchas cuentas de otros lugares.",
     "meta0": "1 bandeja gratis, para siempre",
     "meta1": "OAuth, sin clave de API",
     "meta2": "Correo obtenido en vivo, nunca almacenado",

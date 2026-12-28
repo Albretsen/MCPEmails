@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "App Gemini + e-mail",
     "titleLine1": "Connectez votre e-mail à l'app Gemini",
     "titleLine2": "avec un connecteur MCP personnalisé",
-    "lead": "Oui, vous pouvez connecter votre e-mail à l'application Gemini, grâce à un connecteur MCP personnalisé. Gemini lit déjà Gmail via les applications de Google, mais la liste des applications connectées de Google n'en propose aucune pour Outlook, Microsoft 365, Yahoo ou iCloud : MCPEmails ajoute ces boîtes et toute boîte IMAP avec un lien sur gemini.google.com et une seule connexion. La page d'aide de Google indique les connecteurs personnalisés pour les comptes Google personnels, 18 ans ou plus, avec History activé, et cite les États-Unis et l'anglais. L'option apparaît aussi pour de nombreux comptes ailleurs.",
+    "lead": "Gemini peut lire Gmail et, pour les comptes éligibles, Apple Mail sur Mac. Pour connecter directement Outlook, Microsoft 365, Yahoo, iCloud ou IMAP, ajoutez MCPEmails comme connecteur MCP personnalisé sur gemini.google.com. La page d'aide de Google indique les connecteurs personnalisés pour les comptes Google personnels, 18 ans ou plus, avec History activé, et cite les États-Unis et l'anglais. L'option apparaît aussi pour de nombreux comptes ailleurs.",
     "meta0": "1 boîte gratuite, pour toujours",
     "meta1": "OAuth, aucune clé API requise",
     "meta2": "E-mails récupérés en direct, jamais stockés",

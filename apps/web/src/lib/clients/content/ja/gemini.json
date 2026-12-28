@@ -5,7 +5,7 @@
     "https://support.google.com/gemini/answer/17094507?hl=en&co=GENIE.Platform%3DDesktop (tasks and where Google offers them)",
     "https://blog.google/innovation-and-ai/products/gemini-app/gemini-spark-updates-june-2026/",
     "https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp (opens the Connect to an MCP server dialog with the URL filled in, seen 2026-12-26; Google does not document the parameter)",
-    "https://support.google.com/gemini/table/17434654 (Google's list of connected apps, read 2026-12-26: none for Outlook, Microsoft 365, Yahoo or iCloud)",
+    "https://gemini.google/release-notes/ (Apple Mail on Mac, 2026-12-15, read 2026-12-28)",
     "https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server (Gemini Team and Gemini Enterprise: an administrator adds custom MCP servers)",
     "Live check of gemini.google.com from a personal account outside the US, 2026-12-07"
   ],
@@ -17,7 +17,7 @@
     "eyebrow": "Geminiアプリ + メール",
     "titleLine1": "メールをGeminiアプリに接続",
     "titleLine2": "カスタムMCPコネクタで",
-    "lead": "はい、カスタムMCPコネクタを使えば、Geminiアプリにメールを接続できます。GeminiはGoogle純正のアプリ経由でGmailを読めますが、Googleの接続アプリの一覧にはOutlook、Microsoft 365、Yahoo、iCloud用のものがありません。MCPEmailsなら、gemini.google.comのリンク1つとログイン1回で、これらとIMAP対応のあらゆるメールボックスを追加できます。Googleのヘルプページは、カスタムコネクタの対象を18歳以上で履歴がオンの個人のGoogleアカウントとし、米国と英語を挙げています。ただし、このオプションはそれ以外の国の多くのアカウントにも表示されます。",
+    "lead": "Gemini は Gmail のほか、対象のアカウントでは Mac の Apple Mail も読み取れます。Outlook、Microsoft 365、Yahoo、iCloud、IMAP に直接接続するには、gemini.google.com で MCPEmails をカスタム MCP コネクタとして追加します。Googleのヘルプページは、カスタムコネクタの対象を18歳以上で履歴がオンの個人のGoogleアカウントとし、米国と英語を挙げています。ただし、このオプションはそれ以外の国の多くのアカウントにも表示されます。",
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
