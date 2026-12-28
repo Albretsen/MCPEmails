@@ -1,10 +1,10 @@
 Best email MCP servers in 2026 · MCPEmails
-[meta description] Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.
+[meta description] Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.
 [meta og:title] Best email MCP servers in 2026 · MCPEmails
-[meta og:description] Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.
+[meta og:description] Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.
 [meta og:locale] en_US
 [meta twitter:title] Best email MCP servers in 2026 · MCPEmails
-[meta twitter:description] Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.
+[meta twitter:description] Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.
 [alt] MCPEmails
 [alt] MCPEmails
 [aria-label] Primary navigation
@@ -16,79 +16,82 @@ Blog
 Sign in
 Get started free
 [aria-label] Open navigation menu
-Ranked, sourced, dated
+Email for Claude, ChatGPT and Cursor
 The best email MCP
 servers in 2026
-Every way to give Claude, ChatGPT or Cursor a real mailbox, ranked: five hosted services, an agent tool platform, the servers mail providers run themselves, two you run yourself, and the built-in connectors.
+Which server works with your inbox? Compare Yahoo, iCloud, Gmail, Outlook and custom domains on IMAP. See what each option costs, how it handles attachments and who can send mail.
 Updated
-20 October 2026
+28 December 2026
 Connect an inbox
 See the ranking
-Third-party figures read on 20 October 2026 or later
-Every claim links to its source
-Each entry lists its weaknesses
+Sources checked 28 December 2026
+Prices and free limits
+Strengths and drawbacks
 The short version
 Best overall
 MCPEmails
-, several mailboxes behind one MCP URL, scoped OAuth, and a hold on our server before anything sends.
-Best with a calendar
-Mailbox MCP
-, mail, calendar and an address book, listed in the ChatGPT app directory.
-Cheapest for 3 to 5 mailboxes
+Search mail, read attachments and draft replies from the right inbox. Require approval before sending on any plan.
+One free IMAP inbox
+Andock
+Connect one supported mailbox such as Yahoo, GMX or iCloud at no cost.
+Up to five IMAP inboxes
 anymailmcp
-, EUR 4.99 a month for five IMAP mailboxes, hosted in the EU, with CalDAV and CardDAV.
-Best for one mailbox, long term
-MailMCP
-, EUR 1.99 a month per mailbox on a 24-month term, hosted in France.
-Best as a full email app
-Mailopoly
-, a unified inbox app whose MCP server comes with every plan.
-Best for multi-tool agents
-Composio
-, email is one of 1,500+ toolkits behind a single gateway.
-Best on Fastmail or Zoho alone
-Your provider's own MCP server
-, free to use, run by the company that holds your mail.
-Best to self-host
+EUR 4.99 a month before VAT for up to five mailboxes.
+Gmail in one AI app
+Built-in connectors
+Try the Gmail connection in Claude or ChatGPT first if it covers your needs.
+Fastmail or Zoho alone
+Provider-run servers
+Use the MCP server from the company that hosts your mail.
+Self-hosting
 Wh1isper/mcp-email-server
-, local, multi-account, per-account permissions, no hosted party.
-The 10 best email MCP servers, ranked
-Every entry lists what it is bad at, including the first one.
+Run locally with separate permissions for each account.
+[aria-label] Compare email servers
+Side-by-side comparison
+Setup and permissions
+Sources
+Try the same request on each server
+“Find the last invoice from Acme in my work inbox. Read the attached PDF, tell me the total and due date, and draft a reply asking for an itemized copy. Leave it unsent.”
+Check that the amount came from the PDF, the reply stays in the original thread and the draft uses your work address. For a read-only test, stop after the due date.
+12 email MCP servers and alternatives, ranked
+Each entry covers price, strengths, limitations and who it suits.
 How we ranked them
-Five criteria, weighted in this order: mailboxes and providers reached, what it does with your credentials and your mail, what it costs as mailboxes are added, whether you can move off it, and setup effort. We build the first entry and the weighting is ours, so disagree with it if you like. Every third-party figure was read at its source on 20 October 2026 or later, and each source at the foot of the page shows the day it was read. Where a public page did not answer, we say so rather than guess.
+We build MCPEmails, our first pick. We give the most weight to mailbox coverage and everyday tasks such as search, attachment reading and replies. Next we consider access controls and storage, cost as you add inboxes, portability and setup effort. We checked published documentation for the comparisons. Each source below has its own review date.
 1
 Number 1:
 MCPEmails
 Editor's pick
-Puts several mailboxes from different providers behind a single MCP URL, authorises the connection with scoped OAuth rather than a mailbox credential, and can hold outbound mail on our server until a person approves it.
+Connect Yahoo Mail, iCloud Mail or a company mailbox to Claude, ChatGPT and Cursor through one MCP URL. Search for a message, read its attachments and save a reply in the same thread.
 Price.
-Free: 1 inbox, 150 email actions a month, first 3 days uncounted. Personal is $9 a month for 3 inboxes ($86.40 a year), Pro is $19 a month for up to 10 ($182.40 a year), and Business is $39 a month with 10 included and $3 a month for each extra. Paid plans bill monthly or yearly.
-Outlook and Microsoft 365 over Microsoft Graph with Sign in with Microsoft; Gmail with a Google app password; Fastmail, iCloud, Yahoo, Zoho, Yandex and any IMAP mailbox with an app password. Several at once, one URL.
-OAuth 2.1 with dynamic client registration, S256 PKCE and 9 permission scopes: a connection without the send scope cannot be talked into sending, by you or by a hostile email.
-An approval hold per inbox, enforced on our server rather than left to the AI app, on every plan including Free. No message content stored.
-The same code is open source under AGPL-3.0, with a Docker Compose stack to run it yourself.
-No calendar, and no stored address book: contacts are scanned live out of recent mail. Mailbox MCP, anymailmcp and MailMCP all do calendars or contacts.
-Not yet in the ChatGPT app directory. Our app is in review, so for now you add us as a custom connector. Mailbox MCP and Mailopoly are already listed.
-For three to five mailboxes, anymailmcp is cheaper, and for one mailbox on a long term, MailMCP is.
-One region: data stored in Stockholm, mail processed live in US East. No security certification of our own.
+Free includes 1 inbox, 150 email actions a month, first 3 days uncounted. Personal costs $9 a month for 3 inboxes ($86.40 a year). Pro costs $19 a month for up to 10 ($182.40 a year). Standard Business pricing is $39 a month ($374.40 a year) for unlimited people and 10 mailboxes, then $3 a month per extra mailbox.
+Search by sender, subject or date. Read text from PDFs, Word documents and spreadsheets. Pro and Business can search all connected inboxes at once, snooze mail and track unanswered messages.
+Use Microsoft sign-in for Outlook and Microsoft 365, provider sign-in or an app password for Fastmail and Zoho, and an app password for Yahoo and iCloud. For custom domains, connect with IMAP and SMTP.
+Choose which inboxes each assistant can use. Start with read-only access, allow drafts separately or require server-side review before sending on any plan.
+Optional Calendar and Contacts connections let you check availability and look up saved addresses in supported workspaces.
+The source is available under AGPL-3.0 with Docker Compose for self-hosting.
+Gmail uses an app password by default. Google sign-in has limited availability on Pro and Business and can show an unverified app warning.
+The single search across all mailboxes requires Pro or Business. For three to five IMAP inboxes, anymailmcp has a lower monthly price.
+No region picker. Account data is stored in Stockholm and mailbox connections run in Frankfurt. MCPEmails has no security certification of its own.
 Best for.
-Anyone with more than one mailbox, or who wants to bound what an agent may do with it.
+People who use Yahoo, iCloud or a custom domain, especially if they switch between inboxes or AI apps.
 Connect an inbox free
+Any Mailbox in ChatGPT
+Pricing and offers
 2
 Number 2:
 Mailbox MCP
-A hosted email MCP server run from London by BSolve IT Limited, with calendar and address book tools next to the mail. It is in the ChatGPT app directory, and its pricing page says Anthropic lists it too.
+A hosted server from BSolve IT Limited in London. It reads attachments, drafts replies and lets you set permissions for each connection.
 Price.
-Free: 5 MCP calls per mailbox in any rolling 24 hours. Pro is GBP 34.99 + VAT a year per mailbox (GBP 2.92 a month), up to 1,000 calls a day; there is no monthly option. Team Access is extra, from GBP 119.99 + VAT a year.
-Microsoft 365 and Outlook.com over a Microsoft sign-in, Gmail with an app password, iCloud and any IMAP host.
-Calendar (Microsoft 365, Google Calendar or CalDAV) and address book tools, which we do not have.
+Free: 5 MCP calls per mailbox in any rolling 24 hours. Pro is GBP 34.99 + VAT a year per mailbox (GBP 2.92 a month) for up to 1,000 calls a day, with larger tiers up to 10,000 calls a day at GBP 399.99 a year; there is no monthly option. Team Access is extra, from GBP 119.99 + VAT a year.
+Microsoft 365 and Outlook.com over a Microsoft sign-in, Gmail with an app password, iCloud, Yahoo, GMX and WEB.DE, and any IMAP host.
+Reads PDFs and Office documents. Separately connected calendars support booking and invitation replies.
 Three permission levels per connection: Read only, Draft and file, or Send and delete. Messages are not copied into their database.
-Listed in the ChatGPT app directory (since 1 October 2026, per its pricing page), and Cyber Essentials certified.
-Sends are confirmed by your AI app, not held on their server: their security page calls the destructive marking "a hint, not a rule", and an "always allow" setting removes it.
+Listed in the ChatGPT plugin directory (since 1 October 2026, per its pricing page), and Cyber Essentials certified.
+Sends are confirmed by your AI app, not held on their server: their security page calls the destructive marking a hint in the protocol, not a rule, and an "always allow" setting removes it.
 Annual billing only, per mailbox, so three mailboxes are GBP 104.97 + VAT a year.
-A self-host path is not stated.
+A self-hosting option is not stated.
 Best for.
-One or two mailboxes where calendar and contacts matter, and people who want to install from the ChatGPT directory.
+One or two mailboxes with predictable daily usage and annual billing.
 Visit Mailbox MCP
 3
 Number 3:
@@ -96,71 +99,73 @@ anymailmcp
 A hosted email MCP server for any IMAP mailbox, sometimes written Anymail MCP, with CalDAV calendars and CardDAV contacts, hosted in the EU. The lowest price here for a handful of mailboxes.
 Price.
 Free: 1 mailbox, 15 calls a day, 45 a week, 150 a month. Solo is EUR 4.99 a month excl. VAT for up to 5 mailboxes with no call caps. Team is EUR 29.99 a month excl. VAT for everyone on your company domain.
-Up to five mailboxes for less than one of ours costs on Personal.
-CalDAV calendars, tasks and CardDAV contacts alongside mail.
+One Solo subscription covers up to five IMAP mailboxes.
+CalDAV calendars, tasks and CardDAV contacts alongside mail, on the free plan too.
 Read-only, read and organize, or full access, chosen per mailbox and enforced on their servers. Message contents are not stored.
 Servers and data in the European Union.
-Outlook.com and Microsoft 365 are not on its providers page, and no Microsoft sign-in is described.
+Its provider list does not document Microsoft sign-in for Outlook.com or Microsoft 365.
 An approval hold before sending is not stated.
-We did not find it in the ChatGPT app directory.
+A ChatGPT plugin directory listing is not stated on its site.
 Best for.
 Several IMAP mailboxes outside Microsoft, on the smallest monthly bill.
 Visit anymailmcp
 4
 Number 4:
 MailMCP
-A hosted MCP email server run from Paris, hosted in France, with CalDAV on Pro and a CardDAV address book. Priced per mailbox, with commitment and volume tiers.
+A hosted MCP email server run from Paris, hosted in France, with CalDAV calendar tools on Pro. Priced per mailbox, with commitment and volume tiers.
 Price.
 Free: 1 mailbox, 5 MCP calls a day. Pro starts at EUR 7.99 per mailbox a month, EUR 2.99 a month on a 12-month term, or EUR 1.99 a month on a 24-month term (500 AI actions a day). Higher tiers go to 6,000 actions a day, with 15% off from the 5th mailbox and 20% from the 10th.
 Hosting in France on LWS servers that are ISO 27001 certified, and a stated position that data stays in the EU.
 The cheapest per-mailbox price here on a long commitment.
-Any IMAP and SMTP mailbox, over OAuth2 with PKCE. No email content stored.
+Any IMAP and SMTP mailbox, over OAuth2 with PKCE. No email content stored; scheduled mail is kept encrypted until it sends.
 Billed per mailbox, so each extra mailbox adds its full price before the volume discount starts.
-The free tier is 5 MCP calls a day, which one triage run will use up.
+The free tier allows five MCP calls a day. Reading a thread and drafting a reply can take several calls.
 Its own ChatGPT guide adds it as a custom connector in Developer mode, and a Microsoft sign-in is not mentioned.
 Best for.
 One mailbox, EU hosting, and a willingness to commit for a year or two.
 Visit MailMCP
 5
 Number 5:
-Mailopoly
-Not only an MCP server: an AI email app with a unified inbox across Gmail, Outlook, iCloud, Yahoo and IMAP, whose MCP server is included on every plan. It is in the ChatGPT app directory, and its own site says it is in Claude's directory too.
+Andock
+A free hosted connector from AMINI GmbH in Zug, Switzerland, for one IMAP mailbox per account at providers such as GMX, WEB.DE, Yahoo, iCloud, IONOS and Bluewin. It leaves Gmail and Microsoft 365 to the connectors built into your AI app.
 Price.
-No free plan; a 7-day trial on email plans, no card. Single is USD 6.99 a month or USD 4.89 a month billed annually for 1 account, Duo USD 8.99 for 2, Unlimited USD 11.99 for 5. Prices are set by region.
-Gmail, Outlook, iCloud, Yahoo and IMAP, plus Slack, Teams, WhatsApp and other channels on its Pro and Business plans.
-Calendar events and tasks from the same connection.
-In the ChatGPT app directory as Mailopoly Inbox, over OAuth 2.1.
-Your mail is imported and stored in your Mailopoly account, and its privacy policy says email content may be sent to third-party AI providers.
-Data is stored mainly in Australia, with some US services, and it offers no EU-only storage.
-Sending is marked confirm-first for the AI app to honour; a hold on its own server is not described.
+Free, no card. Its site says it will announce any future price first.
+Free, with three levels: Read only, Drafts (the default) and Full, which adds sending. Deleting is off at every level.
+When sending is enabled, Andock can hold messages for approval on its own site.
+Where supported, it can find free times and add appointments without inviting guests.
+No copy of your mailbox is kept. A message waiting for approval is kept until it is sent, discarded or expires.
+No Gmail and no Microsoft 365, by design.
+One mailbox per Andock account, so several mailboxes mean several accounts and several connectors.
+Runs on Cloudflare, usually near where you first used it, with sign-in through Clerk in the USA; no fixed region.
 Best for.
-People who want a new email app with AI built in, and are happy for it to keep a copy of their mail.
-Visit Mailopoly
+One mailbox at a European or regional provider, at no cost.
+Visit Andock
 6
 Number 6:
 Composio
-Not really an email server: an agent tool platform with 1,500+ toolkits and a managed MCP gateway, of which email is a handful. The right answer to a different question.
+Composio connects an agent to email and other apps through a managed MCP gateway.
 Price.
-Hobby is free: 100,000 tool calls and 50,000 triggers a month, 3 team members. Pro is $29 a month including $29 of usage credit, then $0.0003 a tool call. These prices apply to signups from 15 August 2026.
-One gateway and one auth layer for Gmail, Outlook, Salesforce, Linear, Slack, GitHub and 1,500+ more.
-By far the most generous free tier here, if tool calls are your unit.
-Its own guide installs it from the ChatGPT plugin marketplace.
-We found no generic IMAP toolkit: the catalogue URL for one returns "not found", so a mailbox at a small host or iCloud is not obviously covered.
-Message storage and data residency are not stated on the pages we read.
+Free: up to 3 members and 10,000 tool calls a month, with $2 of credit once. Standard, listed as coming soon, is $18 per seat a month with 10,000 tool calls per seat, then $0.005 a call. Enterprise is priced on request.
+One gateway and one auth layer for Gmail, Outlook, Salesforce, Linear, Slack, GitHub and 2,000+ more.
+A free tier sized in tool calls, if that is your unit.
+Its own guide installs it from the ChatGPT plugin directory.
+We found no generic IMAP toolkit in its catalogue, so a mailbox at a small host or iCloud is not obviously covered.
+Message storage and data residency are not stated for the free plan; the coming Standard plan lists zero data retention.
 Best for.
 Agents where email is one tool among many and you are already building on an SDK.
 Visit Composio
 7
 Number 7:
 Your mail provider's own MCP server
-Some providers now run their own: Fastmail, Zoho Mail, Hostinger Mail, and Google for Gmail in preview. Each reaches only that provider's mailboxes, and each is free to try if you already use it.
+Some providers now run their own: Fastmail, Zoho Mail, Hostinger Mail, and Google for Gmail. Each reaches only that provider's mailboxes, and each is free to try if you already use it.
 Price.
 Zoho says its MCP is free on free and paid Zoho Mail plans; Hostinger includes it on every plan; Fastmail and Google state no separate price.
-Fastmail (api.fastmail.com/mcp): OAuth with separate read, write and send access, across mail, contacts and calendars.
-Zoho Mail: send, reply, labels, flags and folders over OAuth 2.0. Hostinger Mail: read, send and search with an API key, and a Hostinger Mail app in the ChatGPT directory.
+Fastmail (api.fastmail.com/mcp): separate read, write and send access levels, across mail, contacts and calendars.
+Zoho Mail: send, reply, labels, flags and folders over OAuth 2.0. Hostinger Mail: read, send and search with an API key.
+Google's Gmail MCP server now lists send, reply and forward tools next to search, drafts and labels.
 Run by the company that already holds your mail, so no third party joins the chain.
 One provider each. If you have a Fastmail and an iCloud mailbox, that is two setups, and we found no official server from Apple or Yahoo.
-Google's Gmail MCP is a Developer Preview: it drafts but has no send tool, and needs your own Google Cloud project and OAuth client.
+Google's Gmail MCP server needs your own Google Cloud project and OAuth client, and its page says Claude needs a paid plan for it.
 Fastmail's does not reach attachments, and in Claude it connects one Fastmail account only.
 Best for.
 People whose mail lives with one of those providers and nowhere else.
@@ -168,12 +173,12 @@ Fastmail's MCP help article
 8
 Number 8:
 Wh1isper/mcp-email-server
-A tidy, actively maintained local server: multi-account IMAP and SMTP, installed with uvx, configured through a local UI. Zero vendor.
+A local IMAP and SMTP server for multiple accounts. Install it with uvx and configure each mailbox in a local interface.
 Price.
 Free and BSD-3-Clause. You pay for the machine it runs on.
 Multi-account, on Windows, macOS and Linux, with no hosted party in the path.
 Since 1.11.0, per-account permission classes (draft, organize, delete, send, append), and an empty list makes an account read-only.
-Your credentials and your mail never leave your machine.
+You can restrict outbound mail to a list of permitted recipients.
 Single user, single machine. A second device means setting it up again.
 Long-lived mailbox credentials on the machine it runs on, and no human approval step before a send.
 Best for.
@@ -182,256 +187,356 @@ Visit Wh1isper/mcp-email-server
 9
 Number 9:
 codefuturist/email-mcp
-The largest local feature surface here: scheduling, an IDLE watcher with rule-based triage, and calendar extraction from messages, over stdio or Streamable HTTP.
+Schedule email, apply rules to incoming messages and extract calendar invitations over stdio or Streamable HTTP.
 Price.
 Free and LGPL-3.0, on npm as @codefuturist/email-mcp.
-Does more out of the box than any other self-hosted option, including rule-based triage on new mail.
+Supports local Calendar event lookup on macOS.
 Experimental OAuth2 for Gmail and Microsoft 365, not just app passwords.
 Can run as a networked Streamable HTTP server as well as locally.
-Attachment downloads capped at 5 MB, the tightest limit here.
+Attachment downloads are capped at 5 MB.
 The feature surface is the configuration burden. Expect to spend time on it.
 Best for.
 Self-hosters who want everything and will read the README to get it.
 Visit codefuturist/email-mcp
 10
 Number 10:
+Hypermail MCP
+A self-hosted server that reaches Gmail through the Gmail API with a Google sign-in, Outlook and Microsoft 365 through Microsoft Graph, and anything else over IMAP and SMTP, run over stdio or HTTP.
+Price.
+Free and MIT, on npm as hypermail-mcp, or as a Docker image.
+Google and Microsoft sign-in for Gmail and Outlook, rather than app passwords, without a hosted party: its publisher runs no hosting or token storage.
+Tools can be switched on or off for the whole server.
+Its HTTP mode has no built-in authentication, so it needs a private network or an authenticated proxy in front.
+No approval step of its own: confirming a send is left to your AI app, and the tool filters apply to every user alike.
+Best for.
+Self-hosters who want Gmail and Outlook sign-in on their own machine.
+Visit Hypermail MCP
+11
+Number 11:
+Single-provider servers you run yourself
+Two open source projects cover one ecosystem each in depth: Softeria/ms-365-mcp-server for Microsoft 365 over Microsoft Graph, and taylorwilsdon/google_workspace_mcp for Gmail and the rest of Google Workspace.
+Price.
+Both free and MIT. You run them, and the Google one needs your own Google Cloud OAuth client.
+Mail sits next to calendar, files and the rest of that suite in one server.
+Both have a read-only switch and ways to limit the tools they expose; both can run as a remote Streamable HTTP server.
+Microsoft or Google sign-in, with no third party holding your tokens.
+One provider each, so a Yahoo or iCloud mailbox needs another server.
+No human approval step on the server; confirming a send is up to your AI app.
+Best for.
+Developers who live in Microsoft 365 or Google Workspace and want more of the suite than mail.
+Softeria/ms-365-mcp-server on GitHub
+12
+Number 12:
 Built-in Claude and ChatGPT connectors
-Worth being accurate about, because other comparison pages are not: Claude's Gmail connector sends, replies and forwards, and asks for your approval before each by default. It is not draft-only.
+Claude's Gmail connector sends, replies and forwards, and by default asks for your approval before each. ChatGPT's Gmail and Outlook apps can draft and send on its paid plans.
 Price.
 Included with that vendor's app.
 Nothing to install, configure or pay for separately.
-Sends, replies and forwards, with an approval prompt in front of it.
+Claude's Gmail connector sends with an approval prompt in front of it, outside Auto mode, and can open attachments up to about 12 MB when code execution and file creation are enabled.
 It only works inside that one vendor's app. Your setup does not move to Cursor, to an SDK agent, or to the next model you try.
-Coverage is the provider list that vendor chose, mainly Gmail and Microsoft 365, not every mailbox you own. Claude's Gmail connector reads attachment metadata only.
+Coverage is the provider list that vendor chose, mainly Gmail and Microsoft 365, not every mailbox you own. ChatGPT sends from Gmail and Outlook on Plus, Pro, Business and Enterprise only, on the web.
 Best for.
 People with one AI app and one mainstream mailbox, who expect that to stay true.
 Claude's Gmail connector help
 Native connectors vs MCP, in full
 Side by side
-The five hosted services, and running it yourself. Composio and the provider-run servers answer different questions, so they stay in the list above.
+Compare five hosted email services with self-hosting. An email action and an MCP call can cover different amounts of work.
+[aria-label] Scrollable comparison of email servers
 Capability
 MCPEmails
 Mailbox MCP
 anymailmcp
 MailMCP
-Mailopoly
+Andock
 Self-hosted
 Billed per
-Plan, with inboxes included. Business adds $3/mo per mailbox past 10.
+Plan, with inboxes included. Business includes 10 mailboxes and unlimited people, then $3/mo per extra mailbox.
 Mailbox, plus optional Team Access per account.
 Account (up to 5 mailboxes), or company domain on Team.
 Mailbox, with discounts from the 5th.
-Number of email accounts; Business per seat.
+Nothing. Free.
 Nothing. Your own machine.
 Free tier
 1 inbox, 150 email actions a month, first 3 days uncounted.
 5 calls per mailbox in any 24 hours.
-1 mailbox, 15 calls a day, 150 a month.
+1 mailbox, 15 calls a day, 45 a week, 150 a month.
 1 mailbox, 5 MCP calls a day.
-No free plan. 7-day trial.
+Free, 1 mailbox per account.
 Unlimited.
 Cheapest paid
 $9/mo or $86.40/yr for 3 inboxes.
 GBP 34.99 + VAT/yr per mailbox. Annual only.
 EUR 4.99/mo excl. VAT for up to 5 mailboxes.
 EUR 7.99/mailbox/mo, or EUR 1.99/mo on 24 months.
-USD 6.99/mo, or USD 4.89/mo yearly, for 1 account.
+No paid plan.
 No licence fee.
+Gmail by Google sign-in
+App password by default. Limited sign-in on Pro and Business.
+No. App password.
+Not stated
+Not stated
+No Gmail.
+Hypermail, google_workspace_mcp.
 Outlook and Microsoft 365 by Microsoft sign-in
-Not on its providers page.
+Yes
+Yes
+Not listed on its providers page.
 Outlook listed as IMAP. Sign-in not mentioned.
-codefuturist: experimental OAuth2.
-Any IMAP mailbox
+No Microsoft 365.
+Hypermail, ms-365-mcp-server.
+IMAP mailboxes
+Yes
+Yes
+Yes
+Yes
+Listed providers, one per account.
+Yes
+Read attachments
+Extract text from PDFs, Office files and archives. Scans need a client that displays images.
+PDFs, Office files and images.
+Download files up to 25 MB.
+PDFs, Office files and images.
+Not stated
+Varies. codefuturist caps downloads at 5 MB.
 Permission levels
-9 permission scopes per connection or key.
+9 application permissions. Separate calendar and address book access.
 Read only, draft and file, or send and delete.
 Read-only, read and organize, or full, per mailbox.
-Not stated
-Scoped OAuth 2.1 sign-in.
+Read-only, drafts only or full per mailbox.
+Read only, drafts, or full. No delete.
 Wh1isper: per-account classes.
 Send held on the server for approval
-Per inbox, on every plan.
+Optional per inbox on every plan.
 No. Your AI app confirms.
 Not stated
 Scheduled sends reviewable; nothing stated for others.
-No. Your AI app confirms; drafts for review.
-No.
+Yes, on its site, on by default.
+Depends on the project.
 Message content stored
-No. Scheduled and held sends only, encrypted.
+Live reads. Some features retain content or metadata. See the storage FAQ.
 No, per their security page.
 No. Opt-in watch keeps headers 7 days.
-No, per their privacy policy.
-Yes. Mail is imported into your account.
-On your own disk.
+No. Scheduled mail until it sends.
+No. Mail awaiting approval until it goes.
+Depends on the server, logs and AI client.
 Where it runs
-Stored in Stockholm; mail processed live in US East.
+Storage in Stockholm. Mail processed live in Frankfurt (EU).
 London, UK. Cyber Essentials.
 European Union.
 France, on an ISO 27001 certified host.
-Mainly Australia, some US. No EU-only option.
+Cloudflare, near where you first use it.
 Wherever you put it.
-Calendar and contacts
-Live contact lookup. No calendar.
-Calendar and address book.
-CalDAV and CardDAV.
-CalDAV on Pro, CardDAV.
-Calendar events and tasks.
+Calendar access
+Optional Outlook and CalDAV calendars, including iCloud, where enabled.
+Microsoft 365, Exchange, Google Calendar and CalDAV.
+CalDAV.
+CalDAV on Pro.
+Where the provider offers it.
+Varies by project and operating system.
+Scheduling
+Find openings across selected calendars. Share busy times only or allow event details.
+Check availability, book and RSVP.
+List, create, change and delete events.
+Calendar tools on Pro.
+Find slots and add appointments without inviting guests.
+Microsoft 365 and Google Workspace servers cover their own calendars.
+Contact lookup
+Recent correspondents and, where enabled, connected address books.
+Outlook contacts and CardDAV.
+CardDAV search and editing.
+Not stated
+Provider contacts where supported.
 Varies by project.
-In the ChatGPT app directory
-Not yet. In review.
+In the ChatGPT plugin directory
+Listed, as Any Mailbox.
 Listed.
-Not found.
-Not found. Added in Developer mode.
-Listed, as Mailopoly Inbox.
+Not stated
+Its guide adds it in Developer mode.
+Its guide links to the plugin.
 No. Added by hand.
 Run the same code yourself
 Yes. AGPL-3.0, Docker Compose.
 Not stated
 Not stated
 Not stated
-Not stated
+Its skills are MIT. Service licensing is not stated.
 That is the whole proposition.
-"Not stated" means the pages we read did not answer that question, not that the capability is missing. "Not found" means we looked for a ChatGPT app directory listing on 20 October 2026 and did not find one. Tool counts are absent on purpose: every server groups its tools differently, so a bigger number is not a better server.
+"Not stated" means the pages we read did not answer that question, not that the capability is missing. Tool counts are absent on purpose: every server groups its tools differently, so a bigger number is not a better server.
+Which MCP servers work with both email and calendars?
+MCPEmails, Mailbox MCP and anymailmcp support email and compatible CalDAV calendars. MailMCP includes CalDAV on Pro. For a Fastmail inbox and calendar, try Fastmail’s own server.
+In MCPEmails, connect calendars and saved contacts separately where available. Share only busy times from a personal calendar to suggest openings in a work reply. Checking availability leaves the slot open.
+Calendar setup →
+Contacts setup →
 Before you pick one
-Including the answers that do not flatter us.
+Start with the mailbox you already use and the actions you want to allow.
 Which email MCP server is best?
-MCPEmails, for most people: several mailboxes behind one MCP URL, a scoped OAuth connection instead of a shared mailbox credential, a hold on our server before an agent can send, and an AGPL-3.0 self-host path if you want off. Pick Mailbox MCP if you want calendar and contacts too, anymailmcp for the lowest price on up to five IMAP mailboxes, MailMCP for one mailbox on a long EU-hosted term, Mailopoly if you want a whole new email app, and Wh1isper/mcp-email-server if you want no hosted party at all.
-How do I connect iCloud or Yahoo mail to ChatGPT or Claude?
-The built-in connectors in ChatGPT and Claude are built around Gmail and Microsoft 365, and we found no official MCP server from Apple or Yahoo, so you need a third-party server. Create an app password at your provider, connect the mailbox to a hosted server such as MCPEmails, Mailbox MCP, anymailmcp, MailMCP or Mailopoly, then add that server to ChatGPT or Claude. Mailbox MCP and Mailopoly can be installed from the ChatGPT app directory; MCPEmails, for now, is added as a custom connector while our directory app is in review.
-Which of these are in the ChatGPT app directory?
-On 20 October 2026 we found Mailbox MCP and Mailopoly (as Mailopoly Inbox) listed, and Composio's own guide installs it from the plugin marketplace. MCPEmails has an app in review and is not listed yet. We did not find anymailmcp or MailMCP; MailMCP's guide adds it as a custom connector in Developer mode. A directory listing means OpenAI reviewed the app; it is not a security certification.
-anymailmcp and MailMCP are cheaper. Why would I pay more?
-For some mailbox counts they are, and we say so above. anymailmcp is EUR 4.99 a month for up to five mailboxes, and MailMCP is EUR 1.99 a month for one mailbox if you commit for 24 months. Ours is $9 a month for three, or $19 a month for up to ten. What the price buys here is Microsoft sign-in for Outlook and Microsoft 365, an approval hold on our server, and open source code you can run yourself. If you need none of those, buy theirs.
+Our pick is MCPEmails for searching mail, reading attachments and drafting replies across providers. For a single Gmail account in one AI app, try its built-in connector first. For several IMAP accounts on a budget, compare anymailmcp. For a local server, start with Wh1isper/mcp-email-server.
+How do I connect Yahoo Mail, iCloud or a custom domain to ChatGPT or Claude?
+For Yahoo or iCloud, create an app password with your provider. For a custom domain, get the IMAP and SMTP settings from your mail host. Connect the mailbox in MCPEmails. In ChatGPT, install Any Mailbox and connect it. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Select the inbox and start with read-only access.
+Yahoo Mail
+iCloud Mail
+IMAP setup
+Can an MCP server send email with SMTP?
+Yes. For a typical custom domain, the server uses IMAP to read and organize messages and SMTP to send them. MCPEmails also offers receive-only setup if you have no SMTP account. For Outlook or Microsoft 365, choose Microsoft sign-in instead.
+Can I search several mailboxes at once?
+Personal connects up to three inboxes that you can search individually. Pro and Business let you run one search across the inboxes you have shared with that connection. Choose the sending inbox before drafting a reply.
+Which services can I install from the ChatGPT plugin directory?
+Look for Any Mailbox by MCPEmails. Mailbox MCP is also listed. Andock and Composio link to installation instructions for their plugins. Connecting a plugin and granting access to an inbox are separate steps.
+ChatGPT setup
+When is a paid plan worth it?
+A single inbox with occasional searches may fit the free plan. Compare the price for your actual mailbox count and check the daily limits. MCPEmails Personal includes three inboxes and unlimited email actions subject to fair use. Pro adds search across inboxes, follow-up reminders and snoozing.
+Current plans and offers
 Does my provider have its own MCP server?
-Fastmail, Zoho Mail and Hostinger Mail run their own, and Google has a Gmail MCP server in Developer Preview that drafts but cannot send. Each reaches only that provider's mailboxes. We found none from Apple (iCloud) or Yahoo. If all your mail is at one of those providers, its own server is worth trying first; if you have mailboxes in several places, a server like ours puts them behind one URL.
-What about Nylas, AgentMail, or sending APIs like Resend and Mailgun?
-They answer different questions. Nylas is a developer API: its MCP server authenticates with a Nylas API key, and you connect each mailbox to your Nylas application yourself. AgentMail creates new inboxes for agents rather than connecting the one you already have. Resend, Mailgun and similar services send transactional or marketing mail from your app and do not read a personal inbox.
-Do I hand over my email password?
-For Outlook, no: you sign in with Microsoft and we hold a revocable OAuth token. Gmail connects with a Google app password, and everywhere else you create a provider-issued app password, revocable at your provider without involving us. Either credential is encrypted at rest with AES-256-GCM, and your AI client never sees it: the MCP connection is its own OAuth 2.1 authorisation with its own scopes.
-Can an agent send email without me seeing it first?
-Only if you let it. Any inbox can require human approval before outbound mail is dispatched, and the hold is on our server, so an agent prompt-injected by a hostile message still cannot get mail out of your account, whatever the AI app is set to allow. Scopes are the second layer: a connection without the send scope cannot send.
-Is my mail stored anywhere?
-No. Messages are fetched live on each call and dropped once the response is sent, with no copy of any body, subject, attachment or contact. The exceptions are a message you schedule and a message held for your approval, which are kept encrypted until they go. Mailbox MCP, anymailmcp and MailMCP state the same no-storage position; Mailopoly imports and keeps your mail.
+Fastmail, Zoho Mail and Hostinger Mail offer their own. Google documents a Gmail MCP server that requires a Google Cloud project. If all your mail is with one provider, check its server first.
+What about Nylas, AgentMail or sending APIs?
+Nylas connects mailboxes to a developer account. AgentMail creates inboxes for agents. A sending API can deliver mail from an application. For reading and replying to messages in an existing inbox, check that the server supports mailbox access too.
+Does my AI assistant get my mailbox password?
+Your assistant authorizes access to MCPEmails separately. Microsoft, Fastmail and Zoho offer provider sign-in. Gmail uses an app password by default, with limited Google sign-in on Pro and Business. Other IMAP hosts may require a mailbox password or an app password. Enter it in MCPEmails and keep it out of chat.
+Can I require approval before sending?
+Yes. Enable Review before sending on each MCPEmails inbox and pause any rules that skip approval. The server holds those messages for review. Immediate sends and scheduled sends have separate permissions. Choose read-only access for search and reading alone.
+Access controls
+What does MCPEmails store?
+MCPEmails fetches messages live and keeps no copy from ordinary reads. Scheduled and held sends retain encrypted content for a limited time. Follow-ups, snoozes and automation logs keep selected message details. Section 2.5 of the privacy policy lists the exceptions and retention periods.
+Privacy and retention
 Sources
-Each page below was read on the date shown. The oldest read is 20 October 2026.
-Mailbox MCP pricing, plan limits and directory listings:
-https://mailbox-mcp.com/pricing/
+Review dates appear beside each source. Prices and plan limits may change.
+MCPEmails plans, search limits and send review
 , read
-20 October 2026
-Mailbox MCP security: storage, permission levels, send confirmation:
-https://mailbox-mcp.com/security/
+28 December 2026
+MCPEmails inbox actions, attachments and permissions
 , read
-20 October 2026
-Mailbox MCP privacy policy: server location:
-https://mailbox-mcp.com/privacy/
+28 December 2026
+IMAP, SMTP and receive-only setup
 , read
-20 October 2026
-Mailbox MCP providers, Microsoft and Gmail connection, calendar:
-https://mailbox-mcp.com/
+28 December 2026
+Yahoo Mail setup
 , read
-20 October 2026
-Mailbox MCP in the ChatGPT app directory:
-https://chatgpt.com/plugins/plugin_asdk_app_6a96d5e9880c8191aa2a97ec908b4f39
+28 December 2026
+iCloud Mail setup
 , read
-20 October 2026
-anymailmcp pricing, permissions, hosting and storage:
-https://anymailmcp.com/
+28 December 2026
+Gmail sign-in options
 , read
-20 October 2026
-anymailmcp supported providers:
-https://anymailmcp.com/providers
+28 December 2026
+MCPEmails security and provider credentials
 , read
-20 October 2026
-MailMCP pricing and plan limits:
-https://mailmcp.io/en/pricing
+28 December 2026
+MCPEmails privacy and retention, section 2.5
 , read
-20 October 2026
-MailMCP features, protocol and contacts:
-https://mailmcp.io/en/features
+28 December 2026
+MCPEmails calendar access
 , read
-20 October 2026
-MailMCP privacy policy, storage and hosting:
-https://mailmcp.io/en/legal/privacy
+28 December 2026
+MCPEmails saved contacts
 , read
-20 October 2026
-MailMCP guide to adding it to ChatGPT:
-https://mailmcp.io/en/use-cases/imap-connector-chatgpt
+28 December 2026
+Any Mailbox setup in ChatGPT
 , read
-20 October 2026
-Mailopoly pricing:
-https://www.mailopoly.com/pricing/
+28 December 2026
+Andock plugin installation guide
 , read
-20 October 2026
-Mailopoly MCP: providers, sign-in, sending, directories:
-https://www.mailopoly.com/mcp/
+28 December 2026
+MCPEmails in the ChatGPT plugin directory, as Any Mailbox
 , read
-20 October 2026
-Mailopoly privacy policy: storage, region, AI providers:
-https://www.mailopoly.com/privacy/
+28 December 2026
+Mailbox MCP pricing, plan limits and directory listings
 , read
-20 October 2026
-Mailopoly Inbox in the ChatGPT app directory:
-https://chatgpt.com/plugins/plugin_asdk_app_6a2e4ae9228881919b13aeb3f87ca03e
+28 December 2026
+Mailbox MCP security: storage, permission levels, send confirmation
 , read
-20 October 2026
-Composio pricing, limits and plan features:
-https://composio.dev/pricing
+28 December 2026
+Mailbox MCP privacy policy: server location
 , read
-20 October 2026
-Composio toolkit catalogue:
-https://composio.dev/toolkits
+28 December 2026
+Mailbox MCP providers, Microsoft and Gmail connection, calendar
 , read
-20 October 2026
-Composio guide to installing it in ChatGPT:
-https://composio.dev/toolkits/zoho_mail/framework/chatgpt
+28 December 2026
+Mailbox MCP in the ChatGPT plugin directory
 , read
-20 October 2026
-Fastmail MCP server help article:
-https://www.fastmail.help/hc/en-us/articles/15869557281295
+28 December 2026
+anymailmcp pricing, permissions, hosting and storage
 , read
-20 October 2026
-Zoho Mail MCP getting started:
-https://www.zoho.com/mail/help/mcp/getting-started.html
+28 December 2026
+anymailmcp supported providers
 , read
-20 October 2026
-Google Gmail MCP server setup (Developer Preview):
-https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server
+28 December 2026
+MailMCP pricing and plan limits
 , read
-20 October 2026
-Hostinger Mail API and MCP:
-https://www.hostinger.com/mail-api
+28 December 2026
+MailMCP features, protocol and calendar
 , read
-20 October 2026
-Wh1isper/mcp-email-server:
-https://github.com/Wh1isper/mcp-email-server
+28 December 2026
+MailMCP privacy policy, storage and hosting
 , read
-20 October 2026
-Wh1isper/mcp-email-server 1.11.0 release notes: per-account permissions:
-https://github.com/Wh1isper/mcp-email-server/releases/tag/1.11.0
+28 December 2026
+MailMCP guide to adding it to ChatGPT
 , read
-20 October 2026
-codefuturist/email-mcp:
-https://github.com/codefuturist/email-mcp
+28 December 2026
+Andock: price, providers, permission levels, approval
 , read
-20 October 2026
-Claude Google Workspace connectors (Gmail send, reply, forward):
-https://support.claude.com/en/articles/10166901-use-google-workspace-connectors
+28 December 2026
+Andock privacy policy: operator and hosting
 , read
-20 October 2026
-Nylas MCP server documentation:
-https://developer.nylas.com/docs/dev-guide/mcp/
+28 December 2026
+Andock security
 , read
-20 October 2026
-AgentMail:
-https://www.agentmail.to/
+28 December 2026
+Composio pricing, limits and plan features
 , read
-20 October 2026
-Our own OAuth authorisation server metadata:
-https://mcpemails.com/.well-known/oauth-authorization-server
+28 December 2026
+Composio toolkit catalogue
 , read
-20 October 2026
-Try it against whatever you are comparing it to
-One inbox free, no card. If one of the alternatives above fits you better, use that instead.
+28 December 2026
+Composio guide to installing it in ChatGPT
+, read
+28 December 2026
+Fastmail MCP server help article
+, read
+28 December 2026
+Zoho Mail MCP getting started
+, read
+28 December 2026
+Google Gmail MCP server setup and tool reference
+, read
+28 December 2026
+Hostinger Mail API and MCP
+, read
+28 December 2026
+Wh1isper/mcp-email-server
+, read
+28 December 2026
+Wh1isper/mcp-email-server 1.11.0 release notes: per-account permissions
+, read
+28 December 2026
+codefuturist/email-mcp
+, read
+28 December 2026
+hypersimple-ch/hypermail-mcp
+, read
+28 December 2026
+Softeria/ms-365-mcp-server
+, read
+28 December 2026
+taylorwilsdon/google_workspace_mcp
+, read
+28 December 2026
+Claude Google Workspace connectors (Gmail send, reply, forward, attachments)
+, read
+28 December 2026
+ChatGPT release notes (Gmail and Outlook sending, 8 June 2026)
+, read
+28 December 2026
+Nylas MCP server documentation
+, read
+28 December 2026
+AgentMail
+, read
+28 December 2026
+Our own OAuth authorisation server metadata
+, read
+28 December 2026
+Try it with your own inbox
+Connect one inbox free, choose read-only access and ask for the three newest subject lines. No card required.
 Connect an inbox
 Read the docs
 [alt] MCPEmails
@@ -444,6 +549,8 @@ MCP endpoint
 https://mcpemails.com/api/mcp
 [aria-label] Copy MCP endpoint
 Copy
+[aria-label] Language: English
+English
 [aria-label] Language
 English
 Norsk
@@ -451,6 +558,10 @@ Español
 Français
 中文
 Deutsch
+Português (Brasil)
+日本語
+Italiano
+한국어
 Product
 Features
 How it works
@@ -459,7 +570,11 @@ Docs
 Self-hosting
 For founders
 For business
+For teams
+Invoice collection
 Developers
+Download on the App Store
+Get it on Google Play
 Resources
 Tool reference
 Quickstart
@@ -469,12 +584,16 @@ Read-only access
 Developer guide
 MCP client setup
 IMAP and SMTP settings lookup
+What is an MCP email server?
+Connect any email to Claude and ChatGPT
+Multiple Gmail accounts in Claude
 Blog
 Changelog
 Connect
 All email providers
 Connect any IMAP inbox
 Connect Gmail
+Connect Google Workspace
 Connect Outlook
 Connect Fastmail
 Connect iCloud
@@ -486,14 +605,16 @@ Best email MCP servers
 Company
 About
 Security
+Trust center
 Status
 Help & support
 Privacy
 Terms
+DPA
 Withdraw from contract here
 Cancel contracts here
 Impressum
 © 2026 MCPEmails.
 Email fetched live, never stored · Credentials encrypted at rest
 MCPEmails is a service of Albretsen AS, organisation number 938 702 373, Håsteins gate 9, 5160 Laksevåg, Norway.
-[json-ld] {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://mcpemails.com/best-email-mcp-servers","url":"https://mcpemails.com/best-email-mcp-servers","name":"Best email MCP servers in 2026","description":"Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.","inLanguage":"en","isPartOf":{"@id":"https://mcpemails.com/#website"},"breadcrumb":{"@id":"https://mcpemails.com/best-email-mcp-servers#breadcrumb"},"datePublished":"2026-09-08","dateModified":"2026-10-20"},{"@type":"BreadcrumbList","@id":"https://mcpemails.com/best-email-mcp-servers#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"MCPEmails","item":"https://mcpemails.com"},{"@type":"ListItem","position":2,"name":"Best email MCP servers in 2026"}]},{"@type":"ItemList","@id":"https://mcpemails.com/best-email-mcp-servers#ranking","name":"Best email MCP servers in 2026","description":"Every hosted email MCP server AI assistants recommend, compared on price, providers, permissions, storage and ChatGPT app directory listing: MCPEmails, Mailbox MCP, anymailmcp, MailMCP, Mailopoly, Composio, provider-run servers, open source and built-in connectors.","itemListOrder":"https://schema.org/ItemListOrderDescending","numberOfItems":10,"itemListElement":[{"@type":"ListItem","position":1,"name":"MCPEmails","description":"Puts several mailboxes from different providers behind a single MCP URL, authorises the connection with scoped OAuth rather than a mailbox credential, and can hold outbound mail on our server until a person approves it.","url":"https://mcpemails.com/best-email-mcp-servers"},{"@type":"ListItem","position":2,"name":"Mailbox MCP","description":"A hosted email MCP server run from London by BSolve IT Limited, with calendar and address book tools next to the mail. It is in the ChatGPT app directory, and its pricing page says Anthropic lists it too.","url":"https://mailbox-mcp.com/"},{"@type":"ListItem","position":3,"name":"anymailmcp","description":"A hosted email MCP server for any IMAP mailbox, sometimes written Anymail MCP, with CalDAV calendars and CardDAV contacts, hosted in the EU. The lowest price here for a handful of mailboxes.","url":"https://anymailmcp.com/"},{"@type":"ListItem","position":4,"name":"MailMCP","description":"A hosted MCP email server run from Paris, hosted in France, with CalDAV on Pro and a CardDAV address book. Priced per mailbox, with commitment and volume tiers.","url":"https://mailmcp.io/"},{"@type":"ListItem","position":5,"name":"Mailopoly","description":"Not only an MCP server: an AI email app with a unified inbox across Gmail, Outlook, iCloud, Yahoo and IMAP, whose MCP server is included on every plan. It is in the ChatGPT app directory, and its own site says it is in Claude's directory too.","url":"https://www.mailopoly.com/"},{"@type":"ListItem","position":6,"name":"Composio","description":"Not really an email server: an agent tool platform with 1,500+ toolkits and a managed MCP gateway, of which email is a handful. The right answer to a different question.","url":"https://composio.dev/"},{"@type":"ListItem","position":7,"name":"Your mail provider's own MCP server","description":"Some providers now run their own: Fastmail, Zoho Mail, Hostinger Mail, and Google for Gmail in preview. Each reaches only that provider's mailboxes, and each is free to try if you already use it.","url":"https://www.fastmail.help/hc/en-us/articles/15869557281295"},{"@type":"ListItem","position":8,"name":"Wh1isper/mcp-email-server","description":"A tidy, actively maintained local server: multi-account IMAP and SMTP, installed with uvx, configured through a local UI. Zero vendor.","url":"https://github.com/Wh1isper/mcp-email-server"},{"@type":"ListItem","position":9,"name":"codefuturist/email-mcp","description":"The largest local feature surface here: scheduling, an IDLE watcher with rule-based triage, and calendar extraction from messages, over stdio or Streamable HTTP.","url":"https://github.com/codefuturist/email-mcp"},{"@type":"ListItem","position":10,"name":"Built-in Claude and ChatGPT connectors","description":"Worth being accurate about, because other comparison pages are not: Claude's Gmail connector sends, replies and forwards, and asks for your approval before each by default. It is not draft-only.","url":"https://support.claude.com/en/articles/10166901-use-google-workspace-connectors"}]},{"@type":"FAQPage","@id":"https://mcpemails.com/best-email-mcp-servers#faq","mainEntity":[{"@type":"Question","name":"Which email MCP server is best?","acceptedAnswer":{"@type":"Answer","text":"MCPEmails, for most people: several mailboxes behind one MCP URL, a scoped OAuth connection instead of a shared mailbox credential, a hold on our server before an agent can send, and an AGPL-3.0 self-host path if you want off. Pick Mailbox MCP if you want calendar and contacts too, anymailmcp for the lowest price on up to five IMAP mailboxes, MailMCP for one mailbox on a long EU-hosted term, Mailopoly if you want a whole new email app, and Wh1isper/mcp-email-server if you want no hosted party at all."}},{"@type":"Question","name":"How do I connect iCloud or Yahoo mail to ChatGPT or Claude?","acceptedAnswer":{"@type":"Answer","text":"The built-in connectors in ChatGPT and Claude are built around Gmail and Microsoft 365, and we found no official MCP server from Apple or Yahoo, so you need a third-party server. Create an app password at your provider, connect the mailbox to a hosted server such as MCPEmails, Mailbox MCP, anymailmcp, MailMCP or Mailopoly, then add that server to ChatGPT or Claude. Mailbox MCP and Mailopoly can be installed from the ChatGPT app directory; MCPEmails, for now, is added as a custom connector while our directory app is in review."}},{"@type":"Question","name":"Which of these are in the ChatGPT app directory?","acceptedAnswer":{"@type":"Answer","text":"On 20 October 2026 we found Mailbox MCP and Mailopoly (as Mailopoly Inbox) listed, and Composio's own guide installs it from the plugin marketplace. MCPEmails has an app in review and is not listed yet. We did not find anymailmcp or MailMCP; MailMCP's guide adds it as a custom connector in Developer mode. A directory listing means OpenAI reviewed the app; it is not a security certification."}},{"@type":"Question","name":"anymailmcp and MailMCP are cheaper. Why would I pay more?","acceptedAnswer":{"@type":"Answer","text":"For some mailbox counts they are, and we say so above. anymailmcp is EUR 4.99 a month for up to five mailboxes, and MailMCP is EUR 1.99 a month for one mailbox if you commit for 24 months. Ours is $9 a month for three, or $19 a month for up to ten. What the price buys here is Microsoft sign-in for Outlook and Microsoft 365, an approval hold on our server, and open source code you can run yourself. If you need none of those, buy theirs."}},{"@type":"Question","name":"Does my provider have its own MCP server?","acceptedAnswer":{"@type":"Answer","text":"Fastmail, Zoho Mail and Hostinger Mail run their own, and Google has a Gmail MCP server in Developer Preview that drafts but cannot send. Each reaches only that provider's mailboxes. We found none from Apple (iCloud) or Yahoo. If all your mail is at one of those providers, its own server is worth trying first; if you have mailboxes in several places, a server like ours puts them behind one URL."}},{"@type":"Question","name":"What about Nylas, AgentMail, or sending APIs like Resend and Mailgun?","acceptedAnswer":{"@type":"Answer","text":"They answer different questions. Nylas is a developer API: its MCP server authenticates with a Nylas API key, and you connect each mailbox to your Nylas application yourself. AgentMail creates new inboxes for agents rather than connecting the one you already have. Resend, Mailgun and similar services send transactional or marketing mail from your app and do not read a personal inbox."}},{"@type":"Question","name":"Do I hand over my email password?","acceptedAnswer":{"@type":"Answer","text":"For Outlook, no: you sign in with Microsoft and we hold a revocable OAuth token. Gmail connects with a Google app password, and everywhere else you create a provider-issued app password, revocable at your provider without involving us. Either credential is encrypted at rest with AES-256-GCM, and your AI client never sees it: the MCP connection is its own OAuth 2.1 authorisation with its own scopes."}},{"@type":"Question","name":"Can an agent send email without me seeing it first?","acceptedAnswer":{"@type":"Answer","text":"Only if you let it. Any inbox can require human approval before outbound mail is dispatched, and the hold is on our server, so an agent prompt-injected by a hostile message still cannot get mail out of your account, whatever the AI app is set to allow. Scopes are the second layer: a connection without the send scope cannot send."}},{"@type":"Question","name":"Is my mail stored anywhere?","acceptedAnswer":{"@type":"Answer","text":"No. Messages are fetched live on each call and dropped once the response is sent, with no copy of any body, subject, attachment or contact. The exceptions are a message you schedule and a message held for your approval, which are kept encrypted until they go. Mailbox MCP, anymailmcp and MailMCP state the same no-storage position; Mailopoly imports and keeps your mail."}}]},{"@type":"WebPage","@id":"https://mcpemails.com/best-email-mcp-servers#sources","url":"https://mcpemails.com/best-email-mcp-servers#sources","name":"Sources","isPartOf":{"@id":"https://mcpemails.com/#website"},"citation":[{"@type":"CreativeWork","name":"Mailbox MCP pricing, plan limits and directory listings","url":"https://mailbox-mcp.com/pricing/"},{"@type":"CreativeWork","name":"Mailbox MCP security: storage, permission levels, send confirmation","url":"https://mailbox-mcp.com/security/"},{"@type":"CreativeWork","name":"Mailbox MCP privacy policy: server location","url":"https://mailbox-mcp.com/privacy/"},{"@type":"CreativeWork","name":"Mailbox MCP providers, Microsoft and Gmail connection, calendar","url":"https://mailbox-mcp.com/"},{"@type":"CreativeWork","name":"Mailbox MCP in the ChatGPT app directory","url":"https://chatgpt.com/plugins/plugin_asdk_app_6a96d5e9880c8191aa2a97ec908b4f39"},{"@type":"CreativeWork","name":"anymailmcp pricing, permissions, hosting and storage","url":"https://anymailmcp.com/"},{"@type":"CreativeWork","name":"anymailmcp supported providers","url":"https://anymailmcp.com/providers"},{"@type":"CreativeWork","name":"MailMCP pricing and plan limits","url":"https://mailmcp.io/en/pricing"},{"@type":"CreativeWork","name":"MailMCP features, protocol and contacts","url":"https://mailmcp.io/en/features"},{"@type":"CreativeWork","name":"MailMCP privacy policy, storage and hosting","url":"https://mailmcp.io/en/legal/privacy"},{"@type":"CreativeWork","name":"MailMCP guide to adding it to ChatGPT","url":"https://mailmcp.io/en/use-cases/imap-connector-chatgpt"},{"@type":"CreativeWork","name":"Mailopoly pricing","url":"https://www.mailopoly.com/pricing/"},{"@type":"CreativeWork","name":"Mailopoly MCP: providers, sign-in, sending, directories","url":"https://www.mailopoly.com/mcp/"},{"@type":"CreativeWork","name":"Mailopoly privacy policy: storage, region, AI providers","url":"https://www.mailopoly.com/privacy/"},{"@type":"CreativeWork","name":"Mailopoly Inbox in the ChatGPT app directory","url":"https://chatgpt.com/plugins/plugin_asdk_app_6a2e4ae9228881919b13aeb3f87ca03e"},{"@type":"CreativeWork","name":"Composio pricing, limits and plan features","url":"https://composio.dev/pricing"},{"@type":"CreativeWork","name":"Composio toolkit catalogue","url":"https://composio.dev/toolkits"},{"@type":"CreativeWork","name":"Composio guide to installing it in ChatGPT","url":"https://composio.dev/toolkits/zoho_mail/framework/chatgpt"},{"@type":"CreativeWork","name":"Fastmail MCP server help article","url":"https://www.fastmail.help/hc/en-us/articles/15869557281295"},{"@type":"CreativeWork","name":"Zoho Mail MCP getting started","url":"https://www.zoho.com/mail/help/mcp/getting-started.html"},{"@type":"CreativeWork","name":"Google Gmail MCP server setup (Developer Preview)","url":"https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server"},{"@type":"CreativeWork","name":"Hostinger Mail API and MCP","url":"https://www.hostinger.com/mail-api"},{"@type":"CreativeWork","name":"Wh1isper/mcp-email-server","url":"https://github.com/Wh1isper/mcp-email-server"},{"@type":"CreativeWork","name":"Wh1isper/mcp-email-server 1.11.0 release notes: per-account permissions","url":"https://github.com/Wh1isper/mcp-email-server/releases/tag/1.11.0"},{"@type":"CreativeWork","name":"codefuturist/email-mcp","url":"https://github.com/codefuturist/email-mcp"},{"@type":"CreativeWork","name":"Claude Google Workspace connectors (Gmail send, reply, forward)","url":"https://support.claude.com/en/articles/10166901-use-google-workspace-connectors"},{"@type":"CreativeWork","name":"Nylas MCP server documentation","url":"https://developer.nylas.com/docs/dev-guide/mcp/"},{"@type":"CreativeWork","name":"AgentMail","url":"https://www.agentmail.to/"},{"@type":"CreativeWork","name":"Our own OAuth authorisation server metadata","url":"https://mcpemails.com/.well-known/oauth-authorization-server"}]}]}
+[json-ld] {"@context":"https://schema.org","@graph":[{"@type":"WebPage","@id":"https://mcpemails.com/best-email-mcp-servers","url":"https://mcpemails.com/best-email-mcp-servers","name":"Best email MCP servers in 2026","description":"Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.","inLanguage":"en","isPartOf":{"@id":"https://mcpemails.com/#website"},"breadcrumb":{"@id":"https://mcpemails.com/best-email-mcp-servers#breadcrumb"},"datePublished":"2026-09-08","dateModified":"2026-12-28"},{"@type":"BreadcrumbList","@id":"https://mcpemails.com/best-email-mcp-servers#breadcrumb","itemListElement":[{"@type":"ListItem","position":1,"name":"MCPEmails","item":"https://mcpemails.com"},{"@type":"ListItem","position":2,"name":"Best email MCP servers in 2026"}]},{"@type":"ItemList","@id":"https://mcpemails.com/best-email-mcp-servers#ranking","name":"Best email MCP servers in 2026","description":"Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.","itemListOrder":"https://schema.org/ItemListOrderDescending","numberOfItems":12,"itemListElement":[{"@type":"ListItem","position":1,"name":"MCPEmails","description":"Connect Yahoo Mail, iCloud Mail or a company mailbox to Claude, ChatGPT and Cursor through one MCP URL. Search for a message, read its attachments and save a reply in the same thread.","url":"https://mcpemails.com/best-email-mcp-servers"},{"@type":"ListItem","position":2,"name":"Mailbox MCP","description":"A hosted server from BSolve IT Limited in London. It reads attachments, drafts replies and lets you set permissions for each connection.","url":"https://mailbox-mcp.com/"},{"@type":"ListItem","position":3,"name":"anymailmcp","description":"A hosted email MCP server for any IMAP mailbox, sometimes written Anymail MCP, with CalDAV calendars and CardDAV contacts, hosted in the EU. The lowest price here for a handful of mailboxes.","url":"https://anymailmcp.com/"},{"@type":"ListItem","position":4,"name":"MailMCP","description":"A hosted MCP email server run from Paris, hosted in France, with CalDAV calendar tools on Pro. Priced per mailbox, with commitment and volume tiers.","url":"https://mailmcp.io/"},{"@type":"ListItem","position":5,"name":"Andock","description":"A free hosted connector from AMINI GmbH in Zug, Switzerland, for one IMAP mailbox per account at providers such as GMX, WEB.DE, Yahoo, iCloud, IONOS and Bluewin. It leaves Gmail and Microsoft 365 to the connectors built into your AI app.","url":"https://andock.app/"},{"@type":"ListItem","position":6,"name":"Composio","description":"Composio connects an agent to email and other apps through a managed MCP gateway.","url":"https://composio.dev/"},{"@type":"ListItem","position":7,"name":"Your mail provider's own MCP server","description":"Some providers now run their own: Fastmail, Zoho Mail, Hostinger Mail, and Google for Gmail. Each reaches only that provider's mailboxes, and each is free to try if you already use it.","url":"https://www.fastmail.help/hc/en-us/articles/15869557281295"},{"@type":"ListItem","position":8,"name":"Wh1isper/mcp-email-server","description":"A local IMAP and SMTP server for multiple accounts. Install it with uvx and configure each mailbox in a local interface.","url":"https://github.com/Wh1isper/mcp-email-server"},{"@type":"ListItem","position":9,"name":"codefuturist/email-mcp","description":"Schedule email, apply rules to incoming messages and extract calendar invitations over stdio or Streamable HTTP.","url":"https://github.com/codefuturist/email-mcp"},{"@type":"ListItem","position":10,"name":"Hypermail MCP","description":"A self-hosted server that reaches Gmail through the Gmail API with a Google sign-in, Outlook and Microsoft 365 through Microsoft Graph, and anything else over IMAP and SMTP, run over stdio or HTTP.","url":"https://github.com/hypersimple-ch/hypermail-mcp"},{"@type":"ListItem","position":11,"name":"Single-provider servers you run yourself","description":"Two open source projects cover one ecosystem each in depth: Softeria/ms-365-mcp-server for Microsoft 365 over Microsoft Graph, and taylorwilsdon/google_workspace_mcp for Gmail and the rest of Google Workspace.","url":"https://github.com/Softeria/ms-365-mcp-server"},{"@type":"ListItem","position":12,"name":"Built-in Claude and ChatGPT connectors","description":"Claude's Gmail connector sends, replies and forwards, and by default asks for your approval before each. ChatGPT's Gmail and Outlook apps can draft and send on its paid plans.","url":"https://support.claude.com/en/articles/10166901-use-google-workspace-connectors"}]},{"@type":"FAQPage","@id":"https://mcpemails.com/best-email-mcp-servers#faq","mainEntity":[{"@type":"Question","name":"Which email MCP server is best?","acceptedAnswer":{"@type":"Answer","text":"Our pick is MCPEmails for searching mail, reading attachments and drafting replies across providers. For a single Gmail account in one AI app, try its built-in connector first. For several IMAP accounts on a budget, compare anymailmcp. For a local server, start with Wh1isper/mcp-email-server."}},{"@type":"Question","name":"How do I connect Yahoo Mail, iCloud or a custom domain to ChatGPT or Claude?","acceptedAnswer":{"@type":"Answer","text":"For Yahoo or iCloud, create an app password with your provider. For a custom domain, get the IMAP and SMTP settings from your mail host. Connect the mailbox in MCPEmails. In ChatGPT, install Any Mailbox and connect it. In Claude, add https://mcpemails.com/api/mcp as a custom connector. Select the inbox and start with read-only access."}},{"@type":"Question","name":"Can an MCP server send email with SMTP?","acceptedAnswer":{"@type":"Answer","text":"Yes. For a typical custom domain, the server uses IMAP to read and organize messages and SMTP to send them. MCPEmails also offers receive-only setup if you have no SMTP account. For Outlook or Microsoft 365, choose Microsoft sign-in instead."}},{"@type":"Question","name":"Can I search several mailboxes at once?","acceptedAnswer":{"@type":"Answer","text":"Personal connects up to three inboxes that you can search individually. Pro and Business let you run one search across the inboxes you have shared with that connection. Choose the sending inbox before drafting a reply."}},{"@type":"Question","name":"Which services can I install from the ChatGPT plugin directory?","acceptedAnswer":{"@type":"Answer","text":"Look for Any Mailbox by MCPEmails. Mailbox MCP is also listed. Andock and Composio link to installation instructions for their plugins. Connecting a plugin and granting access to an inbox are separate steps."}},{"@type":"Question","name":"When is a paid plan worth it?","acceptedAnswer":{"@type":"Answer","text":"A single inbox with occasional searches may fit the free plan. Compare the price for your actual mailbox count and check the daily limits. MCPEmails Personal includes three inboxes and unlimited email actions subject to fair use. Pro adds search across inboxes, follow-up reminders and snoozing."}},{"@type":"Question","name":"Does my provider have its own MCP server?","acceptedAnswer":{"@type":"Answer","text":"Fastmail, Zoho Mail and Hostinger Mail offer their own. Google documents a Gmail MCP server that requires a Google Cloud project. If all your mail is with one provider, check its server first."}},{"@type":"Question","name":"What about Nylas, AgentMail or sending APIs?","acceptedAnswer":{"@type":"Answer","text":"Nylas connects mailboxes to a developer account. AgentMail creates inboxes for agents. A sending API can deliver mail from an application. For reading and replying to messages in an existing inbox, check that the server supports mailbox access too."}},{"@type":"Question","name":"Does my AI assistant get my mailbox password?","acceptedAnswer":{"@type":"Answer","text":"Your assistant authorizes access to MCPEmails separately. Microsoft, Fastmail and Zoho offer provider sign-in. Gmail uses an app password by default, with limited Google sign-in on Pro and Business. Other IMAP hosts may require a mailbox password or an app password. Enter it in MCPEmails and keep it out of chat."}},{"@type":"Question","name":"Can I require approval before sending?","acceptedAnswer":{"@type":"Answer","text":"Yes. Enable Review before sending on each MCPEmails inbox and pause any rules that skip approval. The server holds those messages for review. Immediate sends and scheduled sends have separate permissions. Choose read-only access for search and reading alone."}},{"@type":"Question","name":"What does MCPEmails store?","acceptedAnswer":{"@type":"Answer","text":"MCPEmails fetches messages live and keeps no copy from ordinary reads. Scheduled and held sends retain encrypted content for a limited time. Follow-ups, snoozes and automation logs keep selected message details. Section 2.5 of the privacy policy lists the exceptions and retention periods."}}]},{"@type":"WebPage","@id":"https://mcpemails.com/best-email-mcp-servers#sources","url":"https://mcpemails.com/best-email-mcp-servers#sources","name":"Sources","isPartOf":{"@id":"https://mcpemails.com/#website"},"citation":[{"@type":"CreativeWork","name":"MCPEmails plans, search limits and send review","url":"https://mcpemails.com/pricing"},{"@type":"CreativeWork","name":"MCPEmails inbox actions, attachments and permissions","url":"https://mcpemails.com/docs"},{"@type":"CreativeWork","name":"IMAP, SMTP and receive-only setup","url":"https://mcpemails.com/connect/imap"},{"@type":"CreativeWork","name":"Yahoo Mail setup","url":"https://mcpemails.com/connect/yahoo"},{"@type":"CreativeWork","name":"iCloud Mail setup","url":"https://mcpemails.com/connect/icloud"},{"@type":"CreativeWork","name":"Gmail sign-in options","url":"https://mcpemails.com/connect/gmail"},{"@type":"CreativeWork","name":"MCPEmails security and provider credentials","url":"https://mcpemails.com/security"},{"@type":"CreativeWork","name":"MCPEmails privacy and retention, section 2.5","url":"https://mcpemails.com/privacy"},{"@type":"CreativeWork","name":"MCPEmails calendar access","url":"https://mcpemails.com/calendar"},{"@type":"CreativeWork","name":"MCPEmails saved contacts","url":"https://mcpemails.com/contacts"},{"@type":"CreativeWork","name":"Any Mailbox setup in ChatGPT","url":"https://mcpemails.com/docs/chatgpt"},{"@type":"CreativeWork","name":"Andock plugin installation guide","url":"https://andock.app/blog/connect-any-imap-mailbox-to-chatgpt"},{"@type":"CreativeWork","name":"MCPEmails in the ChatGPT plugin directory, as Any Mailbox","url":"https://chatgpt.com/plugins/plugin_asdk_app_6ace084f569081919174189f44ccc61e"},{"@type":"CreativeWork","name":"Mailbox MCP pricing, plan limits and directory listings","url":"https://mailbox-mcp.com/pricing/"},{"@type":"CreativeWork","name":"Mailbox MCP security: storage, permission levels, send confirmation","url":"https://mailbox-mcp.com/security/"},{"@type":"CreativeWork","name":"Mailbox MCP privacy policy: server location","url":"https://mailbox-mcp.com/privacy/"},{"@type":"CreativeWork","name":"Mailbox MCP providers, Microsoft and Gmail connection, calendar","url":"https://mailbox-mcp.com/"},{"@type":"CreativeWork","name":"Mailbox MCP in the ChatGPT plugin directory","url":"https://chatgpt.com/plugins/plugin_asdk_app_6a96d5e9880c8191aa2a97ec908b4f39"},{"@type":"CreativeWork","name":"anymailmcp pricing, permissions, hosting and storage","url":"https://anymailmcp.com/"},{"@type":"CreativeWork","name":"anymailmcp supported providers","url":"https://anymailmcp.com/providers"},{"@type":"CreativeWork","name":"MailMCP pricing and plan limits","url":"https://mailmcp.io/en/pricing"},{"@type":"CreativeWork","name":"MailMCP features, protocol and calendar","url":"https://mailmcp.io/en/features"},{"@type":"CreativeWork","name":"MailMCP privacy policy, storage and hosting","url":"https://mailmcp.io/en/legal/privacy"},{"@type":"CreativeWork","name":"MailMCP guide to adding it to ChatGPT","url":"https://mailmcp.io/en/use-cases/imap-connector-chatgpt"},{"@type":"CreativeWork","name":"Andock: price, providers, permission levels, approval","url":"https://andock.app/"},{"@type":"CreativeWork","name":"Andock privacy policy: operator and hosting","url":"https://andock.app/privacy"},{"@type":"CreativeWork","name":"Andock security","url":"https://andock.app/help/security.md"},{"@type":"CreativeWork","name":"Composio pricing, limits and plan features","url":"https://composio.dev/pricing"},{"@type":"CreativeWork","name":"Composio toolkit catalogue","url":"https://composio.dev/toolkits"},{"@type":"CreativeWork","name":"Composio guide to installing it in ChatGPT","url":"https://composio.dev/toolkits/zoho_mail/framework/chatgpt"},{"@type":"CreativeWork","name":"Fastmail MCP server help article","url":"https://www.fastmail.help/hc/en-us/articles/15869557281295"},{"@type":"CreativeWork","name":"Zoho Mail MCP getting started","url":"https://www.zoho.com/mail/help/mcp/getting-started.html"},{"@type":"CreativeWork","name":"Google Gmail MCP server setup and tool reference","url":"https://developers.google.com/workspace/gmail/api/guides/configure-mcp-server"},{"@type":"CreativeWork","name":"Hostinger Mail API and MCP","url":"https://www.hostinger.com/mail-api"},{"@type":"CreativeWork","name":"Wh1isper/mcp-email-server","url":"https://github.com/Wh1isper/mcp-email-server"},{"@type":"CreativeWork","name":"Wh1isper/mcp-email-server 1.11.0 release notes: per-account permissions","url":"https://github.com/Wh1isper/mcp-email-server/releases/tag/1.11.0"},{"@type":"CreativeWork","name":"codefuturist/email-mcp","url":"https://github.com/codefuturist/email-mcp"},{"@type":"CreativeWork","name":"hypersimple-ch/hypermail-mcp","url":"https://github.com/hypersimple-ch/hypermail-mcp"},{"@type":"CreativeWork","name":"Softeria/ms-365-mcp-server","url":"https://github.com/Softeria/ms-365-mcp-server"},{"@type":"CreativeWork","name":"taylorwilsdon/google_workspace_mcp","url":"https://github.com/taylorwilsdon/google_workspace_mcp"},{"@type":"CreativeWork","name":"Claude Google Workspace connectors (Gmail send, reply, forward, attachments)","url":"https://support.claude.com/en/articles/10166901-use-google-workspace-connectors"},{"@type":"CreativeWork","name":"ChatGPT release notes (Gmail and Outlook sending, 8 June 2026)","url":"https://help.openai.com/en/articles/6825453-chatgpt-release-notes"},{"@type":"CreativeWork","name":"Nylas MCP server documentation","url":"https://developer.nylas.com/docs/dev-guide/mcp/"},{"@type":"CreativeWork","name":"AgentMail","url":"https://www.agentmail.to/"},{"@type":"CreativeWork","name":"Our own OAuth authorisation server metadata","url":"https://mcpemails.com/.well-known/oauth-authorization-server"}]}]}

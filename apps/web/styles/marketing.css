@@ -1975,6 +1975,26 @@ a.footer-copy-value:hover { color: #fff; text-decoration: none; }
   .picks-dl dd:not(:last-child) { margin-bottom: 14px; }
 }
 
+/* Keep the capability in view when comparing providers on a narrow screen. */
+.email-ranking :is(section, article)[id] { scroll-margin-top: 88px; }
+.email-ranking :is(.picks-dl dd, .faq-a, article) { overflow-wrap: anywhere; }
+.email-ranking .picks-dl dd a { font-weight: 600; }
+.email-ranking :is(.picks-dl, .ranking-links) a { color: var(--cobalt-600); text-decoration: underline; text-underline-offset: 3px; }
+.email-ranking .ranking-links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; margin-top: 14px; }
+.email-ranking .ranking-example { margin-top: 36px; max-width: 760px; }
+.email-ranking .ranking-example h2 { font-size: 20px; letter-spacing: -0.02em; }
+.email-ranking .ranking-example blockquote { border-left: 3px solid var(--cobalt-300); padding-left: 16px; margin: 16px 0; font-size: 18px; line-height: 1.55; }
+.email-ranking .ranking-example p { color: var(--fg-2); font-size: 15px; line-height: 1.6; }
+/* Contain absolutely positioned accessible labels within the scroll region. */
+.email-ranking .comparison-wrap { position: relative; }
+.email-ranking .comparison-tbl tr > th:first-child {
+  position: sticky; left: 0; z-index: 1; width: auto; min-width: clamp(112px, 29vw, 180px);
+  background: var(--bg-sunken); border-right: 1px solid var(--border-1);
+  padding: 14px clamp(10px, 2vw, 18px); text-align: left; vertical-align: top;
+}
+.email-ranking .comparison-tbl tbody th { font-size: 13px; line-height: 1.5; border-bottom: 1px solid var(--border-1); }
+.email-ranking .comparison-tbl tbody tr:last-child th { border-bottom: none; }
+
 /* Compact pricing experiment. Share rows so the buttons align even when
    billing notes or translated highlights wrap onto another line. */
 .pricing-compact .pricing-page-hero { padding: 32px 0; }

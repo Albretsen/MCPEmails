@@ -94,12 +94,13 @@ function Cell({ value, featured, muted }) {
   if (value === true) {
     return (
       <td className="tbl-check" style={shared}>
+        <span style={VISUALLY_HIDDEN}>Yes</span>
         <MIcon name="check" size={16} color="var(--mint-600)" />
       </td>
     );
   }
   if (value === false) {
-    return <td className="tbl-dash" style={shared}><span>–</span></td>;
+    return <td className="tbl-dash" style={shared}><span aria-hidden="true">–</span><span style={VISUALLY_HIDDEN}>No</span></td>;
   }
   const isNotStated = value === C.NOT_STATED;
   return (
@@ -228,7 +229,11 @@ function Entry({ e }) {
 
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'center', marginTop: 18 }}>
         {e.us ? (
-          <a className="btn btn-primary" href={e.href}>Connect an inbox free</a>
+          <>
+            <a className="btn btn-primary" href={e.href}>Connect an inbox free</a>
+            <Link href="/docs/chatgpt">Any Mailbox in ChatGPT</Link>
+            <Link href="/pricing">Pricing and offers</Link>
+          </>
         ) : (
           /*
            * rel="nofollow" on every competitor link. These are citations, not
@@ -267,7 +272,7 @@ function Entry({ e }) {
 
 export default function EmailMcpServersView({ locales }) {
   return (
-    <div>
+    <div className="email-ranking">
       <Nav />
 
       {/* Hero. Left-aligned throughout: see the layout rules above before
@@ -328,10 +333,20 @@ export default function EmailMcpServersView({ locales }) {
               {C.quickPicks.items.map((q) => (
                 <div key={q.label} style={{ display: 'contents' }}>
                   <dt>{q.label}</dt>
-                  <dd><strong>{q.name}</strong>{`, ${q.why}`}</dd>
+                  <dd><a href={`#rank-${q.rank}`}>{q.name}</a> {q.why}</dd>
                 </div>
               ))}
             </dl>
+            <nav aria-label="Compare email servers" className="ranking-links">
+              <a href="#compare">Side-by-side comparison</a>
+              <a href="#faq">Setup and permissions</a>
+              <a href="#sources">Sources</a>
+            </nav>
+          </div>
+          <div className="ranking-example">
+            <h2>{C.example.title}</h2>
+            <blockquote>“{C.example.prompt}”</blockquote>
+            <p>{C.example.detail}</p>
           </div>
         </div>
       </section>
@@ -340,9 +355,9 @@ export default function EmailMcpServersView({ locales }) {
           than a second box floating between two sections. */}
       <section className="section" id="ranked" style={{ paddingTop: 56, paddingBottom: 64 }}>
         <div className="container">
-          <h2 className="providers-h2">{`The ${C.entries.length} best email MCP servers, ranked`}</h2>
+          <h2 className="providers-h2">{`${C.entries.length} email MCP servers and alternatives, ranked`}</h2>
           <p className="providers-sub" style={{ marginBottom: 20 }}>
-            Every entry lists what it is bad at, including the first one.
+            Each entry covers price, strengths, limitations and who it suits.
           </p>
 
           <div
@@ -367,7 +382,7 @@ export default function EmailMcpServersView({ locales }) {
         </div>
       </section>
 
-      {/* The summary table. The one block that gets the full container: six
+      {/* The summary table. The one block that gets the full container: seven
           columns do not fit in the reading measure, and it scrolls on its own. */}
       <section
         className="section"
@@ -377,14 +392,15 @@ export default function EmailMcpServersView({ locales }) {
         <div className="container">
           <h2 className="providers-h2">Side by side</h2>
           <p className="providers-sub">{C.tableSub}</p>
-          <div className="comparison-wrap">
+          <div className="comparison-wrap" tabIndex={0} role="region" aria-label="Scrollable comparison of email servers">
             <table className="comparison-tbl">
               <thead>
                 <tr>
-                  <th className="feat-col" style={{ minWidth: 190 }}>Capability</th>
+                  <th scope="col" className="feat-col">Capability</th>
                   {C.columns.map((col) => (
                     <th
                       key={col.key}
+                      scope="col"
                       className={col.featured ? 'featured-col' : undefined}
                       style={{ minWidth: 180, textAlign: 'left' }}
                     >
@@ -396,12 +412,7 @@ export default function EmailMcpServersView({ locales }) {
               <tbody>
                 {C.rows.map((row) => (
                   <tr key={row.label}>
-                    <td
-                      className="feat-name"
-                      style={{ verticalAlign: 'top', backgroundColor: 'transparent' }}
-                    >
-                      {row.label}
-                    </td>
+                    <th scope="row" className="feat-name">{row.label}</th>
                     {C.columns.map((col) => (
                       <Cell
                         key={col.key}
@@ -460,7 +471,14 @@ export default function EmailMcpServersView({ locales }) {
                 {/* .faq-a caps itself at 680px while its divider rule spans the
                     list, so the rule overshoots the text it belongs to. Text and
                     rule share an edge here instead. */}
-                <div className="faq-a" style={{ maxWidth: '100%' }}>{item.a}</div>
+                <div className="faq-a" style={{ maxWidth: '100%' }}>
+                  {item.a}
+                  {item.links && (
+                    <div className="ranking-links">
+                      {item.links.map(([label, href]) => <Link key={href} href={href}>{label}</Link>)}
+                    </div>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -487,8 +505,7 @@ export default function EmailMcpServersView({ locales }) {
           >
             {C.SOURCES.items.map((s) => (
               <li key={s.url} style={{ overflowWrap: 'anywhere' }}>
-                <span>{s.label}: </span>
-                <a href={s.url} rel="nofollow noopener noreferrer" target="_blank">{s.url}</a>
+                <a href={s.url} rel="nofollow noopener noreferrer" target="_blank">{s.label}</a>
                 <span>{', read '}<time dateTime={s.checkedOn}>{C.formatDate(s.checkedOn)}</time></span>
               </li>
             ))}

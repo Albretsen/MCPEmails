@@ -175,7 +175,7 @@ ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, c
 
 ## Compare
 - [Native AI connectors vs an MCP email server](https://mcpemails.com/native-connectors-vs-mcp): Why a managed MCP email server beats a single vendor's built-in connector on provider coverage, real actions, and cross-client portability.
-- [Best email MCP servers](https://mcpemails.com/best-email-mcp-servers): The hosted and self-hosted email MCP servers compared on providers, actions, auth and price.
+- [Best email MCP servers](https://mcpemails.com/best-email-mcp-servers): Compare hosted and self-hosted options for Yahoo, iCloud, Gmail, Outlook and IMAP by search, attachments, replies, approval controls and price.
 
 ## Guides and explainers
 - [How to connect Claude to your email](https://mcpemails.com/blog/connect-claude-to-email): Add MCPEmails to Claude as a custom connector and connect any inbox.
@@ -190,7 +190,7 @@ ${clientGuideParams().filter(({ locale }) => locale === 'en').map(({ provider, c
 - [Connect email to an AI agent in under 2 minutes](https://mcpemails.com/blog/connect-email-to-ai-agent-under-2-minutes): Fast-path setup walkthrough.
 - [Connect iCloud, Fastmail, or any IMAP to Claude](https://mcpemails.com/blog/connect-icloud-fastmail-imap-to-claude): Non-Gmail provider setup.
 - [Multiple email accounts in Claude and ChatGPT](https://mcpemails.com/blog/multiple-email-accounts-in-claude-and-chatgpt): Several mailboxes, including company mailboxes on any IMAP host, behind one connector in both assistants.
-- [How to connect any email account to Claude or ChatGPT](https://mcpemails.com/blog/connect-any-email-to-claude-and-chatgpt): Every option for Yahoo, IMAP, custom domains and several mailboxes, dated November 2026: the built-in Gmail, Outlook and iCloud connectors and where they stop, hosted MCP services (MCPEmails, Mailbox MCP, MailMCP, Mailopoly), desktop and self-hosted servers, Zapier and Make.
+- [How to connect any email account to Claude or ChatGPT](https://mcpemails.com/blog/connect-any-email-to-claude-and-chatgpt): Every option for Yahoo, IMAP, custom domains and several mailboxes, dated November 2026: the built-in Gmail, Outlook and iCloud connectors and where they stop, hosted MCP services (MCPEmails, Mailbox MCP, MailMCP), desktop and self-hosted servers, Zapier and Make.
 - [Hosted vs self-hosted Gmail MCP server](https://mcpemails.com/blog/hosted-vs-self-hosted-gmail-mcp-server): Trade-offs between a hosted service and running your own.
 - [OAuth vs API keys for AI email access](https://mcpemails.com/blog/oauth-vs-api-keys-ai-email-access): How authentication works and which to use.
 - [Is it safe to give an AI agent email access?](https://mcpemails.com/blog/is-it-safe-to-give-ai-agent-email-access): Security and privacy considerations.

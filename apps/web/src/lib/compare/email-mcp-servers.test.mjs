@@ -94,9 +94,26 @@ test('every table row fills every column', () => {
   }
 });
 
-test('the lineup names the hosted apps AI answers recommend', () => {
-  const names = C.entries.map((e) => e.name);
-  for (const n of ['MCPEmails', 'Mailbox MCP', 'anymailmcp', 'MailMCP', 'Mailopoly']) {
-    assert.ok(names.includes(n), `missing ${n}`);
+test('quick picks link to their ranked entries', () => {
+  for (const pick of C.quickPicks.items) {
+    const entry = C.entries.find(e => e.rank === pick.rank);
+    assert.ok(entry, pick.name);
+    assert.equal(entry.shortName ?? entry.name, pick.name);
   }
+});
+
+test('the table compares every ranked hosted email service in order', () => {
+  const hosted = C.columns.filter(c => c.key !== 'selfhosted');
+  assert.deepEqual(hosted.map(c => c.label), ['MCPEmails', 'Mailbox MCP', 'anymailmcp', 'MailMCP', 'Andock']);
+  assert.deepEqual(hosted.map(c => c.label), C.entries.slice(0, hosted.length).map(e => e.name));
+  for (const row of C.rows) {
+    assert.deepEqual(Object.keys(row).sort(), ['label', ...C.columns.map(c => c.key)].sort());
+  }
+});
+
+test('comparison distinguishes attachments, calendar access, scheduling and contacts', () => {
+  for (const label of ['Read attachments', 'Calendar access', 'Scheduling', 'Contact lookup']) {
+    assert.ok(C.rows.some(r => r.label === label), label);
+  }
+  assert.match(C.rows.find(r => r.label === 'Calendar access').us, /where enabled/);
 });

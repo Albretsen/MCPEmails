@@ -72,10 +72,6 @@
 //     SMTP"; Claude, ChatGPT, Cursor, VS Code, Windsurf, n8n, LibreChat;
 //     send_email and scheduled sending; "Connect multiple email accounts from
 //     the same dashboard"; "Data hosted in France".
-//   - mailopoly.com/mcp: Gmail, Outlook, iCloud, Yahoo and IMAP; Claude and
-//     ChatGPT directories plus "Any client that supports remote MCP servers";
-//     sending behind a permission, "confirm-first"; "One question covers every
-//     account you own".
 //   - github.com/Wh1isper/mcp-email-server: "multi-account MCP email server"
 //     over IMAP and SMTP, run locally with uvx or a container, BSD-3-Clause.
 //   - zapier.com/mcp: Claude, ChatGPT, Cursor "and any other AI client";
@@ -141,9 +137,8 @@ A hosted MCP email server signs in to your mailbox for you, over IMAP and SMTP o
 - **MCPEmails** (this site). Gmail and Google Workspace with a Google app password, Outlook.com and Microsoft 365 with Sign in with Microsoft, iCloud, Fastmail (or Sign in with Fastmail), Yahoo, AOL, Zoho (or Sign in with Zoho), Yandex and any IMAP and SMTP host with an app password or mail password. Several mailboxes of any mix behind one URL, each sending from its own address. Works in Claude, ChatGPT, Cursor, Codex and the other [supported clients](/docs/clients). A per-mailbox hold can keep every send waiting for your approval. Also reads calendars and saved contacts from Outlook and CalDAV or CardDAV accounts, connected separately. Mail is fetched live and not stored.
 - **Mailbox MCP** (mailbox-mcp.com). Microsoft 365 and Outlook.com over a Microsoft sign-in, Gmail with an app password, iCloud and any IMAP host, with setup guides for Yahoo and GMX/WEB.DE. Works in Claude, ChatGPT, Grok, Cursor, VS Code, Zed, Windsurf, Cline and others. Access levels per connection from read only to send and delete. Several mailboxes, each on its own plan. Adds calendar and address book tools.
 - **MailMCP** (mailmcp.io). Any provider that supports IMAP and SMTP, with server settings detected for the common ones. Works in Claude, ChatGPT, Cursor, VS Code, Windsurf, n8n and LibreChat. Sends, and can schedule a send. Several accounts from one dashboard, each with its own credentials. Data hosted in France.
-- **Mailopoly** (mailopoly.com). An email app with a unified inbox across Gmail, Outlook, iCloud, Yahoo and IMAP, whose MCP server comes with the app. Listed in the Claude and ChatGPT directories, and any remote-MCP client works. Sending sits behind a permission and is flagged confirm-first. One connection covers every account you own.
 
-All four put a third party between the assistant and your mailbox, so read how each handles credentials and message content before you choose. [Is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) is our take on what to look for.
+All three put a third party between the assistant and your mailbox, so read how each handles credentials and message content before you choose. [Is it safe to give an AI agent email access?](/blog/is-it-safe-to-give-ai-agent-email-access) is our take on what to look for.
 
 ## Desktop apps and self-hosted servers
 
@@ -175,7 +170,6 @@ These fit when email is one step in a larger automation you already run in Zapie
 | MCPEmails | Gmail, Outlook and Microsoft 365, iCloud, Fastmail, Yahoo, AOL, Zoho, Yandex, any IMAP | Claude, ChatGPT, Cursor, Codex, any MCP client | Yes, optional hold for approval | Yes, one URL |
 | Mailbox MCP | Microsoft 365 and Outlook.com, Gmail, iCloud, any IMAP | Claude, ChatGPT, Grok, Cursor, VS Code, Zed, Windsurf, Cline | Yes, per-connection level | Yes, per mailbox |
 | MailMCP | Any IMAP and SMTP provider | Claude, ChatGPT, Cursor, VS Code, Windsurf, n8n, LibreChat | Yes, incl. scheduled | Yes |
-| Mailopoly | Gmail, Outlook, iCloud, Yahoo, IMAP | Claude, ChatGPT, any remote-MCP client | Yes, behind a permission | Yes |
 | Wh1isper/mcp-email-server (self-hosted) | Any IMAP and SMTP provider | Local MCP clients | Yes | Yes |
 | Zapier MCP, Make MCP | The apps in their catalogues, Gmail and Outlook among them | Claude, ChatGPT, Cursor, any MCP client | Yes, through an action or scenario | Per app connection |
 
@@ -203,7 +197,7 @@ Through IMAP. Neither Claude nor ChatGPT speaks IMAP itself, so you connect the 
 
 ### Can Claude or ChatGPT read several email accounts at once?
 
-ChatGPT's Gmail plugin can hold several Google accounts. Since 16 December 2026 Claude's Gmail connector can too, a beta Anthropic lists for individual Free, Pro and Max plans. For a mix of providers you need one MCP server that holds every mailbox: MCPEmails, Mailbox MCP, MailMCP, Mailopoly and the self-hosted servers all do this, and the assistant names the mailbox on every call. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the assistant keeps them apart.
+ChatGPT's Gmail plugin can hold several Google accounts. Since 16 December 2026 Claude's Gmail connector can too, a beta Anthropic lists for individual Free, Pro and Max plans. For a mix of providers you need one MCP server that holds every mailbox: MCPEmails, Mailbox MCP, MailMCP and the self-hosted servers all do this, and the assistant names the mailbox on every call. [Connect multiple Gmail accounts to Claude and ChatGPT](/blog/multiple-email-accounts-in-claude-and-chatgpt) shows how the assistant keeps them apart.
 
 ### Does Claude work with a personal Outlook.com or Hotmail account?
 
@@ -219,11 +213,11 @@ Yes, if the inbox is behind a standard MCP server. One URL from MCPEmails, Mailb
 
 ### Is my mail stored by the MCP server?
 
-It depends on the service, so read each one's privacy page. MCPEmails fetches each message live from your provider when the assistant asks and does not store it; only the encrypted credential is kept, plus a message you schedule or hold for approval until it is sent. Mailopoly is an email app, so your accounts sync into it. The self-hosted options keep everything on your machine.
+MCPEmails fetches messages live. Some features, including scheduled and held sends, reminders and automation logs, retain message details. See our [privacy policy](/privacy) for retention periods. With a self-hosted server, check what your software and AI client keep.
 
 ## Sources
 
-Read on 11 November 2026: Anthropic's help articles on the [Google Workspace connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), [the Microsoft 365 connector for organisations](https://support.claude.com/en/articles/12542951-enabling-and-using-the-microsoft-365-connector) and [connecting to Microsoft 365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365), and, read on 22 December 2026, its changelog entry on [connecting multiple Google accounts](https://claude.com/changelog/connect-multiple-google-accounts); the [Gmail](https://claude.com/connectors/gmail) and [Spark](https://claude.com/connectors/spark) listings in Claude's directory; OpenAI's pages on [connected apps](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt), [Outlook Email and Calendar apps](https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt), [custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and the [release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes); [Fastmail's MCP article](https://www.fastmail.help/hc/en-us/articles/15869557281295); [Zoho Mail MCP](https://www.zoho.com/mail/help/mcp/getting-started.html); [Mailbox MCP](https://mailbox-mcp.com/), [MailMCP](https://mailmcp.io/en/features) and [Mailopoly](https://www.mailopoly.com/mcp/); [Wh1isper/mcp-email-server](https://github.com/Wh1isper/mcp-email-server); [Zapier MCP](https://zapier.com/mcp) and its [Outlook app](https://zapier.com/apps/mcp-client-by-zapier/integrations/microsoft-outlook); [Make MCP](https://www.make.com/en/mcp). If one of these has changed since, [tell us](/help) and we will update the page.
+Read on 11 November 2026: Anthropic's help articles on the [Google Workspace connectors](https://support.claude.com/en/articles/10166901-use-google-workspace-connectors), [the Microsoft 365 connector for organisations](https://support.claude.com/en/articles/12542951-enabling-and-using-the-microsoft-365-connector) and [connecting to Microsoft 365](https://support.claude.com/en/articles/15183774-connect-to-microsoft-365), and, read on 22 December 2026, its changelog entry on [connecting multiple Google accounts](https://claude.com/changelog/connect-multiple-google-accounts); the [Gmail](https://claude.com/connectors/gmail) and [Spark](https://claude.com/connectors/spark) listings in Claude's directory; OpenAI's pages on [connected apps](https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt), [Outlook Email and Calendar apps](https://help.openai.com/en/articles/12512241-outlook-email-and-calendar-apps-in-chatgpt), [custom MCP servers](https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt) and the [release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes); [Fastmail's MCP article](https://www.fastmail.help/hc/en-us/articles/15869557281295); [Zoho Mail MCP](https://www.zoho.com/mail/help/mcp/getting-started.html); [Mailbox MCP](https://mailbox-mcp.com/), [MailMCP](https://mailmcp.io/en/features); [Wh1isper/mcp-email-server](https://github.com/Wh1isper/mcp-email-server); [Zapier MCP](https://zapier.com/mcp) and its [Outlook app](https://zapier.com/apps/mcp-client-by-zapier/integrations/microsoft-outlook); [Make MCP](https://www.make.com/en/mcp). If one of these has changed since, [tell us](/help) and we will update the page.
 
 ## Next step
 
