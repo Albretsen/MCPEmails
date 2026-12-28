@@ -1,5 +1,6 @@
 'use client';
 
+import { usesMailboxCode } from '@/lib/email-providers/authorization-code';
 import { safeReturnPath } from '@/lib/auth/safe-path.mjs';
 import { reportConnectorStep } from '@/lib/experiments/chatgpt-client';
 import { takeAssistantLaunch } from '@/lib/mobile/assistant-launch';
@@ -261,6 +262,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
 
   function handleRetry() { setServerError(''); setStep('form'); }
 
+  const showCodeHint = usesMailboxCode(email);
   const anyBusy = step === 'submitting' || socialLoading !== null;
 
   // One box for all three ways in. It sits just above the submit button, the
@@ -382,8 +384,9 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
                   type="password" placeholder={t('signup.passwordPlaceholder')} autoComplete="new-password"
                   defaultValue={password} onChange={handlePasswordChange}
                   aria-invalid={passwordError ? 'true' : undefined}
-                  aria-describedby={passwordError ? 'signup-password-error' : undefined}
+                  aria-describedby={passwordError ? 'signup-password-error' : showCodeHint ? 'signup-code-hint' : undefined}
                 />
+                {showCodeHint && <small id="signup-code-hint">{t('signup.mailboxCodeHint')}</small>}
                 {passwordError && <div id="signup-password-error" className="err-msg" role="alert">{passwordError}</div>}
               </div>
               {consentBox}

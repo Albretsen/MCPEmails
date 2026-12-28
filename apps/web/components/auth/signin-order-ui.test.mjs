@@ -95,3 +95,21 @@ test('a Chinese form links to the Chinese home page and legal texts, an English 
   const phone = await render(t, SignupApp, { redirectTo: '/onboarding/mobile/return' }, { locale: 'zh', auth: zh });
   assert.deepEqual(hrefs(phone).slice(1), ['/terms?view=reader', '/privacy?view=reader']);
 });
+
+test('signup distinguishes the account password from a mailbox code only on matching domains', async (t) => {
+  const container = await render(t, SignupApp, { emailFirst: true }, { locale: 'zh', auth: zh });
+  const input = container.querySelector('#signup-email');
+  const password = container.querySelector('#signup-password');
+  for (const [address, code] of [
+    ['12345678@QQ.COM', true], ['me@foxmail.com', true], ['me@vip.qq.com', true],
+    ['me@163.com', true], ['me@126.com', true], ['me@yeah.net', true], ['me@vip.sina.com', true],
+    ['me@189.cn', false], ['me@qq.com.example', false], ['me@exmail.qq.com', false], ['', false],
+  ]) {
+    await flush(() => {
+      Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, address);
+      input.dispatchEvent(new window.Event('input', { bubbles: true }));
+    });
+    assert.equal(container.querySelector('#signup-code-hint')?.textContent, code ? zh.signup.mailboxCodeHint : undefined, address);
+    assert.equal(password.getAttribute('aria-describedby'), code ? 'signup-code-hint' : null);
+  }
+});

@@ -842,3 +842,29 @@ test('the ChatGPT guide asks again when the Yahoo address changes after confirma
   assert.equal(Boolean(q(view, '[data-testid="onb-password"]')), false);
   assert.equal(calls.some(c => c.path.startsWith('/api/inboxes/')), false);
 });
+
+test('the signup address selects the right Chinese servers and accepts a grouped authorization code', async (t) => {
+  const calls = stubFetch(t, {
+    '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', phase: 'authentication' } }),
+  });
+  for (const [address, server] of [
+    ['12345678@qq.com', 'qq.com'], ['me@foxmail.com', 'qq.com'], ['me@vip.qq.com', 'qq.com'],
+    ['me@163.com', '163.com'], ['me@126.com', '126.com'], ['me@yeah.net', 'yeah.net'],
+    ['me@vip.sina.com', 'vip.sina.com'], ['me@139.com', '139.com'], ['me@189.cn', '189.cn'],
+  ]) {
+    const view = await render(t, { userEmail: address });
+    await flush(() => q(view, '[data-testid="onb-use-signup"]').click());
+    await waitFor(() => q(view, '[data-testid="onb-password"]'), { message: address });
+    const code = server !== '189.cn';
+    if (code) assert.equal(secretLabel(view), 'Authorization code', address);
+    const pasted = 'AbCd efgh\u3000ijkl\u200bmnop';
+    await typeInto(q(view, '[data-testid="onb-password"]'), pasted);
+    await flush(() => q(view, '[data-testid="onb-connect"]').click());
+    const sent = calls.filter(c => c.path === '/api/inboxes/imap' && c.body.email === address);
+    assert.equal(sent.length, 1, address);
+    const { imapHost, smtpHost, appPassword } = sent[0].body;
+    assert.deepEqual([imapHost, smtpHost, appPassword], ['imap.' + server, 'smtp.' + server, code ? 'AbCdefghijklmnop' : pasted]);
+    await view.unmount();
+  }
+  assert.equal(calls.some(c => c.path.startsWith('/api/onboarding/detect')), false);
+});

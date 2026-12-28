@@ -622,3 +622,13 @@ test('a partial correction cannot submit to the previous provider', async (t) =>
   assert.equal(sent.length, 0);
   assert.equal(q(view, '#cm-form-error')?.textContent, connect.errorEmailRequired);
 });
+
+test('the dashboard strips pasted spaces from Chinese authorization codes only', async (t) => {
+  for (const [domain, expected] of [['vip.sina.com', 'AbCdefghijklmnop'], ['foxmail.com', 'AbCdefghijklmnop'], ['189.cn', 'AbCd efgh ijkl mnop']]) {
+    const { view, sent, close } = await openFor(t, 'me@' + domain);
+    await type(view, 'cm-password', 'AbCd efgh ijkl mnop');
+    await click(button(view, connect.connectInbox));
+    assert.deepEqual(sent.map(body => body.appPassword), [expected], domain);
+    await close();
+  }
+});

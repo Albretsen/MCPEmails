@@ -12,7 +12,7 @@
 // mocked below (the jsx hooks already point it at a stub with no signUp), so
 // the signUp call lands in this file and nothing leaves the process.
 //
-// Only reserved example domains appear below.
+// All signup and login calls below are mocked, including provider-specific addresses.
 // ---------------------------------------------------------------------------
 
 import test, { mock } from 'node:test';
@@ -258,3 +258,16 @@ for (const action of ['signup', 'login']) {
     assert.deepEqual(calls, [{ email, password }]);
   });
 }
+
+test('a numeric QQ address signs up with the new account password unchanged', async (t) => {
+  const { container, calls } = await render(t);
+  const email = '12345678@qq.com';
+  const password = 'a separate password';
+  await flush(() => {
+    setInput(container.querySelector('#signup-email'), email);
+    setInput(container.querySelector('#signup-password'), password);
+  });
+  assert.equal(container.querySelector('#signup-code-hint')?.textContent, auth.signup.mailboxCodeHint);
+  await flush(() => container.querySelector('form').requestSubmit());
+  assert.deepEqual(calls.map(({ email, password }) => [email, password]), [[email, password]]);
+});

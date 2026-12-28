@@ -1,3 +1,4 @@
+import { CODE_DOMAINS } from './authorization-code.ts';
 // `SmtpSecurity` is the same two-value transport union for both protocols; it
 // lives in imap-presets because that module is already safe to import from the
 // browser bundle, which validate-imap (net/tls) is not.
@@ -622,7 +623,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     // Tencent issues a 16-character authorization code once IMAP is on.
     id: 'qq',
     label: 'QQ Mail',
-    domains: ['qq.com', 'foxmail.com', 'vip.qq.com'],
+    domains: CODE_DOMAINS['qq'],
     hostSuffixes: ['imap.qq.com', 'smtp.qq.com'],
     // Its own MX, and mxdomain.qq.com for people who keep a domain on QQ Mail.
     // mxbiz1/2.qq.com is the company service, tencent-exmail below.
@@ -644,7 +645,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     // login password (connect-step-zero.ts has the pages that say so).
     id: 'netease-163',
     label: 'NetEase 163',
-    domains: ['163.com'],
+    domains: CODE_DOMAINS['netease-163'],
     hostSuffixes: ['imap.163.com', 'smtp.163.com'],
     imapHost: 'imap.163.com',
     imapPort: 993,
@@ -658,7 +659,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'netease-126',
     label: 'NetEase 126',
-    domains: ['126.com'],
+    domains: CODE_DOMAINS['netease-126'],
     hostSuffixes: ['imap.126.com', 'smtp.126.com'],
     imapHost: 'imap.126.com',
     imapPort: 993,
@@ -672,7 +673,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'netease-yeah',
     label: 'NetEase yeah.net',
-    domains: ['yeah.net'],
+    domains: CODE_DOMAINS['netease-yeah'],
     hostSuffixes: ['imap.yeah.net', 'smtp.yeah.net'],
     imapHost: 'imap.yeah.net',
     imapPort: 993,
@@ -686,7 +687,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'netease-vip-163',
     label: 'NetEase VIP 163',
-    domains: ['vip.163.com'],
+    domains: CODE_DOMAINS['netease-vip-163'],
     hostSuffixes: ['imap.vip.163.com', 'smtp.vip.163.com'],
     imapHost: 'imap.vip.163.com',
     imapPort: 993,
@@ -700,7 +701,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'netease-vip-126',
     label: 'NetEase VIP 126',
-    domains: ['vip.126.com'],
+    domains: CODE_DOMAINS['netease-vip-126'],
     hostSuffixes: ['imap.vip.126.com', 'smtp.vip.126.com'],
     imapHost: 'imap.vip.126.com',
     imapPort: 993,
@@ -714,7 +715,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'netease-188',
     label: 'NetEase 188',
-    domains: ['188.com'],
+    domains: CODE_DOMAINS['netease-188'],
     hostSuffixes: ['imap.188.com', 'smtp.188.com'],
     imapHost: 'imap.188.com',
     imapPort: 993,
@@ -730,7 +731,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     // each of the three endings.
     id: 'sina',
     label: 'Sina Mail',
-    domains: ['sina.com'],
+    domains: CODE_DOMAINS['sina'],
     hostSuffixes: ['imap.sina.com', 'smtp.sina.com'],
     imapHost: 'imap.sina.com',
     imapPort: 993,
@@ -744,7 +745,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'sina-cn',
     label: 'Sina Mail',
-    domains: ['sina.cn'],
+    domains: CODE_DOMAINS['sina-cn'],
     hostSuffixes: ['imap.sina.cn', 'smtp.sina.cn'],
     imapHost: 'imap.sina.cn',
     imapPort: 993,
@@ -758,7 +759,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
   {
     id: 'sina-vip',
     label: 'Sina VIP',
-    domains: ['vip.sina.com'],
+    domains: CODE_DOMAINS['sina-vip'],
     hostSuffixes: ['imap.vip.sina.com', 'smtp.vip.sina.com'],
     imapHost: 'imap.vip.sina.com',
     imapPort: 993,
@@ -774,7 +775,7 @@ export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
     // code.
     id: 'china-mobile-139',
     label: '139 Mail',
-    domains: ['139.com'],
+    domains: CODE_DOMAINS['china-mobile-139'],
     hostSuffixes: ['imap.139.com', 'smtp.139.com'],
     imapHost: 'imap.139.com',
     imapPort: 993,

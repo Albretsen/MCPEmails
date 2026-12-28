@@ -25,6 +25,8 @@ import {
   prefillFromPreset,
   type MailHostPrefill,
 } from '../email-providers/host-presets.ts';
+import { CODE_DOMAINS } from '../email-providers/authorization-code.ts';
+import { normalizeAppPassword } from '../email-providers/imap-presets.ts';
 import type { AutodiscoverSource } from '../email-providers/autodiscover.ts';
 import { mxHintFromRecords } from '../email-providers/mx-hints.ts';
 import { isMicrosoftConsumerDomain } from '../email-providers/microsoft-accounts.ts';
@@ -308,7 +310,7 @@ export function connectRequestFor(input: {
 }): ConnectRequest | null {
   const { detection, readOnly = false } = input;
   const email = String(input.email ?? '').trim().toLowerCase();
-  const appPassword = String(input.password ?? '');
+  let appPassword = String(input.password ?? '');
   if (isMicrosoftKind(detection.kind) || isUnsupportedKind(detection.kind)) return null;
 
   const service = APP_PASSWORD_SERVICE[detection.kind];
@@ -325,6 +327,10 @@ export function connectRequestFor(input: {
   const shown = serversFor(detection.settings, input.manual);
   const servers = { ...shown, imapHost: shown.imapHost.trim().toLowerCase(), smtpHost: shown.smtpHost.trim().toLowerCase() };
   if (!servers.imapHost) return null;
+  // Match the destination after manual overrides. Only generated codes can
+  // safely lose grouping spaces, including when connecting for reading only.
+  const preset = findMailHostPreset({ host: servers.imapHost });
+  if (preset && Object.hasOwn(CODE_DOMAINS, preset.id)) appPassword = normalizeAppPassword(appPassword);
   if (readOnly) {
     return {
       endpoint: '/api/inboxes/imap',
