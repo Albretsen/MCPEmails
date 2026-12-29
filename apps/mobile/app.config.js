@@ -11,6 +11,20 @@ module.exports = ({ config }) => {
     config.android.blockedPermissions = [...new Set([...(config.android.blockedPermissions ?? []), ...blocked])];
   }
   const number = releaseProfile(process.env, config);
+  // Opt in during native generation only after the staging host is associated
+  // and the iOS development profile includes Associated Domains. Never add
+  // the entitlement to an extension or the store app.
+  if (!production && process.env.EXPO_PUBLIC_AUTH_ENV === 'staging' &&
+      process.env.MOBILE_STAGING_APP_LINKS === 'enabled' &&
+      config.ios.bundleIdentifier === 'com.mcpemails.staging' && config.android.package === 'com.mcpemails.mobile.dev') {
+    const host = 'mcp-emails-web-staging.vercel.app';
+    const paths = ['inbox', 'assistant', 'assistant/claude', 'assistant/chatgpt', 'assistant/muse'];
+    config.ios.associatedDomains = ['applinks:' + host];
+    config.android.intentFilters = [{
+      action: 'VIEW', autoVerify: true, category: ['DEFAULT', 'BROWSABLE'],
+      data: paths.map(path => ({ scheme: 'https', host, path: '/continue-setup/' + path })),
+    }];
+  }
   if (number) {
     config.ios.buildNumber = String(number);
     config.android.versionCode = number;

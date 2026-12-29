@@ -189,7 +189,7 @@ const SETUP_PARAMS = ['setup', 'client', 'provider', 'step', 'from', 'exp', 'sig
  * DashboardInner: holds all dashboard state and routing logic.
  * Calls useToast() for user-facing feedback on all mutating actions.
  */
-function DashboardInner({ repairId = null, taskView = false, invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null, calendarPanel, contactsPanel }) {
+function DashboardInner({ repairId = null, taskView = false, invoiceSetup = false, airDashboard = false, initialRoute = 'overview', user, workspace: serverWorkspace, workspaces = [], activeWorkspaceId, canCreateWorkspace = false, mcpUrl, userRole, planLimits, actionAllowance = null, inboxesGrandfathered = false, stripePrices: serverStripePrices, passState = null, overviewStats, activityFeed, inboxes: serverInboxes, inboxesReadAt, apiKeys: serverApiKeys, usageData, auditLog, members: serverMembers, pendingInvites: serverPendingInvites, firstToolEvent = null, referralTileFacts = null, chatReturn = null, setup = null, calendarPanel, contactsPanel }) {
   const searchParams = useSearchParams();
   const router = useRouter();
   const tr = useTranslations('dashboardChrome');
@@ -1786,7 +1786,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
     !chatReturn && !setup?.chatReturn && !chatDone && !reconnectInbox && !connectNotice &&
     !readQuery(searchParams, 'error') && !readQuery(searchParams, 'outlook_error') && route !== 'invoices'
     ? {
-        userId: user.id, workspaceId: workspace.id, refresh: refreshServerData,
+        userId: user.id, workspaceId: workspace.id, inboxesReadAt, refresh: refreshServerData,
         surface: setupOpen ? 'setup' : showConnect ? 'connect' : 'guide',
         canAddInbox: planLimits?.maxInboxes == null || activeInboxCount < planLimits.maxInboxes,
       }

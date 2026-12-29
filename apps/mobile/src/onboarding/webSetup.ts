@@ -8,14 +8,19 @@ export type WebSetup = { target: Target; nonce: string; account: string; expires
 
 export function parseWebSetup(url: string | null, platform: string) {
   if (!url || url.length > 200) return;
+  if (platform !== 'ios' && platform !== 'android') return;
+  // A verified HTTPS link keeps its comparison data in the fragment.
+  // Older staging builds use the explicit app-scheme fallback instead.
+  const https = url.startsWith('https://');
   const prefix = process.env.EXPO_PUBLIC_MOBILE_PROFILE === 'production-release' ? undefined :
-    platform === 'ios' ? 'com.mcpemails.staging://setup/' :
-    platform === 'android' ? 'mcpemails-dev://setup/' : undefined;
+    https ? 'https://mcp-emails-web-staging.vercel.app/continue-setup/' :
+    platform === 'ios' ? 'com.mcpemails.staging://setup/' : 'mcpemails-dev://setup/';
   if (!prefix || !url.startsWith(prefix)) return;
   const rest = url.slice(prefix.length);
-  const match = /^(inbox|assistant(?:\/([a-z_]+))?)\?nonce=([0-9a-f]{32})&account=([0-9a-f]{64})$/.exec(rest);
+  const match = /^(inbox|assistant(?:\/([a-z_]+))?)([?#])nonce=([0-9a-f]{32})&account=([0-9a-f]{64})$/.exec(rest);
   if (!match || match[0] !== rest) return;
-  const [, path, id, nonce, account] = match;
+  const [, path, id, separator, nonce, account] = match;
+  if (separator !== (https ? '#' : '?')) return;
   const client = (['Claude', 'ChatGPT', 'Muse'] as const).find(name => clientIds[name] === id);
   if (id && !client) return;
   const target: Target = path === 'inbox' ? { step: 'inbox' } : { step: 'assistant', client };

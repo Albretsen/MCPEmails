@@ -43,9 +43,6 @@ function Launch({ step, assistant, userId, workspaceId, onReturn }) {
       setExpanded(false);
       onReturn?.();
     });
-    // No timed store redirect. A missing app or cancelled launch leaves the
-    // current form and its primary action available in this tab.
-    try { window.location.assign(link); } catch { cleanup.current(); }
   }
 
   if (!link) return null;
@@ -55,7 +52,8 @@ function Launch({ step, assistant, userId, workspaceId, onReturn }) {
     </button>
     {expanded && <div className={styles.instructions}>
       <div>{hint}</div>
-      <button type="button" onClick={openApp}>{action} <Icon name="external" size={14} /></button>
+      <a href={link} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer"
+        className="ph-no-capture" onClick={openApp}>{action} <Icon name="external" size={14} /></a>
     </div>}
   </div>;
 }

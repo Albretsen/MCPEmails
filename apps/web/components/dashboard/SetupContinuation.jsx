@@ -9,13 +9,13 @@ import { fetchOnboardingStatus } from '../onboarding/useOnboardingStatus';
 // also runs inside OAuth consent and inside the app's own browser task.
 export const SetupContinuation = createContext(null);
 
-export function useSetupContinuation({ surface, assistant, enabled, statusWorkspaceId, inboxes, onConnected, refreshStatus }) {
+export function useSetupContinuation({ surface, assistant, enabled, setupStatus, inboxes, onConnected, refreshStatus }) {
   const context = useContext(SetupContinuation);
   const [started, setStarted] = useState(false);
   const pending = useRef(null);
   const inboxStep = !!onConnected;
   const eligible = useSetupAvailable() && enabled && context?.surface === surface &&
-    (surface !== 'setup' || statusWorkspaceId === context.workspaceId) &&
+    (surface !== 'setup' || (setupStatus?.workspaceId === context.workspaceId && setupStatus.viewerId === context.userId)) &&
     (inboxStep ? context.canAddInbox : supportsSetupAssistant(assistant));
   const offered = eligible && !started;
   useEffect(() => () => { pending.current = null; }, [offered, context?.userId, context?.workspaceId]);
@@ -41,14 +41,23 @@ export function useSetupContinuation({ surface, assistant, enabled, statusWorksp
     // form that the user has started editing or a newly opened dialog.
     const request = {};
     pending.current = request;
-    const current = next => pending.current === request && next?.workspaceId === workspaceId;
-    const added = next => next.inboxes?.items?.some(box =>
-      box.status === 'active' && !inboxes.some(known => known.id === box.id));
+    const current = next => pending.current === request &&
+      next?.workspaceId === workspaceId && next.viewerId === userId;
+    const known = setupStatus?.inboxes?.items ?? inboxes;
+    const count = setupStatus?.inboxes?.count ?? known.length;
+    const added = next => {
+      const box = next.newestActiveInbox;
+      if (!box?.id || !(next.inboxes?.count > count) || known.some(item => item.id === box.id)) return false;
+      // Both lists may be empty after a failed read. Setup also caps the
+      // displayed items. Only trust a creation after the server snapshot.
+      const readAt = surface === 'setup' ? setupStatus.serverTime : context.inboxesReadAt;
+      return Date.parse(box.createdAt) > Date.parse(readAt);
+    };
     let next;
     try {
       next = refreshStatus
-        ? await refreshStatus(result => current(result) && added(result))
-        : await fetchOnboardingStatus();
+        ? await refreshStatus({ inboxReturn: true, accept: result => current(result) && added(result) })
+        : await fetchOnboardingStatus({ inboxReturn: true });
     } catch { return; }
     if (!current(next)) return;
     if (added(next)) onConnected(next);

@@ -978,6 +978,8 @@ export default async function DashboardPage({ params, searchParams }) {
   // Null while newsletters are off for the workspace: no menu entry, and the page does not exist.
   const newslettersRead = workspace ? eager(newsletterMenu(workspace.id, planReads.then((p) => p.userRole))) : null;
   if (initialRoute === 'newsletters' && !(await newslettersRead)) notFound();
+  // A phone return must only advance for an inbox created after this snapshot.
+  const inboxesReadAt = new Date().toISOString();
   const pageReads = workspace ? eager(Promise.all([
     fetchOverviewStats(supabase, workspace.id),
     fetchActivityFeed(supabase, workspace.id),
@@ -1577,6 +1579,7 @@ export default async function DashboardPage({ params, searchParams }) {
       overviewStats={overviewStats}
       activityFeed={activityFeed}
       inboxes={inboxesForView}
+      inboxesReadAt={inboxesReadAt}
       apiKeys={apiKeys}
       usageData={usageData}
       auditLog={auditLog}

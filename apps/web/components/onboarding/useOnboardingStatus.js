@@ -8,7 +8,7 @@ import { startVisiblePoll } from '@/lib/polling/visible-poll';
  * panels. One instance lives in OnboardingApp and is handed to every step as
  * `status`, `refreshStatus` and `setPolling`.
  *
- *   refreshStatus(accept?) fetch GET /api/onboarding/status now; resolves to
+ *   refreshStatus(options) fetch GET /api/onboarding/status now; resolves to
  *                          the new status (or the old one on failure). For
  *                          guarded reads, reject stale results before writing
  *                          shared state and return null on rejection or error.
@@ -32,8 +32,11 @@ export function adaptiveCadence(elapsedMs) {
   return null;
 }
 
-export async function fetchOnboardingStatus(fetchImpl = globalThis.fetch) {
-  const res = await fetchImpl('/api/onboarding/status', { cache: 'no-store', credentials: 'same-origin' });
+export async function fetchOnboardingStatus({ inboxReturn = false } = {}) {
+  const res = await fetch('/api/onboarding/status', {
+    cache: 'no-store', credentials: 'same-origin',
+    ...(inboxReturn ? { headers: { 'x-mcpemails-inbox-return': '1' } } : {}),
+  });
   if (!res.ok) throw new Error(`status ${res.status}`);
   return res.json();
 }
@@ -43,9 +46,13 @@ export function useOnboardingStatus(initialStatus) {
   const statusRef = useRef(status);
   const pollRef = useRef(null);
 
-  const refreshStatus = useCallback(async (accept) => {
+  const refreshStatus = useCallback(async ({ accept, inboxReturn } = {}) => {
     try {
-      const next = await fetchOnboardingStatus();
+      const next = await fetchOnboardingStatus({ inboxReturn });
+      // The active account or workspace may have changed in a different tab.
+      const previous = statusRef.current;
+      if (previous?.workspaceId && previous.workspaceId !== next.workspaceId) return null;
+      if (previous?.viewerId && previous.viewerId !== next.viewerId) return null;
       if (accept && !accept(next)) return null;
       statusRef.current = next;
       setStatus(next);

@@ -51,6 +51,8 @@ test('a production build never accepts a staging setup continuation', async () =
   const path = '://setup/inbox?nonce=' + '0'.repeat(32) + '&account=' + 'a'.repeat(64);
   assert.equal(parseWebSetup('mcpemails-dev' + path, 'android'), undefined);
   assert.equal(parseWebSetup('com.mcpemails.staging' + path, 'ios'), undefined);
+  const https = 'https://mcp-emails-web-staging.vercel.app/continue-setup/inbox#' + path.split('?')[1];
+  for (const platform of ['ios', 'android']) assert.equal(parseWebSetup(https, platform), undefined);
 });
 
 test('production release rejects staged identities, projects and callbacks', async () => {

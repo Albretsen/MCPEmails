@@ -111,7 +111,7 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       provider={provider}
       userEmail={userEmail}
       workspace={workspaceId ?? status?.workspaceId ?? null}
-      inboxes={status?.inboxes?.items}
+      setupStatus={status}
       onConnected={goTo ? next => goTo(secondInbox ? 'it_works' : stepAfterInbox(next)) : null}
       goNext={secondInbox && goTo ? () => goTo('it_works') : goNext}
       returnTo={returnTo}
@@ -137,7 +137,7 @@ function readOutlookError() {
   }
 }
 
-function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, inboxes, onConnected, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null, passwordGuide }) {
+function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, setupStatus, onConnected, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null, passwordGuide }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
@@ -176,8 +176,8 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, inb
   const heldRef = useRef(null);
   const visitingProvider = useRef(false);
   const continuation = useSetupContinuation({
-    surface: 'setup', statusWorkspaceId: workspace, inboxes, onConnected, refreshStatus,
-    enabled: !!onConnected && Array.isArray(inboxes) && !provider && !returnTo && !onProof &&
+    surface: 'setup', setupStatus, onConnected, refreshStatus,
+    enabled: !!onConnected && Array.isArray(setupStatus?.inboxes?.items) && !provider && !returnTo && !onProof &&
       !email && !choice && !password && !outlookError && !failure && phase === 'form',
   });
   useEffect(() => {

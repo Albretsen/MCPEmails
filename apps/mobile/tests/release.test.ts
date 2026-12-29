@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 
 const load = createRequire(import.meta.url);
@@ -100,6 +101,30 @@ test('signed staging identities isolate each extension from the host session', (
 test('iOS starts the app in the background for the silent count and for nothing else', () => {
   const { ios } = load('../app.config.js')({ config: structuredClone(config) });
   assert.deepEqual(ios.infoPlist.UIBackgroundModes, ['remote-notification']);
+});
+
+test('verified setup links require an explicit staging build and register only the five setup paths', () => {
+  // Use an isolated environment. In particular do not load a developer's .env or signing configuration.
+  const generate = (environment: string, flag = '') => JSON.parse(execFileSync(process.execPath, ['-e',
+    "console.log(JSON.stringify(require('./app.config.js')({config: require('./app.json').expo})))"], {
+    cwd: new URL('../', import.meta.url), encoding: 'utf8',
+    env: { NODE_ENV: 'test', EXPO_PUBLIC_AUTH_ENV: environment, MOBILE_STAGING_APP_LINKS: flag },
+  }));
+  for (const app of [generate('staging'), generate('production', 'enabled'), generate('fixture', 'enabled')]) {
+    assert.equal(app.ios.associatedDomains, undefined);
+    assert.equal(app.android.intentFilters, undefined);
+  }
+  const app = generate('staging', 'enabled');
+  const host = 'mcp-emails-web-staging.vercel.app';
+  assert.equal(app.scheme, 'mcpemails-dev');
+  assert.equal(app.ios.bundleIdentifier, 'com.mcpemails.staging');
+  assert.equal(app.android.package, 'com.mcpemails.mobile.dev');
+  assert.deepEqual(app.ios.associatedDomains, ['applinks:' + host]);
+  assert.deepEqual(app.android.intentFilters, [{
+    action: 'VIEW', autoVerify: true, category: ['DEFAULT', 'BROWSABLE'],
+    data: ['inbox', 'assistant', 'assistant/claude', 'assistant/chatgpt', 'assistant/muse']
+      .map(path => ({ scheme: 'https', host, path: '/continue-setup/' + path })),
+  }]);
 });
 
 test('compiled Firebase resources reject lookalike apps and configuration overrides', () => {
