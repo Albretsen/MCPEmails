@@ -30,7 +30,7 @@ import { clientIds, displayName, instructions, testPrompt } from './instructions
 
 type Props = {
   auth: ReturnType<typeof useAuth> | null;
-  /** `revisit`: opened from Attention, so it isn’t the last of three steps. */
+  /** `revisit`: opened from Attention or the web, outside first-run progress. */
   state: SetupState & { revisit?: boolean };
   send: (event: SetupEvent) => void;
   browser?: { pending?: BrowserStep; start: (step: BrowserStep) => void };
@@ -96,6 +96,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
   const connected = live && (step === 'mailbox' ? status === 'connected' || !!inboxes : works);
   const suggestion = inboxes && ask ? chosenPrompt() : undefined;
   const connect = canConnect && browser ? () => browser.start('inbox') : undefined;
+  const addInbox = revisit && step === 'mailbox' && current ? connect : undefined;
   const title = step === 'mailbox' ? connected ? t('Inbox connected') : t('Connect an inbox')
     : step === 'assistant' ? !live ? t('Choose your assistant') : connected ? t('Assistant connected') : t('Connect an assistant')
     : suggestion ? t('Ask your assistant') : t('You decide what goes out');
@@ -121,7 +122,7 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
             : <Sentence style={[s.description, { color: air.body }]}>{description}</Sentence>}
           {!live && step !== 'mailbox' && <Text style={[s.caption, { color: air.muted, textAlign: 'center' }]}>{t('Preview only · No account changes')}</Text>}
         </View>
-        {live && step === 'mailbox' && !connected && !canConnect &&
+        {live && step === 'mailbox' && (!connected || revisit) && !canConnect &&
           <Sentence style={[s.hint, { color: air.body }]}>{t('Ask a workspace owner or admin to connect an inbox.')}</Sentence>}
         {step === 'mailbox' && !live && (provider ? <View style={[panel, s.card, { backgroundColor: air.paper }]}>
             <View style={[s.line, { alignItems: 'center' }]}>
@@ -168,7 +169,13 @@ export function Setup({ auth, browser, store, workspaceId, canConnect = true, st
         </View>}
         <View style={s.actions}>
           {live && step !== 'approvals' && <>
-            {connected ? <Action label={t('Continue')} testID="setup-next" onPress={step === 'assistant' ? skip : next} /> :
+            {connected ? <>
+              {addInbox &&
+                <Action label={t('Connect another inbox')} testID="setup-add-inbox"
+                  busy={!!browser?.pending || status === 'loading'} onPress={addInbox} />}
+              <Action secondary={!!addInbox} disabled={!!browser?.pending}
+                label={t('Continue')} testID="setup-next" onPress={step === 'assistant' ? skip : next} />
+            </> :
               <>
                 {step === 'mailbox' && status === 'error' && <ErrorText message={t('Couldn’t check your inboxes. Try again.')} />}
                 {step === 'mailbox' && (status === 'error' || status === 'unknown') ?

@@ -1,41 +1,14 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '@/lib/store-links.mjs';
-import { useStoresReach } from '../marketing/StoreLinks';
+import { StoreOptions, useStoresReach } from '../marketing/StoreLinks';
 import { Icon } from '../Primitives';
 import { phoneCopy } from './phone-copy.mjs';
 import styles from './PhoneCompanion.module.css';
 
-// Static QR codes encode only the matching store URLs (byte mode, error correction M).
-const stores = [
-  { id: 'ios', url: APP_STORE_URL, code: '/phone/app-store.svg' },
-  { id: 'android', url: GOOGLE_PLAY_URL, code: '/phone/google-play.svg' },
-];
-const subscribe = () => () => {};
-function platform() {
-  const { userAgent, maxTouchPoints } = navigator;
-  if (/iPhone|iPod|iPad/i.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1)) return 'ios';
-  if (/Android/i.test(userAgent)) return 'android';
-  return 'desktop';
-}
+export { StoreOptions };
 
-function StoreOptions({ locale, copy }) {
-  const device = useSyncExternalStore(subscribe, platform, () => null);
-  const [codes, showCodes] = useState(false);
-  const labels = storeLabels[locale] ?? storeLabels.en;
-  return <div className={styles.stores}>
-    {stores.map(({ id, url, code }, index) => {
-      if (device && device !== 'desktop' && id !== device) return null;
-      return <a key={id} href={url} target="_blank" rel="noopener noreferrer">
-        {labels[index]}
-        {codes && <img width="144" height="144" src={code} alt="" />}
-      </a>;
-    })}
-    {device === 'desktop' &&
-      <button type="button" className={styles.codes} aria-expanded={codes} onClick={() => showCodes(!codes)}>{copy.codes}</button>}
-  </div>;
-}
+const subscribe = () => () => {};
 
 // Dismissal covers both tips. Simply seeing one leaves the other eligible.
 // The permanent help and settings controls never read this preference.
@@ -107,7 +80,7 @@ function Companion({ placement, locale, dismiss, element }) {
     <div id={id} hidden={!expanded}>
       {expanded && <div className={styles.body}>
         {placement !== 'help' && <span>{text}</span>}
-        <StoreOptions locale={locale} copy={copy} />
+        <StoreOptions locale={locale} expanded={placement !== 'help'} />
       </div>}
     </div>
   </div>;

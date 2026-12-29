@@ -43,7 +43,7 @@ import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
 import { getInstallAction } from '@/lib/clients/install-links.mjs';
 import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, clientSub, guidePath } from '@/lib/onboarding/clients.mjs';
 import { isPhone, offersApiKey } from '@/lib/onboarding/connect-steps.mjs';
-import { setupAction } from '@/lib/onboarding/setup-action.mjs';
+import { setupAction, worksOnPhone } from '@/lib/onboarding/setup-action.mjs';
 import {
   FIRST_CALL_POLL_MAX_MS,
   FIRST_CALL_POLL_MS,
@@ -57,6 +57,7 @@ import {
   workspaceDraftEditorControl,
 } from '@/lib/drafts/editor-preference';
 import { ApprovalsPanel } from './ApprovalsPanel';
+import { useSetupContinuation } from './SetupContinuation';
 import PlanChangeBlock from './PlanChangeBlock';
 import { AnnualSwitchCard } from './AnnualSwitch';
 import { AutomationsPanel } from './AutomationsPanel';
@@ -561,7 +562,7 @@ const subscribeNothing = () => () => {};
  * Nothing for a client without one. Every click or copy writes an
  * `install_link_clicked` funnel row for the client.
  */
-function InstallAction({ client, action }) {
+function InstallAction({ client, action, continuation }) {
   const t = useTranslations('dashboard');
   const phone = useSyncExternalStore(subscribeNothing, () => isPhone(navigator.userAgent), () => false);
   if (!action || action.kind === 'steps') return null;
@@ -577,6 +578,12 @@ function InstallAction({ client, action }) {
   };
   // Web pages open in a new tab; cursor://, vscode: and the like hand off to the app.
   const newTab = (href) => (href.startsWith('https:') ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+  // Keep the web and app actions together above Muse's long fallback prompt.
+  // Preserve the order when a copy or click dismisses the app action.
+  const manualAfterLink = clientId === 'muse' && continuation.eligible;
+  const fields = action.copy?.map((f) => (
+    <CopyField key={f.key} label={f.label} value={f.value} language={f.key === 'json' ? 'json' : undefined} multiline={f.key === 'json' || f.key === 'prompt'} onCopy={record} />
+  ));
   const after = action.after ?? (action.afterKey ? t(`clients.apps.${action.afterKey}`) : null);
   return (
     <div data-install-action={action.client} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -588,9 +595,7 @@ function InstallAction({ client, action }) {
           {f.value ?? t(`clients.facts.${f.valueKey}`)}
         </div>
       ))}
-      {action.copy?.map((f) => (
-        <CopyField key={f.key} label={f.label} value={f.value} language={f.key === 'json' ? 'json' : undefined} multiline={f.key === 'json' || f.key === 'prompt'} onCopy={record} />
-      ))}
+      {!manualAfterLink && fields}
       {action.href ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <a className="btn btn-primary" href={action.href} onClick={open} {...newTab(action.href)}>
@@ -603,6 +608,8 @@ function InstallAction({ client, action }) {
           ) : null}
         </div>
       ) : null}
+      {continuation.control}
+      {manualAfterLink && fields}
       {after ? <div style={installHint}>{after}</div> : null}
       {action.note ? <div style={{ ...installHint, fontSize: 12, color: 'var(--fg-3)' }}>{action.note}</div> : null}
     </div>
@@ -627,6 +634,10 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
   const unsupported = action?.kind === 'unsupported';
   const showUrl = !unsupported && !action?.copy?.some((f) => f.key === 'url');
   const keyFallback = offersApiKey(clientId);
+  const continuation = useSetupContinuation({
+    surface: 'guide', assistant: clientId,
+    enabled: !custom && worksOnPhone(clientId, action) && !!inbox?.id && !inbox.parked && inbox.status === 'active',
+  });
   const guide = guidePath(clientId, locale);
   const [checking, setChecking] = useState(false);
   const [verified, setVerified] = useState(false);
@@ -665,8 +676,8 @@ export function ClientGuideModal({ client, mcpUrl, onClose, onGoToKeys, inbox = 
         </div>
 
         {/* Body */}
-        <div className="modal-body">
-          <InstallAction client={client} action={action} />
+        <div className="modal-body" {...continuation.webActions}>
+          <InstallAction client={client} action={action} continuation={continuation} />
 
           {showUrl ? <CopyField value={mcpUrl} label={t('clients.mcpServerUrl')} onCopy={() => trackProductEvent('mcp_connection_started', { client: clientId })} /> : null}
 

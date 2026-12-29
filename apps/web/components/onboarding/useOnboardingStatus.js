@@ -8,8 +8,10 @@ import { startVisiblePoll } from '@/lib/polling/visible-poll';
  * panels. One instance lives in OnboardingApp and is handed to every step as
  * `status`, `refreshStatus` and `setPolling`.
  *
- *   refreshStatus()        fetch GET /api/onboarding/status now; resolves to
- *                          the new status (or the old one on failure)
+ *   refreshStatus(accept?) fetch GET /api/onboarding/status now; resolves to
+ *                          the new status (or the old one on failure). For
+ *                          guarded reads, reject stale results before writing
+ *                          shared state and return null on rejection or error.
  *   setPolling(cadence)    start polling; `cadence(elapsedMs)` returns the
  *                          delay before the next poll in ms, or null to stop.
  *                          setPolling(null) stops. Polls only while the tab is
@@ -41,14 +43,15 @@ export function useOnboardingStatus(initialStatus) {
   const statusRef = useRef(status);
   const pollRef = useRef(null);
 
-  const refreshStatus = useCallback(async () => {
+  const refreshStatus = useCallback(async (accept) => {
     try {
       const next = await fetchOnboardingStatus();
+      if (accept && !accept(next)) return null;
       statusRef.current = next;
       setStatus(next);
       return next;
     } catch {
-      return statusRef.current;
+      return accept ? null : statusRef.current;
     }
   }, []);
 

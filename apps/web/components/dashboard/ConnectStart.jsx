@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Btn, Icon, ProviderLogo } from '../Primitives';
+import { useSetupContinuation } from './SetupContinuation';
 import { connectIntentStorage } from '@/lib/connect/intent-carry.mjs';
 import { clearConnectResume, readConnectResume } from '@/lib/connect/resume';
 import { addressIn, mailboxToCopy, noticeFor, ownAddress, sameServersHint, startByHand, startFor, startForCard, startLike } from '@/lib/connect/start';
@@ -114,9 +115,10 @@ function shortcutFor(owner, inboxes, another) {
  * @param {object[]} [leadTiles] - Buttons that come before the four (the Chinese services, in Chinese).
  * @param {(start: import('@/lib/connect/start').ConnectStart, way: string) => void} onStart
  */
-export function ConnectStart({ tr, locale, account = null, workspace = null, inboxes = [], address = '', another = false, leadTiles = [], onStart, onCancel }) {
+export function ConnectStart({ tr, locale, allowContinuation = false, account = null, workspace = null, inboxes = [], address = '', another = false, leadTiles = [], onStart, onCancel }) {
   // Read once: neither may change under somebody who is typing.
   const [shortcut, setShortcut] = useState(() => (address ? null : shortcutFor({ account, workspace }, inboxes, another)));
+  const [freshStart] = useState(() => !address && !another && shortcut?.type !== 'resume');
   const [own] = useState(() => (address || another || inboxes.length > 0 || shortcut ? '' : ownAddress(account)));
   const [email, setEmail] = useState(address);
   const [localPart, setLocalPart] = useState('');
@@ -132,6 +134,10 @@ export function ConnectStart({ tr, locale, account = null, workspace = null, inb
   const emailRef = useRef(null);
   const localRef = useRef(null);
   const typed = addressIn(email);
+  const continuation = useSetupContinuation({
+    surface: 'connect', inboxes, onConnected: onCancel,
+    enabled: allowContinuation && freshStart && !email && !localPart && !waiting && !invalid && !notice,
+  });
 
   // An answer that comes back after the screen, or the address, is gone.
   const dropLookup = () => {
@@ -266,7 +272,7 @@ export function ConnectStart({ tr, locale, account = null, workspace = null, inb
 
   return (
     <>
-    <div className="modal-body connect-start" ref={bodyRef}>
+    <div className="modal-body connect-start" ref={bodyRef} {...continuation.webActions}>
       {shortcut?.type === 'resume' && (
         <div className="connect-box">
           <div className="connect-box-title">
@@ -376,6 +382,7 @@ export function ConnectStart({ tr, locale, account = null, workspace = null, inb
           </button>
         ))}
       </div>
+      {continuation.control}
     </div>
     <div className="modal-foot connect-foot">
       <button type="button" className="connect-link" onClick={() => onStart(startByHand(typed), 'manual')}>

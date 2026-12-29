@@ -3,6 +3,7 @@
 import { DashboardDesign } from '@/components/DashboardDesign';
 import { StoresProvider } from '../marketing/StoreLinks';
 import { PhoneViewer } from './DashboardPhone';
+import { SetupContinuation } from './SetupContinuation';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import ContactSkeleton from '../../app/dashboard/contacts/ContactSkeleton';
@@ -1778,7 +1779,21 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
     approvalsQueue.data && !approvalsQueue.error && !approvalsQueue.data.reviewedOnPhone
     ? user?.id : null;
 
+  // Never offer an app switch inside a chat return, an OAuth retry, a repair
+  // or an app-launched task. Only the foreground setup surface gets a link.
+  const setupContinuation = isAdmin && user?.id && workspace?.id && activeWorkspaceId === workspace.id &&
+    !taskView && !repairId &&
+    !chatReturn && !setup?.chatReturn && !chatDone && !reconnectInbox && !connectNotice &&
+    !readQuery(searchParams, 'error') && !readQuery(searchParams, 'outlook_error') && route !== 'invoices'
+    ? {
+        userId: user.id, workspaceId: workspace.id, refresh: refreshServerData,
+        surface: setupOpen ? 'setup' : showConnect ? 'connect' : 'guide',
+        canAddInbox: planLimits?.maxInboxes == null || activeInboxCount < planLimits.maxInboxes,
+      }
+    : null;
+
   return (
+    <SetupContinuation.Provider value={setupContinuation}>
     <PhoneViewer.Provider value={phoneViewer}>
     <div className="shell" style={taskView ? { gridTemplateColumns: "1fr" } : undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
       {!taskView && <>
@@ -2009,6 +2024,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
       </>}
     </div>
     </PhoneViewer.Provider>
+    </SetupContinuation.Provider>
   );
 }
 

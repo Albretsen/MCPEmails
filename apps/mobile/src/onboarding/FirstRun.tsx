@@ -1,5 +1,5 @@
 import { t } from '../i18n/index.ts';
-import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
@@ -53,6 +53,7 @@ export const entryStore = createEntryStore({
 type Props = {
   onReady?: () => void;
   realEntry?: Intent;
+  continueSetup?: boolean;
   backToTest?: () => void;
   onTestSignIn?: () => void;
 } & (
@@ -61,7 +62,7 @@ type Props = {
   | { auth: null; onExit?: () => void; onSample: () => void;
       openPreview?: never });
 
-export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestSignIn, realEntry, backToTest }: Props) {
+export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestSignIn, realEntry, continueSetup, backToTest }: Props) {
   const air = useAir();
   const { page } = useAttention();
   const reduced = useReducedMotion();
@@ -91,7 +92,16 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
     return () => { active = false; clearTimeout(timeout); };
   }, [environment, realEntry]);
   const [mounted, setMounted] = useState(false);
-  const ready = entryReady(mounted, entry, realEntry, auth);
+  const pages = useNavigationContainerRef<Routes>();
+  // A warm web launch can arrive after Welcome mounted. Never replace
+  // credentials, a password reset or a provider exchange already underway.
+  useEffect(() => {
+    if (!mounted || !continueSetup || !pages.isReady()) return;
+    const route = pages.getCurrentRoute()?.name;
+    if (route === 'Welcome' || route === 'Demo' || route === 'Result') pages.navigate('SignIn');
+  }, [mounted, continueSetup, pages]);
+  const intent = continueSetup ? 'existing' : realEntry;
+  const ready = entryReady(mounted, entry, intent, auth);
   useEffect(() => {
     if (ready) onReady?.();
   }, [ready, onReady]);
@@ -151,8 +161,8 @@ export function FirstRun({ onReady, auth, openPreview, onExit, onSample, onTestS
   });
 
   return (
-    <NavigationContainer onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
-      <Stack.Navigator initialRouteName={firstScreen(entry, realEntry)} screenLayout={pageLayout}
+    <NavigationContainer ref={pages} onReady={() => setMounted(true)} theme={{ ...theme, colors: { ...theme.colors, background: air.paper } }}>
+      <Stack.Navigator initialRouteName={firstScreen(entry, intent)} screenLayout={pageLayout}
         screenOptions={{ ...pageOptions(air, reduced), gestureEnabled: !busy, headerBackVisible: !busy, title: '' }}>
         <Stack.Screen name="Welcome" options={{ headerShown: false }}>
           {({ navigation }) => <Welcome onExit={onExit} onRegister={() => register(navigation)} onStart={() => navigation.navigate('Demo')}
