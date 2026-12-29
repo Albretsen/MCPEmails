@@ -3728,6 +3728,7 @@ function ConnectAttempt({
         {/* Step 1 has its own body and footer. */}
         {firstScreen && (
           <ConnectStart
+            allowContinuation={!taskView && !settled && !hasMailbox && !returnNotice}
             tr={tr}
             locale={appLocale}
             account={account}

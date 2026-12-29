@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useClosedGaps } from '../../i18n/useClosedGaps';
-import { hasReusableInbox } from '@/lib/onboarding/flow';
+import { hasReusableInbox, stepAfterInbox } from '@/lib/onboarding/flow';
+import { useSetupContinuation } from '../../dashboard/SetupContinuation';
 import {
   CHINA_CHOICES,
   companyGuide,
@@ -110,6 +111,8 @@ export function InboxStep({ step, status, refreshStatus, provider, userEmail, go
       provider={provider}
       userEmail={userEmail}
       workspace={workspaceId ?? status?.workspaceId ?? null}
+      inboxes={status?.inboxes?.items}
+      onConnected={goTo ? next => goTo(secondInbox ? 'it_works' : stepAfterInbox(next)) : null}
       goNext={secondInbox && goTo ? () => goTo('it_works') : goNext}
       returnTo={returnTo}
       onProof={onProof}
@@ -134,7 +137,7 @@ function readOutlookError() {
   }
 }
 
-function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null, passwordGuide }) {
+function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, inboxes, onConnected, goNext, onSeePlans = null, returnTo = null, onBack = null, onProof = null, passwordGuide }) {
   const t = useClosedGaps(useTranslations('onboarding.steps.inbox'));
   const mobile = returnTo === '/onboarding/mobile/inbox';
   const tNav = useTranslations('onboarding.nav');
@@ -172,6 +175,11 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
   // one sends it.
   const heldRef = useRef(null);
   const visitingProvider = useRef(false);
+  const continuation = useSetupContinuation({
+    surface: 'setup', statusWorkspaceId: workspace, inboxes, onConnected, refreshStatus,
+    enabled: !!onConnected && Array.isArray(inboxes) && !provider && !returnTo && !onProof &&
+      !email && !choice && !password && !outlookError && !failure && phase === 'form',
+  });
   useEffect(() => {
     if (!mobile) return;
     const restore = () => {
@@ -462,7 +470,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
   );
 
   return (
-    <section className="onb-panel" data-step={step} data-testid="onb-inbox-connect">
+    <section className="onb-panel" data-step={step} data-testid="onb-inbox-connect" {...continuation.webActions}>
       {onBack && (
         <button type="button" className="onb-link-btn onb-back" onClick={onBack} data-testid="onb-inbox-back">
           {tNav('back')}
@@ -664,6 +672,7 @@ function ConnectInbox({ step, refreshStatus, provider, userEmail, workspace, goN
           </>
         )}
       </form>
+      {continuation.control}
     </section>
   );
 }

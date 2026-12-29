@@ -4,6 +4,8 @@ import type { useAuth } from '../auth/useAuth';
 import { liveSetup } from '../onboarding/entry';
 import { ConnectorConsent } from '../onboarding/ConnectorConsent';
 import type { ConsentLink } from '../onboarding/useConsentLink';
+import type { WebSetup } from '../onboarding/webSetup';
+import { useWebSetupPage } from '../onboarding/useWebSetup';
 import { useSetupBrowser } from '../onboarding/useSetupBrowser';
 import { Setup } from '../onboarding/Setup';
 import { ApprovalSetup } from '../onboarding/ApprovalSetup';
@@ -111,7 +113,7 @@ function PageCard({ pages, toast }: { toast: ReactNode; pages: NavigationContain
 
 // Shows one workspace. Another one mounts a new Dashboard (App.tsx), so no list,
 // selection or pending answer moves along.
-export function Dashboard({ auth, workspace, joined, guide, switchAccount, onReady, consent, chooseWorkspace, readWorkspace, taps, loading }: {
+export function Dashboard({ auth, workspace, joined, guide, switchAccount, onReady, consent, webSetup, chooseWorkspace, readWorkspace, taps, loading }: {
   /** Undefined until the server has said which one it is. */
   workspace?: string;
   chooseWorkspace: (id: string) => void;
@@ -121,6 +123,7 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   loading?: ReactNode;
   joined: boolean;
   consent?: ConsentLink;
+  webSetup?: WebSetup;
   onReady: () => void;
   auth: ReturnType<typeof useAuth>; guide: Guide; switchAccount?: () => void;
 }) {
@@ -283,11 +286,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   useNoticeOpening(mounted && foreground && !stale && !state.revalidating && !layers.top?.modal &&
     (openingState === 'idle' || openingState === 'checking') ? data : undefined,
   page => {
+    webSetup?.take();
     const route = navigationRef.getCurrentRoute();
     if (route?.name !== 'Settings' || JSON.stringify(route.params) !== JSON.stringify(page))
       navigationRef.dispatch(StackActions.push('Settings', page));
   }, { taps, choose: chooseWorkspace });
   usePress(mounted && foreground && (openingState === 'idle' || openingState === 'checking') ? data : undefined, (tab, item) => {
+    webSetup?.take();
     const route = navigationRef.getCurrentRoute();
     if (item && route?.name === 'Request' && route.params.id === item.id) return;
     // What was being typed is kept, and opens again from its row.
@@ -362,6 +367,13 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
   // Without an account the page below says itself what went wrong.
   const covered = openingState !== 'idle' && openingState !== 'checking' && (!!data || openingState !== 'failed');
   const somethingOver = useSomethingOver();
+  // A notification tap takes priority over an unfinished setup link.
+  useEffect(() => { if (covered || queued) webSetup?.take(); }, [covered, queued, webSetup]);
+  // Await the authenticated workspace read after a cold launch or resume.
+  // Keep approval reviews, consent and any open sheets in front.
+  useWebSetupPage(webSetup, auth, mounted && foreground && answered && !stale && !unsure && !state.revalidating &&
+    !consent && !browser.pending && !somethingOver && !layers.top?.modal && openingState === 'idle' &&
+    (!opening || asked) ? data : undefined, navigationRef);
   useLayoutEffect(() => { over.current = covered || somethingOver || !!layers.top?.modal; });
   const openAttention = () => { if (navigationRef.isReady()) navigationRef.dispatch(StackActions.popTo('Tabs', attentionHome)); };
   const leave = useCallback(() => { setLeft(true); opening?.clear(); }, [opening]);

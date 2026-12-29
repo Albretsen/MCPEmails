@@ -1,0 +1,26 @@
+.option {
+  text-align: center;
+  color: var(--fg-2);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.option button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px;
+  gap: 6px;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  color: var(--blue, var(--air-blue, var(--brand)));
+  font: inherit;
+  font-weight: 500;
+}
+.option svg { flex-shrink: 0; }
+.option button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.option button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.option [role="status"] { margin-bottom: 8px; }

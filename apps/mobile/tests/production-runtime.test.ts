@@ -45,6 +45,14 @@ test('a production build ignores all preview links even with a development calle
   }
 });
 
+test('a production build never accepts a staging setup continuation', async () => {
+  const { acceptsWebSetup, parseWebSetup } = await import('../src/onboarding/webSetup.ts');
+  assert.equal(acceptsWebSetup({ environment: 'staging', status: 'signedIn', automatic: false }, false), false);
+  const path = '://setup/inbox?nonce=' + '0'.repeat(32) + '&account=' + 'a'.repeat(64);
+  assert.equal(parseWebSetup('mcpemails-dev' + path, 'android'), undefined);
+  assert.equal(parseWebSetup('com.mcpemails.staging' + path, 'ios'), undefined);
+});
+
 test('production release rejects staged identities, projects and callbacks', async () => {
   assert.equal(production, true);
   assert.equal(isHosted('production'), true);

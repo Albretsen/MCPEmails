@@ -1,14 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, storeLabels } from '../../src/lib/store-links.mjs';
+import { APP_STORE_URL, GOOGLE_PLAY_URL, storeCode, storeLabels } from '../../src/lib/store-links.mjs';
 import { FULL_LOCALES, SCOPED_LOCALES } from '../../src/i18n/locale-policy.mjs';
 import { phoneCopy } from './phone-copy.mjs';
 
 const win = installDom();
 const { createElement: h, StrictMode } = await import('react');
-const { StoresProvider } = await import('../marketing/StoreLinks.jsx');
+const { StoresProvider, StoreLinks } = await import('../marketing/StoreLinks.jsx');
 const { PhoneCompanion } = await import('./PhoneCompanion.jsx');
 
 const phone = (placement, props) => h(PhoneCompanion, { placement, ...props });
@@ -32,7 +32,7 @@ test('country guard hides the whole surface, without consuming either suggestion
   assert.equal(win.localStorage.length, 0);
 });
 
-test('the home link reveals setup on demand, and desktop QR codes require a separate click', async t => {
+test('the home disclosure reveals one QR and both manual store links in one click', async t => {
   const view = await mount(phone('home'));
   t.after(view.unmount);
   const { container } = view;
@@ -44,25 +44,23 @@ test('the home link reveals setup on demand, and desktop QR codes require a sepa
   assert.equal(toggle.getAttribute('aria-expanded'), 'true');
   assert.ok(container.textContent.includes(phoneCopy.en.approvals));
   assert.deepEqual(links(container), [APP_STORE_URL, GOOGLE_PLAY_URL]);
-  assert.equal(container.querySelectorAll('img').length, 0);
-  const qr = container.querySelector('button:not([aria-controls])');
-  await click(qr);
-  const codes = [...container.querySelectorAll('a img')];
-  assert.equal(codes.length, 2);
-  for (const code of codes) assert.ok(existsSync(new URL('../../public' + code.getAttribute('src'), import.meta.url)));
-  await click(qr);
-  assert.equal(container.querySelectorAll('img').length, 0);
+  assert.equal(container.querySelectorAll('img').length, 1);
+  assert.equal(container.querySelector('img').getAttribute('src'), storeCode());
+  assert.equal(container.querySelectorAll('button').length, 1);
   await click(toggle);
   assert.deepEqual(links(container), []);
 });
 
 for (const [ua, touch, store] of [['iPhone', 1, 0], ['Macintosh', 5, 0], ['Android', 1, 1]]) {
-  test(ua + ' help directly links only the matching store', async t => {
+  test(ua + ' help and footer only show the matching store', async t => {
     t.mock.property(globalThis, 'navigator', { userAgent: 'Mozilla/5.0 (' + ua + ')', maxTouchPoints: touch });
     const view = await mount(phone('help', { locale: 'nb' }));
     t.after(view.unmount);
     assert.deepEqual(links(view.container), [[APP_STORE_URL, GOOGLE_PLAY_URL][store]]);
     assert.equal(view.container.textContent, storeLabels.nb[store]);
+    assert.equal(view.container.querySelectorAll('button, img').length, 0);
+    await view.update(h(StoreLinks, { locale: 'nb' }));
+    assert.deepEqual(links(view.container), [[APP_STORE_URL, GOOGLE_PLAY_URL][store]]);
     assert.equal(view.container.querySelectorAll('button, img').length, 0);
   });
 }
@@ -155,4 +153,33 @@ test('unavailable storage disables tips, leaving permanent settings available', 
   assert.equal(view.container.childElementCount, 0);
   await view.update(phone('notifications'));
   assert.equal(view.container.childElementCount, 1);
+});
+
+test('desktop Help and footer each offer one QR on demand and manual store links', async t => {
+  for (const el of [phone('help'), h(StoreLinks, { locale: 'en' })]) {
+    const { container, unmount } = await mount(el);
+    t.after(unmount);
+    assert.equal(container.querySelectorAll('img').length, 0);
+    const button = container.querySelector('button');
+    assert.equal(button.textContent, phoneCopy.en.getApp);
+    const box = document.getElementById(button.getAttribute('aria-controls'));
+    assert.equal(box.hidden, true);
+    await click(button);
+    assert.equal(box.hidden, false);
+    assert.equal(box.querySelectorAll('img').length, 1);
+    assert.deepEqual(links(box), [APP_STORE_URL, GOOGLE_PLAY_URL]);
+    await click(button);
+    assert.equal(box.hidden, true);
+    assert.equal(box.querySelectorAll('img').length, 0);
+  }
+});
+
+test('each environment uses its own public scan URL', () => {
+  for (const [env, origin] of [['production', 'https://mcpemails.com'], ['staging', 'https://staging.mcpemails.com']]) {
+    const file = storeCode(env, origin);
+    assert.equal(storeCode('', origin), file);
+    const svg = readFileSync(new URL('../../public' + file, import.meta.url), 'utf8');
+    assert.ok(svg.includes(origin + '/get-app '));
+    assert.doesNotMatch(svg, /[?#]|<script|<image/);
+  }
 });

@@ -18,7 +18,7 @@
   align-items: center;
 }
 .row { justify-content: space-between; gap: 8px; }
-.row button, .stores .codes {
+.row button, .getApp {
   background: none;
   color: inherit;
   border: 0;
@@ -28,7 +28,7 @@
   text-align: start;
   cursor: pointer;
 }
-.row .trigger, .stores a {
+.row .trigger, .storeOptions .getApp, .storeOptions .stores a, .body .stores a {
   color: var(--blue, var(--air-blue, var(--brand)));
   font-weight: 500;
   gap: 5px;
@@ -52,14 +52,28 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.stores img { max-width: 100%; height: auto; }
-.stores .codes, .trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
-.row button:focus-visible, .stores :focus-visible {
+.footerStore { font-size: 14px; line-height: 1.5; color: var(--body, var(--ink-300)); }
+.footerStore .getApp { padding-block: 4px; min-height: 30px; }
+.storeOptions, .footerStore { min-width: 0; overflow-wrap: anywhere; }
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  align-items: center;
+  margin-block: 10px 4px;
+}
+.code img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
+.code span { flex: 1 1 15ch; max-width: 23ch; }
+.footerStore .stores a { font-size: 13px; min-height: 30px; text-align: start; }
+.getApp::after { content: ' ▾'; }
+.getApp[aria-expanded="true"]::after { content: ' ▴'; }
+.getApp:hover, .trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
+.row button:focus-visible, .getApp:focus-visible, .stores :focus-visible {
   outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
 @media (pointer: coarse) {
-  .row button, .stores .codes, .stores a { min-height: 44px; }
+  .row button, .getApp, .stores a { min-height: 44px; }
   .dismiss { width: 44px; }
 }

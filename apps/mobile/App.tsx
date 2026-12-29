@@ -28,6 +28,8 @@ import { SuccessSound, useSuccessSounds } from './src/audio/useSuccessSounds';
 import { Account } from './src/auth/Account';
 import { heldTaps, workspaceVisit } from './src/settings/workspace';
 import { t } from './src/i18n';
+import { useWebSetup } from './src/onboarding/useWebSetup';
+import type { WebSetup } from './src/onboarding/webSetup';
 import { useConsentLink, type ConsentLink } from './src/onboarding/useConsentLink';
 import { decisionForeground } from './src/approval/foreground';
 import { forgetChoices } from './src/approval/contacts';
@@ -279,7 +281,7 @@ function AssistantNotice({ cache }: { cache: ReturnType<typeof createAssistantCa
   return null;
 }
 
-type Home = { auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void };
+type Home = { webSetup?: WebSetup; auth: Auth; ready: boolean; consent?: ConsentLink; switchAccount?: () => void; onReady: () => void };
 
 // One visit to one workspace. Choosing another mounts a new one, which drops
 // every list, selection, count and unfinished read of the old one.
@@ -432,6 +434,7 @@ function AppContent({ preview, exit, mode, changeMode }: {
     if (auth.status === 'signedOut') forgetDone();
   }, [auth.status]);
   const consent = useConsentLink(auth, !!preview);
+  const webSetup = useWebSetup(auth, !!preview || !!consent);
   const switching = useRef(false);
   const switchAccount = !changeMode ? undefined : async () => {
     if (switching.current || (auth.status !== 'signedIn' && auth.status !== 'signedOut')) return;
@@ -470,16 +473,16 @@ function AppContent({ preview, exit, mode, changeMode }: {
   }, [auth.status, auth.error, preview]);
 
   if (screen === 'preview' && preview) return <PreviewHome key={preview.sequence} preview={preview} exit={exit} />;
-  return <Gate {...{ auth, mode, changeMode, consent, switchAccount, play, reducedMotion }} preview={!!preview} />;
+  return <Gate {...{ auth, mode, changeMode, consent, webSetup, switchAccount, play, reducedMotion }} preview={!!preview} />;
 }
 
 type GateProps = {
-  auth: Auth; preview: boolean; mode: typeof defaultMode; changeMode?: () => void; consent?: ConsentLink;
+  webSetup?: WebSetup; auth: Auth; preview: boolean; mode: typeof defaultMode; changeMode?: () => void; consent?: ConsentLink;
   switchAccount?: () => void; play: () => () => void; reducedMotion: boolean;
 };
 
 // What an account may see now: its screens, sign-in, or the lock.
-function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, reducedMotion }: GateProps) {
+function Gate({ auth, preview, mode, changeMode, consent, webSetup, switchAccount, play, reducedMotion }: GateProps) {
   const air = useAttention();
   const screen = destination(auth.status, false, __DEV__);
   const signIn = screen === 'signIn';
@@ -519,9 +522,9 @@ function Gate({ auth, preview, mode, changeMode, consent, switchAccount, play, r
     <Breeze.Provider value={wind}>
       <View style={{ flex: 1 }} pointerEvents={covered ? 'none' : 'auto'}
         accessibilityElementsHidden={covered} importantForAccessibility={covered ? 'no-hide-descendants' : 'auto'}>
-        {home ? <SignedIn ready={!covered} consent={consent} key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
+        {home ? <SignedIn ready={!covered} consent={consent} webSetup={webSetup} key={target} auth={auth} switchAccount={switchAccount} onReady={onReady} />
           : signIn ? <FirstRun onReady={onReady} auth={auth}
-            realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
+            continueSetup={!!webSetup} realEntry={leaving || auth.automatic || changeMode ? 'existing' : undefined}
             backToTest={mode === 'regular' ? switchAccount : undefined} />
           // Out of the app, nobody knows yet whether an unlock is needed. This page says nothing.
           : auth.away ? <View testID="away" style={{ flex: 1, backgroundColor: air.page }} onTouchStart={auth.returned}><NoAlerts /></View>

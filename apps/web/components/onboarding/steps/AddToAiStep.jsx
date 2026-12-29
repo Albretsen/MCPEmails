@@ -8,6 +8,7 @@ import { ONBOARDING_KEY_SCOPES, addToAiDone, configSnippet, isPhone, offersApiKe
 import { keyedSetup, setupAction, worksOnPhone } from '@/lib/onboarding/setup-action.mjs';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { ClientList } from '../ClientChip';
+import { useSetupContinuation } from '../../dashboard/SetupContinuation';
 import { adaptiveCadence } from '../useOnboardingStatus';
 import { createOnboardingKey, memory } from './assist-actions';
 import { CopyField, EmailMeButton, copyText } from './ConnectParts';
@@ -63,6 +64,11 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
   const guide = guidePath(client, locale);
   // Nothing to wait for: this app cannot connect, so offer the ones that can.
   const unsupported = action?.kind === 'unsupported';
+  const continuation = useSetupContinuation({
+    surface: 'setup', assistant: client, statusWorkspaceId: status?.workspaceId,
+    enabled: !keyed && action?.kind === 'link' && worksOnPhone(client, action) &&
+      status?.inboxes?.items?.some(box => box.status === 'active'),
+  });
   const appList = onClientChange && (
     <div data-testid="onb-app-list">
       <p className="onb-strong">{t('steps.add_to_ai.whichApp')}</p>
@@ -86,7 +92,9 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
     body = (
       <>
         {startsWithAppList(client, country) && appList}
-        <InstallAction client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} locale={locale} action={action} phone={phone} />
+        <InstallAction client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} locale={locale} action={action} phone={phone}>
+          {continuation.control}
+        </InstallAction>
         {unsupported && appList}
         {offersApiKey(client) && (keyed
           ? <ApiKeySetup key={client} client={client} clientLabel={clientLabel} mcpUrl={mcpUrl} />
@@ -100,7 +108,7 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
   }
 
   return (
-    <section className="onb-panel" data-step={step} data-testid="onb-add-to-ai">
+    <section className="onb-panel" data-step={step} data-testid="onb-add-to-ai" {...continuation.webActions}>
       <h1 className="onb-title">{t('steps.add_to_ai.title', vars)}</h1>
       {!unsupported && <p className="onb-sub">{t('steps.add_to_ai.lead', vars)}</p>}
       {body}
@@ -141,7 +149,7 @@ function newTab(href) {
  * values to copy with a button that copies the main one and opens the app. A
  * client without an action gets its config file or the plain URL.
  */
-function InstallAction({ client, clientLabel, mcpUrl, locale, action, phone }) {
+function InstallAction({ client, clientLabel, mcpUrl, locale, action, phone, children }) {
   const t = useTranslations('onboarding');
   const vars = { client: clientLabel };
   const clicked = () => recordActivationEvent('install_link_clicked', { client });
@@ -166,6 +174,7 @@ function InstallAction({ client, clientLabel, mcpUrl, locale, action, phone }) {
           <a className="btn btn-primary" href={claudePhone ? `${action.href}#no_universal_links` : action.href} {...newTab(action.href)} onClick={clicked} data-testid="onb-install-link">{action.label}</a>
           {action.alt && <a className="btn btn-secondary" href={action.alt.href} {...newTab(action.alt.href)} onClick={clicked}>{action.alt.label}</a>}
         </div>
+        {children}
         {claudePhone && (
           <div data-testid="onb-phone-claude">
             <p className="onb-hint onb-after">{t('steps.add_to_ai.phone.claudeBody')}</p>

@@ -23,3 +23,17 @@ export const storeLabels = {
   it: ["Scarica su App Store", "Disponibile su Google Play"],
   ko: ["App Store에서 다운로드", "Google Play에서 다운로드"],
 };
+
+/** A scanner may hide its OS. In that case always offer a manual choice. */
+export function phonePlatform(agent = '', touchPoints = 0) {
+  if (/iPhone|iPod|iPad/i.test(agent) || (/Macintosh/i.test(agent) && touchPoints > 1)) return 'ios';
+  if (/Android/i.test(agent)) return 'android';
+  return 'desktop';
+}
+
+// Both static images encode a fixed, public HTTPS /get-app URL. No session,
+// destination or browser state is included in a QR code.
+export function storeCode(appEnv = process.env.NEXT_PUBLIC_APP_ENV, appUrl = process.env.NEXT_PUBLIC_APP_URL) {
+  const staging = appEnv === 'staging' || appUrl === 'https://staging.mcpemails.com';
+  return staging ? '/phone/get-app-staging.svg' : '/phone/get-app.svg';
+}
