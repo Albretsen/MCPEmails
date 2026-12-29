@@ -20,6 +20,7 @@ import { space, Touch } from '../ui/Touch';
 import { type Card, titleAndReason, undo } from '../ui/undo.ts';
 import type { Receipt } from '../ui/receipt';
 import { MailReceipt } from './MailReceipt';
+import { SendConfirmation } from './SendConfirmation';
 import { useAttention } from './theme';
 
 const arriving = { duration: 260, easing: Easing.out(Easing.cubic) };
@@ -93,11 +94,11 @@ export function UndoCard({ scope, view }: { scope?: string; view?: (receipt: Rec
   </View>;
 }
 
-function Panel({ card: { id, title, message, phase, open, receipt, scope }, side, view }: { card: Card; side: number; view: (receipt: Receipt) => void }) {
+function Panel({ card: { id, title, message, phase, open, receipt, scope, draftSend }, side, view }: { card: Card; side: number; view: (receipt: Receipt) => void }) {
   const air = useAttention();
   const reduced = useReducedMotion();
   const [comes] = useState(() => seen !== id);
-  const [heading, reason] = titleAndReason(message);
+  const [heading, reason] = draftSend ? [message] : titleAndReason(message);
   const spoken = [heading, title, reason].filter(Boolean).join('. ');
   const undoable = phase === 'open';
   useEffect(() => {
@@ -180,7 +181,8 @@ function Panel({ card: { id, title, message, phase, open, receipt, scope }, side
   const label = [s.label, { color: air.blue }];
   return <Animated.View entering={reduced || !comes ? undefined : enter} exiting={reduced ? undefined : exit} layout={layout} style={s.card}>
     <Animated.View {...swipe} onTouchStart={() => undo.hold(id, true)} onTouchEnd={release} onTouchCancel={release} style={moved}>
-      <Animated.View layout={layout} style={[topCardSurface(air), below && s.stacked]}>
+      {draftSend ? <SendConfirmation message={message} phase={phase} timing={draftSend} onUndo={back} onOpen={follow} read={read} />
+      : <Animated.View layout={layout} style={[topCardSurface(air), below && s.stacked]}>
         <View style={[s.whole, below && { width: '100%' }]}>
           {receipt || open ? <Touch testID="decision-open" accessibilityRole="button" accessibilityHint={t('Open')} {...read}
             onPress={follow} style={[topCard.content, s.fill, s.words]}>{words}</Touch>
@@ -196,7 +198,7 @@ function Panel({ card: { id, title, message, phase, open, receipt, scope }, side
         {undoable && below && <Touch testID="undo" accessibilityRole="button" onPress={back} style={button}>
           <Text maxFontSizeMultiplier={most} style={label}>{t('Undo')}</Text>
         </Touch>}
-      </Animated.View>
+      </Animated.View>}
     </Animated.View>
   </Animated.View>;
 }

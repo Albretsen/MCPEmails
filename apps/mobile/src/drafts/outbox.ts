@@ -1,8 +1,9 @@
 import { copyFields, type MailCopy } from '../ui/receipt.ts';
+import { validEmail } from '../approval/addressUtils.ts';
 import type { Memory } from '../approval/memory.ts';
 import { t } from '../i18n/index.ts';
 import { bringers } from '../storage/outbox.ts';
-import type { Ended, Undo } from '../ui/undo.ts';
+import type { Ended, Offer, Undo } from '../ui/undo.ts';
 import type { Opened, Ref, Sending } from './contract.ts';
 import { createEditing, typingKey, type Editing, type Typing } from './editing.ts';
 import { keyOf, patience, type DraftStore, type Item, type SendOptions } from './store.ts';
@@ -22,6 +23,17 @@ type Trouble = Ended & {
   /** Its drafts that nobody has opened or tried again since. */
   names: string[] };
 export type Outbox = ReturnType<typeof createOutbox>;
+
+/** Only use a simple display name on a complete, single-recipient email. Never infer it from an address. */
+function recipientName(mail: MailCopy) {
+  if (mail.preview || mail.cc || mail.bcc) return;
+  const match = /^([^<>]+)<([^<>]+)>$/.exec(mail.to.trim());
+  if (!match || !validEmail(match[2])) return;
+  const display = match[1].trim().replace(/^"(.+)"$/, '$1');
+  if (!/^\p{L}[\p{L}\p{M}’' -]*$/u.test(display)) return;
+  const first = display.split(' ')[0];
+  return first.length <= 24 ? first : undefined;
+}
 
 /**
  * Everything a person does to a draft that the mailbox has to hear of: a send, a discard, and text whose page has
@@ -140,19 +152,28 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
       bcc: base.bcc.join(', '), body: base.text ?? undefined, files };
   }
 
-  function offer(pieces: Piece[], card: { message: string; quiet?: boolean; blocked?: Promise<boolean> }, carryOut: () => Promise<{ troubles: Trouble[]; done?: string }>, copies = pieces.map(copy)) {
+  function offer(pieces: Piece[], { reopen, ...card }: Pick<Offer, 'message' | 'quiet' | 'blocked' | 'draftSend'> & { reopen?: boolean },
+    carryOut: () => Promise<{ troubles: Trouble[]; done?: string; sent?: boolean }>, copies = pieces.map(copy)) {
     pieces.forEach(({ editing }) => { if (editing) taken.add(editing); });
     past(pieces.map(latest));
     store.hide(pieces.map(latest));
-    const all = { ...card, scope, receipt: () => copies, title: pieces.length === 1 ? title(pieces[0]) : undefined, undo: () => back(pieces), commit: async () => {
-      const { troubles, done } = await carryOut();
+    const restore = () => {
+      back(pieces);
+      if (reopen) {
+        // Saving an edit can change its id during the undo window.
+        const { id, mailboxId } = latest(pieces[0]);
+        here?.open({ id, mailboxId });
+      }
+    };
+    const all = { ...card, scope, receipt: () => copies, title: pieces.length === 1 ? title(pieces[0]) : undefined, undo: restore, commit: async () => {
+      const { troubles, done, sent } = await carryOut();
       const [first, ...others] = troubles;
       if (!here) { untold.push(...troubles); return; }
       // A success belongs to its card. Without one nobody would know what it is about.
       if (first || done && undo.get()?.id === id) here.feel(!first);
       if (first) told.set(id, first);
       others.forEach(tell);
-      return first ?? (done ? { message: done } : undefined);
+      return first ?? (done ? { message: done, sent } : undefined);
     } };
     const id: number = undo.offer(all);
   }
@@ -183,6 +204,8 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
   return {
     /** Sends exactly what is on screen. What was typed is saved first, and that starts at the tap. */
     send(chosen: Piece[], options?: SendOptions) {
+      // A send from the list can also pick up pending edits in free(). Only reopen an editor we just left.
+      const reopen = chosen.length === 1 && !!chosen[0].editing;
       // What was read ahead by now is what the row shows. Read later, it could say something else.
       const pieces = free(chosen).map(({ draft, editing }): Piece => ({ draft: 'version' in draft ? draft : store.copy(draft) ?? draft, editing }));
       const count = pieces.length;
@@ -204,7 +227,11 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
       });
       const offline = disconnected?.();
       const held = pieces.map(latest).every(draft => 'held' in draft && draft.held);
-      offer(pieces, { blocked: offline, message: count > 1 ? t('{count} queued', { count }) : held ? t('Queued for approval') : t('Queued') }, async () => {
+      const draftSend = count === 1 && !held;
+      const name = draftSend ? recipientName(copies[0]) : undefined;
+      const message = held ? t('Asking for approval…') : count > 1 ? t('Preparing {count} emails…', { count })
+        : name ? t('Sending to {name}', { name }) : t('Sending…');
+      offer(pieces, { blocked: offline, message, draftSend, reopen }, async () => {
         if (offline && await offline) {
           back(pieces);
           return { troubles: [trouble(pieces, t('Not sent. Check your connection and try again.'))] };
@@ -225,7 +252,9 @@ export function createOutbox(store: DraftStore, undo: Undo, { now = Date.now, ke
         const sent = ends.filter(({ result }) => result.status === 'sent').length;
         return {
           troubles: [...reasons].map(([why, about]) => trouble(about.map(({ piece }) => piece), why, about[0].result.status !== 'gone')),
-          done: [sent && (count > 1 ? t('{count} sent', { count: sent }) : t('Sent')), asked && t('Asked for approval. Not sent yet.')].filter(Boolean).join('\n'),
+          sent: draftSend && sent === 1,
+          done: [sent && (count > 1 ? t('{count} sent', { count: sent }) : name ? t('Sent to {name}', { name }) : t('Sent')),
+            asked && t('Asked for approval. Not sent yet.')].filter(Boolean).join('\n'),
         };
       }, copies);
     },

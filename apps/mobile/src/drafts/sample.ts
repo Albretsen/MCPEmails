@@ -13,7 +13,7 @@ type Case = Partial<Omit<Opened, 'edit'>> & {
   running?: boolean;
 };
 const cases: Case[] = [
-  { subject: 'Invoice question', preview: 'Hi Maya, thanks for the invoice. I think line three is counted twice.\n\nCould you send a new one?' },
+  { subject: 'Invoice question', to: ['Maya Chen <maya@example.com>'], preview: 'Hi Maya, thanks for the invoice. I think line three is counted twice.\n\nCould you send a new one?' },
   { subject: 'Signature, quote and files', preview: 'Tuesday at ten works for me.', cc: ['sam@example.com'], bcc: ['lina@example.com'], replyTo: ['studio@example.org'],
     edit: { body: 'Tuesday at ten works for me.', signature: 'Alex Taylor\nStudio', quote: 'On Monday, Maya Chen wrote:\n> Can we meet on Tuesday?' },
     attachments: [{ name: 'Agenda.pdf', size: 184320 }, { name: 'Photos from the last visit to the site.zip', size: 7654321 }] },

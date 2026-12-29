@@ -1,9 +1,7 @@
 // Approving and rejecting, the card that says how it went, and a request that ran out.
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
-  "{count} queued": ["{count} lagt i kø","{count} en cola","{count} en file d’attente","{count} 封已排队","{count} eingereiht","{count} na fila","{count} 件が送信待ち","{count} in coda","{count}개 대기열에 추가됨"],
   "Queued": ["Lagt i kø","En cola","En file d’attente","已排队","Eingereiht","Na fila","送信待ち","In coda","대기열에 추가됨"],
-  "Queued for approval": ["Lagt i kø for godkjenning","En cola para aprobación","En attente d’approbation","已排队等待审批","Zur Freigabe vorgemerkt","Na fila para aprovação","承認待ち","In coda per l’approvazione","승인 대기열에 추가됨"],
   "This request was approved": ["Forespørselen er godkjent","Esta solicitud se ha aprobado","Cette demande a été approuvée","此请求已批准","Diese Anfrage wurde freigegeben","Esta solicitação foi aprovada","この依頼は承認されました","Questa richiesta è stata approvata","이 요청은 승인되었습니다"],
   "This request was rejected": ["Forespørselen er avvist","Esta solicitud se ha rechazado","Cette demande a été refusée","此请求已拒绝","Diese Anfrage wurde abgelehnt","Esta solicitação foi rejeitada","この依頼は却下されました","Questa richiesta è stata rifiutata","이 요청은 거부되었습니다"],
   "This request is no longer waiting": ["Forespørselen venter ikke lenger","Esta solicitud ya no está pendiente","Cette demande n’est plus en attente","此请求已不再等待处理","Diese Anfrage wartet nicht mehr","Esta solicitação não está mais aguardando aprovação","この依頼は承認待ちではなくなりました","Questa richiesta non è più in attesa","이 요청은 더 이상 대기 중이 아닙니다"],

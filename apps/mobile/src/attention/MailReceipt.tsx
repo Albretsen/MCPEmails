@@ -6,6 +6,7 @@ import { haptic } from '../ui/haptics';
 import type { Receipt } from '../ui/receipt';
 import { Touch } from '../ui/Touch';
 import { undo } from '../ui/undo';
+import { SendConfirmation } from './SendConfirmation';
 import { panel, useAttention } from './theme';
 
 /** A read-only copy of the mail the action concerned. It never reopens an editor or replays an action. */
@@ -14,6 +15,9 @@ export function MailReceipt({ receipt, close, embedded = false }: { receipt: Rec
   const inset = useSafeAreaInsets();
   const card = useSyncExternalStore(undo.subscribe, () => undo.receiptStatus(receipt.id, receipt.scope));
   const failed = card?.phase === 'failed';
+  const back = () => { if (undo.undo(receipt.id)) { haptic.select(); close?.(); } };
+  const release = () => requestAnimationFrame(() => undo.hold(receipt.id, false));
+  useEffect(() => () => undo.hold(receipt.id, false), [receipt.id]);
   useEffect(() => {
     if (!embedded || !close) return;
     const back = BackHandler.addEventListener('hardwareBackPress', () => { close(); return true; });
@@ -33,12 +37,12 @@ export function MailReceipt({ receipt, close, embedded = false }: { receipt: Rec
     {embedded && <Touch onPress={close} accessibilityRole="button" style={{ paddingVertical: 14 }}>
       <Text style={{ color: air.blue, fontSize: 17 }}>{t('Back')}</Text>
     </Touch>}
-    {!!card && !failed && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+    {!!card && !card.draftSend && !failed && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
       <Text testID="receipt-status" accessibilityLiveRegion="polite" style={{ flex: 1, color: air.body, fontSize: 16 }}>
         {card.phase === 'working' ? t('Checking…') : card.message}
       </Text>
       {card.phase === 'open' && <Touch accessibilityRole="button" testID="receipt-undo" style={{ padding: 12 }}
-        onPress={() => { if (undo.undo(receipt.id)) { haptic.select(); close?.(); } }}>
+        onPress={back}>
         <Text style={{ color: air.blue, fontSize: 17, fontWeight: '600' }}>{t('Undo')}</Text>
       </Touch>}
     </View>}
@@ -52,5 +56,9 @@ export function MailReceipt({ receipt, close, embedded = false }: { receipt: Rec
       {mail.files?.map((file, index) => <Text key={index} style={{ color: air.body, fontSize: 15 }}>{file}</Text>)}
     </View>)}
     </ScrollView>
+    {card?.draftSend && <View style={{ paddingHorizontal: Math.max(16, inset.left, inset.right), paddingBottom: Math.max(inset.bottom, 16), paddingTop: 8 }}
+      onTouchStart={() => undo.hold(receipt.id, true)} onTouchEnd={release} onTouchCancel={release}>
+      <SendConfirmation message={card.message} phase={card.phase} timing={card.draftSend} onUndo={back} />
+    </View>}
   </View>;
 }

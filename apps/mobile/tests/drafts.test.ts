@@ -957,13 +957,53 @@ test('a send leaves the list at once, and the mailbox hears of it when it can no
   // A second tap on a row that is moving away.
   d.outbox.send([{ draft: first }]);
   assert.deepEqual(d.list(), ['d2', 'd3']);
-  assert.deepEqual(d.card(), ['S1', 'Queued', 'open']);
+  assert.deepEqual(d.card(), ['S1', 'Sending…', 'open']);
   await d.pass(times.open - 1);
   assert.deepEqual(d.ops('send', 'read'), []);
   await d.pass(1);
   assert.deepEqual(d.ops('send', 'read'), ['send d1 v1']);
   assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
   assert.deepEqual([d.list(), d.store.get().away.size, d.seen.felt], [['d2', 'd3'], 0, [true]]);
+});
+
+test('a floating confirmation follows the same send into Details, and names only an explicit single recipient', async () => {
+  const { answers, wait } = held();
+  const d = await desk(wait).ready();
+  const draft = opened({ to: ['"Maya Chen" <maya@example.com>'] });
+  d.outbox.send([{ draft, editing: d.outbox.text(draft, draft) }]);
+  const { id, draftSend } = d.undo.get()!;
+  assert.ok(draftSend);
+  assert.equal(draftSend.duration, times.open);
+  const status = () => d.undo.receiptStatus(id);
+  assert.deepEqual(status(), { message: 'Sending to Maya', phase: 'open', draftSend });
+  await d.pass(times.open);
+  assert.deepEqual(status(), { message: 'Sending to Maya', phase: 'working', draftSend });
+  assert.equal(d.undo.undo(id), false);
+  answers[0]({ status: 'sent' });
+  await soon();
+  assert.deepEqual(status(), { message: 'Sent to Maya', phase: 'done', draftSend });
+  assert.deepEqual(d.seen.opened, []);
+  for (const more of [{ to: ['maya@example.com'] }, { to: [...draft.to, 'sam@example.org'] },
+    { cc: ['sam@example.org'] }, { bcc: ['sam@example.org'] }, { to: ['"Chen, Maya" <maya@example.com>'] },
+    { to: ['Maya\nOther <maya@example.com>'] }]) {
+    const other = await desk(sentAll).ready();
+    other.outbox.send([{ draft: { ...draft, ...more } }]);
+    assert.equal(other.undo.get()?.message, 'Sending…');
+    await other.pass(times.open);
+    assert.equal(other.undo.get()?.message, 'Sent');
+  }
+});
+
+test('asking for approval never claims the email was sent, even if the hold was discovered on send', async () => {
+  for (const held of [true, false]) {
+    const d = await desk(() => ({ status: 'held' })).ready();
+    d.outbox.send([{ draft: opened({ held }) }]);
+    assert.equal(!!d.undo.get()?.draftSend, !held);
+    assert.equal(d.undo.get()?.message, held ? 'Asking for approval…' : 'Sending…');
+    await d.pass(times.open);
+    assert.equal(d.undo.get()?.draftSend, undefined);
+    assert.equal(d.undo.get()?.message, 'Asked for approval. Not sent yet.');
+  }
 });
 
 test('Undo puts a draft back in its place, and nothing was sent or discarded', async () => {
@@ -1005,7 +1045,8 @@ test('several drafts chosen together are one card, and each reason is said once'
   const d = await desk(({ id }) => id === 'd1' ? { status: 'sent' } : id === 'd4' ? { status: 'held' } : { status: 'refused', reason: 'frozen' },
     [row(1), row(2), row(3), row(4)]).ready();
   d.outbox.send(d.store.get().drafts!.map(draft => ({ draft })));
-  assert.deepEqual([d.list(), d.card()], [[], [undefined, '4 queued', 'open']]);
+  assert.deepEqual([d.list(), d.card()], [[], [undefined, 'Preparing 4 emails…', 'open']]);
+  assert.equal(d.undo.get()?.draftSend, undefined);
   await d.pass(times.open);
   assert.deepEqual(d.ops('send'), ['send d1 v1', 'send d2 v1', 'send d3 v1', 'send d4 v1']);
   assert.deepEqual(d.list(), ['d2', 'd3']);
@@ -1060,7 +1101,7 @@ test('a card about what failed goes once its drafts were opened or tried again, 
   await send('d1');
   works = true;
   d.outbox.send([find('d1')]);
-  assert.deepEqual(d.card(), ['S1', 'Queued', 'open']);
+  assert.deepEqual(d.card(), ['S1', 'Sending…', 'open']);
   await d.pass(times.open);
   assert.deepEqual(d.card(), ['S1', 'Sent', 'done']);
   await d.pass(times.done);
@@ -1313,7 +1354,7 @@ test('without a connection a send waits and goes once, and after ten minutes the
     }).ready();
     d.outbox.send([{ draft: d.store.get().drafts![0] }]);
     await d.pass(times.open);
-    assert.deepEqual([tries, d.list(), d.card()], [1, ['d2', 'd3'], ['S1', 'Queued', 'working']]);
+    assert.deepEqual([tries, d.list(), d.card()], [1, ['d2', 'd3'], ['S1', 'Sending…', 'working']]);
     if (back) {
       // Something else was answered, so there is a connection again.
       cut = false;
@@ -1453,6 +1494,7 @@ test('text that isn’t saved yet is saved first, sent as that version, and stil
   assert.deepEqual([d.ops('save', 'send'), d.list()], [['save d1 v1'], ['d2', 'd3']]);
   d.undo.undo(d.undo.get()!.id);
   assert.deepEqual(d.list(), ['d9', 'd2', 'd3']);
+  assert.deepEqual(d.seen.opened, ['d9']);
   assert.equal(d.store.get().drafts![0].preview, 'Mine');
 
   const again = d.outbox.text({ id: 'd9', mailboxId: 'box' }, editing.get().base)!;
@@ -2161,15 +2203,29 @@ test('every tab uses the same pull to refresh and the same first load', () => {
 test('a disconnected send restores the original row and offers a recoverable error', async () => {
   const d = await desk(sentAll, [row(1)], { disconnected: async () => true }).ready();
   d.outbox.send([{ draft: d.store.get().drafts![0] }]);
-  assert.equal(d.undo.get()?.message, 'Queued');
+  assert.equal(d.undo.get()?.message, 'Sending…');
   await d.pass(0);
   assert.deepEqual(d.ops('send'), []);
   assert.deepEqual(d.list(), ['d1']);
   const card = d.undo.get()!;
   assert.equal(card.phase, 'failed');
+  assert.equal(card.draftSend, undefined);
+  assert.equal(d.undo.receiptStatus(card.id)?.draftSend, undefined);
+  assert.deepEqual(d.seen.opened, []);
   assert.equal(card.receipt, undefined);
   card.open!();
   assert.deepEqual(d.seen.opened, ['d1']);
+});
+
+test('Undo of a list send with pending edits stays on the list', async () => {
+  const d = await desk(box()).ready();
+  const editing = typing(d);
+  d.outbox.leave(editing);
+  d.outbox.send([{ draft: d.store.get().drafts![0] }]);
+  assert.ok(d.undo.undo(d.undo.get()!.id));
+  await d.pass(times.open);
+  assert.deepEqual(d.seen.opened, []);
+  assert.deepEqual(d.ops('send'), []);
 });
 
 test('the toast reads the edited text without consuming Undo', async () => {
@@ -2179,5 +2235,6 @@ test('the toast reads the edited text without consuming Undo', async () => {
   const card = d.undo.get()!;
   assert.match(card.receipt!()[0].body!, /^The latest words/);
   assert.ok(d.undo.undo(card.id));
+  assert.deepEqual(d.seen.opened, ['d1']);
   assert.deepEqual(d.ops('send'), []);
 });

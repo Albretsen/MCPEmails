@@ -430,7 +430,11 @@ export function Dashboard({ auth, workspace, joined, guide, switchAccount, onRea
     reconnect={() => { if (navigation.isFocused()) reconnect(route.params.mailboxId); }} />;
   return shown(<Decisions.Provider value={decide}><PlaceProvider value={place}><UnsavedProvider value={drafting}><AutomationsProvider auth={auth} userId={data.user.id} workspaceId={data.workspaceId} shelf={shelf}>
     <DraftsProvider userId={data.user.id} workspaceId={data.workspaceId} shelf={shelf} verifyDecisions={auth.verifyDecisions} sample={data.noDelivery}
-      asked={refresh} open={ref => { if (navigationRef.isReady()) navigationRef.navigate('Draft', ref); }}>
+      asked={refresh} open={ref => {
+        if (!navigationRef.isReady()) return;
+        if (navigationRef.getCurrentRoute()?.name === 'Receipt') navigationRef.dispatch(StackActions.replace('Draft', ref));
+        else navigationRef.navigate('Draft', ref);
+      }}>
     <KnownPeople data={data}>
     <BannerLayer.Provider value={{ ...layers, banner }}>
     <Overlaid.Provider value={covered}>
