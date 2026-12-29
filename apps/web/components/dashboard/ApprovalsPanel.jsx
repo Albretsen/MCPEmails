@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { DashboardPhone } from './DashboardPhone';
 import { intlLocale } from '@/i18n/intl-locale.mjs';
 import { Btn, Icon } from '../Primitives';
 import { OriginalMessage } from '../approvals/OriginalMessage';
@@ -93,7 +94,7 @@ function ruleGroups(items) {
  * supplied by the API. The original of a forward is read live, for one row, when a
  * person opens it.
  */
-export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, onClearRuleFilter }) {
+export function ApprovalsPanel({ taskView = false, reviewEnabled = false, phoneInboxes = [], userRole, ruleFilter = null, onClearRuleFilter }) {
   const t = useTranslations('dashboard');
   const { toast } = useToast();
   // The queue is live: held sends arrive, expire and get decided by others
@@ -110,6 +111,10 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
   const [submitting, setSubmitting] = useState(false);
   const [again, setAgain] = useState(null);
   const [approveAll, setApproveAll] = useState(null);
+  // A workspace admin can act on a redacted row on the web, but the phone
+  // only receives requests for mailboxes the person can actually open.
+  const onPhone = item => !item.redacted && !!item.inbox_id && phoneInboxes.some(box => box.id === item.inbox_id);
+  const [finishedReview, setFinishedReview] = useState(null);
   // The role rule; each row also carries `can_decide` from the API, which adds
   // the owner of a private inbox deciding their own sends (lib/approvals/access.ts).
   const canDecide = userRole === 'owner' || userRole === 'admin';
@@ -185,6 +190,7 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
       // pending; the refetch then lists it under "Recently decided" with its
       // provenance, rather than it just vanishing.
       const decidedId = decisionItem.item.id;
+      setFinishedReview(visible.length === 1 && onPhone(decisionItem.item));
       void queue.mutate(
         (current) => (current && Array.isArray(current.approvals)
           ? { ...current, approvals: current.approvals.filter((item) => item.id !== decidedId) }
@@ -241,6 +247,9 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
     ? (shown.find((item) => item.rule_name) ?? shownDecided.find((row) => row.rule_name))?.rule_name ?? null
     : null;
   const groups = canDecide ? ruleGroups(shown) : [];
+  // Use the whole queue, even in a filtered view. An empty queue on arrival
+  // is not a completed review, and another person's decision never triggers it.
+  const caughtUp = canDecide && !taskView && !error && queue.isFresh && visible.length === 0;
 
   return (
     <div className="page">
@@ -367,6 +376,8 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
           </div>
         ) : null}
 
+        {caughtUp && finishedReview && !approveAll && <DashboardPhone placement="review" />}
+
         {shownDecided.length ? <DecidedTable rows={shownDecided} canDecide={canDecide} onForwardAgain={setAgain} t={t} /> : null}
       </StableBlock>
 
@@ -382,12 +393,16 @@ export function ApprovalsPanel({ taskView = false, userRole, ruleFilter = null, 
             <FanoutLimitSetting />
             <SlackApprovalsSetting />
           </div>
+          {caughtUp && finishedReview === null && reviewEnabled && !ruleFilter && <DashboardPhone placement="notifications" />}
         </StableBlock>
       </section>
 
       {decisionItem ? <DecisionDialog key={`${decisionItem.item.id}:${decisionItem.nonce ?? 0}`} item={decisionItem.item} decision={decisionItem.decision} changed={decisionItem.changed === true} submitting={submitting} now={now} onCancel={() => !submitting && setDecisionItem(null)} onConfirm={decide} t={t} /> : null}
       {again ? <ForwardAgainDialog row={again} onClose={() => setAgain(null)} onDone={() => { setAgain(null); void queue.mutate(); }} t={t} toast={toast} /> : null}
-      {approveAll ? <ApproveAllDialog state={approveAll} setState={setApproveAll} onDone={() => void queue.mutate()} t={t} /> : null}
+      {approveAll ? <ApproveAllDialog state={approveAll} setState={setApproveAll} onDone={(approved) => {
+        setFinishedReview(approved === visible.length && approved === approveAll.group.rows.length && approveAll.group.rows.every(onPhone));
+        void queue.mutate();
+      }} t={t} /> : null}
     </div>
   );
 }
@@ -598,8 +613,9 @@ function ApproveAllDialog({ state, setState, onDone, t }) {
         onDone();
         return;
       }
-      setState({ group, outcomes: payload.outcomes ?? [] });
-      onDone();
+      const results = payload.outcomes ?? [];
+      setState({ group, outcomes: results });
+      onDone(results.filter(row => row.outcome === 'approved').length);
     } catch {
       setFailure(t('approvals.panel.approveAllErrors.generic'));
     } finally {

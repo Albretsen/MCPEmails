@@ -158,7 +158,11 @@ export async function GET() {
         && forwardAgainWindowOpen(row),
     };
   });
-  return NextResponse.json({ approvals, decided: decidedRows });
+  // Use only the viewer's own visible history to suppress phone suggestions.
+  // No extra device lookup, and no reviewer identifiers leave this route.
+  const reviewedOnPhone = decidedRows.some((row: Record<string, unknown>) =>
+    row.decided_via === 'mobile_app' && rawById.get(String(row.id))?.decided_by === c.user.id);
+  return NextResponse.json({ approvals, decided: decidedRows, reviewedOnPhone });
 }
 
 /** Drops hidden rows, redacts content the caller may not see, strips the embed's owner columns. */

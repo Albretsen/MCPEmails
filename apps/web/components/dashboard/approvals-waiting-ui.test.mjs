@@ -10,7 +10,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createElement } from 'react';
-import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
 globalThis.self ??= globalThis.window;
@@ -63,8 +63,8 @@ const rule = (id, name) => ({
   last_run: null,
 });
 
-async function render(t, { approvals, role = 'owner' }) {
-  const state = { approvals: [...approvals] };
+async function render(t, { approvals, role = 'owner', reviewedOnPhone = false, props = {} }) {
+  const state = { approvals: [...approvals], batch: null };
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     const target = String(url);
@@ -74,7 +74,11 @@ async function render(t, { approvals, role = 'owner' }) {
       return { ok: true, status: 200, json: async () => ({ ok: true }) };
     }
     if (target === '/api/approvals') {
-      return { ok: true, status: 200, json: async () => ({ approvals: state.approvals, decided: [] }) };
+      return { ok: true, status: 200, json: async () => ({ approvals: state.approvals, decided: [], reviewedOnPhone }) };
+    }
+    if (target === '/api/approvals/approve-rule' && state.batch) {
+      state.approvals = [];
+      return { ok: true, status: 200, json: async () => ({ outcomes: state.batch }) };
     }
     if (target.startsWith('/api/approvals/')) {
       return { ok: true, status: 200, json: async () => ({ to: ['books@example.test'], subject: 'Mail', revision: 1, approvable: true, bcc: [] }) };
@@ -103,6 +107,7 @@ async function render(t, { approvals, role = 'owner' }) {
       auditLog: [],
       members: [],
       pendingInvites: [],
+      ...props,
     })));
   t.after(async () => {
     await view.unmount();
@@ -233,4 +238,69 @@ test('Escape closes the Approve all dialog', async (t) => {
   assert.ok(view.container.querySelector('[aria-labelledby="approve-all-title"]'));
   await pressEscape();
   assert.equal(view.container.querySelectorAll('[aria-labelledby="approve-all-title"]').length, 0);
+});
+
+const phone = (view) => view.container.querySelector('[data-phone-companion]')?.dataset.phoneCompanion;
+const reviewProps = {
+  initialRoute: 'approvals', storesAvailable: true,
+  inboxes: [{ id: 'ib-0001', address: 'ops@example.test', status: 'active', sendReviewMode: 'dashboard' }],
+};
+
+test('a decision on a web-only row never offers a phone shortcut', async (t) => {
+  for (const row of [{ redacted: true }, { inbox_id: null }, { inbox_id: 'inaccessible' }]) {
+    const { view } = await render(t, { approvals: [approval('a1', row)], props: reviewProps });
+    await click(buttonNamed(view.container, 'Reject'));
+    await click(buttonNamed(view.container, 'Reject request'));
+    await flush(() => new Promise(resolve => window.requestAnimationFrame(resolve)));
+    assert.equal(sidebarCount(view.container), null);
+    assert.equal(phone(view), undefined);
+    await view.unmount();
+  }
+});
+
+test('only the final successful decision earns the phone tip, with no second settings prompt', async (t) => {
+  const { view } = await render(t, { approvals: [approval('a1'), approval('a2')], props: reviewProps });
+  const reject = async () => {
+    await click(buttonNamed(view.container, 'Reject'));
+    await click(buttonNamed(view.container, 'Reject request'));
+  };
+  assert.equal(phone(view), undefined);
+  await reject();
+  await settle();
+  assert.equal(phone(view), undefined);
+  await reject();
+  await waitFor(() => phone(view) === 'review', { message: 'final decision hint' });
+  assert.equal(view.container.querySelectorAll('[data-phone-companion]').length, 1);
+});
+
+test('a quiet queue offers alerts in settings only for eligible web users', async (t) => {
+  for (const [options, expected] of [
+    [{}, 'notifications'],
+    [{ role: 'member' }, undefined],
+    [{ reviewedOnPhone: true }, undefined],
+    [{ props: { taskView: true } }, undefined],
+    [{ props: { workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', onboarding: { finishSetup: true } } } }, undefined],
+    [{ props: { storesAvailable: false } }, undefined],
+    [{ props: { inboxes: [] } }, undefined],
+  ]) {
+    const { view } = await render(t, { approvals: [], ...options, props: { ...reviewProps, ...options.props } });
+    assert.equal(phone(view), expected, JSON.stringify(options));
+    await view.unmount();
+  }
+});
+
+test('batch tip waits for the result to close and every request to be approved', async (t) => {
+  for (const outcome of ['not_pending', 'approved']) {
+    const { view, state } = await render(t, {
+      approvals: [approval('a1'), approval('a2')],
+      props: { ...reviewProps, user: { id: 'batch-' + outcome, initials: 'A', displayName: 'Ada', email: 'ada@example.test' } },
+    });
+    state.batch = [{ id: 'a1', outcome: 'approved' }, { id: 'a2', outcome }];
+    await click(buttonNamed(view.container, panel.approveAll));
+    await click(buttonNamed(view.container, 'Approve 2'));
+    assert.equal(phone(view), undefined);
+    await click(buttonNamed(view.container.querySelector('[aria-labelledby="approve-all-title"]'), panel.close));
+    assert.equal(phone(view), outcome === 'approved' ? 'review' : undefined);
+    await view.unmount();
+  }
 });

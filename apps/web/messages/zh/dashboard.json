@@ -603,8 +603,8 @@
         "mode": {
           "off": "不询问，直接发送。",
           "chat": "在对话里给你看邮件，等你确认后再发送。",
-          "inline": "在 mcpemails.com 上等待批准。对话里有一张卡片显示这封邮件。",
-          "dashboard": "在 mcpemails.com 上等待批准。对话里不显示卡片。"
+          "inline": "等待在 MCPEmails 中批准。支持卡片的聊天应用会在卡片中显示邮件。",
+          "dashboard": "等待在 MCPEmails 中批准。对话中不显示卡片。"
         }
       },
       "compatSupported": "支持",
@@ -1696,7 +1696,7 @@
       "rule_chat": "在对话中确认",
       "rule_off": "自动发送",
       "card": "在对话中显示审核卡片",
-      "ruleHint_dashboard": "登录后在控制台批准。支持卡片的 AI 应用会在对话中显示卡片。",
+      "ruleHint_dashboard": "登录 MCPEmails 后即可批准。如果聊天应用支持卡片，你可以选择显示审核卡片。",
       "ruleHint_chat": "助手会在对话中问你是否发送。这种方式不需要登录批准。",
       "ruleHint_off": "不再逐封确认。工作区规则和安全拦截仍然生效。",
       "inactive": "已保存，但对话确认目前没有生效。",
@@ -1705,10 +1705,10 @@
       "offHint": "助手不询问，直接发送。适合只用来收发不重要邮件的邮箱。",
       "chat": "先在对话中询问",
       "chatHint": "发送前，助手会把邮件给你看（你的 AI 应用支持草稿卡片时，显示在卡片里），并请你在对话中回复同意。这能避免助手出于好意过早发送，但它和下面两个选项不同，不是登录后的审批。",
-      "inline": "在 mcpemails.com 批准，对话中显示卡片",
-      "inlineHint": "AI 对话中的卡片会原样显示要发送的内容。你可以在卡片上拒绝；批准时会打开 mcpemails.com，需要登录。",
-      "dashboard": "只在 mcpemails.com 批准",
-      "dashboardHint": "对话中不显示卡片。助手会得知邮件正在等待审批，由你在这里决定。",
+      "inline": "在 MCPEmails 中批准，并在对话中显示卡片",
+      "inlineHint": "如果聊天应用支持卡片，你可以直接在卡片上查看并拒绝发送。选择批准时，卡片会在浏览器中打开 MCPEmails。你需要登录才能批准。",
+      "dashboard": "在 MCPEmails 中批准",
+      "dashboardHint": "登录 MCPEmails 后即可批准。助手会得知邮件正在等待审批。对话中不显示卡片。",
       "guarantee": "私人邮箱的邮件只有邮箱所有者可以批准。公司邮箱的邮件由工作区所有者或管理员批准。",
       "ownerAdminOnly": "只有工作区所有者和管理员可以更改审批设置。",
       "providerPause": "邮箱服务商拒收了多封邮件，发送已暂停到 {time}。恢复前请检查发送频率和服务商的规定。",

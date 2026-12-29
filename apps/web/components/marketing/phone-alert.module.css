@@ -1,0 +1,42 @@
+.example {
+  margin-top: 20px;
+  color: var(--ink, var(--fg-1));
+  overflow-wrap: anywhere;
+}
+.example .notification {
+  position: relative;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 0 8px;
+  padding: 13px 18px 13px 64px;
+  border: 1px solid var(--line, var(--border-1));
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--blue, var(--brand)) 5%, transparent);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.notification::before {
+  content: '';
+  position: absolute;
+  left: 14px;
+  top: calc(50% - 19px);
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: url('/apple-touch-icon.png') center / cover;
+}
+.notification figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  margin-bottom: 2px;
+  color: var(--body, var(--fg-2));
+  font-size: 12px;
+}
+.notification strong {
+  color: var(--ink, var(--fg-1));
+  font-size: 14px;
+  font-weight: 600;
+}
+.example:has(+ h3) { margin-bottom: 24px; }

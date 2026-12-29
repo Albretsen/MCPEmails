@@ -603,8 +603,8 @@
         "mode": {
           "off": "Sendet ohne Rückfrage.",
           "chat": "Zeigt Ihnen die E-Mail im Chat und wartet auf Ihr Ja.",
-          "inline": "Wartet auf Freigabe auf mcpemails.com. Eine Karte im Chat zeigt die E-Mail.",
-          "dashboard": "Wartet auf Freigabe auf mcpemails.com. Keine Karte im Chat."
+          "inline": "Wartet auf Freigabe in MCPEmails. Unterstützte Chats zeigen die E-Mail auf einer Karte.",
+          "dashboard": "Wartet auf Freigabe in MCPEmails. Keine Karte im Chat."
         }
       },
       "compatSupported": "Unterstützt",
@@ -1696,7 +1696,7 @@
       "rule_chat": "Im Chat bestätigen",
       "rule_off": "Automatisch senden",
       "card": "Prüfkarte im Chat anzeigen",
-      "ruleHint_dashboard": "Angemeldet im Dashboard freigeben. Karten erscheinen in unterstützten Chats.",
+      "ruleHint_dashboard": "Melden Sie sich zur Freigabe bei MCPEmails an. In unterstützten Chats können Sie eine Karte einblenden.",
       "ruleHint_chat": "Der Assistent fragt im Chat nach einem Ja. Keine Freigabe mit Anmeldung erforderlich.",
       "ruleHint_off": "Keine reguläre Bestätigung. Arbeitsbereichsregeln und Sicherheitssperren gelten weiterhin.",
       "inactive": "Gespeichert, aber die Chatbestätigung ist derzeit inaktiv.",
@@ -1705,10 +1705,10 @@
       "offHint": "Der Assistent sendet ohne Rückfrage. Die richtige Wahl für ein Postfach mit unkritischen E-Mails.",
       "chat": "Zuerst im Chat fragen",
       "chatHint": "Vor dem Senden zeigt dir der Assistent die E-Mail, in der Entwurfskarte, wenn deine KI-App eine anzeigt, und bittet dich im Chat um ein Ja. Das hält einen gutwilligen Assistenten davon ab, zu früh zu senden; es ist keine Freigabe mit Anmeldung wie die beiden Optionen darunter.",
-      "inline": "Auf mcpemails.com freigeben, mit Karte im Chat",
-      "inlineHint": "Eine Karte in der KI-Unterhaltung zeigt genau, was gesendet wird. Dort kannst du ablehnen; zum Freigeben öffnet sich mcpemails.com, wo du angemeldet sein musst.",
-      "dashboard": "Nur auf mcpemails.com freigeben",
-      "dashboardHint": "Keine Karte in der Unterhaltung. Der Assistent erfährt, dass die Sendung wartet, und Sie entscheiden hier.",
+      "inline": "In MCPEmails freigeben, mit Karte im Chat",
+      "inlineHint": "In unterstützten Chats können Sie die E-Mail auf der Karte prüfen und ablehnen. Zur Freigabe öffnet die Karte MCPEmails im Browser. Sie müssen angemeldet sein.",
+      "dashboard": "In MCPEmails freigeben",
+      "dashboardHint": "Melden Sie sich zur Freigabe bei MCPEmails an. Der Assistent weiß, dass die E-Mail wartet. Im Chat erscheint keine Karte.",
       "guarantee": "Private E-Mails gibt nur der Postfachinhaber frei. Geschäftliche E-Mails gibt ein Workspace-Inhaber oder -Administrator frei.",
       "ownerAdminOnly": "Nur Inhaber und Admins des Workspace können die Prüfeinstellung ändern.",
       "providerPause": "Der Versand pausiert bis {time}, weil der Anbieter mehrere Nachrichten abgelehnt hat. Prüfe vor dem Fortfahren die Senderate und die Richtlinien des Anbieters.",

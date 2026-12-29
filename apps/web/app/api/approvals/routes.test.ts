@@ -418,6 +418,19 @@ test('privacy decide (PATCH): an owner may still decide a company-mailbox send t
 });
 
 // ---------------------------------------------------------------------------
+test('phone use reflects only my own recent mobile decisions and exposes no reviewer IDs', async () => {
+  seed('owner', {});
+  const row = tables.send_approvals[0];
+  Object.assign(row, { status: 'approved', decided_by: 'user-2', decided_via: 'mobile_app' });
+  assert.equal((await (await list.GET()).json()).reviewedOnPhone, false);
+  row.decided_by = 'user-1';
+  const body = await (await list.GET()).json();
+  assert.equal(body.reviewedOnPhone, true);
+  assert.equal('decided_by' in body.decided[0], false);
+  row.decided_via = 'dashboard';
+  assert.equal((await (await list.GET()).json()).reviewedOnPhone, false);
+});
+
 // The deadline: an expired row is out of the queue, and in the decided list as
 // expired, with no claim that anyone decided it.
 // ---------------------------------------------------------------------------
