@@ -45,11 +45,15 @@ const setup = { surface: 'setup', userId, workspaceId, canAddInbox: true, refres
 const option = '[data-continue-in-app]';
 const field = '[data-testid="onb-email"]';
 const click = node => flush(() => node.click());
-const returnFromApp = node => flush(() => {
-  node.querySelector('button').click();
-  window.dispatchEvent(new window.Event('pagehide'));
-  window.dispatchEvent(new window.Event('pageshow'));
-});
+async function returnFromApp(node) {
+  const toggle = node.querySelector('[aria-expanded]');
+  if (toggle.getAttribute('aria-expanded') === 'false') await click(toggle);
+  await flush(() => {
+    node.querySelector('button:not([aria-expanded])').click();
+    window.dispatchEvent(new window.Event('pagehide'));
+    window.dispatchEvent(new window.Event('pageshow'));
+  });
+}
 async function type(input, text) {
   await flush(() => {
     Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set.call(input, text);

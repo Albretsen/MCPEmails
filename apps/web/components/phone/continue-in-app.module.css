@@ -23,4 +23,5 @@
 .option svg { flex-shrink: 0; }
 .option button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .option button:hover { text-decoration: underline; text-underline-offset: 3px; }
-.option [role="status"] { margin-bottom: 8px; }
+.option [aria-expanded="true"] svg { transform: rotate(90deg); }
+.instructions { max-width: 38ch; margin-inline: auto; }

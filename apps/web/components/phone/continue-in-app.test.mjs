@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { installDom, mount, waitFor } from '../../scripts/test-dom.mjs';
+import { installDom, mount, waitFor, flush } from '../../scripts/test-dom.mjs';
 import { setupLink, watchReturn } from './continue-setup.mjs';
 
 const win = installDom();
@@ -63,7 +63,15 @@ test('web is primary, app action is optional on staging phones only and never su
   await view.update(form(true));
   await waitFor(option);
   assert.equal(option().querySelector('button').type, 'button');
-  assert.match(option().textContent, /Fortsett i MCPEmails-appen/);
+  assert.match(option().textContent, /Bruker du appen allerede/);
+  assert.equal(option().querySelectorAll('button').length, 1);
+  const before = win.location.href;
+  await flush(() => option().querySelector('button').click());
+  assert.equal(win.location.href, before);
+  assert.match(option().textContent, /Åpne testversjonen/);
+  assert.equal(option().querySelectorAll('button[type=button]').length, 2);
+  await flush(() => option().querySelector('button').click());
+  assert.equal(option().querySelectorAll('button').length, 1);
   assert.equal(view.container.querySelector('button').textContent, 'Fortsett');
   assert.ok(!view.container.innerHTML.includes('test-user'));
   await view.update(form(true, {...who, workspaceId:null}));

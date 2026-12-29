@@ -9,22 +9,22 @@ import { setupLink, watchReturn } from './continue-setup.mjs';
 import styles from './continue-in-app.module.css';
 
 const labels = {
-  en: ['Continue in the MCPEmails app', 'Use the same account and workspace in the app. If it doesn’t open, you can continue here.'],
-  nb: ['Fortsett i MCPEmails-appen', 'Bruk samme konto og arbeidsområde i appen. Hvis appen ikke åpnes, kan du fortsette her.'],
-  es: ['Continuar en la app de MCPEmails', 'Usa la misma cuenta y el mismo espacio de trabajo en la app. Si no se abre, puedes continuar aquí.'],
-  fr: ['Continuer dans l’app MCPEmails', 'Utilisez le même compte et le même espace de travail dans l’app. Si elle ne s’ouvre pas, continuez ici.'],
-  de: ['In der MCPEmails-App fortfahren', 'Verwende in der App dasselbe Konto und denselben Arbeitsbereich. Falls die App nicht geöffnet wird, kannst du hier fortfahren.'],
-  it: ['Continua nell’app MCPEmails', 'Usa lo stesso account e lo stesso spazio di lavoro nell’app. Se non si apre, puoi continuare qui.'],
-  pt: ['Continuar no app MCPEmails', 'Use a mesma conta e o mesmo espaço de trabalho no app. Se ele não abrir, você pode continuar aqui.'],
-  zh: ['在 MCPEmails 应用中继续', '请在应用中使用相同的账号和工作区。如果应用未打开，可以在这里继续。'],
-  ja: ['MCPEmails アプリで続ける', 'アプリでは同じアカウントとワークスペースを使用してください。アプリが開かない場合はここで続けられます。'],
-  ko: ['MCPEmails 앱에서 계속하기', '앱에서 같은 계정과 워크스페이스를 사용하세요. 앱이 열리지 않으면 여기서 계속할 수 있어요.'],
+  en: ['Already using the app?', 'If the staging app is installed on this phone, open it with the same account and workspace. Otherwise, continue here.', 'Open the staging app'],
+  nb: ['Bruker du appen allerede?', 'Har du testversjonen på denne mobilen, kan du åpne den med samme konto og arbeidsområde. Ellers kan du fortsette her.', 'Åpne testversjonen'],
+  es: ['¿Ya usas la app?', 'Si tienes la versión de prueba en este teléfono, ábrela con la misma cuenta y el mismo espacio de trabajo. Si no, continúa aquí.', 'Abrir la app de prueba'],
+  fr: ['Vous utilisez déjà l’app ?', 'Si la version de test est installée sur ce téléphone, ouvrez-la avec le même compte et le même espace de travail. Sinon, continuez ici.', 'Ouvrir la version de test'],
+  de: ['Nutzt du die App schon?', 'Falls die Testversion auf diesem Gerät installiert ist, öffne sie mit demselben Konto und Arbeitsbereich. Sonst kannst du hier fortfahren.', 'Testversion öffnen'],
+  it: ['Usi già l’app?', 'Se hai installato la versione di prova su questo telefono, aprila con lo stesso account e lo stesso spazio di lavoro. Altrimenti continua qui.', 'Apri la versione di prova'],
+  pt: ['Já usa o app?', 'Se a versão de teste estiver instalada neste celular, abra-a com a mesma conta e o mesmo espaço de trabalho. Caso contrário, continue aqui.', 'Abrir a versão de teste'],
+  zh: ['已经在使用应用了？', '如果手机上已安装测试版，请用相同的账号和工作区打开。否则可以在这里继续。', '打开测试版'],
+  ja: ['アプリをお使いですか？', 'この端末にテスト版をインストール済みの場合は、同じアカウントとワークスペースで開いてください。それ以外の場合はここで続けられます。', 'テスト版を開く'],
+  ko: ['이미 앱을 사용하고 계신가요?', '이 휴대폰에 테스트 버전이 설치되어 있다면 같은 계정과 워크스페이스로 여세요. 설치하지 않았다면 여기서 계속하세요.', '테스트 버전 열기'],
 };
 
 function Launch({ step, assistant, userId, workspaceId, onReturn }) {
-  const [action, hint] = labels[useLocale()] ?? labels.en;
+  const [title, hint, action] = labels[useLocale()] ?? labels.en;
   const [link, setLink] = useState(null);
-  const [attempted, setAttempted] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const cleanup = useRef(null);
 
   useEffect(() => {
@@ -39,9 +39,8 @@ function Launch({ step, assistant, userId, workspaceId, onReturn }) {
 
   function openApp() {
     cleanup.current?.();
-    setAttempted(true);
     cleanup.current = watchReturn(() => {
-      setAttempted(false);
+      setExpanded(false);
       onReturn?.();
     });
     // No timed store redirect. A missing app or cancelled launch leaves the
@@ -51,10 +50,13 @@ function Launch({ step, assistant, userId, workspaceId, onReturn }) {
 
   if (!link) return null;
   return <div className={styles.option} data-continue-in-app={step}>
-    <button type="button" onClick={openApp}>
-      {action} <Icon name="external" size={14} />
+    <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+      {title} <Icon name="chevron" size={14} />
     </button>
-    {attempted && <div role="status">{hint}</div>}
+    {expanded && <div className={styles.instructions}>
+      <div>{hint}</div>
+      <button type="button" onClick={openApp}>{action} <Icon name="external" size={14} /></button>
+    </div>}
   </div>;
 }
 
