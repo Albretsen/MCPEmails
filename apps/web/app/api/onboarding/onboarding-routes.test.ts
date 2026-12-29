@@ -22,6 +22,20 @@ const updates: Array<Record<string, unknown>> = [];
 let resets = 0;
 let claimedRows: Array<Record<string, unknown>> = [{ onboarding_client: 'claude' }];
 let inboxRows: Array<Record<string, unknown>> = [{ id: 'i1' }];
+const callerReads: unknown[][] = [];
+let latest: { id: string; created_at: string } | null = null;
+let authError = false;
+
+function callerQuery(table: string) {
+  callerReads.push(['from', table]);
+  const query = new Proxy({}, {
+    get(_target, prop) {
+      if (prop === 'maybeSingle') return async () => ({ data: latest, error: null });
+      return (...args: unknown[]) => { callerReads.push([prop, ...args]); return query; };
+    },
+  });
+  return query;
+}
 
 function chain(table: string) {
   const q: Record<string, unknown> = {};
@@ -39,7 +53,10 @@ function chain(table: string) {
 }
 
 nodeMock.module('@/lib/supabase/server', {
-  namedExports: { createClient: async () => ({ auth: { getUser: async () => ({ data: { user } }) } }) },
+  namedExports: { createClient: async () => ({
+    auth: { getUser: async () => ({ data: { user }, error: authError ? new Error('expired') : null }) },
+    from: callerQuery,
+  }) },
 });
 nodeMock.module('@/lib/supabase/service', {
   namedExports: { createServiceRoleClient: () => ({ from: (table: string) => chain(table) }) },
@@ -72,7 +89,12 @@ nodeMock.module('next/server', {
 const route = (await import('./route.ts')) as Record<string, unknown>;
 const statusRoute = (await import('./status/route.ts')) as Record<string, unknown>;
 const POST = route.POST as (req: Request) => Promise<Response>;
-const STATUS = statusRoute.GET as () => Promise<Response>;
+function STATUS(returning = false) {
+  const get = statusRoute.GET as (request: Request) => Promise<Response>;
+  return get(new Request('https://mcpemails.test/api/onboarding/status', {
+    headers: returning ? { 'x-mcpemails-inbox-return': '1' } : {},
+  }));
+}
 
 function post(body: unknown) {
   return POST(new Request('https://mcpemails.test/api/onboarding', { method: 'POST', body: JSON.stringify(body) }));
@@ -81,6 +103,9 @@ function post(body: unknown) {
 function reset() {
   user = { id: 'u1', email: 'asgeir@mcpemails.com' };
   ownerId = 'u1';
+  authError = false;
+  callerReads.length = 0;
+  latest = null;
   internal = true;
   resetOk = true;
   funnel.length = 0;
@@ -216,9 +241,34 @@ test('status: GET only, signed in, never cached', async () => {
   const res = await STATUS();
   assert.equal(res.status, 200);
   assert.equal(res.headers.get('cache-control'), 'no-store');
-  assert.equal(((await res.json()) as { workspaceId: string }).workspaceId, 'ws-1');
+  assert.deepEqual(await res.json(), { workspaceId: 'ws-1', viewerId: 'u1', inboxes: { count: 0 } });
+  assert.deepEqual(callerReads, [], 'normal polling never asks for an additional inbox');
   user = null;
   assert.equal((await STATUS()).status, 401);
   for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) assert.equal(statusRoute[method], undefined, method);
   for (const method of ['PUT', 'PATCH', 'DELETE']) assert.equal(route[method], undefined, method);
+});
+
+test('phone return reads just the newest usable inbox owned by this caller under RLS', async () => {
+  reset();
+  latest = { id: 'box-12', created_at: '2026-10-26T12:05:00.000Z' };
+  const response = await STATUS(true);
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.deepEqual((await response.json()).newestActiveInbox, { id: 'box-12', createdAt: latest.created_at });
+  assert.deepEqual(callerReads, [
+    ['from', 'inboxes'], ['select', 'id, created_at'], ['eq', 'workspace_id', 'ws-1'],
+    ['eq', 'owner_user_id', 'u1'], ['eq', 'status', 'active'], ['is', 'deleted_at', null],
+    ['is', 'parked_at', null], ['order', 'created_at', { ascending: false }],
+    ['order', 'id', { ascending: false }], ['limit', 1],
+  ]);
+  latest = null;
+  assert.equal((await (await STATUS(true)).json()).newestActiveInbox, undefined);
+});
+
+test('an expired session cannot read a return result, even if an account hint remains', async () => {
+  reset();
+  authError = true;
+  assert.equal((await STATUS(true)).status, 401);
+  assert.deepEqual(callerReads, []);
 });

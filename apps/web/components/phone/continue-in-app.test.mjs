@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { installDom, mount, waitFor, flush } from '../../scripts/test-dom.mjs';
-import { setupLink, watchReturn } from './continue-setup.mjs';
+import { setupLink, setupSchemeLink, watchReturn } from './continue-setup.mjs';
 
 const win = installDom();
 const { createElement: h } = await import('react');
@@ -18,11 +18,15 @@ test('staging app links are platform and task specific, without identity or reus
       const params = { ...who, step, assistant };
       const first = await setupLink(os, params);
       const url = new URL(first);
-      assert.match(first, /^[-a-z.]+:\/\/setup\/[a-z/]+\?nonce=[a-f0-9]{32}&account=[a-f0-9]{64}$/);
-      assert.equal(first.split('?')[0], scheme + '://setup/' + path);
+      assert.equal(url.origin, 'https://mcp-emails-web-staging.vercel.app');
+      assert.equal(url.pathname, '/continue-setup/' + path);
+      assert.equal(url.search, '');
+      assert.match(url.hash, /^#nonce=[a-f0-9]{32}&account=[a-f0-9]{64}$/);
+      assert.equal(setupSchemeLink(os, first), scheme + '://setup/' + path + '?' + url.hash.slice(1));
+      const fields = new URLSearchParams(url.hash.slice(1));
       assert.notEqual(first, await setupLink(os, params));
-      const value = 'mcpemails:setup:v1:' + url.searchParams.get('nonce') + ':test-user:office';
-      assert.equal(url.searchParams.get('account'), createHash('sha256').update(value).digest('hex'));
+      const value = 'mcpemails:setup:v1:' + fields.get('nonce') + ':test-user:office';
+      assert.equal(fields.get('account'), createHash('sha256').update(value).digest('hex'));
     }
   }
   for (const invalid of [{workspaceId:null}, {userId:null}, {step:'authorize'}, {assistant:'claude'},
@@ -69,7 +73,12 @@ test('web is primary, app action is optional on staging phones only and never su
   await flush(() => option().querySelector('button').click());
   assert.equal(win.location.href, before);
   assert.match(option().textContent, /Åpne testversjonen/);
-  assert.equal(option().querySelectorAll('button[type=button]').length, 2);
+  const link = option().querySelector('a');
+  assert.equal(link.target, '_blank');
+  assert.equal(link.rel, 'noopener noreferrer');
+  assert.equal(link.getAttribute('referrerpolicy'), 'no-referrer');
+  assert.equal(link.protocol, 'https:');
+  assert.ok(link.classList.contains('ph-no-capture'));
   await flush(() => option().querySelector('button').click());
   assert.equal(option().querySelectorAll('button').length, 1);
   assert.equal(view.container.querySelector('button').textContent, 'Fortsett');

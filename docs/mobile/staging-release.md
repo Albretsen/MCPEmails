@@ -128,3 +128,33 @@ Only continue if both generation and the check succeeded. Include
 `"NODE_OPTIONS=$NODE_OPTIONS"` in the archive command as a build setting.
 Xcode's configure phase generates the provider again. Recheck the resulting
 archive in a fresh output directory.
+
+## Browser handoff rehearsal on managed staging
+
+The public download QR is independent of setup. It carries only the store
+router URL. The optional setup link is for an already installed companion.
+It never signs in, authorizes a connection or transfers a login session.
+
+1. On the managed staging web project only, supply `APPLE_TEAM_ID` from the
+   staging app's verified application identifier prefix and `MOBILE_CERT_SHA256`
+   from the dedicated staging signing key above. Each platform returns 404
+   until its own identity is configured. Never use a debug certificate.
+2. On `https://mcp-emails-web-staging.vercel.app` check both
+   `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`.
+   Require direct JSON responses for the matching staging identities and
+   the five inbox and assistant paths. Leave the dashboard on
+   `staging.mcpemails.com` so the tap crosses hosts.
+3. Enable Associated Domains on the staging iOS app identifier and refresh
+   its profile before building. Set `MOBILE_STAGING_APP_LINKS=enabled` at
+   native generation for the staging builds. Check the signed entitlement
+   and Android App Links verification on freshly installed builds.
+4. Tap from a real browser on both platforms with an installed app and with
+   no app. Check new onboarding and an existing dashboard, signed out,
+   mismatched account or workspace, cancellation, and a completed inbox.
+   Confirm the original form survives cancellation and no store opens.
+   The manual staging link only exercises custom schemes. It cannot verify
+   OS association.
+
+Keep production setup disabled until a separately signed store build
+supports the intended production host, both associations are verified
+against the distributed binaries and the browser-return tests pass.

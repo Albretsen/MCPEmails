@@ -1,3 +1,4 @@
+import { setupPaths } from './public/phone/setup-fallback.mjs';
 import createMiddleware from 'next-intl/middleware';
 import { signedInDashboardRedirect, updateSession } from '@/lib/supabase/middleware';
 import { isInboxHost } from '@/lib/inbox-host/config';
@@ -212,11 +213,17 @@ async function handleRequest(request: NextRequest) {
   // the inline scripts render without a nonce, the browser blocks all of them,
   // and every page arrives as unhydrated HTML with a wall of CSP errors.
   request.headers.set('content-security-policy', csp);
-  // Nothing reads this today. It is the documented escape hatch for a Server
-  // Component that has to nonce an inline script of its own:
-  // `(await headers()).get('x-nonce')`. Know before reaching for it that
-  // reading headers() opts that route into dynamic rendering permanently.
   request.headers.set('x-nonce', nonce);
+
+  // The link fallback is a standalone public document. A stale browser
+  // session must never redirect it or carry its fragment into sign-in.
+  const pathname = request.nextUrl.pathname;
+  if (setupPaths.includes(pathname) || pathname === '/phone/setup-fallback.mjs') {
+    const fallback = NextResponse.next({ request });
+    fallback.headers.set('Content-Security-Policy',
+      `default-src 'none'; img-src 'self'; style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}' 'strict-dynamic'; base-uri 'none'; frame-ancestors 'none'`);
+    return fallback;
+  }
 
   // The experiments subject id, handed to the render as a request header on
   // the same mechanism as the nonce above, so Server Components can bucket the

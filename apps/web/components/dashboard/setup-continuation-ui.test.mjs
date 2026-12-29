@@ -35,12 +35,13 @@ const userId = 'user-1';
 const mcpUrl = 'https://example.test/api/mcp';
 const inbox = { id: 'box-1', address: 'me@example.org', provider: 'imap', calls: 0, service: 'generic', status: 'active' };
 const status = {
-  workspaceId, serverTime: '2026-10-26T12:00:00.000Z',
+  workspaceId, viewerId: userId, serverTime: '2026-10-26T12:00:00.000Z',
   inboxes: { items: [], count: 0, sinceReset: 0 },
   credential: { exists: false, sinceReset: false, latestAt: null },
   handshake: { at: null, client: null, clients: [] }, firstCall: { at: null, tool: null },
 };
-const connected = { ...status, inboxes: { items: [inbox], count: 1, sinceReset: 1 } };
+const newest = { id: inbox.id, createdAt: '2026-10-26T12:05:00.000Z' };
+const connected = { ...status, newestActiveInbox: newest, inboxes: { items: [inbox], count: 1, sinceReset: 1 } };
 const setup = { surface: 'setup', userId, workspaceId, canAddInbox: true, refresh: noop };
 const option = '[data-continue-in-app]';
 const field = '[data-testid="onb-email"]';
@@ -48,8 +49,11 @@ const click = node => flush(() => node.click());
 async function returnFromApp(node) {
   const toggle = node.querySelector('[aria-expanded]');
   if (toggle.getAttribute('aria-expanded') === 'false') await click(toggle);
+  const link = node.querySelector('a[target="_blank"]');
+  assert.ok(link, 'the original web form stays in this tab');
+  link.addEventListener('click', event => event.preventDefault(), { once: true });
   await flush(() => {
-    node.querySelector('button:not([aria-expanded])').click();
+    link.click();
     window.dispatchEvent(new window.Event('pagehide'));
     window.dispatchEvent(new window.Event('pageshow'));
   });
@@ -81,12 +85,16 @@ test.beforeEach(t => {
     userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148', maxTouchPoints: 5,
   });
   answer = status;
-  t.mock.method(globalThis, 'fetch', async url =>
-    Response.json(url === '/api/onboarding/status' ? await answer : {}));
+  t.mock.method(globalThis, 'fetch', async (url, options) => {
+    if (url !== '/api/onboarding/status') return Response.json({});
+    const result = await answer;
+    if (options?.headers?.['x-mcpemails-inbox-return'] === '1') return Response.json(result);
+    return Response.json({ ...result, newestActiveInbox: undefined });
+  });
 });
 
-function SetupInbox(props) {
-  const live = useOnboardingStatus(status);
+function SetupInbox({ initialStatus = status, ...props }) {
+  const live = useOnboardingStatus(initialStatus);
   return h(OnboardingLocaleProvider, null,
     h('output', null, live.status.workspaceId + '/' + live.status.inboxes.count),
     h(InboxStep, { ...live, step: 'inbox', goTo: noop, goNext: noop, ...props }));
@@ -121,8 +129,8 @@ test('no handoff outside dashboard setup, on a second surface, at cap, or in a p
 test('a return only updates onboarding and advances with a newly active inbox in the same workspace', async t => {
   const steps = [];
   const { q } = await render(t, newInbox({ goTo: step => steps.push(step) }));
-  for (answer of [status, { ...connected, workspaceId: 'ws-2' },
-    { ...connected, inboxes: { items: [{ ...inbox, status: 'error' }], count: 1 } }]) {
+  for (answer of [status, { ...connected, workspaceId: 'ws-2' }, { ...connected, viewerId: 'other' },
+    { ...status, inboxes: { items: [{ ...inbox, status: 'error' }], count: 1 } }]) {
     await returnFromApp(q(option));
     assert.equal(q('output').textContent, 'ws-1/0');
     assert.deepEqual(steps, []);
@@ -131,6 +139,40 @@ test('a return only updates onboarding and advances with a newly active inbox in
   await returnFromApp(q(option));
   assert.equal(q('output').textContent, 'ws-1/1');
   assert.deepEqual(steps, ['add_to_ai']);
+});
+
+test('a failed initial inbox read followed by a cancelled handoff never treats old inboxes as new', async t => {
+  const goTo = t.mock.fn();
+  const { q, count } = await render(t, newInbox({ goTo }));
+  for (const createdAt of ['2026-10-20T12:00:00.000Z', status.serverTime, undefined]) {
+    answer = { ...connected, newestActiveInbox: { id: inbox.id, createdAt } };
+    await returnFromApp(q(option));
+    assert.equal(count(), 1);
+    assert.equal(q('output').textContent, 'ws-1/0');
+    assert.equal(goTo.mock.callCount(), 0);
+  }
+});
+
+test('a truncated setup snapshot only resumes for a newly created active inbox, including the twelfth', async t => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ ...inbox, id: 'box-' + i }));
+  const initialStatus = { ...status, inboxes: { items, count: 11, sinceReset: 11 } };
+  const fresh = { ...status, inboxes: { items, count: 12, sinceReset: 12 } };
+  const props = { initialStatus, secondInbox: true, goTo: t.mock.fn() };
+  const { q } = await render(t, newInbox(props));
+  for (answer of [
+    fresh,
+    { ...fresh, newestActiveInbox: { id: 'box-11', createdAt: '2026-10-26T11:55:00.000Z' } },
+    { ...fresh, newestActiveInbox: { id: 'box-12', createdAt: 'malformed' } },
+    { ...fresh, newestActiveInbox: newest },
+  ]) {
+    await returnFromApp(q(option));
+    assert.equal(q('output').textContent, 'ws-1/11');
+    assert.equal(props.goTo.mock.callCount(), 0);
+  }
+  answer = { ...fresh, newestActiveInbox: { ...newest, id: 'box-12' } };
+  await returnFromApp(q(option));
+  assert.equal(q('output').textContent, 'ws-1/12');
+  assert.deepEqual(props.goTo.mock.calls.map(call => call.arguments), [['it_works']]);
 });
 
 for (const change of ['edit', 'account switch', 'newer launch']) {
@@ -205,15 +247,15 @@ test('assistant setup preserves the web action and restricts continuation to mat
   assert.equal(count(), 0);
 });
 
-async function dashboardConnect(t) {
+async function dashboardConnect(t, initial = {}) {
   const dashboardView = (props = {}) => h(AppLocaleProvider, null, h(DashboardApp, {
     initialRoute: 'inboxes', user: { id: userId, displayName: 'Ada', email: 'ada@example.test', initials: 'A' },
     workspace: { id: workspaceId, slug: 'example', plan: 'pro', displayName: 'Example', isOwner: true },
     activeWorkspaceId: workspaceId, mcpUrl, userRole: 'owner', storesAvailable: true,
     planLimits: { maxInboxes: 10, historyDays: 90 }, stripePrices: {}, overviewStats: {}, activityFeed: [],
-    inboxes: [inbox], apiKeys: [], usageData: {}, auditLog: [], members: [], pendingInvites: [], ...props,
+    inboxesReadAt: status.serverTime, inboxes: [inbox], apiKeys: [], usageData: {}, auditLog: [], members: [], pendingInvites: [], ...props,
   }));
-  const { q, count, update, container } = await render(t, dashboardView());
+  const { q, count, update, container } = await render(t, dashboardView(initial));
   const open = [...container.querySelectorAll('button')].find(b => b.textContent.trim() === dashboard.inboxes.connectInbox);
   await click(open);
   return { q, count, update: props => update(dashboardView(props)) };
@@ -228,12 +270,38 @@ test('a resumed form does not offer the app, including after the user dismisses 
   assert.equal(count(), 0);
 });
 
+test('dashboard ignores an old owned inbox after an empty initial read', async t => {
+  const { q, count } = await dashboardConnect(t, { inboxes: [] });
+  answer = { ...connected, newestActiveInbox: { id: inbox.id, createdAt: '2026-10-25T12:00:00.000Z' } };
+  await returnFromApp(q(option));
+  assert.equal(count(), 1);
+  assert.ok(q('#cm-start-email'));
+});
+
 test('dashboard only closes after a new active inbox is confirmed', async t => {
   const { q, count } = await dashboardConnect(t);
   answer = connected;
   await returnFromApp(q(option));
   assert.equal(count(), 1);
-  answer = { ...connected, inboxes: { items: [inbox, { ...inbox, id: 'new' }], count: 2 } };
+  answer = { ...connected, newestActiveInbox: { ...newest, id: 'new' }, inboxes: { items: [inbox, { ...inbox, id: 'new' }], count: 2 } };
+  await returnFromApp(q(option));
+  assert.equal(count(), 0);
+  assert.equal(q('#cm-start-email') === null, true);
+});
+
+test('dashboard confirms an eleventh inbox outside the display list, never on a count or account change alone', async t => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ ...inbox, id: 'box-' + i, address: i + '@example.org' }));
+  const { q, count } = await dashboardConnect(t, { inboxes: items, planLimits: { maxInboxes: 20 } });
+  const fresh = { ...status, inboxes: { items, count: 11 }, newestActiveInbox: { ...newest, id: 'box-11' } };
+  for (answer of [
+    { ...fresh, viewerId: 'other' },
+    { ...fresh, newestActiveInbox: undefined },
+    { ...fresh, newestActiveInbox: newest },
+  ]) {
+    await returnFromApp(q(option));
+    assert.equal(count(), 1);
+  }
+  answer = fresh;
   await returnFromApp(q(option));
   assert.equal(count(), 0);
   assert.equal(q('#cm-start-email') === null, true);

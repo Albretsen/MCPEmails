@@ -1,3 +1,6 @@
+import { setupOrigin } from '../../public/phone/setup-fallback.mjs';
+export { setupSchemeLink } from '../../public/phone/setup-fallback.mjs';
+
 // This is a navigation hint, never an authentication grant. The staging app
 // independently checks its signed-in account and active workspace before use.
 // The fresh salt keeps repeated handoffs from carrying a stable identifier.
@@ -9,12 +12,11 @@ export async function setupLink(platform, { step, assistant, userId, workspaceId
   if (platform !== 'ios' && platform !== 'android') return null;
   if (step !== 'inbox' && step !== 'assistant') return null;
   if (assistant != null && (step !== 'assistant' || !supportsSetupAssistant(assistant))) return null;
-  const scheme = platform === 'ios' ? 'com.mcpemails.staging' : 'mcpemails-dev';
   const path = assistant ? step + '/' + assistant : step;
   const nonce = hex(crypto.getRandomValues(new Uint8Array(16)));
   const bytes = new TextEncoder().encode(['mcpemails', 'setup', 'v1', nonce, userId, workspaceId].join(':'));
   const account = hex(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
-  return scheme + '://setup/' + path + '?nonce=' + nonce + '&account=' + account;
+  return setupOrigin + '/continue-setup/' + path + '#nonce=' + nonce + '&account=' + account;
 }
 
 // Focus changes alone also happen for browser prompts. Only ask the parent to

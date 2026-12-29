@@ -65,7 +65,7 @@ export function AddToAiStep({ step, status, setPolling, client, clientLabel, mcp
   // Nothing to wait for: this app cannot connect, so offer the ones that can.
   const unsupported = action?.kind === 'unsupported';
   const continuation = useSetupContinuation({
-    surface: 'setup', assistant: client, statusWorkspaceId: status?.workspaceId,
+    surface: 'setup', assistant: client, setupStatus: status,
     enabled: !keyed && action?.kind === 'link' && worksOnPhone(client, action) &&
       status?.inboxes?.items?.some(box => box.status === 'active'),
   });

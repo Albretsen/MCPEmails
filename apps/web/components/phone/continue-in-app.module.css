@@ -5,7 +5,7 @@
   line-height: 1.45;
   overflow-wrap: anywhere;
 }
-.option button {
+.option :is(button, a) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -21,7 +21,7 @@
   font-weight: 500;
 }
 .option svg { flex-shrink: 0; }
-.option button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.option button:hover { text-decoration: underline; text-underline-offset: 3px; }
+.option :is(button, a):focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.option :is(button, a):hover { text-decoration: underline; text-underline-offset: 3px; }
 .option [aria-expanded="true"] svg { transform: rotate(90deg); }
 .instructions { max-width: 38ch; margin-inline: auto; }

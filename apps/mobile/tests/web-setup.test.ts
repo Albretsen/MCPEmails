@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { setupLink } from '../../web/components/phone/continue-setup.mjs';
+import { setupLink, setupSchemeLink } from '../../web/components/phone/continue-setup.mjs';
 import { acceptsWebSetup, parseWebSetup, webSetupLinks, webSetupPage } from '../src/onboarding/webSetup.ts';
 import { firstScreen } from '../src/onboarding/entry.ts';
 
@@ -18,7 +18,15 @@ for (const platform of ['ios', 'android']) {
   test(platform + ': a web link survives normal sign-in and can only show native setup pages once', async () => {
     for (const [step, client] of [['inbox'], ['assistant'], ['assistant', 'Claude'], ['assistant', 'ChatGPT'], ['assistant', 'Muse']]) {
       const links = webSetupLinks(platform);
-      links.receive(await url(platform, step, client?.toLowerCase()), true);
+      const https = await url(platform, step, client?.toLowerCase());
+      const parsed = new URL(https);
+      assert.equal(parsed.origin, 'https://mcp-emails-web-staging.vercel.app');
+      assert.equal(parsed.search, '');
+      assert.equal(parsed.pathname, '/continue-setup/' + step + (client ? '/' + client.toLowerCase() : ''));
+      const fallback = setupSchemeLink(platform, https);
+      assert.ok(fallback);
+      assert.deepEqual(parseWebSetup(fallback, platform), parseWebSetup(https, platform));
+      links.receive(https, true);
       const link = links.current()!;
       assert.ok(link);
       assert.equal(firstScreen('Welcome', 'existing'), 'SignIn');
@@ -77,12 +85,19 @@ test('strict scheme and shape reject credentials, extra fields and unsupported a
   for (const bad of [
     null, good + '\n', good + '#fragment', good + '&token=sample', good + '&nonce=another',
     good.replace('nonce=', 'nonce=0'), good.slice(0, -1), good.replace('account=', 'account=%'),
-    good.replace('com.mcpemails.staging:', 'mcpemails:'), good.replace('setup/', 'other@setup/'),
+    good.replace('https:', 'http:'), good.replace('https://', 'https://other@'),
+    good.replace('.app/', '.app.example.org/'), good.replace('.app/', '.app:443/'),
+    good.replace('#', '?'), good.replace('continue-setup/', 'setup/'),
     ...['../inbox', 'inbox/chatgpt', 'assistant/cursor', 'assistant/__proto__', 'assistant/%63hatgpt',
       'assistant/unknown', 'settings', 'approve', 'assistant/'].map(path => good.replace('assistant/chatgpt', path)),
   ]) assert.equal(parseWebSetup(bad, 'ios'), undefined);
-  assert.equal(parseWebSetup(good, 'android'), undefined);
-  assert.equal(parseWebSetup(await url('android', 'inbox'), 'ios'), undefined);
+  assert.equal(parseWebSetup(good, 'desktop'), undefined);
+  const ios = setupSchemeLink('ios', good)!;
+  const android = setupSchemeLink('android', good)!;
+  assert.equal(parseWebSetup(ios, 'android'), undefined);
+  assert.equal(parseWebSetup(android, 'ios'), undefined);
+  assert.equal(parseWebSetup(ios.replace('com.mcpemails.staging:', 'mcpemails:'), 'ios'), undefined);
+  assert.equal(parseWebSetup(android.replace('?', '#'), 'android'), undefined);
 });
 
 test('preview, automatic test sessions, production and logout are ineligible', () => {
