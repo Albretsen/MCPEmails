@@ -26,6 +26,7 @@ import { languageTag } from '@/i18n/locale-policy.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL, splitOnListingUrl } from '@/lib/connect/chatgpt.mjs';
 import { teamFooter } from '@/lib/personas/team-footer.mjs';
 import { StoreLinks } from './StoreLinks';
+import { PhoneAlertExample } from './PhoneAlertExample';
 import { invoiceFooter } from '@/lib/invoices/landing.mjs';
 import { footerProviders, footerGuides } from '@/lib/connect/footer-providers.mjs';
 import { isKey } from '@/lib/keyboard.mjs';
@@ -539,6 +540,7 @@ export function WhatIs() {
 
 /* ============== FEATURES ============== */
 export function Features() {
+  const locale = useLocale();
   const t = useTranslations('home');
   const tags = ['Scope', 'Storage', 'Sending', 'Providers', 'Access', 'Security'];
   return (
@@ -550,7 +552,7 @@ export function Features() {
           <p className="sub">{t('features.sub')}</p>
         </div>
         <ol className="principle-list">
-          {tags.map((_, i) => (
+          {tags.map((tag, i) => (
             <li className="principle" key={i}>
               <div className="p-num">
                 <span className="n">{String(i + 1).padStart(2, '0')}</span>
@@ -559,6 +561,7 @@ export function Features() {
               <div className="p-body">
                 <h3>{t(`features.items.${i}.h`)}</h3>
                 <p>{t.rich(`features.items.${i}.p`, RICH)}</p>
+                {tag === 'Sending' && <PhoneAlertExample locale={locale} />}
               </div>
             </li>
           ))}

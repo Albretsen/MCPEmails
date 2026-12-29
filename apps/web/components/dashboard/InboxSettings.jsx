@@ -28,6 +28,7 @@
 import { choiceFor } from '../../src/lib/approvals/sending-rule.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
+import { DashboardPhone } from './DashboardPhone';
 import { useAirDashboard } from '@/components/DashboardDesign';
 import { Icon, Badge, Btn, ProviderLogo } from '../Primitives';
 import { lastErrorForDisplay } from '@/lib/inboxes/health';
@@ -230,6 +231,8 @@ function ReviewSection({ inbox, onSaveSignature, canManageInbox, canManageReview
           </Btn>
         </div>
       )}
+      {canEdit && !dirty && !saving && !inbox.parked && inbox.status === 'active' &&
+        HOLDING_REVIEW_MODES.includes(stored) && <DashboardPhone placement="approval-setting" />}
     </div>
   );
 }

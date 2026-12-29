@@ -20,6 +20,7 @@ import { stampAcquisitionSegment } from '@/lib/segment/record-segment';
 import { deviceClassFromHeaders } from '@/lib/acquisition-device.mjs';
 import { shouldStampDeviceOnDashboard, stampAcquisitionDevice } from '@/lib/acquisition-device-stamp';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
+import { storesReach } from '@/lib/store-links.mjs';
 import { dashboardPriceCurrency, pricesInEur } from '@/lib/stripe/dashboard-currency';
 import { stampAcquisitionCountry } from '@/lib/acquisition-country-stamp';
 import { stampArabicGuideBrowserLanguage } from '@/lib/acquisition-browser-language';
@@ -1469,6 +1470,7 @@ export default async function DashboardPage({ params, searchParams }) {
       invoiceSetup={await Promise.race([invoiceHint, false])}
       airDashboard={design.air}
       calendarPanel={initialRoute === 'calendars' && ['review', 'configure', 'status'].some(key => Object.hasOwn(chatQuery, key)) ? <Calendars searchParams={searchParams} /> : null}
+      storesAvailable={storesReach(countryFromHeaders(await headers()))}
       taskView={taskView}
       repairId={taskView && initialRoute === 'inboxes' ? queryOne('repair') : null}
       initialRoute={taskView && initialRoute === 'overview' ? 'approvals' : initialRoute}

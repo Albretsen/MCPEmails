@@ -603,8 +603,8 @@
         "mode": {
           "off": "Sender uten å spørre.",
           "chat": "Viser e-posten i chatten og venter på ditt ja.",
-          "inline": "Venter på godkjenning på mcpemails.com. Et kort i chatten viser e-posten.",
-          "dashboard": "Venter på godkjenning på mcpemails.com. Ikke noe kort i chatten."
+          "inline": "Venter på godkjenning i MCPEmails. E-posten vises på et kort i chatter som støtter det.",
+          "dashboard": "Venter på godkjenning i MCPEmails. Ingen kort i chatten."
         }
       },
       "compatSupported": "Støttet",
@@ -1696,7 +1696,7 @@
       "rule_chat": "Bekreft i chatten",
       "rule_off": "Send automatisk",
       "card": "Vis godkjenningskort i chatten",
-      "ruleHint_dashboard": "Godkjenn i kontrollpanelet når du er innlogget. Kort vises i støttede chatter.",
+      "ruleHint_dashboard": "Logg inn i MCPEmails for å godkjenne. Du kan velge å vise et kort i chatter som støtter det.",
       "ruleHint_chat": "Assistenten ber om et ja i chatten. Dette krever ingen innlogget godkjenning.",
       "ruleHint_off": "Ingen fast bekreftelse. Arbeidsområdets regler og sikkerhetssperrer gjelder fortsatt.",
       "inactive": "Lagret, men chatbekreftelse er inaktiv nå.",
@@ -1705,10 +1705,10 @@
       "offHint": "Assistenten sender uten å spørre. Riktig valg for en innboks du bruker til mindre viktig e-post.",
       "chat": "Spør i chatten først",
       "chatHint": "Før sending viser assistenten deg e-posten, i utkastkortet når AI-appen din viser det, og ber deg si ja i chatten. Dette hindrer en velmenende assistent i å sende for tidlig; det er ikke en godkjenning med innlogging som de to valgene under.",
-      "inline": "Godkjenn på mcpemails.com, med et kort i chatten",
-      "inlineHint": "Et kort i AI-samtalen viser nøyaktig hva som blir sendt. Du kan avvise det der. Å godkjenne åpner mcpemails.com, der du må være logget inn.",
-      "dashboard": "Godkjenn bare på mcpemails.com",
-      "dashboardHint": "Ingen kort i samtalen. Assistenten får beskjed om at utsendingen venter, og du bestemmer her.",
+      "inline": "Godkjenn i MCPEmails med et kort i chatten",
+      "inlineHint": "I chatter som støtter kort, kan du lese og avvise e-posten på kortet. For å godkjenne åpner du MCPEmails i nettleseren fra kortet. Du må være innlogget.",
+      "dashboard": "Godkjenn i MCPEmails",
+      "dashboardHint": "Logg inn i MCPEmails for å godkjenne. Assistenten får beskjed om at e-posten venter. Det vises ikke noe kort i chatten.",
       "guarantee": "Bare eieren av postboksen kan godkjenne personlig e-post. En eier eller administrator i arbeidsområdet godkjenner bedriftens e-post.",
       "ownerAdminOnly": "Bare eiere og administratorer i arbeidsområdet kan endre gjennomgangsinnstillingen.",
       "providerPause": "Sending er satt på pause til {time} etter at leverandøren avviste flere meldinger. Sjekk sendetempoet og leverandørens regler før du fortsetter.",

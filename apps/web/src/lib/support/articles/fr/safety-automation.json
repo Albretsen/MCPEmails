@@ -82,7 +82,6 @@
       "summary": "L’application gratuite MCPEmails pour iPhone et Android permet de vérifier, modifier, approuver ou rejeter les envois retenus.",
       "keywords": "téléphone application iphone android ios approuver rejeter modifier envoi retenu notification push app store google play",
       "steps": [
-        "Installez MCPEmails depuis l’App Store ou Google Play. Les liens se trouvent en bas de chaque page de mcpemails.com.",
         "Connectez-vous avec votre compte MCPEmails.",
         "Ouvrez un envoi retenu pour le lire. Modifiez-le au besoin, puis approuvez-le ou rejetez-le.",
         "Sélectionnez plusieurs envois retenus pour en décider ensemble.",

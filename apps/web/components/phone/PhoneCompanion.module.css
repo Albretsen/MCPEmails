@@ -1,0 +1,65 @@
+.inline, .tip {
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: start;
+  color: var(--body, var(--fg-2));
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.tip {
+  margin-block: 10px;
+  padding: 3px 6px 3px 14px;
+  border: 1px solid var(--border-1);
+  border-radius: 12px;
+  background: var(--bg-surface);
+}
+.row, .trigger, .dismiss, .stores {
+  display: flex;
+  align-items: center;
+}
+.row { justify-content: space-between; gap: 8px; }
+.row button, .stores .codes {
+  background: none;
+  color: inherit;
+  border: 0;
+  padding: 0;
+  min-height: 38px;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.row .trigger, .stores a {
+  color: var(--blue, var(--air-blue, var(--brand)));
+  font-weight: 500;
+  gap: 5px;
+}
+.tip .trigger { color: var(--fg-1); gap: 9px; }
+.row svg { flex: none; }
+.tip .trigger svg:first-child { color: var(--blue, var(--air-blue, var(--brand))); }
+.trigger[aria-expanded="true"] svg:last-child { transform: rotate(90deg); }
+.dismiss { flex: none; justify-content: center; width: 38px; border-radius: 50%; }
+.dismiss:hover { background: var(--bg-sunken); }
+.body { max-width: 58ch; padding-block: 2px 8px; }
+.tip .body { padding-inline-end: 8px; }
+.stores { align-items: flex-start; flex-wrap: wrap; column-gap: 18px; row-gap: 4px; margin-top: 4px; }
+.stores a {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  max-width: 100%;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.stores img { max-width: 100%; height: auto; }
+.stores .codes, .trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
+.row button:focus-visible, .stores :focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+@media (pointer: coarse) {
+  .row button, .stores .codes, .stores a { min-height: 44px; }
+  .dismiss { width: 44px; }
+}

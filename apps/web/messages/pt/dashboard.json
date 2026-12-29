@@ -603,8 +603,8 @@
         "mode": {
           "off": "Envia sem perguntar.",
           "chat": "Mostra o e-mail no chat e espera seu sim.",
-          "inline": "Aguarda aprovação no mcpemails.com. Um cartão no chat mostra o e-mail.",
-          "dashboard": "Aguarda aprovação no mcpemails.com. Sem cartão no chat."
+          "inline": "Aguarda aprovação no MCPEmails. Os chats compatíveis mostram o e-mail em um cartão.",
+          "dashboard": "Aguarda aprovação no MCPEmails. Sem cartão no chat."
         }
       },
       "compatSupported": "Compatível",
@@ -1696,7 +1696,7 @@
       "rule_chat": "Confirmar no chat",
       "rule_off": "Enviar automaticamente",
       "card": "Mostrar cartão de revisão no chat",
-      "ruleHint_dashboard": "Entre no painel para aprovar. Os cartões aparecem em chats compatíveis.",
+      "ruleHint_dashboard": "Entre no MCPEmails para aprovar. Você pode exibir um cartão nos chats compatíveis.",
       "ruleHint_chat": "O assistente pede um sim no chat. Não exige aprovação com login.",
       "ruleHint_off": "Sem confirmação de rotina. As regras do espaço e os bloqueios de segurança continuam válidos.",
       "inactive": "Salvo, mas a confirmação no chat está inativa.",
@@ -1705,10 +1705,10 @@
       "offHint": "O assistente envia sem perguntar. A escolha certa para uma caixa de entrada que você usa para e-mails de baixo risco.",
       "chat": "Perguntar no chat primeiro",
       "chatHint": "Antes de enviar, o assistente mostra o e-mail, no cartão de rascunho quando o seu app de IA exibe um, e pede que você diga sim no chat. Isso evita que um assistente bem-intencionado envie cedo demais; não é uma aprovação com login como as duas opções abaixo.",
-      "inline": "Aprovar no mcpemails.com, com um cartão no chat",
-      "inlineHint": "Um cartão na conversa com a IA mostra exatamente o que será enviado. Você pode rejeitar ali; aprovar abre o mcpemails.com, onde você precisa estar com login feito.",
-      "dashboard": "Aprovar só no mcpemails.com",
-      "dashboardHint": "Nenhum cartão na conversa. O assistente é avisado de que o envio está aguardando, e você decide aqui.",
+      "inline": "Aprovar no MCPEmails com um cartão no chat",
+      "inlineHint": "Nos chats compatíveis, você pode revisar e rejeitar o e-mail no cartão. Para aprovar, o cartão abre o MCPEmails no navegador. É preciso estar conectado.",
+      "dashboard": "Aprovar no MCPEmails",
+      "dashboardHint": "Entre no MCPEmails para aprovar. O assistente sabe que o e-mail está aguardando aprovação. Nenhum cartão aparece no chat.",
       "guarantee": "Só o proprietário da caixa pode aprovar e-mails pessoais. Um proprietário ou administrador do espaço de trabalho aprova e-mails da empresa.",
       "ownerAdminOnly": "Só proprietários e admins do espaço de trabalho podem alterar a configuração de revisão.",
       "providerPause": "Envio pausado até {time} após várias recusas do provedor. Confira a frequência de envio e as regras do provedor antes de retomar.",

@@ -79,6 +79,7 @@ async function renderDashboard(t, { initialRoute = 'inboxes', inbox = baseInbox,
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       airDashboard,
+      storesAvailable: true,
       initialRoute,
       user: { displayName: 'Ada', email: 'ada@acme.com', initials: 'A', id: 'u-0001' },
       workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: userRole === 'owner', chatConfirmEnabled },
@@ -169,7 +170,9 @@ test('the review choice saves on its own, with only the review fields', async (t
   const option = panel.querySelector('input[name="send-review-mode"][value="dashboard"]');
   await flush(() => option.click());
   assert.ok(panel.textContent.includes(S.unsaved));
+  assert.equal(panel.querySelectorAll('[data-phone-companion]').length, 0);
   await flush(() => button(panel, S.saveReview).click());
+  await waitFor(() => panel.querySelector('[data-phone-companion="approval-setting"]'), { message: 'phone help after save' });
 
   const patch = await waitFor(() => requests.find((r) => r.method === 'PATCH'), { message: 'PATCH sent' });
   assert.deepEqual(patch.body, { send_review_mode: 'dashboard', send_approval_required: true });

@@ -82,7 +82,6 @@
       "summary": "The free MCPEmails app for iPhone and Android lets you review, edit, approve or reject held sends.",
       "keywords": "phone app iphone android mobile ios approve reject edit held send push notification app store google play",
       "steps": [
-        "Install MCPEmails from the App Store or Google Play. The links are at the foot of every page on mcpemails.com.",
         "Sign in with your MCPEmails account.",
         "Open a held send to read it. Edit it if you need to, then approve or reject it.",
         "Select several held sends to decide them together.",
