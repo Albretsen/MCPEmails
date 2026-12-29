@@ -66,7 +66,9 @@ export function useSetupContinuation({ surface, assistant, enabled, setupStatus,
 
   return {
     eligible,
-    webActions: { onInputCapture: begin, onClickCapture: begin, onCopyCapture: begin },
+    // Input bubbles after the field receives its edit. Updating the parent
+    // in capture can reset a controlled input before React handles the first key.
+    webActions: { onInput: begin, onClickCapture: begin, onCopyCapture: begin },
     control: <ContinueInApp step={inboxStep ? 'inbox' : 'assistant'} assistant={assistant}
       userId={userId} workspaceId={workspaceId} onReturn={returned} />,
   };

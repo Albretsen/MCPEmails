@@ -108,6 +108,7 @@ test('new setup leaves the web address field first and stops offering a switch a
   assert.equal(q(option).closest('form') === null, true);
   assert.ok(q(field).compareDocumentPosition(q(option)) & Node.DOCUMENT_POSITION_FOLLOWING);
   await type(q(field), 'a');
+  assert.equal(q(field).value, 'a');
   assert.equal(count(), 0);
   await type(q(field), '');
   assert.equal(count(), 0);
@@ -320,6 +321,7 @@ test('dashboard connect binds the active account and workspace, limits roles and
   await update({ userRole: 'admin' });
   assert.equal(count(), 1);
   await type(q('#cm-start-email'), 'a');
+  assert.equal(q('#cm-start-email').value, 'a');
   await type(q('#cm-start-email'), '');
   assert.equal(count(), 0);
 });
