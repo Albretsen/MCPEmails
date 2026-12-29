@@ -8,12 +8,16 @@ type MailAction = {
 
 /** What the card says when it is over. `failed` stays until somebody dismisses it. */
 export type Ended = MailAction & { message: string; title?: string; failed?: boolean; open?: () => void;
+  /** Only a confirmed send keeps the draft's floating confirmation. */
+  sent?: boolean;
   /** Whoever tries the same thing again has seen that it failed: a newer card about it takes the place of this one. */
   about?: string;
   /** Somebody has read it and put it away, without opening anything. */
   closed?: () => void };
 
 export type Offer = MailAction & {
+  /** One draft, sent directly rather than submitted for approval. */
+  draftSend?: boolean;
   /** True only when commit will restore the row without dispatching. */
   blocked?: Promise<boolean>;
   /** The email this is about. */
@@ -35,6 +39,8 @@ export type Offer = MailAction & {
 
 export type Card = MailAction & {
   id: number; title?: string; message: string;
+  /** The same undo window on the original card and its read-only copy. */
+  draftSend?: { startedAt: number; duration: number };
   /** `open` is the only one with an Undo. */
   phase: 'open' | 'working' | 'done' | 'failed';
   open?: () => void;
@@ -46,7 +52,7 @@ export function titleAndReason(message: string): [title: string, reason?: string
   return title ? [title, reason] : [message.replace(/(?<!\.)\.$|。$/u, '')];
 }
 
-type ReceiptStatus = Pick<Card, 'message' | 'phase'>;
+type ReceiptStatus = Pick<Card, 'message' | 'phase' | 'draftSend'>;
 type Entry = Card & Pick<Ended, 'closed'> & { status?: ReceiptStatus; offer: Offer; quiet: boolean; held: boolean; due: boolean; timer?: unknown;
   /** It has been on screen. */
   seen?: boolean;
@@ -93,7 +99,8 @@ export function createUndo(clock = realTime) {
     const same = shown && next && shown.id === next.id && shown.message === next.message && shown.phase === next.phase &&
       shown.title === next.title && shown.open === next.open && shown.receipt === next.receipt;
     if (!same) shown = next && { id: next.id, title: next.title, message: next.message, phase: next.phase, open: next.open,
-      ...(next.receipt && { receipt: next.receipt }), ...(next.scope && { scope: next.scope }) };
+      ...(next.receipt && { receipt: next.receipt }), ...(next.scope && { scope: next.scope }),
+      ...(next.draftSend && { draftSend: next.draftSend }) };
     listeners.forEach(notify => notify());
   }
   const find = (id: number) => entries.find(entry => entry.id === id);
@@ -143,6 +150,7 @@ export function createUndo(clock = realTime) {
       if (!entries.includes(entry)) return;
       if (!ended || (entry.quiet && !ended.failed)) return drop(entry);
       Object.assign(entry, { message: ended.message, title: ended.title ?? entry.title, open: ended.open, closed: ended.closed,
+        draftSend: ended.sent && !ended.failed ? entry.draftSend : undefined,
         receipt: ended.failed ? undefined : ended.receipt ?? entry.receipt,
         phase: ended.failed ? 'failed' : 'done', quiet: false });
       if (ended.failed) stay(entry); else leaveSoon(entry);
@@ -168,8 +176,10 @@ export function createUndo(clock = realTime) {
       const entry: Entry = { id: ++count, title: offer.title, message: offer.message, receipt: offer.receipt, scope: offer.scope, phase: 'open', offer, quiet: false, held: false, due: false };
       entries = [...entries, entry];
       const rest = left(entry);
+      const duration = Math.min(Math.max(slow, times.open), rest);
+      if (offer.draftSend) entry.draftSend = { startedAt: now(), duration };
       if (rest <= 0) commit(entry);
-      else entry.timer = clock.set(() => expire(entry), Math.min(Math.max(slow, times.open), rest));
+      else entry.timer = clock.set(() => expire(entry), duration);
       // On a known failure, there is no reason to wait out Undo to give the mail back.
       void offer.blocked?.then(blocked => {
         if (blocked && entries.includes(entry) && entry.phase === 'open') expire(entry);
@@ -247,7 +257,7 @@ export function createUndo(clock = realTime) {
       const entry = find(id);
       if (!entry || entry.scope !== owner || (scope && owner && scope !== owner)) return;
       if (entry.status?.phase !== entry.phase || entry.status.message !== entry.message) {
-        entry.status = { phase: entry.phase, message: entry.message };
+        entry.status = { phase: entry.phase, message: entry.message, ...(entry.draftSend && { draftSend: entry.draftSend }) };
       }
       return entry.status;
     },

@@ -1,5 +1,9 @@
 // nb, es, fr, zh, de, pt, ja, it, ko
 export default {
+  "Sending to {name}": ["Sender til {name}","Enviando a {name}","Envoi à {name}","正在发送给{name}","Wird an {name} gesendet","Enviando para {name}","{name}に送信中","Invio a {name}","{name} 님에게 보내는 중"],
+  "Sent to {name}": ["Sendt til {name}","Enviado a {name}","Envoyé à {name}","已发送给{name}","An {name} gesendet","Enviado para {name}","{name}に送信しました","Inviata a {name}","{name} 님에게 보냄"],
+  "Asking for approval…": ["Ber om godkjenning…","Solicitando aprobación…","Demande d’approbation…","正在请求审批…","Freigabe wird angefragt…","Solicitando aprovação…","承認を依頼中…","Invio della richiesta…","승인 요청 중…"],
+  "Preparing {count} emails…": ["Klargjør {count} e-poster…","Preparando {count} correos…","Préparation de {count} e-mails…","正在准备 {count} 封邮件…","{count} E-Mails werden vorbereitet…","Preparando {count} e-mails…","{count}件のメールを準備中…","Preparazione di {count} email…","이메일 {count}개 준비 중…"],
   "Discarded": ["Forkastet","Descartado","Supprimé","已舍弃","Verworfen","Descartado","破棄しました","Eliminata","삭제함"],
   "{count} discarded": ["{count} forkastet","Descartados: {count}","Supprimés : {count}","已舍弃 {count} 封","{count} verworfen","Descartados: {count}","{count}件を破棄しました","Eliminate: {count}","{count}개 삭제함"],
   "Discard {count}": ["Forkast {count}","Descartar ({count})","Supprimer ({count})","舍弃 {count} 封","{count} verwerfen","Descartar ({count})","{count}件を破棄","Elimina ({count})","{count}개 삭제"],

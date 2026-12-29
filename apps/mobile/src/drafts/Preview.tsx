@@ -1,4 +1,4 @@
-import { DarkTheme, DefaultTheme, NavigationContainer, useNavigationContainerRef } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer, StackActions, useNavigationContainerRef } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { useRef, useState } from 'react';
 import { UnsavedProvider } from '../approval/unsaved';
@@ -46,7 +46,10 @@ export function DraftsPreview({ scenario, exit }: { scenario: DraftScenario; exi
   const theme = air.dark ? DarkTheme : DefaultTheme;
   const empty = (name: keyof TabRoutes) => <TabPane><Page>{header(name)}</Page></TabPane>;
   // Typed text is still there when the link is opened again, as after a lock.
-  return <UnsavedProvider value={kept}><DraftsStore store={store} outbox={outbox} verifyDecisions={false} asked={() => {}} open={ref => pages.navigate('Draft', ref)}>
+  return <UnsavedProvider value={kept}><DraftsStore store={store} outbox={outbox} verifyDecisions={false} asked={() => {}} open={ref => {
+    if (pages.getCurrentRoute()?.name === 'Receipt') pages.dispatch(StackActions.replace('Draft', ref));
+    else pages.navigate('Draft', ref);
+  }}>
     <NavigationContainer ref={pages} initialState={{ routes: [{ name: 'Tabs', state: { index: 1, routes:
       [{ name: 'Attention' }, { name: 'Drafts' }, { name: 'Automations' }, { name: 'Activity' }] } }] }}
       theme={{ ...theme, colors: { ...theme.colors, background: air.page, card: air.page, primary: air.blue } }}>

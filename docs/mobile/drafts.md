@@ -50,8 +50,9 @@ Rows look and move as in [Attention](attention.md) (`MailRow`, `RowActions`, `Ta
 
 Nobody waits for the mailbox. `src/drafts/outbox.ts` does the same for the page, a swipe, the menu and a choice of several:
 
-- **At the tap** the page closes, the draft leaves the list, and the [card at the bottom](wording.md#where-the-app-speaks) says Sending… or Discarded, with Undo. Text that isn't saved yet is saved meanwhile. Only when the time for Undo is over does the mailbox hear of the send or the discard. Undo puts the draft back in its place, with everything that was typed.
-- **Then** the card says Sent, or that somebody was asked to approve it. After a discard it just leaves.
+- **At the tap** the page closes and the draft leaves the list. The [card at the bottom](wording.md#where-the-app-speaks) offers Undo while any edits are saved. The mailbox hears of the send or discard only once Undo ends. Undo restores the draft and edits. If you sent from the editor, Undo also reopens it.
+- **Sending one draft directly** shows a floating paper plane with “Sending…” or “Sending to Maya” when the only recipient has an explicit name. The ring shows the remaining time to undo. Tap the confirmation to read the message in Details. The same confirmation stays at the bottom there, with the original deadline.
+- **After Undo ends** the message still says Sending until the mailbox confirms the send. The confirmation then shrinks to a checkmark and “Sent” or “Sent to Maya”. A request for approval has its own wording. The Discarded card simply leaves.
 - **When it didn't work** the draft is back in the list and its row says so. The card says why, stays until it is closed, and opens the draft. Drafts that failed for the same reason share one card. It goes by itself once each of its drafts was opened or tried again: by then “Not sent” may no longer be true.
 - **In order.** Several sends from one mailbox go one after the other, in the order of the taps.
 - **Without a connection, or behind the app lock,** what certainly never left the phone is tried again for 10 minutes. Then the draft comes back as not sent. When the connection was missing, the card and the page say so, also when the app was left after that and when it was the text that couldn't be saved first.

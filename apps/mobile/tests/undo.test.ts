@@ -51,6 +51,25 @@ test('nothing reaches the server while it can be undone, and then exactly once',
   assert.equal(queue.busy(), false);
 });
 
+test('the draft ring follows the actual undo window across views, accessibility settings and holds', async () => {
+  const { clock, queue } = setup();
+  clock.pass(123);
+  queue.setReading(20000);
+  const id = queue.offer({ draftSend: true, scope: 'studio', message: 'Sending…', undo() {}, commit: async () => ({ message: 'Sent', sent: true }) });
+  const window = queue.get()!.draftSend;
+  assert.deepEqual(window, { startedAt: 123, duration: 20000 });
+  assert.equal(queue.receiptStatus(id, 'other'), undefined);
+  clock.pass(19999);
+  assert.equal(queue.receiptStatus(id, 'studio')?.draftSend, window);
+  queue.hold(id, true);
+  clock.pass(100);
+  assert.equal(queue.get()!.phase, 'open');
+  queue.hold(id, false);
+  assert.equal(queue.get()!.phase, 'working');
+  await settle();
+  assert.deepEqual(queue.receiptStatus(id, 'studio'), { phase: 'done', message: 'Sent', draftSend: window });
+});
+
 test('undo puts it back and the server never hears of it', async () => {
   const { clock, queue, calls, offer } = setup();
   const id = offer('a');
