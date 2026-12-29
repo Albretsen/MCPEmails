@@ -44,6 +44,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 export const ENTRIES = [
   {
     date: '2026-12-29',
+    kind: 'improved',
+    title: 'One QR code for iPhone and Android',
+    body: 'Scan the code on your computer to open MCPEmails in the right store for your phone. If your browser hides your device type, you can choose either store.',
+  },
+  {
+    date: '2026-12-29',
     kind: 'added',
     title: 'Phone approval tips in the dashboard',
     body: 'Your review settings now show how to get approval alerts on your phone. After you save an automation, you can also see how to check runs and pause rules from the app.',

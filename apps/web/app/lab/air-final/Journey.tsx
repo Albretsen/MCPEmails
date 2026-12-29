@@ -1,7 +1,5 @@
 import Image from 'next/image';
-import { headers } from 'next/headers';
-import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, storesReach } from '@/lib/store-links.mjs';
+import { StoreLinks } from '../../../components/marketing/StoreLinks';
 import { copy } from './copy';
 import { ReviewCarousel } from './ReviewCarousel';
 import { routing } from '@/i18n/routing';
@@ -52,9 +50,7 @@ export function Answers() {
   </section>;
 }
 
-export async function Landing() {
-  const stores = storesReach(countryFromHeaders(await headers()));
-  const shown = (url: string) => stores || (url !== APP_STORE_URL && url !== GOOGLE_PLAY_URL);
+export function Landing() {
   return <>
     <section className={s.landing} style={{backgroundImage:'url('+sky.src+')'}}>
       <h2>What’s waiting <em>in your inbox?</em></h2>
@@ -64,7 +60,8 @@ export async function Landing() {
       <div className={s.directory}>
         {Object.entries(resources).map(([title, links]) => <nav key={title} aria-label={title}>
           <h3>{title}</h3>
-          {links.filter(([url]) => shown(url)).map(([url, label]) => <a href={url} key={url}>{label}</a>)}
+          {links.map(([url, label]) => <a href={url} key={url}>{label}</a>)}
+          {title === 'Product' && <StoreLinks locale="en" />}
         </nav>)}
       </div>
       <div className={s.locale}>
