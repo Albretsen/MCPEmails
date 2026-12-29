@@ -25,8 +25,13 @@ export function prepareFallback(win, platform) {
   // A tap opened this short-lived tab. Closing it preserves even unsaved
   // form state in the browser. A directly opened tab can still use the link.
   document.querySelector('main > a').addEventListener('click', event => {
-    if (history.length !== 1) return;
+    if (!link) return;
     event.preventDefault();
+    // Embedded browsers may ignore target="_blank" and reuse the setup tab.
+    if (history.length > 1) {
+      history.back();
+      return;
+    }
     const fallback = event.currentTarget.href;
     win.close();
     win.setTimeout(() => location.replace(fallback), 300);

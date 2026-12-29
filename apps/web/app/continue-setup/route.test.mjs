@@ -72,11 +72,27 @@ test('fallback clears the fragment and opens nothing unless the user chooses a l
     assert.equal(document.querySelector('details a').getAttribute('href'), setupSchemeLink(platform, link));
     const back = document.querySelector('main > a');
     assert.equal(back.href, 'https://staging.mcpemails.com/dashboard');
-    back.click();
-    assert.equal(closed.mock.callCount(), 1);
+    if (platform !== 'desktop') {
+      back.click();
+      assert.equal(closed.mock.callCount(), 1);
+    }
   }
   for (const invalid of [link + '#', link + '&next=evil', link.replace('#', '?'), link.replace('inbox', 'approve'),
     link.replace(setupOrigin, 'https://other.example'), link.slice(0, -1), link + '\n']) {
     assert.equal(setupSchemeLink('ios', invalid), null);
   }
+});
+
+test('a browser reusing the setup tab goes back instead of reopening the dashboard', async t => {
+  staging(t);
+  const link = await setupLink('android', { step: 'inbox', userId: 'viewer', workspaceId: 'work' });
+  const html = await GET(new Request(link)).text();
+  const { window } = new JSDOM(html, { url: setupOrigin });
+  window.history.pushState(null, '', link);
+  const back = t.mock.method(window.history, 'back', () => {});
+  const close = t.mock.method(window, 'close', () => {});
+  prepareFallback(window, 'android');
+  window.document.querySelector('main > a').click();
+  assert.equal(back.mock.callCount(), 1);
+  assert.equal(close.mock.callCount(), 0);
 });
