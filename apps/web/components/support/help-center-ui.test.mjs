@@ -248,3 +248,21 @@ test('the public variant localises marketing links', async (t) => {
   assert.equal(hrefs.join(' '), '/dashboard/inboxes #article-fix-one /nb/connect/gmail');
   assert.equal(view.container.querySelector('h1').textContent, en.hero.title);
 });
+
+const { APP_STORE_URL, GOOGLE_PLAY_URL } = await import('../../src/lib/store-links.mjs');
+const { default: safety } = await import('../../src/lib/support/articles/en/safety-automation.json', { with: { type: 'json' } });
+const { normalizeArticle } = await import('../../src/lib/support/articles.mjs');
+
+for (const variant of ['page', 'app']) {
+  test(variant + ': the phone approvals article offers both stores directly on desktop', async (t) => {
+    setHash('#article-approve-on-your-phone');
+    const view = await render(t, { variant, categories: [{ ...safety, articles: safety.articles.map(normalizeArticle) }] });
+    const article = details(view, 'approve-on-your-phone');
+    await waitFor(() => article.open);
+    assert.equal(article.textContent.includes('foot of every page'), false);
+    for (const url of [APP_STORE_URL, GOOGLE_PLAY_URL]) {
+      assert.equal(article.querySelectorAll(`a[href="${url}"]`).length, 1);
+      assert.equal(view.container.querySelectorAll(`a[href="${url}"]`).length, 1);
+    }
+  });
+}

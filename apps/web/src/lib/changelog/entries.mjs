@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2026-12-29',
+    kind: 'added',
+    title: 'Phone approval tips in the dashboard',
+    body: 'Your review settings now show how to get approval alerts on your phone. After you save an automation, you can also see how to check runs and pause rules from the app.',
+  },
+  {
     date: '2026-12-28',
     kind: 'fixed',
     title: 'Pasting mailbox authorization codes',

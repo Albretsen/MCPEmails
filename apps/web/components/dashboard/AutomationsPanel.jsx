@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
+import { DashboardPhone } from './DashboardPhone';
 import { intlLocale, joinList } from '@/i18n/intl-locale.mjs';
 import { APPROVAL_LIST_LIMIT, waitingForRule } from '@/lib/approvals/waiting';
 import { Badge, Btn, Icon } from '../Primitives';
@@ -247,6 +248,7 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
     : '';
   const [formRule, setFormRule] = useState(null); // { mode: 'create' | 'edit', rule }
   const [runsRule, setRunsRule] = useState(null);
+  const [savedRuleId, setSavedRuleId] = useState(null);
   const [deleteRule, setDeleteRule] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [approvalHelpOpen, setApprovalHelpOpen] = useState(false);
@@ -457,6 +459,8 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
             )}
           </div>
         </div> : null}
+        {canManage && !error && savedRuleId && rules.some(rule => rule.id === savedRuleId) &&
+          <DashboardPhone placement="automation" />}
       </StableBlock>
 
       {!loading ? (
@@ -478,8 +482,9 @@ export function AutomationsPanel({ userRole, inboxes = [], keys = [], pendingApp
           inboxes={inboxes}
           keys={keys}
           onClose={() => setFormRule(null)}
-          onSaved={async (message) => {
+          onSaved={async (message, savedId) => {
             setFormRule(null);
+            setSavedRuleId(savedId);
             toast({ message, variant: 'success' });
             await Promise.all([reload(), loadNoApproval()]);
           }}
@@ -933,7 +938,7 @@ function RuleFormModal({ mode, rule, duplicate, inboxes, keys, noApprovalOvervie
           ? t('automations.health.causeScopeDenied')
           : (payload.error || t('automations.errorGeneric')));
       }
-      await onSaved(mode === 'create' ? t('automations.toastCreated') : t('automations.toastUpdated'));
+      await onSaved(mode === 'create' ? t('automations.toastCreated') : t('automations.toastUpdated'), payload.automation?.id);
     } catch (submitError) {
       setError(submitError instanceof Error && submitError.message ? submitError.message : t('automations.errorGeneric'));
       setSubmitting(false);

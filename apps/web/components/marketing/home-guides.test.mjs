@@ -11,7 +11,7 @@
 
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { JSDOM } from 'jsdom';
 
@@ -32,7 +32,7 @@ globalThis.self ??= globalThis;
 
 const { NextIntlClientProvider } = await import('next-intl');
 const { renderToStaticMarkup } = await import('react-dom/server');
-const { WhatIs, HeroTextBlock, Pricing, Faq } = await import('./Sections.jsx');
+const { WhatIs, Features, HeroTextBlock, Pricing, Faq } = await import('./Sections.jsx');
 
 const LOCALES = ['en', 'nb', 'es', 'fr', 'zh', 'de', 'ja', 'pt', 'ko', 'it'];
 const { FREE_ACTION_ALLOWANCE, FREE_ACTION_GRACE_DAYS } = await import('../../src/lib/stripe/plans.ts');
@@ -93,3 +93,44 @@ for (const locale of LOCALES) {
     assert.ok(page.querySelector('figcaption')?.textContent.trim());
   });
 }
+
+const { Permissions } = await import('../../app/lab/air-final/Mail.tsx');
+const { StoresProvider } = await import('./StoreLinks.jsx');
+const { routing } = await import('../../src/i18n/routing.ts');
+const { phoneAlert } = await import('./phone-alert-copy.ts');
+// The native workspace is present on staging only. Check parity there as well.
+const noticeFile = new URL('../../../mobile/src/i18n/notices.ts', import.meta.url);
+const notices = existsSync(noticeFile) ? (await import(noticeFile.href)).default : null;
+
+function renderPermissions(Section, locale, stores) {
+  const html = renderToStaticMarkup(
+    createElement(NextIntlClientProvider, { locale, messages: { home: homeFor(locale) }, timeZone: 'UTC' },
+      createElement(StoresProvider, { value: stores }, createElement(Section))),
+  );
+  return new JSDOM(html).window.document;
+}
+
+test('the sending section shows the actual phone alert in every language, with stores behind a disclosure', () => {
+  for (const locale of LOCALES) {
+    const doc = renderPermissions(Features, locale, true);
+    const item = doc.querySelector('#features li:nth-child(3)');
+    const sample = item.querySelector('figure');
+    assert.ok(sample.querySelector('figcaption').textContent.includes('MCPEmails'), locale);
+    const [label, message] = phoneAlert[locale];
+    assert.ok(sample.querySelector('figcaption').textContent.includes(label), locale);
+    assert.ok(sample.textContent.includes(message), locale);
+    if (notices) assert.equal(message, notices['An approval is ready for review.'][routing.locales.indexOf(locale)], locale);
+    assert.equal(item.querySelector('[data-phone-companion="home"] button')?.getAttribute('aria-expanded'), 'false', locale);
+    assert.equal(item.querySelectorAll('[data-phone-companion] a').length, 0, locale);
+  }
+});
+
+test('both home variants omit the entire example where stores are unavailable', () => {
+  for (const section of [Features, Permissions]) {
+    for (const available of [false, true]) {
+      const doc = renderPermissions(section, 'en', available);
+      assert.equal(doc.body.textContent.includes('A request is waiting for your decision.'), available);
+      assert.equal(doc.querySelectorAll('[data-phone-companion="home"]').length, Number(available));
+    }
+  }
+});

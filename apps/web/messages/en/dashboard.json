@@ -603,8 +603,8 @@
         "mode": {
           "off": "Sends without asking.",
           "chat": "Shows you the email in the chat and waits for your yes.",
-          "inline": "Waits for approval on mcpemails.com. A card in the chat shows the email.",
-          "dashboard": "Waits for approval on mcpemails.com. No card in the chat."
+          "inline": "Waits for approval in MCPEmails. Supported chats show the email in a card.",
+          "dashboard": "Waits for approval in MCPEmails. No card in the chat."
         }
       },
       "compatSupported": "Supported",
@@ -1684,7 +1684,7 @@
       "rule_chat": "Confirm in chat",
       "rule_off": "Send automatically",
       "card": "Show review card in chat",
-      "ruleHint_dashboard": "Approve in the dashboard while signed in. Cards appear in supported chats.",
+      "ruleHint_dashboard": "Sign in to MCPEmails to approve. A review card is optional in supported chats.",
       "ruleHint_chat": "Your assistant asks for a yes in chat. This does not require signed-in approval.",
       "ruleHint_off": "No routine confirmation. Workspace rules and safety holds still apply.",
       "inactive": "Saved, but chat confirmation is currently inactive.",
@@ -1693,10 +1693,10 @@
       "offHint": "The assistant sends without asking. The right choice for an inbox you use for low-stakes mail.",
       "chat": "Ask in the chat first",
       "chatHint": "Before sending, the assistant shows you the email, in the draft card when your AI app shows one, and asks you to say yes in the chat. This keeps a well-meaning assistant from sending too early; it is not a sign-in approval like the two options below.",
-      "inline": "Approve on mcpemails.com, with a card in the chat",
-      "inlineHint": "A card in the AI conversation shows exactly what will be sent. You can reject it there; approving opens mcpemails.com, where you have to be signed in.",
-      "dashboard": "Approve on mcpemails.com only",
-      "dashboardHint": "No card in the conversation. The assistant is told the send is waiting, and you decide here.",
+      "inline": "Approve in MCPEmails with a card in chat",
+      "inlineHint": "In supported chats, you can review and reject the email on the card. To approve, the card opens MCPEmails in your browser. You must be signed in.",
+      "dashboard": "Approve in MCPEmails",
+      "dashboardHint": "Sign in to MCPEmails to approve. Your assistant knows the email is waiting. No card appears in the chat.",
       "guarantee": "Only the mailbox owner can approve personal mail. A workspace owner or admin approves company mail.",
       "ownerAdminOnly": "Only workspace owners and admins can change the review setting.",
       "providerPause": "Sending is paused until {time} after your provider refused several messages. Check your sending rate and provider policies before resuming.",

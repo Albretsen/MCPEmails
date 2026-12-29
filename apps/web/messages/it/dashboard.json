@@ -603,8 +603,8 @@
         "mode": {
           "off": "Invia senza chiedere.",
           "chat": "Ti mostra l'email nella chat e attende il tuo sì.",
-          "inline": "Attende l'approvazione su mcpemails.com. Una scheda nella chat mostra l'email.",
-          "dashboard": "Attende l'approvazione su mcpemails.com. Nessuna scheda nella chat."
+          "inline": "Attende l’approvazione su MCPEmails. Le chat compatibili mostrano l’email in una scheda.",
+          "dashboard": "Attende l’approvazione su MCPEmails. Nessuna scheda nella chat."
         }
       },
       "compatSupported": "Supportato",
@@ -1684,7 +1684,7 @@
       "rule_chat": "Conferma in chat",
       "rule_off": "Invia automaticamente",
       "card": "Mostra scheda di verifica in chat",
-      "ruleHint_dashboard": "Accedi alla dashboard per approvare. Le schede appaiono nelle chat compatibili.",
+      "ruleHint_dashboard": "Accedi a MCPEmails per approvare. Puoi mostrare una scheda nelle chat compatibili.",
       "ruleHint_chat": "L’assistente chiede un sì in chat. Non occorre approvare dopo l’accesso.",
       "ruleHint_off": "Nessuna conferma di routine. Restano valide le regole dello spazio e le misure di sicurezza.",
       "inactive": "Salvato, ma la conferma in chat è inattiva.",
@@ -1693,10 +1693,10 @@
       "offHint": "L'assistente invia senza chiedere. La scelta giusta per una casella che usi per posta poco importante.",
       "chat": "Chiedi prima nella chat",
       "chatHint": "Prima di inviare, l'assistente ti mostra l'email (nella scheda della bozza, se la tua app AI la visualizza) e ti chiede di dire sì nella chat. Così un assistente in buona fede non invia troppo presto. Non è un'approvazione con accesso, come le due opzioni qui sotto.",
-      "inline": "Approva su mcpemails.com, con una scheda nella chat",
-      "inlineHint": "Una scheda nella conversazione con l'AI mostra esattamente cosa verrà inviato. Lì puoi rifiutare. Per approvare si apre mcpemails.com, dove devi aver effettuato l'accesso.",
-      "dashboard": "Approva solo su mcpemails.com",
-      "dashboardHint": "Nessuna scheda nella conversazione. L'assistente viene avvisato che l'invio è in attesa, e tu decidi qui.",
+      "inline": "Approva su MCPEmails con una scheda nella chat",
+      "inlineHint": "Nelle chat compatibili puoi leggere e rifiutare l’email dalla scheda. Per approvare, la scheda apre MCPEmails nel browser. Devi aver effettuato l’accesso.",
+      "dashboard": "Approva su MCPEmails",
+      "dashboardHint": "Accedi a MCPEmails per approvare. L’assistente sa che l’email è in attesa. Nella chat non appare nessuna scheda.",
       "guarantee": "Solo il proprietario della casella può approvare le email personali. Le email aziendali vengono approvate da un proprietario o amministratore del workspace.",
       "ownerAdminOnly": "Solo i proprietari e gli amministratori del workspace possono cambiare l'impostazione di revisione.",
       "providerPause": "Invio sospeso fino alle {time} dopo diversi rifiuti del provider. Verifica la frequenza di invio e le regole del provider prima di riprendere.",

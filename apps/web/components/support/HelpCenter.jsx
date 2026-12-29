@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Btn } from '../Primitives';
+import { PhoneCompanion } from '../phone/PhoneCompanion';
 import { articleLinkHref, SUPPORT_EMAIL } from '@/lib/support/help-links.mjs';
 import HelpSearch from './HelpSearch';
 import ContactForm from './ContactForm';
@@ -220,6 +221,7 @@ function Article({ article, locale, onLinkClick, feedbackCopy }) {
       </summary>
       <div className="help-article-body">
         {article.body.map((p, i) => <p key={i}>{p}</p>)}
+        {article.id === 'approve-on-your-phone' && <PhoneCompanion placement="help" locale={locale} />}
         {article.steps.length > 0 ? (
           <ol>
             {article.steps.map((s, i) => <li key={i}>{s}</li>)}

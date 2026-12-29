@@ -13,7 +13,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
-import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 
 installDom();
 globalThis.self ??= globalThis.window;
@@ -58,7 +58,7 @@ const aiRule = (overrides = {}) => ({
   ...overrides,
 });
 
-async function render(t, { rules = [aiRule()], keys = [SENDING_KEY, READ_KEY], respond, approvals = [] } = {}) {
+async function render(t, { rules = [aiRule()], keys = [SENDING_KEY, READ_KEY], respond, approvals = [], userId = 'u-0001' } = {}) {
   const calls = [];
   const previousFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
@@ -80,7 +80,8 @@ async function render(t, { rules = [aiRule()], keys = [SENDING_KEY, READ_KEY], r
   const view = await mount(createElement(AppLocaleProvider, null,
     createElement(DashboardApp, {
       initialRoute: 'automations',
-      user: { displayName: 'Ada', email: 'ada@example.com', initials: 'A', id: 'u-0001' },
+      storesAvailable: true,
+      user: { displayName: 'Ada', email: 'ada@example.com', initials: 'A', id: userId },
       workspace: { id: WORKSPACE_ID, slug: 'acme', plan: 'pro', compedScale: null, displayName: 'Acme', isOwner: true, draftEditorEnabled: false, draftEditorHidden: false },
       workspaces: [],
       activeWorkspaceId: WORKSPACE_ID,
@@ -405,4 +406,33 @@ test('an incomplete preview with zero results displays the warning without claim
   await flush();
   assert.ok(dialog.textContent.includes(warning));
   assert.equal(dialog.textContent.includes(copy.modal.previewEmpty), false);
+});
+
+test('a phone shortcut follows a real saved change, never an unchanged edit', async (t) => {
+  const { view, calls } = await render(t, { respond: () => ({ ok: true, json: async () => ({ automation: aiRule() }) }) });
+  const tip = () => view.container.querySelector('[data-phone-companion="automation"]');
+  await click(buttonNamed(view.container, copy.rowEdit));
+  await submit(dialogOf(view));
+  await flush(() => new Promise(resolve => window.requestAnimationFrame(resolve)));
+  assert.equal(Boolean(tip()), false);
+  await click(buttonNamed(view.container, copy.rowEdit));
+  await typeInto(dialogOf(view).querySelector('#automation-name'), 'Invoices for filing');
+  await submit(dialogOf(view));
+  assert.deepEqual(calls.map(call => call.method), ['PATCH']);
+  await waitFor(tip, { message: 'automation hint after save' });
+});
+
+test('a newly created rule offers phone controls after it appears in the refreshed list', async (t) => {
+  const rules = [aiRule()];
+  const created = aiRule({ id: 'rule-0002', inbox_id: 'ib-0002', name: 'Copy of Invoices', enabled: false });
+  const { view, calls } = await render(t, { userId: 'new-rule-owner', rules, respond: () => {
+    rules.push(created);
+    return { ok: true, status: 201, json: async () => ({ automation: created }) };
+  } });
+  await click(buttonNamed(view.container, copy.rowDuplicate));
+  await choose(dialogOf(view).querySelector('#automation-inbox'), 'ib-0002');
+  await submit(dialogOf(view));
+  assert.deepEqual(calls.map(call => call.method), ['POST']);
+  await waitFor(() => view.container.querySelector('[data-phone-companion="automation"]'));
+  assert.equal(view.container.textContent.includes(created.name), true);
 });

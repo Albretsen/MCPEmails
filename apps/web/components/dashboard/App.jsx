@@ -1,6 +1,8 @@
 'use client';
 
 import { DashboardDesign } from '@/components/DashboardDesign';
+import { StoresProvider } from '../marketing/StoreLinks';
+import { PhoneViewer } from './DashboardPhone';
 import { DashboardDataProvider, useDashboardData, usePrefetchDashboardData } from './data/dashboardData';
 import { lazy, Suspense, useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import ContactSkeleton from '../../app/dashboard/contacts/ContactSkeleton';
@@ -158,7 +160,9 @@ export function DashboardApp(props) {
         <DashboardDesign.Provider value={props.airDashboard === true}>
           <PriceCurrencyProvider value={props.priceCurrency}>
             <ChinaWallets.Provider value={props.chinaWallets ?? null}>
-              <DashboardInner {...props} />
+              <StoresProvider value={props.storesAvailable === true && !props.taskView}>
+                <DashboardInner {...props} />
+              </StoresProvider>
             </ChinaWallets.Provider>
           </PriceCurrencyProvider>
         </DashboardDesign.Provider>
@@ -1765,7 +1769,15 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
     window.location.href = taskView ? '/dashboard?view=task' : '/dashboard';
   };
 
+  // A phone handoff is already in the app. Keep setup and recovery focused on
+  // their own next step, and wait for the viewer's existing queue read.
+  const phoneViewer = isAdmin && !taskView && !firstrun && !setupOpen && !showConnect &&
+    !postConnectGuide && !chatReturn && !serverWorkspace?.onboarding?.finishSetup &&
+    approvalsQueue.data && !approvalsQueue.error && !approvalsQueue.data.reviewedOnPhone
+    ? user?.id : null;
+
   return (
+    <PhoneViewer.Provider value={phoneViewer}>
     <div className="shell" style={taskView ? { gridTemplateColumns: "1fr" } : undefined} data-screen-label={"Dashboard / " + route} data-air-dashboard={airDashboard ? "air" : undefined}>
       {!taskView && <>
       {setupOpen && setup && !setupMounted && <div className="scrim scrim-setup" aria-hidden="true" data-testid="setup-pending" />}
@@ -1853,7 +1865,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
         {route === "usage"    && <UsagePage usageData={usageData} planLimits={planLimits} actionAllowance={actionAllowance} stripePrices={stripePrices} workspaceId={workspace?.id} onConnect={() => openConnect('other')} onGoToKeys={() => setRoute("keys")} />}
         {route === "workflows" && <WorkflowsPage mcpUrl={mcpUrl} userRole={userRole} inboxes={inboxes} onGoToAutomations={() => setRoute("automations")} />}
         </>}
-        {route === "approvals" && <ApprovalsPage taskView={taskView} userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
+        {route === "approvals" && <ApprovalsPage inboxes={inboxes} taskView={taskView} userRole={userRole} ruleFilter={approvalsRule} onClearRuleFilter={() => setRoute('approvals')} />}
         {!taskView && <>
         {route === "invoices" && <Suspense fallback={<InvoiceLoading
           air={airDashboard} userRole={userRole} invoiceSetup={invoiceSetup} currentUserId={user?.id} workspaceId={workspace?.id}
@@ -1993,6 +2005,7 @@ function DashboardInner({ repairId = null, taskView = false, invoiceSetup = fals
       </TweaksPanel>
       </>}
     </div>
+    </PhoneViewer.Provider>
   );
 }
 

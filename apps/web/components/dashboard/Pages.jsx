@@ -207,8 +207,10 @@ export function compatibilityForInbox(provider) {
   return { key, tone: 'neutral', profile, noteKeys: ['1', '2', '3'] };
 }
 
-export function ApprovalsPage({ taskView, userRole, ruleFilter, onClearRuleFilter }) {
-  return <ApprovalsPanel taskView={taskView} userRole={userRole} ruleFilter={ruleFilter} onClearRuleFilter={onClearRuleFilter} />;
+export function ApprovalsPage({ inboxes = [], ...props }) {
+  const active = inboxes.filter(box => box.status === 'active' && !box.parked && box.connectionMode !== 'imap');
+  const reviewEnabled = active.some(box => HOLDING_REVIEW_MODES.includes(resolveReviewMode(box)));
+  return <ApprovalsPanel {...props} reviewEnabled={reviewEnabled} phoneInboxes={active} />;
 }
 
 export function AutomationsPage({ userRole, inboxes, keys, pendingApprovals, onOpenApprovalsForRule }) {

@@ -603,8 +603,8 @@
         "mode": {
           "off": "Envoie sans demander.",
           "chat": "Vous montre l'e-mail dans le chat et attend votre accord.",
-          "inline": "Attend une validation sur mcpemails.com. Une carte dans le chat montre l'e-mail.",
-          "dashboard": "Attend une validation sur mcpemails.com. Pas de carte dans le chat."
+          "inline": "Attend votre approbation dans MCPEmails. Les chats compatibles affichent le message dans une carte.",
+          "dashboard": "Attend votre approbation dans MCPEmails. Pas de carte dans le chat."
         }
       },
       "compatSupported": "Pris en charge",
@@ -1684,7 +1684,7 @@
       "rule_chat": "Confirmer dans le chat",
       "rule_off": "Envoyer automatiquement",
       "card": "Afficher la carte de vérification dans le chat",
-      "ruleHint_dashboard": "Connectez-vous au tableau de bord pour approuver. Les chats compatibles affichent les cartes.",
+      "ruleHint_dashboard": "Connectez-vous à MCPEmails pour approuver. Vous pouvez afficher une carte dans les chats compatibles.",
       "ruleHint_chat": "L’assistant demande votre accord dans le chat, sans validation par connexion.",
       "ruleHint_off": "Pas de confirmation systématique. Les règles de l’espace et les contrôles de sécurité restent en vigueur.",
       "inactive": "Enregistré, mais la confirmation dans le chat est inactive.",
@@ -1693,10 +1693,10 @@
       "offHint": "L'assistant envoie sans demander. Le bon choix pour une boîte servant à du courrier sans enjeu.",
       "chat": "Demander d'abord dans le chat",
       "chatHint": "Avant l'envoi, l'assistant vous montre l'e-mail, dans la carte de brouillon si votre app d'IA en affiche une, et vous demande un oui dans le chat. Cela empêche un assistant bien intentionné d'envoyer trop tôt ; ce n'est pas une approbation avec connexion comme les deux options ci-dessous.",
-      "inline": "Approuver sur mcpemails.com, avec une carte dans le chat",
-      "inlineHint": "Une carte dans la conversation avec l'IA montre exactement ce qui sera envoyé. Vous pouvez le refuser depuis la carte ; pour approuver, mcpemails.com s'ouvre et vous devez y être connecté.",
-      "dashboard": "Approuver uniquement sur mcpemails.com",
-      "dashboardHint": "Aucune carte dans la conversation. L'assistant est informé que l'envoi attend, et vous décidez ici.",
+      "inline": "Approuver dans MCPEmails avec une carte dans le chat",
+      "inlineHint": "Dans les chats compatibles, vous pouvez lire et refuser le message depuis la carte. Pour l’approuver, la carte ouvre MCPEmails dans votre navigateur. Vous devez être connecté.",
+      "dashboard": "Approuver dans MCPEmails",
+      "dashboardHint": "Connectez-vous à MCPEmails pour approuver. L’assistant sait que le message est en attente. Aucune carte ne s’affiche dans le chat.",
       "guarantee": "Seul le propriétaire de la boîte peut approuver les e-mails personnels. Un propriétaire ou un administrateur de l’espace de travail approuve les e-mails de l’entreprise.",
       "ownerAdminOnly": "Seuls les propriétaires et administrateurs de l’espace de travail peuvent modifier le réglage de revue.",
       "providerPause": "Envoi suspendu jusqu’à {time} après plusieurs refus de votre fournisseur. Vérifiez la fréquence d’envoi et les règles du fournisseur avant de reprendre.",

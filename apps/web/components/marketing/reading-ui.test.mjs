@@ -80,9 +80,13 @@ test('closing it is remembered', async (t) => {
   assert.equal(again.container.innerHTML, '');
 });
 
-test('the store links are left out for mainland China only', () => {
+test('self-hosted deployments omit the store links', () => {
+  assert.equal(storesReach('NO', { EU_SELF_HOSTED: '1' }), false);
+});
+
+test('on hosted deployments the store links are left out for mainland China only', () => {
   const html = (country) => renderToString(
-    createElement(StoresProvider, { value: storesReach(country) }, createElement(StoreLinks, { locale: 'zh' })),
+    createElement(StoresProvider, { value: storesReach(country, {}) }, createElement(StoreLinks, { locale: 'zh' })),
   );
   assert.equal(html('CN'), '');
   for (const country of ['HK', 'TW', 'SG', 'NO', null]) {

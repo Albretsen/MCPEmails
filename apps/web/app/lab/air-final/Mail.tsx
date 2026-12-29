@@ -1,3 +1,4 @@
+import { PhoneAlertExample } from '../../../components/marketing/PhoneAlertExample';
 import s from './mail.module.css';
 
 const requestIcons = [
@@ -103,6 +104,7 @@ export function Permissions() {
           When you enable sending, turn on approval to hold outgoing messages until you review them. You can
           revoke access from your dashboard.
         </p>
+        <PhoneAlertExample locale="en" />
         <h3>Know where your messages go</h3>
         <p>
           MCPEmails fetches mail from your provider on request and passes results to your AI app. Scheduled
