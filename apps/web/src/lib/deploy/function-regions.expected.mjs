@@ -417,6 +417,7 @@ export const ROUTES = [
   ['app/data/pages/[...path]/route.js', 'arn1', '0', 'our own HTML page, once an hour per page (CDN)'],
   ['app/data/imap-providers.csv/route.ts', 'arn1', '0', '-'],
   ['app/data/imap-providers.json/route.ts', 'arn1', '0', '-'],
+  ['app/get-app/route.js', 'arn1', '0', '-'],
   ['app/inbox-host/[[...path]]/route.ts', 'arn1', '0-12, by path', 'provider token endpoints, IMAP, Resend, CIMD fetch'],
   ['app/invite/[token]/page.js', 'arn1', '4', '-'],
   ['app/onboarding/page.tsx', 'arn1', '4 serial (auth, workspace, member, variant); then a redirect to /dashboard?setup=1', '-'],

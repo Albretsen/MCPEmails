@@ -65,8 +65,12 @@
 .code img { display: block; max-width: 100%; height: auto; border-radius: 8px; }
 .code span { flex: 1 1 15ch; max-width: 23ch; }
 .footerStore .stores a { font-size: 13px; min-height: 30px; text-align: start; }
+.getApp { cursor: pointer; list-style: none; }
+.getApp::-webkit-details-marker { display: none; }
 .getApp::after { content: ' ▾'; }
-.getApp[aria-expanded="true"]::after { content: ' ▴'; }
+details[open] > .getApp { cursor: pointer; list-style: none; }
+.getApp::-webkit-details-marker { display: none; }
+.getApp::after { content: ' ▴'; }
 .getApp:hover, .trigger:hover { text-decoration: underline; text-underline-offset: 3px; }
 .row button:focus-visible, .getApp:focus-visible, .stores :focus-visible {
   outline: 2px solid var(--border-focus);

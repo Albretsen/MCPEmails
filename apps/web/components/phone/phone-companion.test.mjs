@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
+import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
 import { APP_STORE_URL, GOOGLE_PLAY_URL, storeCode, storeLabels } from '../../src/lib/store-links.mjs';
 import { FULL_LOCALES, SCOPED_LOCALES } from '../../src/i18n/locale-policy.mjs';
 import { phoneCopy } from './phone-copy.mjs';
@@ -160,17 +160,17 @@ test('desktop Help and footer each offer one QR on demand and manual store links
     const { container, unmount } = await mount(el);
     t.after(unmount);
     assert.equal(container.querySelectorAll('img').length, 0);
-    const button = container.querySelector('button');
+    const box = container.querySelector('details');
+    const button = box.querySelector('summary');
     assert.equal(button.textContent, phoneCopy.en.getApp);
-    const box = document.getElementById(button.getAttribute('aria-controls'));
-    assert.equal(box.hidden, true);
+    assert.equal(box.open, false);
     await click(button);
-    assert.equal(box.hidden, false);
-    assert.equal(box.querySelectorAll('img').length, 1);
+    assert.equal(box.open, true);
+    await waitFor(() => box.querySelectorAll('img').length === 1);
     assert.deepEqual(links(box), [APP_STORE_URL, GOOGLE_PLAY_URL]);
     await click(button);
-    assert.equal(box.hidden, true);
-    assert.equal(box.querySelectorAll('img').length, 0);
+    assert.equal(box.open, false);
+    await waitFor(() => box.querySelectorAll('img').length === 0);
   }
 });
 
