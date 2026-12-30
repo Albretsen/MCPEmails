@@ -14,7 +14,7 @@ This repo is public. Never commit customer email addresses, customer or company 
 - `supabase/functions`: Deno edge functions. `mcp-server` is the product; also `mcp-inbox`, `client-api`, `system-notify`, `synthetic-monitor`, `outlook-token-refresh`. `mcp-inbox` and `client-api` bundle `mcp-server`'s code, so a fix there reaches them only when they are deployed too.
 - `inbox.mcpemails.com`: the OAuth-only MCP endpoint for the Claude Directory, on the same Vercel project. Its site is `apps/web/src/lib/inbox-host` (routes in `router.ts`), its server is `mcp-server` with the flag in `inbox-surface.ts` set. No page, tool text or link there may lead to a mailbox password, and nothing there may reach a mailbox that has one.
 - `supabase/migrations`, `supabase/tests`: schema, RLS and pgTAP tests.
-- `self-host/`: Docker self-host stack. `self-host/db/00-schema.sql` must keep up with what mcp-server queries (a test enforces it).
+- `self-host/`: Docker self-host stack. `self-host/db/00-schema.sql` must keep up with what mcp-server queries (a test enforces it). `self-host/admin/` is its optional web admin: it imports `mcp-server/storage-crypto.ts` and the wordmark from `apps/web/public`, so its image builds from the repo root.
 - `packages/mcpemails`: the npm package. `tools/video-studio`: video pipeline (read its `AGENTS.md`).
 
 ## Shipping

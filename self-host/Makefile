@@ -31,17 +31,16 @@ setup: ## Generate .env with fresh secrets (refuses to overwrite an existing one
 build: ## Build the server image
 	$(COMPOSE) build
 
-up: ## Build and start the stack (add SCHEDULER=1 for the scheduled-send dispatcher)
+PROFILES = $(if $(SCHEDULER),--profile scheduler,) $(if $(ADMIN),--profile admin,)
+
+up: ## Build and start the stack (SCHEDULER=1: scheduled-send dispatcher, ADMIN=1: web admin)
 	@if [ ! -f .env ]; then echo "no .env, run 'make setup' first"; exit 1; fi
-ifdef SCHEDULER
-	$(COMPOSE) --profile scheduler up -d --build
-else
-	$(COMPOSE) up -d --build
-endif
+	$(COMPOSE) $(PROFILES) up -d --build
 	@echo "✓ MCP server on http://localhost:$${MCP_PORT:-8787}"
+	@$(if $(ADMIN),echo "✓ admin on http://localhost:$${ADMIN_PORT:-8788}/admin",true)
 
 down: ## Stop the stack (keeps data)
-	$(COMPOSE) --profile scheduler --profile tools down
+	$(COMPOSE) --profile scheduler --profile admin --profile tools down
 
 restart: ## Restart services
 	$(COMPOSE) restart

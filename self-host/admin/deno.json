@@ -1,0 +1,9 @@
+{
+  "tasks": {
+    "start": "deno run --allow-net --allow-env --allow-read=../.. main.ts",
+    "check": "deno check main.ts",
+    "test": "deno test --allow-env --allow-read=../.."
+  },
+  "fmt": { "lineWidth": 120 },
+  "lint": { "rules": { "tags": ["recommended"] } }
+}

@@ -1,5 +1,11 @@
 # MCP_PUBLIC_HOST is supplied by docker-compose.tls.yml. Caddy redirects HTTP
 # to HTTPS and automatically provisions/renews the certificate for this name.
 {$MCP_PUBLIC_HOST} {
-    reverse_proxy mcp-server:8000
+    # Optional web admin (profile "admin"). Without it this answers 502.
+    handle /admin* {
+        reverse_proxy admin:8080
+    }
+    handle {
+        reverse_proxy mcp-server:8000
+    }
 }
