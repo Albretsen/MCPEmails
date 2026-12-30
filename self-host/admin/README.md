@@ -29,7 +29,7 @@ The admin listens on `http://127.0.0.1:8788/admin`. With the TLS proxy (`docker-
 | Variable                  | Default                 |                                                                         |
 | ------------------------- | ----------------------- | ----------------------------------------------------------------------- |
 | `ADMIN_PASSWORD`          | (required)              | Sign-in password for user `admin`. Changing it signs every session out. |
-| `ADMIN_LOCALE`            | `en`                    | UI language: `en` or `fr`.                                              |
+| `ADMIN_LOCALE`            | `en`                    | UI language: `en`, `nb`, `es` or `fr`.                                  |
 | `ADMIN_TIMEZONE`          | `UTC`                   | IANA time zone for dates.                                               |
 | `ADMIN_BASE_PATH`         | `/admin`                | Public path. Set `/` to serve the admin at the root of its host.        |
 | `ACTIVITY_RETENTION_DAYS` | `90`                    | Days of activity log to keep.                                           |
