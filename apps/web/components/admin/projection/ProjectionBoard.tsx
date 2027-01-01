@@ -128,14 +128,14 @@ function Outlook({ board: { outlook, beforeDay } }: { board: Board }) {
   );
 }
 
-function Inputs({ board: { measures, madeAt } }: { board: Board }) {
+function Inputs({ board: { measures } }: { board: Board }) {
   return (
     <section className="pj-card">
-      <h3>What the live projection has learned<em>since {dayName(madeAt)}</em></h3>
+      <h3>Live assumptions<em>rolling estimates</em></h3>
       <div className="pj-scroll">
         <table>
           <thead>
-            <tr>{['', 'Original', 'Measured', 'Used now', 'Based on'].map((head) => <th key={head} scope="col">{head}</th>)}</tr>
+            <tr>{['', 'Original', 'Estimate', 'Used now', 'Based on'].map((head) => <th key={head} scope="col">{head}</th>)}</tr>
           </thead>
           <tbody>
             {INPUTS.map(({ key, label, figure, seen }) => {
@@ -212,14 +212,15 @@ function Months({ board: { months } }: { board: Board }) {
 function Meaning({ board: { madeAt, nokPerUsd } }: { board: Board }) {
   const entries = [
     ['Original', `The projection made ${dayName(madeAt)}. It never changes.`],
-    ['Live', 'The same model, run again on customers, signups and payments at most 10 minutes old. New data moves its assumptions a little at first and more as it adds up.'],
+    ['Live', 'Uses current subscriptions and recent sales. No automatic price hikes, upgrades or retention improvements. Scheduled monthly departures set a minimum for losses at the next renewal.'],
     ['Actual', 'What Stripe and the database say happened.'],
-    ['MRR', 'What all paying customers are worth per month on that day. Yearly plans count as a twelfth. Free, paused and our own accounts are left out.'],
+    ['MRR', 'What all paying customers are worth per month on that day. Yearly plans count as a twelfth. Includes overdue subscriptions until they end. Free, paused and our own accounts are left out.'],
     ['Total cash', 'Everything customers have paid since the first sale, after refunds. Yearly plans count in full when paid. Stripe fees and VAT are not taken off, so it is not profit.'],
     ['Low to high', '8 in 10 of the original\'s simulated futures end inside it.'],
     ['On track', 'Within 10% of the original and inside its low to high range, or within 3%. Missing one of the two is ahead or behind, missing both is far. The headline is the worst of three: MRR today, total cash today and the MRR the live projection ends the year with.'],
     ['This month', 'Counts get a verdict after 7 days, with room for the luck of small numbers.'],
-    ['Measured', `What has happened since the original was made, over the last 8 weeks at most (4 for signups). Shown once there are ${ENOUGH}.`],
+    ['Estimate', `Adjusted estimates appear after ${ENOUGH} observations. Signups use up to four of each weekday, excluding Dec 24 through Jan 1. Sales and monthly renewals use up to eight weeks.`],
+    ['Conversion', 'The one-year estimate combines completed signup-age intervals from the last 12 weeks with the last four weeks of traffic by source. Short intervals crossing the holidays are omitted. Sparse data still relies on the original assumptions.'],
     ['Kroner', `Always ${nokPerUsd} kr to the dollar, so exchange rates never look like growth.`],
   ];
   return (

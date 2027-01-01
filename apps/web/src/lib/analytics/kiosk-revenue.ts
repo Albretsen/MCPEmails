@@ -209,7 +209,8 @@ export function subscriptionFacts(
   const items = subscription.items.data;
   // The plan's own item, not whichever comes first: a Business subscription
   // also carries the per-mailbox add-on, which is not a plan.
-  const first = basePlanItem(items)?.price;
+  const plan = basePlanItem(items);
+  const first = plan?.price;
   const interval = first?.recurring?.interval ?? 'month';
   const intervalCount = first?.recurring?.interval_count ?? 1;
   const priced = pricedItems(subscription, currencyOptions);
@@ -231,6 +232,8 @@ export function subscriptionFacts(
     createdAt: subscription.created,
     endedAt: subscription.ended_at,
     cancelAtPeriodEnd: scheduledToStop(subscription),
+    periodEnd: plan?.current_period_end,
+    cancelAt: subscription.cancel_at,
     canceledAt: subscription.canceled_at,
     currency: priced.currency,
     grossMonthlyMinor,

@@ -29,7 +29,7 @@ function assumptions(spread: number): Assumptions {
       ages: [0, 1, 7, 30, 90, 365], rates: [0.03, 0.005, 0.002, 0.0005, 0.0001],
       level: 1, spread: 0.1 * spread, drift: 0, driftSpread: 0.05 * spread, season: every(1),
     },
-    price: { monthly: 20, monthlySpread: 0.05 * spread, yearly: 15, yearlySpread: 0.05 * spread, drift: 0.12, driftSpread: 0.03 * spread },
+    price: { monthly: 20, monthlySpread: 0.05 * spread, yearly: 15, yearlySpread: 0.05 * spread, drift: 0, driftSpread: 0.03 * spread },
     yearlyShare: { mid: 0.3, spread: 0.05 * spread, min: 0.1, max: 0.5, bump: every(0).map((_, i) => (i === 8 ? 0.1 : 0)) },
     cancel: {
       shared: 0.1 * spread, lateShared: 0.2 * spread, improvement: 0,
@@ -239,7 +239,7 @@ test('live data moves an assumption, more as there is more of it', async () => {
     const { customers, people } = followed(original, now, { signups: 2, payFaster: 0.5 });
     return measure(original, customers, people, now).measures;
   };
-  const [week, months] = [measured(madeAt + 7 * DAY), measured(madeAt + 120 * DAY)];
+  const [week, months] = [measured(madeAt + 8 * DAY), measured(madeAt + 120 * DAY)];
   near(months.signups.measured ?? 0, months.signups.assumed * 2, 0.05, 'twice the signups');
   near(months.paying.measured ?? 0, months.paying.assumed / 2, 0.05, 'half as likely to pay');
   const moved = ({ signups: { assumed, used } }: typeof week) => used / assumed - 1;
@@ -274,7 +274,7 @@ test('customers are the ones the board counts: real, paying, priced in dollars',
     { ...facts, discount: { percentOff: 100, amountOffMonthlyMinor: 0 } },
   ], 1_000);
   assert.deepEqual(list, [
-    { started: 100, ended: null, yearly: false, price: 10 },
+    { started: 100, ended: null, yearly: false, price: 10, stopping: true },
     { started: 100, ended: 900, yearly: true, price: 10 },
   ]);
 });
@@ -370,4 +370,66 @@ test('fading signups turn the headline while MRR is still on track', async () =>
   assert.equal(board.now.signups.status, 'behind');
   assert.match(board.goal.status, /behind/i);
   assert.equal(board.verdict, board.goal.status);
+});
+
+test('Christmas and incomplete weeks cannot move the normal signup baseline', async () => {
+  const original = await uncertain;
+  const christmas = { ...original, madeAt: '2030-12-23T10:00:00Z' };
+  const days = Array.from({ length: 16 }, (_, i) => ({
+    day: osloDay(dayStart('2030-12-24') + i * DAY), joined: i < 9 ? 99_999 : 500, open: 0,
+  }));
+  const signups = (day: string) => measure(christmas, [], { days, ages: [] }, dayStart(day)).measures.signups;
+  assert.equal(signups('2031-01-08').measured, null);
+  assert.equal(signups('2031-01-09').seen, 3_500);
+  assert.ok(signups('2031-01-09').used < signups('2031-01-09').assumed);
+});
+
+test('recent traffic mix changes conversion at fixed volume, including sparse and unseen channels', async () => {
+  const original = await uncertain;
+  const bands = [{ strong: { exposed: 5000, paid: 500 }, weak: { exposed: 5000, paid: 50 },
+    tiny: { exposed: 1, paid: 1 } }];
+  const estimate = (source: string) => measure(original, [], {
+    days: [], ages: [], bands, mix: { [source]: 1000 },
+  }, madeAt).assumptions.paying;
+  const strong = estimate('strong');
+  const weak = estimate('weak');
+  const unseen = estimate('unseen');
+  assert.ok(paidBy(strong, 365) > paidBy(unseen, 365));
+  assert.ok(paidBy(unseen, 365) > paidBy(weak, 365));
+  assert.ok(paidBy(estimate('tiny'), 1) < paidBy(strong, 1));
+  assert.equal(strong.rates[1], weak.rates[1]);
+  const start = { ...(await certain).start, monthly: [], yearly: [], waiting: every(0) };
+  const future = async (paying: Assumptions['paying']) =>
+    project(start, { ...original.assumptions, paying }, NO_CHANGE, { seed: 2, runs: 250, months: MONTHS });
+  assert.ok((await future(strong)).mrr[6] > (await future(weak)).mrr[6]);
+});
+
+test('live calibration preserves the original, with flat prices and no assumed improvement', async () => {
+  const original = structuredClone(await uncertain);
+  original.assumptions.price.drift = 0.12;
+  original.assumptions.upgrades.early = 0.03;
+  original.assumptions.upgrades.later = 0.01;
+  original.assumptions.cancel.improvement = 0.2;
+  const before = structuredClone(original);
+  const { assumptions: live } = measure(original, [], { days: [], ages: [] }, madeAt);
+  assert.deepEqual(original, before);
+  assert.equal(live.price.drift, 0);
+  assert.equal(live.upgrades.early + live.upgrades.later, 0);
+  assert.equal(live.cancel.improvement, 0);
+  assert.deepEqual(live.renew, original.assumptions.renew);
+});
+
+test('Stripe billing boundaries and scheduled departures apply only at the next renewal', async () => {
+  const original = await certain;
+  const periodEnd = monthStart('2030-04') + DAY;
+  const customers = Array.from({ length: 10 }, (_, i) => ({
+    started: madeAt - 25 * DAY, ended: null, yearly: false, price: 20, periodEnd, stopping: i < 4,
+  }));
+  const start = startFrom(original, customers, { days: [], ages: [] }, 0, madeAt);
+  const a = structuredClone(original.assumptions);
+  a.paying.level = 0;
+  const result = await project(start, a, NO_CHANGE, { seed: 2, runs: 100, months: 2 });
+  assert.equal(result.left[0], 0);
+  assert.equal(result.left[1], 4);
+  assert.ok(result.left[2] < 1);
 });

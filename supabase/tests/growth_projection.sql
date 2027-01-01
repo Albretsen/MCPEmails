@@ -2,7 +2,7 @@
 -- changed by the app, and people are counted by Oslo day and by age.
 -- Run with: supabase test db
 BEGIN;
-SELECT plan(13);
+SELECT plan(16);
 
 -- One who paid long ago, one who never did, one who left, one who paid within
 -- hours, and one of our own.
@@ -28,6 +28,10 @@ WHERE u.email IN ('person1@projection-test.invalid', 'person4@projection-test.in
 SET LOCAL ROLE service_role;
 CREATE TEMP TABLE counted AS SELECT public.growth_projection_people(now() - interval '5 days', '{0,1,7,30}') AS result;
 
+SELECT is(jsonb_array_length(result -> 'bands'), 3, 'one completed sample per age band') FROM counted;
+SELECT is((SELECT sum(value::int)::int FROM jsonb_each_text(result -> 'mix')), 4,
+  'recent source mix counts each external signup once') FROM counted;
+SELECT is(result #> '{bands,2}', '{}'::jsonb, 'immature signups cannot lower later conversion') FROM counted;
 SELECT is(jsonb_array_length(result -> 'ages'), 3, 'one range between each pair of ages') FROM counted;
 SELECT is(round((result #>> '{ages,0,days}')::numeric, 6), 1.5, 'first day: one whole day and one half before paying') FROM counted;
 SELECT is(round((result #>> '{ages,1,days}')::numeric, 6), 3::numeric, 'days 1 to 7: from the start asked for, until they left') FROM counted;

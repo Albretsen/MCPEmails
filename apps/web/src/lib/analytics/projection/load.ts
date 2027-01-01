@@ -33,7 +33,7 @@ async function fetchReality(): Promise<Reality | null> {
   const reads = await Promise.all([
     fetchFacts(),
     fetchCashCollected(),
-    cachedSection(['growth_projection_people', since], GROWTH_TAGS.revenue, async () => {
+    cachedSection(['growth_projection_people_v2', since], GROWTH_TAGS.revenue, async () => {
       const { data } = await createServiceRoleClient().rpc('growth_projection_people', {
         p_from: since, p_ages: original.assumptions.paying.ages,
       }).throwOnError();
@@ -48,7 +48,7 @@ async function fetchReality(): Promise<Reality | null> {
   const totalCash = found(reads[1]).allTimeMinor / 100;
   const people = found(reads[2]);
   const live = found(await cachedSection(
-    ['growth_projection_live', ...reads.map((read) => read.fetchedAt)], GROWTH_TAGS.revenue,
+    ['growth_projection_live_v2', ...reads.map((read) => read.fetchedAt)], GROWTH_TAGS.revenue,
     () => projectLive(original, customers, people, totalCash, now)));
   return { original, live, customers, people, totalCash, now };
 }
