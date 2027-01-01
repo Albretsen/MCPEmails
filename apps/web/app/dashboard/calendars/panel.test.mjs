@@ -735,3 +735,17 @@ test('successful OAuth callback notifies the original calendar tab even after ea
   t.after(callback.unmount);
   assert.equal(refresh.mock.callCount(),1);
 });
+
+test('Google Contacts shows read only before key selection and never offers production edits',async t=>{
+  const view=await mount(h(Contacts,{view:'setup',keys:[{...keys[0],contactWrite:true},{id:'other',label:'Other'}],
+    providers:['google','graph'],connections:[],contactWrites:true,googleContactWrites:false}));
+  t.after(view.unmount);
+  const root=view.container;
+  assert.match(root.textContent,/Read only/);
+  const key=root.querySelector('select[name=key]');
+  await flush(()=>{key.value='k';key.dispatchEvent(new window.Event('change',{bubbles:true}));});
+  assert.equal(root.querySelector('[name=mode],[name=write]'),null);
+  assert.doesNotMatch(root.textContent,/manage:contacts/);
+  await flush(()=>root.querySelector('[value=graph]').click());
+  assert.ok(root.querySelector('[name=mode][value=edit]'));
+});

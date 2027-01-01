@@ -42,12 +42,12 @@ function Account({book,t,keyLabel,open,paused}) {
   </section>;
 }
 
-function Permissions({t,provider,canWrite}) {
+function Permissions({t,provider,canWrite,readOnlyGoogle}) {
   const [mode,setMode]=useState('read');
   const [extras,setExtras]=useState({});
   const editing=canWrite && mode==='edit';
   return <>
-    {!canWrite && <p className="ct-muted"><strong>{t.read}</strong> · {t.needKey}</p>}
+    {!canWrite && !readOnlyGoogle && <p className="ct-muted"><strong>{t.read}</strong> · {t.needKey}</p>}
     {canWrite && <div className="ct-stack">
       <div className="ct-between"><strong>{t.mode}</strong><Modes t={t} name="mode" value={mode} onChange={setMode}/></div>
       {editing && <input type="hidden" name="write" value="on"/>}
@@ -65,7 +65,7 @@ function Permissions({t,provider,canWrite}) {
   </>;
 }
 
-function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
+function Setup({t,keys,options,labels,locale,googleContactWrites,googleComingSoon,onRequested}) {
   const [selected,setProvider]=useState('');
   const [keyId,setKey]=useState(keys.length===1 ? keys[0].id : '');
   const choices=keys.length>1 ? [...keys,{
@@ -73,6 +73,7 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
   }] : keys;
   const active=choices.find(k=>k.id===keyId) ?? {id:'',contactWrite:false};
   const provider=options.includes(selected)?selected:options[0];
+  const readOnlyGoogle=provider==='google' && !googleContactWrites;
   const preview=googleComingSoon && <EarlyAccess product="contacts" status={googleComingSoon} onRequested={onRequested}>
     <label className="google-preview">
       <input type="radio" disabled checked={false} readOnly/>
@@ -93,7 +94,7 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
         </label>)}
       </div>
     </fieldset>
-    <p>{t[provider]}</p>
+    <p>{readOnlyGoogle && <><strong>{t.read}</strong> · </>}{t[provider]}</p>
     <div className="ct-pair">
       <label>{t.label}<input name="label" required maxLength={80}/></label>
       {keys.length===1 && active.id ? <small className="access-key"><input type="hidden" name="key" value={active.id}/><bdi>{active.label}</bdi></small> :
@@ -104,7 +105,7 @@ function Setup({t,keys,options,labels,locale,googleComingSoon,onRequested}) {
     {keys.length>1 && active.id && !active.all && <small className="access-key"><bdi>{active.label}</bdi></small>}
     {active.all && <p>{t.keyScope}</p>}
     {active.id && <>{provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
-      <Permissions key={provider+active.id} t={t} provider={provider} canWrite={active.contactWrite}/>}
+      <Permissions key={provider+active.id} t={t} provider={provider} readOnlyGoogle={readOnlyGoogle} canWrite={!readOnlyGoogle && active.contactWrite}/>}
     {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}
     {provider!=='vcf' && <p>{guideCopy(locale).continued}</p>}
     </>}
@@ -130,7 +131,7 @@ function Guide({labels,locale,options,ready}) {
   </div>;
 }
 
-export default function Panel({contactWrites,review,keys,connections,providers:enabled,googleComingSoon,onRequested,view='books',open}) {
+export default function Panel({contactWrites,googleContactWrites,review,keys,connections,providers:enabled,googleComingSoon,onRequested,view='books',open}) {
   const locale=useAppLocale()?.locale;
   const t={...copy(locale),...directoryCopy(locale)};
   if(contactWrites===false)t.needKey=t.readOnlyAccess;
@@ -152,7 +153,7 @@ export default function Panel({contactWrites,review,keys,connections,providers:e
     </div>
   </form>;
   if(view==='guide')return <Guide {...{labels,locale,options,ready}}/>;
-  if(view==='setup')return <Setup {...{t,keys,options,labels,locale,googleComingSoon,onRequested}}/>;
+  if(view==='setup')return <Setup {...{t,keys,options,labels,locale,googleContactWrites,googleComingSoon,onRequested}}/>;
   return <div className="ct-books">{connections.map(c=>
     <Account key={c.revision || c.id} t={t} book={c} keyLabel={keys.find(k=>k.id===c.api_key_id)?.label ?? t.inactive} open={open} paused={labels.paused}/>
   )}</div>;

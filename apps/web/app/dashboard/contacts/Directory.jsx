@@ -270,9 +270,9 @@ export default function Directory(initial) {
           <option value="">{t.all}</option>
           {connections.map(c=><option key={c.id} value={c.id}>{c.label}{c.disabled?' · '+t.inactive:''}</option>)}
         </FilterSelect>}
-        <FilterSelect aria-label={t.access} value={access} onChange={e=>{clear();setAccess(e.target.value);}}>
+        {(writable.length>0 || access) && <FilterSelect aria-label={t.access} value={access} onChange={e=>{clear();setAccess(e.target.value);}}>
           <option value="">{t.access}</option><option value="edit">{t.edit}</option><option value="read">{t.read}</option>
-        </FilterSelect>
+        </FilterSelect>}
         <RefreshButton busy={loading} onClick={reload} label={t.refresh} compact/>
       </div>
       {query.trim().length>=2 && !remote && data?.some(r=>r.directory && (!book || book===r.id)) &&
