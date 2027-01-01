@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} braucht hier den Autorisierungscode aus den E-Mail-Einstellungen, nicht Ihr Login-Passwort.",
         "twoStepPassword": "{provider} hat dieses Passwort nicht akzeptiert. Wenn die Zwei-Faktor-Authentifizierung eingeschaltet ist, verwenden Sie ein App-Passwort.",
+        "naverSettings": "Aktiviere IMAP/SMTP in den Einstellungen von Naver Mail. Aktiviere die Bestätigung in zwei Schritten und melde dich mit einem Naver-App-Passwort an.",
         "checkSteps": "{provider} hat diese Anmeldedaten nicht akzeptiert. Prüfen Sie sie anhand der Schritte oben.",
         "network": "MCPEmails ist gerade nicht erreichbar. Prüfen Sie Ihre Verbindung und versuchen Sie es noch einmal.",
         "limit": "Dieser Workspace hat bereits alle Postfächer, die sein Plan umfasst.",

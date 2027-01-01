@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} necesita aquí el código de autorización de sus ajustes de correo, no tu contraseña de inicio de sesión.",
         "twoStepPassword": "{provider} no aceptó esa contraseña. Si la verificación en dos pasos está activada, usa una contraseña de aplicación.",
+        "naverSettings": "Activa IMAP/SMTP en los ajustes de Naver Mail. Activa la verificación en dos pasos e inicia sesión con una contraseña de aplicación de Naver.",
         "checkSteps": "{provider} no aceptó esos datos de acceso. Revísalos con los pasos de arriba.",
         "network": "No pudimos conectar con MCPEmails. Revisa tu conexión y vuelve a intentarlo.",
         "limit": "Este espacio de trabajo ya tiene todos los buzones que incluye su plan.",
