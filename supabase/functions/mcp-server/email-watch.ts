@@ -7,6 +7,7 @@ import { isEmailWatchFilters, type WatchScanResult } from "./email-watch-scan.ts
 type Fields = Record<string, unknown>;
 type Actor = { id: string; workspace_id: string; inbox_ids: string[] | null; scopes: string[]; directory_grant?: string[] | null; credentialScopeUnavailable?: boolean };
 export interface Watch {
+  mcp_subscription_id?: string | null;
   id: string;
   workspace_id: string;
   api_key_id: string;

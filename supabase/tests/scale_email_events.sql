@@ -46,8 +46,8 @@ SELECT ok((SELECT next_check_at BETWEEN now()+interval '55 seconds' AND now()+in
 SELECT is((SELECT count(*) FROM public.lease_email_watch_groups(3)),0::bigint,'siblings in progress still occupy the mailbox');
 SELECT public.finish_email_watch(id,lease_token,'{}','{}','watch_scan_failed') FROM public.email_watches
   WHERE inbox_id=(SELECT inbox_id FROM probe) AND leased_until IS NOT NULL;
-SELECT is((SELECT count(*) FROM public.email_watches WHERE next_check_at>=now()+interval '5 minutes'),9::bigint,
-  'provider errors retain backoff');
+SELECT is((SELECT count(*) FROM public.email_watches WHERE next_check_at=now()+interval '1 minute'),9::bigint,
+  'provider errors retry after one minute');
 SELECT is((SELECT count(*) FROM public.lease_email_watch_groups(3)),10::bigint,'freed slot goes to next mailbox');
 INSERT INTO public.email_watch_items(watch_id,message_id)
   SELECT id,'burst-'||n FROM probe CROSS JOIN generate_series(1,100) n;

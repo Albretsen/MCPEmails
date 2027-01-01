@@ -646,7 +646,9 @@ import { STAGING_ORIGIN } from "./staging-region.ts";
 import { handleEvents } from "./mcp-events.ts";
 import { dispatchEvents } from "./mcp-events-worker.ts";
 import { dispatchEmailWatches, runEmailWatch, type ScanResult, type Watch, WatchError, type WatchItem, watchPermitted } from "./email-watch.ts";
-import { initialImapWatchCursor, isImapWatchCursorCurrent, scanHttpWatchGroup, scanImapWatchGroup } from "./email-watch-scan.ts";
+import { initialImapWatchCursor, isImapWatchCursorCurrent, scanImapWatchGroup } from "./email-watch-scan.ts";
+import { gmailWatchClient, initialGmailWatchCursor, scanGmailWatchGroup } from "./gmail-watch.ts";
+import { scanOutlookWatchGroup } from "./outlook-watch.ts";
 import { watchSpec, watchTools, watchWrite } from "./email-watch-tools.ts";
 import {
   addressList,
@@ -19249,13 +19251,17 @@ async function routeEvents(req: JsonRpcRequest, key: ApiKeyRow): Promise<JsonRpc
       await watchInbox(args, key);
     },
     async save({ id, args, url, secret, expires }) {
-      const initial = await startWatch(args, key);
-      const { inbox_id: _, ...filters } = args;
-      await eventRpc("subscribe_mcp_event", {
+      const { inbox_id, ...filters } = args;
+      const grant = {
         p_subscription_id: id, p_api_key_id: key.id, p_workspace_id: key.workspace_id,
-        p_inbox_id: initial.inbox_id, p_cursor: initial.cursor, p_filters: filters,
+        p_inbox_id: inbox_id, p_filters: filters,
         p_callback: await encryptForStorage(JSON.stringify({ id, url, secret })), p_expires_at: expires,
-      });
+      };
+      // Authorization and the callback challenge have already succeeded.
+      // Renew an active subscription without opening another provider session.
+      if (await eventRpc("refresh_mcp_event", grant) === true) return;
+      const initial = await startWatch(args, key);
+      await eventRpc("subscribe_mcp_event", { ...grant, p_inbox_id: initial.inbox_id, p_cursor: initial.cursor });
     },
     async remove(subscription) {
       await eventRpc("unsubscribe_mcp_event", { p_subscription_id: subscription, p_api_key_id: key.id });
@@ -19268,7 +19274,9 @@ async function startWatch(args: Record<string, unknown>, key: ApiKeyRow) {
   const inbox = await watchInbox(args, key);
   const session = imapSessionFor(inbox);
   try {
-    const cursor = session ? await initialImapWatchCursor(await session.select("INBOX")) : {};
+    const cursor = session ? await initialImapWatchCursor(await session.select("INBOX"))
+      : inbox.provider === "gmail" ? await initialGmailWatchCursor(gmailWatchClient(await withFreshGmailToken(inbox)))
+      : {};
     return { inbox_id: inbox.id, cursor };
   } finally {
     await session?.close();
@@ -19322,8 +19330,14 @@ async function scanWatchGroup(group: Watch[]): Promise<ScanResult[]> {
         await session.close();
       }
     }
-    return await scanHttpWatchGroup(group.map(row => ({ ...row, provider: inbox.provider })),
-      args => executeSearchEmails(args, key, true));
+    if (inbox.provider === "outlook") {
+      const token = await withFreshOutlookToken(inbox);
+      return await scanOutlookWatchGroup(group, path => graphFetch(token, path));
+    }
+    if (inbox.provider === "gmail") {
+      return await scanGmailWatchGroup(group, gmailWatchClient(await withFreshGmailToken(inbox)));
+    }
+    return group.map(() => ({ ok: false, error: "watch_unsupported_provider" }));
   } catch (err) {
     return group.map(() => ({ ok: false, error: err instanceof WatchError ? err.code : "watch_scan_failed" }));
   }
@@ -25350,7 +25364,6 @@ async function searchGmailMessages(
   limit: number,
   offset: number,
   includeFolders: string[],
-  strictWatch = false,
 ): Promise<SearchEmailsResult> {
   const accessToken = await withFreshGmailToken(inbox);
 
@@ -25442,12 +25455,6 @@ async function searchGmailMessages(
 
   // Fetch message metadata in parallel.
   const metaResults = await gmailPageMetadata(accessToken, pageRefs, "summary", true);
-  // Interactive search has display fallbacks. A checkpoint must never
-  // advance on an incomplete provider response or a fabricated arrival date.
-  if (strictWatch && metaResults.some(msg => !msg.id || !msg.internalDate || !msg.payload)) {
-    throw new Error("watch_missing_metadata");
-  }
-
   const messages: SearchEmailSummary[] = metaResults.map((msg, i) => {
     const hdrs: Record<string, string> = {};
     for (const h of msg.payload?.headers ?? []) {
@@ -25544,7 +25551,6 @@ async function searchOutlookMessages(
   limit: number,
   offset: number,
   includeFolders: string[],
-  strictWatch = false,
 ): Promise<SearchEmailsResult> {
   const accessToken = await withFreshOutlookToken(inbox);
 
@@ -25684,9 +25690,6 @@ async function searchOutlookMessages(
     ),
   ]);
 
-  if (strictWatch && merged.page.some(({ message: msg }) =>
-    !msg.id || !msg.receivedDateTime || typeof msg.hasAttachments !== "boolean"
-  )) throw new Error("watch_missing_metadata");
   const messages: SearchEmailSummary[] = merged.page.map(({ folder, message: msg }) => ({
     id: immutableIds.get(msg.id) ?? msg.id,
     from: {
@@ -26246,7 +26249,6 @@ function noSearchCriterionError(tool: string): {
 async function executeSearchEmails(
   rawArgs: unknown,
   apiKey: ApiKeyRow,
-  strictWatch = false,
 ): Promise<{
   result: { content: { type: string; text: string }[]; isError?: boolean };
   logStatus: "success" | "error";
@@ -26362,11 +26364,11 @@ async function executeSearchEmails(
     switch (inbox.provider) {
       case "gmail":
         runSearch = (folders) =>
-          searchGmailMessages(inbox, search, limit, offset, folders, strictWatch);
+          searchGmailMessages(inbox, search, limit, offset, folders);
         break;
       case "outlook":
         runSearch = (folders) =>
-          searchOutlookMessages(inbox, search, limit, offset, folders, strictWatch);
+          searchOutlookMessages(inbox, search, limit, offset, folders);
         break;
       case "imap":
         // needPreview is true here and only here: email_search DECLARES

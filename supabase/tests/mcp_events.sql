@@ -67,11 +67,11 @@ SELECT ok((SELECT public.finish_mcp_event(item_id,lease_token,202) FROM retried)
 SELECT is((SELECT count(*) FROM public.lease_mcp_events()),0::bigint,'accepted delivery leaves queue');
 INSERT INTO public.email_watch_items(watch_id,message_id)
  SELECT id,n FROM public.email_watches CROSS JOIN unnest(ARRAY['large','exhausted','gone']) n WHERE mcp_subscription_id='sub_a';
-UPDATE public.email_watch_items SET event_attempts=7 WHERE message_id='exhausted';
+UPDATE public.email_watch_items SET event_attempts=31 WHERE message_id='exhausted';
 CREATE TEMP TABLE burst AS SELECT * FROM public.lease_mcp_events();
 SELECT public.finish_mcp_event(item_id,lease_token,CASE WHEN message_id='large' THEN 413 ELSE 0 END)
  FROM burst WHERE message_id<>'gone';
-SELECT is((SELECT count(*) FROM public.email_watch_items WHERE message_id IN ('large','exhausted') AND acknowledged_at IS NOT NULL),
+SELECT is((SELECT count(*) FROM public.email_watch_items WHERE message_id IN ('large','exhausted') AND acknowledged_at IS NULL AND event_failed_at IS NOT NULL),
  2::bigint,'413 and exhausted attempts are terminal');
 SELECT ok((SELECT public.finish_mcp_event(item_id,lease_token,410) FROM burst WHERE message_id='gone'),'410 ends subscription');
 SELECT is((SELECT count(*) FROM public.mcp_event_callbacks),1::bigint,'410 leaves other destination intact');

@@ -11,6 +11,7 @@ export interface EmailWatchFilters {
 }
 
 interface Watch {
+  mcp_subscription_id?: string | null;
   inbox_id: string;
   created_at: string;
   filters: unknown;
@@ -22,7 +23,6 @@ export type WatchScanResult =
   | { ok: false; error: string };
 
 const PAGE = 100;
-const OVERLAP_SECONDS = 15 * 60;
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -89,6 +89,13 @@ export async function scanImapEmailWatch(
   if (!imapCursor(cursor)) return { ok: false, error: "watch_invalid_cursor" };
   try {
     const { uidNext, uidValidity } = await initialImapWatchCursor(client);
+    // A new IMAP namespace can reuse every old UID. For native events
+    // start at the current end instead of replaying the mailbox. The SQL
+    // commit discards the stale ledger in the same transaction. Manual
+    // queues still require an explicit reset by their owner.
+    if (uidValidity !== cursor.uidValidity && watch.mcp_subscription_id) {
+      return { ok: true, cursor: { uidNext, uidValidity }, messageIds: [], hasMore: false };
+    }
     if (uidValidity !== cursor.uidValidity || uidNext < cursor.uidNext) {
       return { ok: false, error: "watch_uidvalidity_changed" };
     }
@@ -127,97 +134,6 @@ export async function scanImapEmailWatch(
   }
 }
 
-function second(value: unknown): value is number {
-  return typeof value === "number" && Number.isSafeInteger(value) && value > 0;
-}
-
-/**
- * HTTP providers use receive timestamps. Scan fixed [since, until) intervals
- * at whole-second precision and replay a short overlap for delayed indexing.
- * If a page overflows, bisect its time interval. Mutable numeric offsets can
- * skip mail on deletion and Graph can only fetch its first 1000 matches.
- * A split never moves the completed boundary past an unread page.
- */
-export async function scanEmailWatch(
-  watch: Watch & { provider: string },
-  search: (args: Record<string, unknown>) => Promise<unknown>,
-  nowMs = Date.now(),
-): Promise<WatchScanResult> {
-  const { filters, provider, cursor } = watch;
-  if (!isEmailWatchFilters(filters)) return { ok: false, error: "watch_invalid_filters" };
-  if (provider !== "gmail" && provider !== "outlook") return { ok: false, error: "watch_unsupported_provider" };
-  const createdMs = Date.parse(watch.created_at);
-  const first = Math.floor(createdMs / 1000);
-  const now = Math.floor(nowMs / 1000);
-  const invalid = { ok: false, error: "watch_invalid_cursor" } as const;
-  if (!record(cursor) || !second(first) || !second(now) || now < first) return invalid;
-  let since = first;
-  let until = now;
-  let target = now;
-  if (Object.keys(cursor).length) {
-    if (cursor.provider !== provider) return invalid;
-    if ("through" in cursor) {
-      if (!second(cursor.through) || cursor.through < first || cursor.through > now) return invalid;
-      since = Math.max(first, cursor.through - OVERLAP_SECONDS);
-    } else {
-      if (!second(cursor.since) || !second(cursor.until) || !second(cursor.target)) return invalid;
-      ({ since, until, target } = cursor);
-      if (since < first || since >= until || until > target || target > now) return invalid;
-    }
-  }
-  if (since === until) return { ok: true, cursor, messageIds: [], hasMore: false };
-
-  // Gmail's structured dates round to calendar days. Only server-generated
-  // integers and fixed operators reach its native query. Use its attachment
-  // index because the metadata response can omit nested MIME parts.
-  const attachment = filters.has_attachment === undefined ? "" : filters.has_attachment ? " has:attachment" : " -has:attachment";
-  const times = provider === "gmail"
-    ? { query: `after:${since - 1} before:${until}${attachment}` }
-    : { since: new Date(since * 1000).toISOString(), before: new Date(until * 1000).toISOString() };
-  let response: unknown;
-  try {
-    response = await search({ inbox_id: watch.inbox_id, include_folders: ["INBOX"], ...times, limit: PAGE, offset: 0 });
-  } catch {
-    return { ok: false, error: "watch_scan_failed" };
-  }
-  if (!record(response) || response.logStatus !== "success" || !record(response.result) || response.result.isError) {
-    return { ok: false, error: "watch_scan_failed" };
-  }
-  const result = response.result.structuredContent;
-  const incomplete = { ok: false, error: "watch_incomplete_search" } as const;
-  if (!record(result) || !Array.isArray(result.messages) || result.messages.length > PAGE ||
-    typeof result.has_more !== "boolean" || result.notes || result.incompletePreview ||
-    result.unapplied_criteria || result.scan_truncated) return incomplete;
-  if (result.has_more) {
-    if (until - since <= 1) return { ok: false, error: "watch_window_overflow" };
-    const midpoint = since + Math.floor((until - since) / 2);
-    return { ok: true, cursor: { provider, since, until: midpoint, target }, messageIds: [], hasMore: true };
-  }
-  if (result.total_is_estimate === false && typeof result.total === "number" && result.total > result.messages.length) {
-    return incomplete;
-  }
-
-  const ids = new Set<string>();
-  for (const row of result.messages) {
-    if (!record(row) || typeof row.id !== "string" || !row.id || new TextEncoder().encode(row.id).length > 2048 ||
-      typeof row.date !== "string" || !Number.isFinite(Date.parse(row.date)) ||
-      !record(row.from) || typeof row.from.email !== "string" || typeof row.subject !== "string" ||
-      (provider === "outlook" && filters.has_attachment !== undefined && typeof row.has_attachments !== "boolean")) {
-      return { ok: false, error: "watch_missing_metadata" };
-    }
-    const received = Date.parse(row.date);
-    if (received < Math.max(createdMs, since * 1000) || received >= until * 1000) continue;
-    const hasAttachment = provider === "gmail" ? filters.has_attachment : row.has_attachments === true;
-    if (matches(filters, row.from.email, row.subject, hasAttachment)) ids.add(row.id);
-  }
-  return {
-    ok: true,
-    cursor: until < target ? { provider, since: until, until: target, target } : { provider, through: target },
-    messageIds: [...ids],
-    hasMore: until < target || target < now,
-  };
-}
-
 // Only provider reads are shared. Each subscription still validates its own
 // cursor, applies its own filters and gets an independent result. Keep failures
 // too so a single outage never generates ten identical requests in one lease.
@@ -248,8 +164,7 @@ async function scanGroup<W extends Watch & { api_key_id?: string; provider?: str
   const now = Date.now();
   const results: WatchScanResult[] = [];
   for (const watch of watches) {
-    // One IMAP socket has one response stream. HTTP calls are serial too so
-    // different time windows cannot multiply worker-level concurrency.
+    // One IMAP socket has one response stream.
     results.push(await scan(watch, now));
   }
   return results;
@@ -262,14 +177,4 @@ export function scanImapWatchGroup(watches: Watch[], client: Client): Promise<Wa
     fetchSummaries: memoRead(client.fetchSummaries.bind(client)),
   };
   return scanGroup(watches, (watch, now) => scanImapEmailWatch(watch, shared, now));
-}
-
-export function scanHttpWatchGroup(
-  watches: (Watch & { provider: string })[],
-  search: (args: Record<string, unknown>) => Promise<unknown>,
-): Promise<WatchScanResult[]> {
-  // The exact query includes Gmail's positive or negative attachment operator.
-  // Graph metadata is filtered locally and can share the unfiltered page.
-  const shared = memoRead(search);
-  return scanGroup(watches, (watch, now) => scanEmailWatch(watch, shared, now));
 }
