@@ -62,7 +62,8 @@ import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
 
 
 /** Date of the last substantive edit to this page. Feeds the visible "Updated" line, JSON-LD dateModified and the sitemap. */
-export const PAGE_UPDATED = '2026-12-28';
+export const PAGE_UPDATED = '2027-01-01';
+const editionYear = PAGE_UPDATED.slice(0, 4);
 
 /** First published (under the old slug, /email-mcp-servers-compared). */
 export const DATE_PUBLISHED = '2026-09-08';
@@ -151,17 +152,17 @@ export const SOURCES = {
 };
 
 export const meta = {
-  title: 'Best email MCP servers in 2026',
+  title: 'Best email MCP servers in ' + editionYear,
   description:
-    'Compare email MCP servers for Yahoo, iCloud, Gmail, Outlook and IMAP. See which can search mail, read attachments and draft replies in Claude or ChatGPT.',
+    'Compare email MCP servers for Claude and ChatGPT. Check prices, attachment support and send approvals for Gmail, Outlook, Yahoo, iCloud and IMAP.',
 };
 
 export const hero = {
   eyebrow: 'Email for Claude, ChatGPT and Cursor',
   titleLine1: 'The best email MCP',
-  titleLine2: 'servers in 2026',
+  titleLine2: 'servers in ' + editionYear,
   lead:
-    'Which server works with your inbox? Compare Yahoo, iCloud, Gmail, Outlook and custom domains on IMAP. See what each option costs, how it handles attachments and who can send mail.',
+    'If you use Gmail in just one AI app, try its built-in connector first. For Yahoo, iCloud or a custom IMAP inbox, check three things. What does each mailbox cost? Which attachments can your assistant read? Can you approve each reply before it goes out?',
   updatedLabel: 'Updated',
   meta0: CHECKED_ON_ISO === PAGE_UPDATED ? `Sources checked ${CHECKED_ON}` : `Sources checked on ${CHECKED_ON} or later`,
   meta1: 'Prices and free limits',

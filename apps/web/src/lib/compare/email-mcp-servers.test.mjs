@@ -57,6 +57,12 @@ test('page dates are ISO and published is not after modified', () => {
   assert.ok(C.DATE_PUBLISHED <= C.PAGE_UPDATED);
 });
 
+test('the headline and search title share the year of the last editorial update', () => {
+  const year = C.PAGE_UPDATED.slice(0, 4);
+  assert.ok(C.meta.title.endsWith(year));
+  assert.ok(C.hero.titleLine2.endsWith(year));
+});
+
 test('formatDate renders day, month name and year without a timezone shift', () => {
   assert.equal(C.formatDate('2026-10-20'), '20 October 2026');
   assert.equal(C.formatDate('2026-01-01'), '1 January 2026');
