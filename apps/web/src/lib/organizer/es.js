@@ -16,6 +16,7 @@ const es = {
       ['¿Puedo consultar a la vez mi calendario personal y el del trabajo?', 'Sí. Conecta ambos a la misma clave y selecciona los calendarios. El asistente puede buscar huecos que encajen en los dos.'],
       ['¿Qué muestra Solo disponibilidad?', 'El asistente ve qué calendario consulta y qué horas tienes ocupadas. Para preguntar de qué trata una reunión, permite también el acceso a los detalles de ese calendario.'],
       ['¿Al conectar el correo se incluye mi calendario?', 'No. El acceso al correo permite leer la hora propuesta en un mensaje. Para comprobar si coincide con otra cita, concede acceso al calendario por separado.'],
+      ["¿Puedo modificar eventos en Google Calendar?", "Sí, si no tienen invitados. Permite solicitar cambios en ese calendario, aprueba cada propuesta en su enlace y pide al asistente que la aplique."],
     ],
   },
   contacts: {
@@ -34,10 +35,10 @@ const es = {
     faq: [
       ['¿Qué pasa si dos personas se llaman igual?', 'Pide ver las coincidencias. MCPEmails solo elige automáticamente una dirección guardada si la búsqueda está completa y hay una única coincidencia exacta.'],
       ['¿Por qué no encuentro un contacto del móvil?', 'Comprueba en qué cuenta se guardó. El móvil puede mostrar varias cuentas juntas. Los contactos guardados únicamente en el dispositivo quedan fuera de la agenda en la nube.'],
-      ['¿Puedo buscar sin dar permiso de edición?', 'Sí. Elige acceso de lectura. El asistente necesita otro permiso para proponer cambios en los contactos guardados.'],
+      ['¿Puedo buscar sin dar permiso de edición?', 'Contactos de Google es de solo lectura. Puedes buscar nombres y correos guardados. Para editar un contacto, abre Contactos de Google.'],
     ],
   },
-  labels: ['Calendario', 'Contactos', 'Ejemplo de conversación', 'Tú', 'Asistente', 'Configuración', 'Elige tu proveedor', 'Preguntas frecuentes', 'Instrucciones del proveedor', 'Abrir Calendarios', 'Abrir Contactos', 'Acceso de solo lectura. Tú decides qué compartir y puedes desconectar la cuenta cuando quieras.', 'Guías relacionadas'],
+  labels: ['Calendario', 'Contactos', 'Ejemplo de conversación', 'Tú', 'Asistente', 'Configuración', 'Elige tu proveedor', 'Preguntas frecuentes', 'Instrucciones del proveedor', 'Abrir Calendarios', 'Abrir Contactos', 'Tú decides qué compartir y puedes desconectar la cuenta cuando quieras.', 'Guías relacionadas'],
   providers: {
     "icloud/calendar": {
       "title": "Conecta el Calendario de iCloud a tu IA con MCP",
@@ -208,50 +209,50 @@ const es = {
       ]
     },
     "google/calendar": {
-      "title": "Google Calendar con MCP en espacios habilitados",
-      "description": "Consulta la disponibilidad de tu calendario principal de Google desde el chat en espacios de trabajo que admitan esta conexión.",
-      "h1": "Busca huecos en Google Calendar",
-      "intro": "Si tu espacio de trabajo ofrece Google Calendar, puedes consultar tu calendario principal y limitar lo que ve el asistente.",
+      "title": "Conecta Google Calendar a Claude y ChatGPT con MCP",
+      "description": "Busca huecos en Google Calendar y revisa cada cambio en eventos sin invitados antes de que tu asistente lo aplique.",
+      "h1": "Organiza el día con Google Calendar",
+      "intro": "Busca media hora libre y reserva tiempo para concentrarte. Puedes compartir solo cuándo estás ocupado o permitir propuestas de cambios en eventos sin invitados.",
       "prompt": "Busca media hora libre mañana entre las 13 y las 16 en mi calendario principal de Google, hora de París.",
       "answer": "El primer hueco disponible es de 13:30 a 14, hora de París.",
       "steps": [
-        "En un espacio habilitado, abre Calendarios y selecciona tu clave MCP y Google Calendar.",
-        "Elige lectura. Inicia sesión en Google y revisa los permisos para enumerar calendarios y leer eventos.",
-        "Elige Solo disponibilidad para el calendario principal, guarda y actualiza las herramientas. Comprueba un intervalo en Google Calendar."
+        "En Calendarios, elige Google Calendar y una clave MCP o Todas mis claves. Las conexiones nuevas permiten ver detalles y solicitar cambios de forma predeterminada. Puedes elegir solo lectura.",
+        "Decide si quieres compartir el calendario principal antes de iniciar sesión en Google. Los demás empiezan como privados. Ajusta el acceso de cada calendario y actualiza las herramientas del asistente.",
+        "Pide un cambio. Abre el enlace de revisión, comprueba el calendario, la zona horaria y los detalles y aprueba una vez. Vuelve al chat y pide al asistente que aplique el cambio en los 10 minutos siguientes a la propuesta."
       ],
-      "caveat": "Los permisos de Google determinan qué puede leer la conexión. Los de MCPEmails limitan aún más lo que ve la clave seleccionada.",
+      "caveat": "La aprobación por sí sola no modifica el calendario. Puedes crear, editar, reprogramar y cancelar eventos sin invitados. No se pueden enviar ni responder invitaciones.",
       "faq": [
         [
-          "¿Por qué falta Google en Calendarios?",
-          "Google aún no está disponible incluso cuando hay otros proveedores. Volver a conectar Gmail no cambia la lista."
+          "¿Se conecta también Gmail?",
+          "No. Google concede acceso a eventos a nivel de cuenta. Cada clave MCP solo tiene el acceso que le das a cada calendario."
         ],
         [
-          "¿Por qué bloquea Google el acceso en un espacio de pruebas?",
-          "El administrador de Google Workspace puede restringir las aplicaciones. Comprueba tu cuenta y las políticas de tu organización."
+          "¿Por qué mi asistente solo puede leer eventos?",
+          "Las conexiones existentes conservan sus permisos. Activa los cambios con revisión en los ajustes de la cuenta, autoriza el acceso en Google si te lo pide y permite solicitar cambios para ese calendario en tu clave."
         ]
       ]
     },
     "google/contacts": {
-      "title": "Contactos de Google con MCP en espacios habilitados",
-      "description": "Busca contactos guardados en Google y decide si quieres incluir Otros contactos o el directorio de Workspace cuando estén disponibles.",
-      "h1": "Busca direcciones en Contactos de Google",
-      "intro": "Empieza por tus contactos guardados. Si tu espacio lo permite, incluye otras fuentes de Google para ampliar la búsqueda.",
+      "title": "Busca en Contactos de Google con Claude y ChatGPT",
+      "description": "Busca nombres y direcciones de correo en Contactos de Google. Conecta tu libreta en modo de solo lectura por separado de Gmail.",
+      "h1": "Encuentra la dirección correcta en Contactos de Google",
+      "intro": "Busca a alguien que guardaste en el móvil aunque nunca le hayas escrito. El asistente tiene acceso de solo lectura a los nombres y correos guardados.",
       "prompt": "Busca a Alex en Contactos de Google y deja que elija la dirección.",
       "answer": "Encontré a Alex Day (day@example.org) y Alex Park (park@example.org). ¿Qué dirección uso?",
       "steps": [
-        "En un espacio habilitado, abre Libretas de direcciones, selecciona la clave del asistente y pon una etiqueta a la conexión de Google.",
-        "Elige si quieres incluir Otros contactos o el directorio de Workspace. Revisa los permisos al iniciar sesión en Google.",
-        "Actualiza las herramientas. Prueba con un contacto guardado y después con alguien que solo figure en la fuente adicional."
+        "Abre Contactos y luego Libretas de direcciones. Añade una libreta y elige Contactos de Google.",
+        "Elige una clave MCP o Todas mis claves. El nombre de la cuenta es opcional. Pulsa Conectar e inicia sesión en la cuenta de Google donde guardas los contactos.",
+        "Actualiza las herramientas del asistente. Pídele que busque por nombre o correo en tus contactos guardados de Google y te muestre los resultados."
       ],
-      "caveat": "Al buscar en el directorio, Google recibe la consulta. Deja esa opción desactivada si solo necesitas contactos guardados.",
+      "caveat": "El asistente no puede añadir, editar ni eliminar contactos de Google. Gmail y Google Calendar se conectan por separado.",
       "faq": [
         [
-          "¿Por qué falta alguien a quien escribo a menudo?",
-          "Consulta Otros contactos en Google. Allí pueden guardarse direcciones de interacciones anteriores. Esta lista requiere otro permiso."
+          "¿Por qué falta una dirección que conozco?",
+          "Solo se buscan contactos guardados. Se excluyen Otros contactos y el directorio de Google Workspace. Guarda primero a la persona en Contactos de Google."
         ],
         [
-          "¿Puede el asistente editar el directorio?",
-          "El directorio y Otros contactos son de solo lectura. Los cambios sujetos a revisión, cuando están habilitados, se aplican a los contactos personales guardados."
+          "¿Tendrán acceso las nuevas claves?",
+          "No. Todas mis claves incluye las claves personales aptas que ya tienes. Comparte la libreta por separado con las claves que crees después."
         ]
       ]
     },

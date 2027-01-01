@@ -339,16 +339,17 @@
     },
     {
       "id": "calendars-and-contacts",
-      "title": "Assistenten Kalender und Kontakte lesen lassen",
-      "summary": "Verbinden Sie ein Outlook- oder CalDAV/CardDAV-Konto, damit Ihr Assistent Ihre Kalender und Adressbücher lesen kann.",
-      "keywords": "kalender kontakte adressbuch outlook caldav carddav icloud nextcloud termine belegt verfügbarkeit verbinden",
+      "title": "Kalender und Adressbücher verbinden",
+      "summary": "Verfügbarkeit prüfen und Kontakte mit Google, Outlook oder CalDAV/CardDAV suchen. Google Kalender unterstützt auch Änderungen mit Freigabe.",
+      "keywords": "kalender kontakte adressbuch outlook caldav carddav icloud nextcloud termine belegt verfügbarkeit verbinden google calendar contacts",
       "steps": [
-        "Öffnen Sie in der Seitenleiste unter Werkzeuge Kalender oder Kontakte.",
-        "Fügen Sie Ihr Konto hinzu und wählen Sie den Anbieter.",
-        "Wählen Sie unter Kalender für jeden Kalender: Privat, Belegte Zeiten sehen oder Termindetails sehen. Jede Auswahl wird sofort gespeichert."
+        "Öffnen Sie Kalender oder unter Kontakte die Adressbücher. Wählen Sie den Anbieter und einen oder alle aktuellen persönlichen MCP-Schlüssel aus. E-Mail wird separat verbunden.",
+        "Wählen Sie vor der Google-Anmeldung, ob Sie den Hauptkalender teilen möchten. Andere Kalender bleiben zunächst privat. Pro Kalender können Sie belegte Zeiten, Details oder auch Änderungsanfragen erlauben.",
+        "Bei Google Kontakte ist der Kontoname optional. Verbinden Sie das Konto und aktualisieren Sie die Werkzeuge Ihres Assistenten."
       ],
       "body": [
-        "Der Zugriff wird pro API-Schlüssel oder App-Verbindung vergeben und ist von E-Mail getrennt: Wer ein Postfach verbindet, gibt damit keinen Kalender und kein Adressbuch frei. Ihr Assistent kann nur die Kalender nutzen, die Sie freigeben. Wenn er eine Person nachschlägt, durchsucht er die letzten E-Mails und jedes Adressbuch, das mit diesem Schlüssel verbunden ist."
+        "Nur Termine ohne Gäste können erstellt, geändert, verschoben oder abgesagt werden. Prüfen und genehmigen Sie den Vorschlag über den Link. Bitten Sie danach den Assistenten im Chat, ihn innerhalb von 10 Minuten nach dem Vorschlag anzuwenden.",
+        "Google Kontakte erlaubt nur das Lesen gespeicherter Namen und E-Mail-Adressen. Weitere Kontakte und das Workspace-Verzeichnis sind ausgeschlossen."
       ],
       "links": [
         {

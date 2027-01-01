@@ -80,7 +80,7 @@
       "não permite que pessoas leiam dados de usuário do Google, a menos que (a) você dê consentimento explícito para mensagens específicas, (b) seja necessário para fins de segurança, como a investigação de abuso, (c) seja exigido para cumprir a lei aplicável, ou (d) os dados tenham sido agregados e anonimizados."
     ],
     "googleConnections": [
-      "Se você conectar o Google Agenda, consultamos sua lista de agendas e lemos eventos para calcular a disponibilidade ou mostrar detalhes conforme o acesso concedido. Se você permitir alterações, o assistente pode propor criar, alterar ou cancelar eventos e responder a convites. Os convidados podem receber notificações das alterações.",
+      "Se você conectar o Google Agenda, consultamos sua lista de agendas e lemos eventos para calcular a disponibilidade ou mostrar detalhes conforme o acesso concedido. Com sua aprovação, o assistente pode criar, editar, reagendar ou cancelar eventos sem convidados.",
       "Se você conectar o serviço Contatos do Google, lemos os nomes e os endereços de e-mail dos seus contatos salvos para mostrá-los no painel e encontrar as pessoas que você ou o assistente procuram. Os nomes e endereços de e-mail correspondentes são devolvidos ao assistente que você autorizou. Esse acesso é somente leitura: não podemos adicionar, alterar nem excluir seus contatos do Google. Não guardamos nenhuma cópia dos seus contatos do Google.",
       "Se você conectar o Google Drive (drive.file) e solicitar um salvamento, enviamos o anexo selecionado ou o e-mail original diretamente para o Drive. O assistente recebe os detalhes do arquivo e um link. Desconectar o Drive não exclui os arquivos salvos."
     ],

@@ -37,3 +37,15 @@ test('every indexable calendar and contact page has complete, distinct localized
   assert.equal(guide('en', 'yahoo/calendar'), null);
   assert.equal(guide('en', 'constructor'), null);
 });
+
+test('Google guides distinguish reviewed event changes from read-only saved contacts', () => {
+  for (const locale of locales) {
+    const calendar = guide(locale, 'google/calendar');
+    const contacts = guide(locale, 'google/contacts');
+    assert.match(calendar.steps.join(' '), /10 min/);
+    assert.match(calendar.caveat, /without guests|uten gjester|sin invitados|sans invités/);
+    assert.match(contacts.intro, /read-only|bare lesetilgang|solo lectura|lecture seule/);
+    assert.match(contacts.source, /people\.connections/);
+    assert.doesNotMatch(calendar.intro + contacts.intro, /test workspace|testområde|entorno de prueba|espace de test/);
+  }
+});

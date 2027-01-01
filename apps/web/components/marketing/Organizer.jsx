@@ -26,7 +26,6 @@ export default function Organizer({ locale, pageKey }) {
   const item = guide(locale, pageKey);
   const { feature, title, description, path, h1, intro, prompt, answer, steps, caveat, faq, source } = item;
   const labels = translations[locale].labels;
-  const google = pageKey.startsWith('google/');
   const isCalendar = feature === 'calendar';
   const prefix = locale === 'en' ? '' : '/' + locale;
   const other = isCalendar ? 'contacts' : 'calendar';
@@ -51,7 +50,7 @@ export default function Organizer({ locale, pageKey }) {
           <a className={s.kicker} href={prefix + '/' + feature}>MCPEmails / {labels[isCalendar ? 0 : 1]}</a>
           <h1>{h1}</h1>
           <p>{intro}</p>
-          <a className="btn btn-primary" href={google ? prefix + '/' + feature : isCalendar ? '/dashboard/calendars' : '/dashboard/contacts'}>{labels[google ? 6 : isCalendar ? 9 : 10]} →</a>
+          <a className="btn btn-primary" href={isCalendar ? '/dashboard/calendars' : '/dashboard/contacts'}>{labels[isCalendar ? 9 : 10]} →</a>
           <small>{labels[11]}</small>
         </div>
         <figure className={s.demo}>

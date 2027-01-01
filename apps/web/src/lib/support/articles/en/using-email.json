@@ -339,16 +339,17 @@
     },
     {
       "id": "calendars-and-contacts",
-      "title": "Let your assistant read calendars and contacts",
-      "summary": "Connect an Outlook or CalDAV/CardDAV account so your assistant can read your calendars and address books.",
-      "keywords": "calendar contacts address book outlook caldav carddav icloud nextcloud events busy availability connect",
+      "title": "Connect calendars and address books",
+      "summary": "Check availability and search contacts with Google, Outlook or CalDAV/CardDAV. Google Calendar also supports reviewed changes.",
+      "keywords": "calendar contacts address book outlook caldav carddav icloud nextcloud events busy availability connect google calendar contacts",
       "steps": [
-        "In the sidebar, under Tools, open Calendars or Contacts.",
-        "Add your account and choose the provider.",
-        "On Calendars, choose for each calendar: Private, See when I'm busy or See event details. Each choice is saved as you make it."
+        "Email, calendars and contacts have separate permissions. In Calendars, choose Google Calendar and one MCP key or All my keys. New connections default to “See details and request changes”. Choose read-only access if you only want lookups.",
+        "Check whether to share your primary calendar before signing in to Google. Other calendars start private. After sign-in, choose access for each calendar and refresh your assistant’s tools.",
+        "Open Contacts, then Address books. Choose Add address book and select Google Contacts. Choose one MCP key or All my keys. The account name is optional. Select Connect and sign in to the Google account that holds your contacts."
       ],
       "body": [
-        "Access is given per API key or app connection, and it is separate from email: connecting an inbox shares no calendar or address book. Your assistant can only use the calendars you share. When it looks up a person, it searches recent mail and any address book connected to that key."
+        "Ask for a change. Open the review link, check the calendar, time zone and details, then approve once. Return to chat and ask your assistant to apply it within 10 minutes of the proposal. Approval alone leaves your calendar unchanged. You can create, edit, reschedule or cancel events without guests. Invitations and RSVP replies are unavailable.",
+        "Your assistant cannot add, edit or delete Google contacts. Gmail and Google Calendar each require a separate connection. Search covers saved contacts only. Other Contacts and the Google Workspace directory are excluded. Save the person in Google Contacts first."
       ],
       "links": [
         {

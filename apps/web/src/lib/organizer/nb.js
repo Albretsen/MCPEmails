@@ -24,7 +24,8 @@ const nb = {
       [
         "Følger kalenderen med når jeg kobler til e-post?",
         "Nei. Med e-posttilgang kan assistenten lese et foreslått tidspunkt i en melding. Du velger kalendertilgang separat for å sjekke om det passer."
-      ]
+      ],
+      ["Kan jeg endre avtaler i Google Kalender?", "Ja, for avtaler uten gjester. Tillat endringsforespørsler for kalenderen, godkjenn hvert forslag via lenken og be assistenten utføre endringen."],
     ]
   },
   "contacts": {
@@ -51,7 +52,7 @@ const nb = {
       ],
       [
         "Kan jeg søke uten å gi skrivetilgang?",
-        "Ja. Velg lesetilgang for oppslag. Assistenten trenger egen tillatelse for å foreslå endringer i lagrede kontakter."
+        "Google-kontakter er skrivebeskyttet. Du kan søke etter lagrede navn og e-postadresser. Åpne Google-kontakter for å redigere en kontakt."
       ]
     ]
   },
@@ -67,7 +68,7 @@ const nb = {
     "Veiledning fra leverandøren",
     "Åpne kalendere",
     "Åpne adressebøker",
-    "Kun lesetilgang. Du velger hva du deler og kan koble fra når som helst.",
+    "Du velger hva du deler og kan koble fra når som helst.",
     "Relaterte veiledninger"
   ],
   "providers": {
@@ -240,50 +241,50 @@ const nb = {
       ]
     },
     "google/calendar": {
-      "title": "Google Kalender og MCP-tillatelser",
-      "description": "Se hvordan kalendertillatelser virker i MCPEmails, hvorfor Google kan mangle i oppsettet og hvordan du tester ledig tid når du har tilgang.",
-      "h1": "Slik fungerer tilgang til Google Kalender i MCPEmails",
-      "intro": "Google Kalender er ennå ikke tilgjengelig i produksjon. Fremgangsmåten gjelder testområder med tilgang. Tilkobling av Gmail gir ikke kalendertilgang.",
+      "title": "Koble Google Kalender til Claude og ChatGPT via MCP",
+      "description": "Finn ledig tid i Google Kalender og foreslå endringer i avtaler uten gjester. Du godkjenner hver endring før assistenten utfører den.",
+      "h1": "Planlegg dagen med Google Kalender",
+      "intro": "Finn en ledig halvtime og sett av tid til konsentrert arbeid. Du kan dele bare når du er opptatt, eller la assistenten foreslå endringer i avtaler uten gjester.",
       "prompt": "Finn en ledig halvtime i hovedkalenderen min hos Google i morgen mellom kl. 13 og 16 Paris-tid.",
       "answer": "Første ledige tid i hovedkalenderen er kl. 13.30 til 14 Paris-tid.",
       "steps": [
-        "Åpne Kalendere i et testområde med tilgang, velg MCP-nøkkel og Google Kalender.",
-        "Velg lesetilgang. Logg inn hos Google og se gjennom tillatelsene til å vise kalendere og lese avtaler.",
-        "Del tilgjengelighet for hovedkalenderen, lagre og oppdater verktøyene. Test et tidsrom du kan kontrollere i Google Kalender."
+        "Åpne Kalendere, velg Google Kalender og én MCP-nøkkel eller Alle mine nøkler. «Se detaljer og be om endringer» er standard for nye tilkoblinger. Du kan også velge lesetilgang.",
+        "Velg om du vil dele hovedkalenderen før du logger inn hos Google. De andre kalenderne er private i utgangspunktet. Velg tilgang for hver kalender og oppdater verktøyene i assistenten.",
+        "Be om en endring. Åpne lenken, sjekk kalender, tidssone og detaljer og godkjenn én gang. Gå tilbake til chatten og be assistenten utføre endringen innen 10 minutter etter forslaget."
       ],
-      "caveat": "Google-samtykket styrer hva tilkoblingen kan lese. Tillatelsene i MCPEmails begrenser videre hva den valgte nøkkelen får se.",
+      "caveat": "Godkjenning alene endrer ingenting. Du kan opprette, redigere, flytte og avlyse avtaler uten gjester. Du kan ikke sende eller svare på invitasjoner.",
       "faq": [
         [
-          "Hvorfor mangler Google under Kalendere?",
-          "Google er foreløpig utilgjengelig også i arbeidsområder med andre kalenderleverandører. Ny tilkobling til Gmail endrer ikke utvalget."
+          "Kobler jeg også til Gmail?",
+          "Nei. Google gir tilgang til hendelser på kontonivå. Hver MCP-nøkkel får bare tilgangen du velger for hver kalender."
         ],
         [
-          "Hvorfor blokkerer Google innlogging i testområdet?",
-          "En Google Workspace-administrator kan begrense hvilke apper som får kalendertilgang. Sjekk Google-kontoen og reglene i organisasjonen."
+          "Hvorfor kan assistenten bare lese avtaler?",
+          "Eksisterende tilkoblinger beholder tilgangen sin. Aktiver endringer med godkjenning i kontoinnstillingene, gi samtykke hos Google om nødvendig og tillat endringsforespørsler for kalenderen på nøkkelen."
         ]
       ]
     },
     "google/contacts": {
-      "title": "Google-kontakter og MCP-tillatelser",
-      "description": "Se forskjellen på lagrede Google-kontakter, andre kontakter og katalogen i Workspace. Finn ut hvilke kilder som krever samtykke og hvor du får tilgang.",
-      "h1": "Slik fungerer søk i Google-kontakter i MCPEmails",
-      "intro": "Google-kontakter er ennå ikke tilgjengelig i produksjon. I testområder med tilgang søker du som standard i lagrede kontakter. Tidligere mottakere kan ligge under Andre kontakter hos Google.",
+      "title": "Søk i Google-kontakter med Claude og ChatGPT via MCP",
+      "description": "Finn navn og e-postadresser i lagrede Google-kontakter. Koble til adresseboken med lesetilgang uavhengig av Gmail.",
+      "h1": "Finn riktig adresse i Google-kontakter",
+      "intro": "Slå opp en person du har lagret på telefonen, selv om du aldri har sendt vedkommende e-post. Assistenten har bare lesetilgang til lagrede navn og e-postadresser.",
       "prompt": "Søk etter Alex i Google-kontakter. Vis treffene og la meg velge adresse.",
       "answer": "Jeg fant Alex Day med day@example.org og Alex Park med park@example.org. Hvilken adresse skal jeg bruke?",
       "steps": [
-        "Åpne Adressebøker i et testområde med tilgang. Velg nøkkelen assistenten bruker og gi Google-tilkoblingen et navn.",
-        "Velg om du vil ta med Andre kontakter eller Workspace-katalogen. Sjekk tillatelsene når du logger inn hos Google.",
-        "Oppdater verktøyene. Prøv en lagret kontakt først, deretter et navn som bare finnes i en ekstra kilde du har valgt."
+        "Åpne Kontakter og gå til Adressebøker. Velg Legg til adressebok og deretter Google Contacts.",
+        "Velg én MCP-nøkkel eller Alle mine nøkler. Kontonavnet er valgfritt. Velg Koble til og logg inn på Google-kontoen der kontaktene er lagret.",
+        "Oppdater verktøyene i assistenten. Be den søke i lagrede Google-kontakter etter navn eller e-postadresse og vise treffene."
       ],
-      "caveat": "Ved søk i Workspace-katalogen mottar Google søket. La valget være av hvis du bare trenger lagrede kontakter.",
+      "caveat": "Assistenten kan ikke opprette, endre eller slette Google-kontakter. Gmail og Google Kalender kobles til hver for seg.",
       "faq": [
         [
-          "Hvorfor mangler noen jeg ofte sender e-post til i Gmail?",
-          "Se under Andre kontakter hos Google. Her kan Google samle adresser fra tidligere samtaler. Listen krever egen tillatelse."
+          "Hvorfor finner jeg ikke en kjent adresse?",
+          "Søket omfatter bare lagrede kontakter. Andre kontakter og Google Workspace-katalogen er utelatt. Lagre personen i Google-kontakter først."
         ],
         [
-          "Kan assistenten redigere en katalogoppføring?",
-          "Katalogen og Andre kontakter er skrivebeskyttet. Der endringer med godkjenning er aktivert, gjelder de personlige kontakter du har lagret."
+          "Får nye nøkler automatisk tilgang?",
+          "Nei. Alle mine nøkler omfatter personlige nøkler som kan brukes nå. Del adresseboken separat med nøkler du oppretter senere."
         ]
       ]
     },

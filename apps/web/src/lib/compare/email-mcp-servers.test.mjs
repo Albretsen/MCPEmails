@@ -121,5 +121,7 @@ test('comparison distinguishes attachments, calendar access, scheduling and cont
   for (const label of ['Read attachments', 'Calendar access', 'Scheduling', 'Contact lookup']) {
     assert.ok(C.rows.some(r => r.label === label), label);
   }
-  assert.match(C.rows.find(r => r.label === 'Calendar access').us, /where enabled/);
+  assert.match(C.rows.find(r => r.label === 'Calendar access').us, /Google Calendar/);
+  assert.match(C.rows.find(r => r.label === 'Scheduling').us, /approve changes to events without guests/);
+  assert.match(C.rows.find(r => r.label === 'Contact lookup').us, /Google Contacts .*read-only/);
 });

@@ -339,16 +339,17 @@
     },
     {
       "id": "calendars-and-contacts",
-      "title": "La assistenten lese kalendere og kontakter",
-      "summary": "Koble til en Outlook- eller CalDAV/CardDAV-konto, så kan assistenten lese kalenderne og adressebøkene dine.",
-      "keywords": "kalender kontakter adressebok outlook caldav carddav icloud nextcloud avtaler opptatt ledig tid koble til",
+      "title": "Koble til kalendere og adressebøker",
+      "summary": "Sjekk ledig tid og søk i kontakter med Google, Outlook eller CalDAV/CardDAV. Google Kalender støtter også endringer med godkjenning.",
+      "keywords": "kalender kontakter adressebok outlook caldav carddav icloud nextcloud avtaler opptatt ledig tid koble til google calendar contacts",
       "steps": [
-        "I sidepanelet, under Verktøy, åpner du Kalendere eller Kontakter.",
-        "Legg til kontoen din og velg leverandør.",
-        "På Kalendere velger du for hver kalender: Privat, Se når jeg er opptatt eller Se avtaledetaljer. Hvert valg lagres når du gjør det."
+        "E-post, kalendere og kontakter har egne tillatelser. Åpne Kalendere, velg Google Kalender og én MCP-nøkkel eller Alle mine nøkler. «Se detaljer og be om endringer» er standard for nye tilkoblinger. Du kan også velge lesetilgang.",
+        "Velg om du vil dele hovedkalenderen før du logger inn hos Google. De andre kalenderne er private i utgangspunktet. Velg tilgang for hver kalender og oppdater verktøyene i assistenten.",
+        "Åpne Kontakter og gå til Adressebøker. Velg Legg til adressebok og deretter Google Contacts. Velg én MCP-nøkkel eller Alle mine nøkler. Kontonavnet er valgfritt. Velg Koble til og logg inn på Google-kontoen der kontaktene er lagret."
       ],
       "body": [
-        "Tilgang gis per API-nøkkel eller apptilkobling, og den er atskilt fra e-post: å koble til en innboks deler ingen kalender eller adressebok. Assistenten kan bare bruke kalenderne du deler. Når den slår opp en person, søker den i nylig e-post og i adressebøker som er koblet til den nøkkelen."
+        "Be om en endring. Åpne lenken, sjekk kalender, tidssone og detaljer og godkjenn én gang. Gå tilbake til chatten og be assistenten utføre endringen innen 10 minutter etter forslaget. Godkjenning alene endrer ingenting. Du kan opprette, redigere, flytte og avlyse avtaler uten gjester. Du kan ikke sende eller svare på invitasjoner.",
+        "Assistenten kan ikke opprette, endre eller slette Google-kontakter. Gmail og Google Kalender kobles til hver for seg. Søket omfatter bare lagrede kontakter. Andre kontakter og Google Workspace-katalogen er utelatt. Lagre personen i Google-kontakter først."
       ],
       "links": [
         {

@@ -80,7 +80,7 @@
       "does not allow humans to read Google user data unless (a) you give explicit consent for specific messages, (b) it is necessary for security purposes such as investigating abuse, (c) it is required to comply with applicable law, or (d) the data has been aggregated and anonymised."
     ],
     "googleConnections": [
-      "If you connect Google Calendar, we list your calendars and read events to calculate availability or show event details, depending on the access you grant. If you enable changes, your assistant can propose creating, updating or cancelling events and responding to invitations. Changes can notify guests.",
+      "If you connect Google Calendar, we list your calendars and read events to calculate availability or show event details, depending on the access you grant. With your approval, your assistant can create, edit, reschedule or cancel events without guests.",
       "If you connect Google Contacts, we read the names and email addresses of your saved contacts to show them in the dashboard and to find the people you or your assistant search for. Matching names and email addresses are returned to the assistant you authorized. This access is read-only: we cannot add, change or delete your Google contacts. We do not keep a copy of your Google contacts.",
       "If you connect Google Drive (drive.file) and request a save, we upload the selected attachment or original email directly to Drive. The assistant receives file details and a link. Disconnecting does not delete saved files."
     ],

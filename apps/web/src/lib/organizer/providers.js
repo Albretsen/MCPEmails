@@ -182,55 +182,55 @@ export const providers = {
     "feature": "contacts"
   },
   "google/calendar": {
-    "title": "Google Calendar MCP access and permissions",
-    "description": "Learn how Google Calendar permissions work in MCPEmails, why Google may be missing from setup and how to test availability when access is enabled.",
-    "h1": "How Google Calendar access works in MCPEmails",
-    "intro": "Google Calendar is not yet available in production. These steps describe the connection in enabled test workspaces. Connecting Gmail alone does not grant calendar access.",
+    "title": "Connect Google Calendar to Claude and ChatGPT via MCP",
+    "description": "Find free time in Google Calendar or propose a change to an event without guests. Review each change before your assistant applies it.",
+    "h1": "Plan your day with Google Calendar",
+    "intro": "Ask for a free half hour, then set aside time for focused work. You can share just your busy times or let your assistant propose changes to events without guests.",
     "prompt": "Check my primary Google calendar for a 30-minute opening after lunch tomorrow, between 1 and 4 pm in Paris.",
     "answer": "The first opening I found is 1:30 to 2 pm Paris time on your primary calendar.",
     "steps": [
-      "In an enabled workspace, open Calendars, select your MCP key and choose Google Calendar.",
-      "Choose read access. Sign in to Google and review both permissions for listing calendars and reading events.",
-      "Set availability access for your primary calendar, save and refresh your client’s tools. Test a time range you can verify in Google Calendar."
+      "In Calendars, choose Google Calendar and one MCP key or All my keys. New connections default to “See details and request changes”. Choose read-only access if you only want lookups.",
+      "Check whether to share your primary calendar before signing in to Google. Other calendars start private. After sign-in, choose access for each calendar and refresh your assistant’s tools.",
+      "Ask for a change. Open the review link, check the calendar, time zone and details, then approve once. Return to chat and ask your assistant to apply it within 10 minutes of the proposal."
     ],
-    "caveat": "Google’s consent screen covers what the connection can read. The calendar permissions you save in MCPEmails further limit what the selected key can see.",
+    "caveat": "Approval alone leaves your calendar unchanged. You can create, edit, reschedule or cancel events without guests. Invitations and RSVP replies are unavailable.",
     "faq": [
       [
-        "Why is Google missing from Calendars?",
-        "Google is not available yet even in workspaces with other calendar providers. Reconnecting Gmail will not change the provider list."
+        "Does this also connect Gmail?",
+        "No. Google’s event permission covers the account. Each MCP key can only use the calendars and access levels you share with it."
       ],
       [
-        "Why does Google block sign-in in a test workspace?",
-        "A Google Workspace administrator may restrict which apps can access calendars. Check the selected Google account and your organization’s access policy."
+        "Why can my assistant only read events?",
+        "Existing connections keep their permissions. Enable reviewed changes in the account settings, approve Google access if prompted and allow change requests for the calendar on your key."
       ]
     ],
     "source": "https://developers.google.com/workspace/calendar/api/auth",
     "feature": "calendar"
   },
   "google/contacts": {
-    "title": "Google Contacts MCP access and permissions",
-    "description": "Understand saved Google contacts, Other Contacts and Workspace directory searches. Check which sources require consent and where setup is available.",
-    "h1": "How Google Contacts searches work in MCPEmails",
-    "intro": "Google Contacts is not yet available in production. In enabled test workspaces, the default search covers saved contacts. A person you have emailed may appear only in Google’s separate Other Contacts list.",
+    "title": "Search Google Contacts in Claude and ChatGPT via MCP",
+    "description": "Find names and email addresses in saved Google Contacts. Connect an address book separately from Gmail with read-only access.",
+    "h1": "Find the right address in Google Contacts",
+    "intro": "Look up someone you saved on your phone, even if you’ve never emailed them. Your assistant can search saved names and email addresses with read-only access.",
     "prompt": "Search Google Contacts for Alex. Show the matches and let me pick the address.",
     "answer": "I found Alex Day at day@example.org and Alex Park at park@example.org. Which address should I use?",
     "steps": [
-      "In an enabled workspace, open Address books, select the key your assistant uses and label the Google connection.",
-      "Choose whether to include Other Contacts or the Workspace directory. Review the corresponding Google permissions when signing in.",
-      "Refresh the tools in your client. Test a saved contact first, then check a name unique to any extra source you enabled."
+      "Open Contacts, then Address books. Choose Add address book and select Google Contacts.",
+      "Choose one MCP key or All my keys. The account name is optional. Select Connect and sign in to the Google account that holds your contacts.",
+      "Refresh your assistant’s tools. Ask it to search your saved Google Contacts by name or email and show you the matches."
     ],
-    "caveat": "Workspace directory searches send the query to Google. Leave that source off if you only need people you saved yourself.",
+    "caveat": "Your assistant cannot add, edit or delete Google contacts. Gmail and Google Calendar each require a separate connection.",
     "faq": [
       [
-        "Why is a frequent Gmail recipient missing?",
-        "Check Other Contacts in Google Contacts. Google can collect addresses from past interactions there. That list requires separate permission."
+        "Why is a familiar address missing?",
+        "Search covers saved contacts only. Other Contacts and the Google Workspace directory are excluded. Save the person in Google Contacts first."
       ],
       [
-        "Can my assistant edit a directory entry?",
-        "Directory entries and Other Contacts are read-only sources. Reviewed changes, where enabled, apply to saved personal contacts."
+        "Will a new key inherit access?",
+        "No. All my keys covers eligible personal keys you have now. Share the address book separately with any key you create later."
       ]
     ],
-    "source": "https://developers.google.com/people/api/rest/v1/otherContacts/list",
+    "source": "https://developers.google.com/people/api/rest/v1/people.connections/list",
     "feature": "contacts"
   },
   "fastmail/calendar": {

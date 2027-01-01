@@ -16,6 +16,7 @@ const en = {
       ['Can I check a personal calendar alongside a work calendar?', 'Yes. Connect both to the same key and select the calendars to check. Your assistant can look for gaps that work across both schedules.'],
       ['What does availability only reveal?', 'The assistant can see which calendar it is checking and when you are busy. To ask what a meeting is about, grant event details on that calendar separately.'],
       ['Does connecting my email include my calendar?', 'No. Email access lets your assistant read a proposed time in a message. You choose calendar access separately so it can check for conflicts.'],
+      ["Can I change events in Google Calendar?", "Yes, for events without guests. Allow change requests on that calendar, approve each proposal through its review link and ask your assistant to apply it."],
     ],
   },
   contacts: {
@@ -34,9 +35,9 @@ const en = {
     faq: [
       ['What happens when two people share a name?', 'Ask to see the matches. MCPEmails only resolves a saved address automatically when the search is complete and the exact match is unique.'],
       ['Why can’t I find a contact from my phone?', 'Check which account owns the contact. A phone can display contacts from several accounts together. A record stored only on the device is unavailable through a cloud address book.'],
-      ['Can I search without giving edit access?', 'Yes. Choose read access for lookups. Your assistant needs separate permission to propose changes to saved contacts.'],
+      ['Can I search without giving edit access?', 'Google Contacts is read-only. You can search saved names and email addresses. To edit a contact, open Google Contacts.'],
     ],
   },
-  labels: ['Calendar', 'Contacts', 'Example conversation', 'You', 'Assistant', 'Set up', 'Choose your provider', 'Common questions', 'Provider instructions', 'Open Calendars', 'Open Contacts', 'Read-only access. You choose what to share and can disconnect at any time.', 'Related guides'],
+  labels: ['Calendar', 'Contacts', 'Example conversation', 'You', 'Assistant', 'Set up', 'Choose your provider', 'Common questions', 'Provider instructions', 'Open Calendars', 'Open Contacts', 'You choose what to share and can disconnect at any time.', 'Related guides'],
 };
 export default en;

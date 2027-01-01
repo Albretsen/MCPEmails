@@ -80,7 +80,7 @@
       "ikke tillate at mennesker leser Google-brukerdata med mindre (a) du gir uttrykkelig samtykke for spesifikke meldinger, (b) det er nødvendig av sikkerhetsmessige hensyn, slik som undersøkelse av misbruk, (c) det er påkrevd for å overholde gjeldende lov, eller (d) dataene er aggregert og anonymisert."
     ],
     "googleConnections": [
-      "Hvis du kobler til Google Kalender, henter vi kalenderlisten og leser hendelser for å beregne ledig tid eller vise detaljer, avhengig av tilgangen du gir. Hvis du tillater endringer, kan assistenten foreslå å opprette, endre eller avlyse hendelser og svare på invitasjoner. Endringer kan utløse varsler til gjester.",
+      "Hvis du kobler til Google Kalender, henter vi kalenderlisten og leser hendelser for å beregne ledig tid eller vise detaljer, avhengig av tilgangen du gir. Med din godkjenning kan assistenten opprette, redigere, flytte eller avlyse avtaler uten gjester.",
       "Hvis du kobler til Google Kontakter, leser vi navnene og e-postadressene til de lagrede kontaktene dine for å vise dem i kontrollpanelet og for å finne personene du eller assistenten søker etter. Navn og e-postadresser som passer med søket, sendes til assistenten du har godkjent. Vi har bare lesetilgang: Vi kan ikke legge til, endre eller slette Google-kontaktene dine. Vi lagrer ingen kopi av Google-kontaktene dine.",
       "Hvis du kobler til Google Disk (drive.file) og ber om å lagre en fil, laster vi opp det valgte vedlegget eller den opprinnelige e-posten direkte til Google Disk. Assistenten får filopplysninger og en lenke. Lagrede filer blir liggende når du kobler fra."
     ],

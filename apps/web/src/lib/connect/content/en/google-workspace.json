@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "The Gmail app password is used only for IMAP and SMTP. Drive, Chat and Docs stay outside this connection. Google Calendar and Contacts require separate authorization where available.",
+    "The Gmail app password is used only for IMAP and SMTP. Drive, Chat and Docs stay outside this connection. Connect Google Calendar and read-only Google Contacts separately from Gmail.",
     "A Google Workspace administrator can close this route: app passwords may be unavailable to your account, and IMAP can be off or limited to named OAuth clients. Only an administrator can change those settings.",
     "Gmail stores labels, not folders, so a move adds one label and removes another, and delete moves a message to Gmail's Trash."
   ],

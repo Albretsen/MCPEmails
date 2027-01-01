@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2027-01-01',
+    kind: 'added',
+    title: 'Google Calendar and Google Contacts',
+    body: 'Check availability in Google Calendar or review a proposal to create, edit, move or cancel an event without guests. After approval, ask your assistant to apply the change. You can also connect Google Contacts separately to look up saved names and email addresses with read-only access.',
+  },
+  {
     date: '2026-12-29',
     kind: 'improved',
     title: 'One QR code for iPhone and Android',

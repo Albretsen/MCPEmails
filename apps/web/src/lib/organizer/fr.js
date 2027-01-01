@@ -16,6 +16,7 @@ const fr = {
       ['Puis-je consulter mes agendas personnel et professionnel ensemble ?', 'Oui. Reliez-les à la même clé et sélectionnez les agendas à consulter. L’assistant pourra chercher des créneaux libres dans les deux.'],
       ['Que voit mon assistant si je partage uniquement mes disponibilités ?', 'Il voit quel agenda il consulte et vos plages occupées. Pour connaître le sujet d’une réunion, il lui faut aussi l’autorisation de lire les événements de cet agenda.'],
       ['La connexion de ma boîte mail donne-t-elle accès à mon agenda ?', 'Non. L’accès aux e-mails permet de lire un horaire proposé dans un message. Autorisez séparément l’accès à l’agenda pour vérifier votre disponibilité.'],
+      ["Puis-je modifier des événements dans Google Agenda ?", "Oui, pour les événements sans invités. Autorisez les demandes de modification sur cet agenda, approuvez chaque proposition via son lien et demandez à l’assistant de l’appliquer."],
     ],
   },
   contacts: {
@@ -34,10 +35,10 @@ const fr = {
     faq: [
       ['Et si plusieurs personnes portent le même nom ?', 'Demandez à voir les résultats. MCPEmails ne choisit automatiquement une adresse enregistrée que si la recherche est complète et donne une seule correspondance exacte.'],
       ['Pourquoi un contact de mon téléphone est-il introuvable ?', 'Vérifiez le compte associé à la fiche. Votre téléphone peut regrouper plusieurs comptes. Une fiche stockée uniquement sur l’appareil reste inaccessible depuis un carnet en ligne.'],
-      ['Puis-je chercher sans autoriser les modifications ?', 'Oui. Choisissez la lecture seule. Il faut une autorisation distincte pour proposer des modifications de vos contacts.'],
+      ['Puis-je chercher sans autoriser les modifications ?', 'Google Contacts est en lecture seule. Vous pouvez rechercher des noms et adresses enregistrés. Pour modifier un contact, ouvrez Google Contacts.'],
     ],
   },
-  labels: ['Agenda', 'Contacts', 'Exemple de conversation', 'Vous', 'Assistant', 'Configuration', 'Choisissez votre fournisseur', 'Questions fréquentes', 'Guide du fournisseur', 'Ouvrir les agendas', 'Ouvrir les contacts', 'Accès en lecture seule. Vous choisissez ce que vous partagez et pouvez déconnecter le compte à tout moment.', 'Guides associés'],
+  labels: ['Agenda', 'Contacts', 'Exemple de conversation', 'Vous', 'Assistant', 'Configuration', 'Choisissez votre fournisseur', 'Questions fréquentes', 'Guide du fournisseur', 'Ouvrir les agendas', 'Ouvrir les contacts', 'Vous choisissez ce que vous partagez et pouvez déconnecter le compte à tout moment.', 'Guides associés'],
   providers: {
     'icloud/calendar': {
       title: 'Connecter Calendrier iCloud à une IA via MCP',
@@ -165,41 +166,53 @@ const fr = {
         ['Les modifications dans Yahoo sont-elles reprises après import ?', 'L’import conserve les noms et adresses du fichier. Pour intégrer les changements, remplacez cette copie par un nouvel import.'],
       ],
     },
-    'google/calendar': {
-      title: 'Google Agenda et MCP dans un espace de test',
-      description: 'Découvrez comment tester les disponibilités Google Agenda dans un espace autorisé. Google n’est pas encore disponible en production.',
-      h1: 'Testez Google Agenda avec votre assistant',
-      intro: 'Google Agenda n’est pas encore disponible en production. Ces étapes concernent les espaces de test autorisés. Connecter Gmail ne donne pas accès à votre agenda.',
-      prompt: 'Trouve 30 minutes libres demain entre 13 h et 16 h, heure de Paris, dans mon agenda Google principal.',
-      answer: 'Le premier créneau disponible va de 13 h 30 à 14 h, heure de Paris.',
-      steps: [
-        'Dans un espace de test autorisé, ouvrez Agendas, sélectionnez votre clé MCP puis Google Agenda.',
-        'Choisissez la lecture seule. Connectez-vous à Google et vérifiez les autorisations de lister les agendas et de lire les événements.',
-        'Partagez les disponibilités de votre agenda principal, enregistrez et actualisez les outils. Comparez le résultat avec Google Agenda.',
+    "google/calendar": {
+      "title": "Connecter Google Agenda à Claude et ChatGPT via MCP",
+      "description": "Trouvez un créneau dans Google Agenda. Vérifiez chaque modification d’événement sans invités avant que votre assistant ne l’applique.",
+      "h1": "Organisez votre journée avec Google Agenda",
+      "intro": "Trouvez une demi-heure libre pour travailler au calme. Partagez uniquement vos disponibilités ou autorisez les propositions de modification pour les événements sans invités.",
+      "prompt": "Trouve 30 minutes libres demain entre 13 h et 16 h, heure de Paris, dans mon agenda Google principal.",
+      "answer": "Le premier créneau disponible va de 13 h 30 à 14 h, heure de Paris.",
+      "steps": [
+        "Dans Agendas, choisissez Google Agenda et une clé MCP ou Toutes mes clés. Par défaut, une nouvelle connexion permet de voir les détails et de demander des modifications. Vous pouvez choisir la lecture seule.",
+        "Décidez si vous souhaitez partager votre agenda principal avant de vous connecter à Google. Les autres restent privés au départ. Réglez l’accès par agenda et actualisez les outils de votre assistant.",
+        "Demandez une modification. Ouvrez le lien, vérifiez l’agenda, le fuseau horaire et les détails, puis approuvez une fois. Revenez dans la conversation et demandez à l’assistant d’appliquer le changement dans les 10 minutes suivant la proposition."
       ],
-      caveat: 'Les autorisations Google définissent ce que la connexion peut lire. Les réglages de chaque agenda dans MCPEmails limitent ensuite les données accessibles à la clé.',
-      faq: [
-        ['Pourquoi Google ne figure-t-il pas dans Agendas ?', 'Google n’est pas encore disponible, même si vous voyez d’autres fournisseurs. Reconnecter Gmail ne changera pas cette liste.'],
-        ['Pourquoi Google bloque-t-il la connexion en test ?', 'Un administrateur Google Workspace peut restreindre les applications autorisées. Vérifiez le compte choisi et les règles de votre organisation.'],
-      ],
+      "caveat": "L’approbation seule ne modifie rien. Vous pouvez créer, modifier, déplacer ou annuler des événements sans invités. L’envoi d’invitations et les réponses sont indisponibles.",
+      "faq": [
+        [
+          "Gmail est-il aussi connecté ?",
+          "Non. Google accorde l’accès aux événements au niveau du compte. Chaque clé MCP dispose uniquement des droits que vous lui accordez pour chaque agenda."
+        ],
+        [
+          "Pourquoi mon assistant peut-il seulement lire les événements ?",
+          "Les connexions existantes conservent leurs droits. Activez les modifications avec validation dans les paramètres du compte, autorisez l’accès chez Google si nécessaire et permettez les demandes de modification pour cet agenda sur votre clé."
+        ]
+      ]
     },
-    'google/contacts': {
-      title: 'Google Contacts et MCP dans un espace de test',
-      description: 'Testez la recherche dans Google Contacts, les autres contacts et l’annuaire Workspace. Google n’est pas encore disponible en production.',
-      h1: 'Testez la recherche dans Google Contacts',
-      intro: 'Google Contacts n’est pas encore disponible en production. Dans les espaces de test autorisés, la recherche couvre par défaut les contacts enregistrés. Un correspondant peut figurer uniquement dans Autres contacts.',
-      prompt: 'Cherche Alex dans Google Contacts. Montre-moi les résultats et laisse-moi choisir l’adresse.',
-      answer: 'J’ai trouvé Alex Day (day@example.org) et Alex Park (park@example.org). Quelle adresse utiliser ?',
-      steps: [
-        'Dans un espace de test autorisé, ouvrez Carnets d’adresses, sélectionnez la clé de votre assistant et nommez la connexion Google.',
-        'Choisissez si vous souhaitez inclure Autres contacts ou l’annuaire Workspace. Vérifiez les autorisations Google à la connexion.',
-        'Actualisez les outils. Testez une fiche enregistrée puis un nom propre à chaque source supplémentaire activée.',
+    "google/contacts": {
+      "title": "Rechercher dans Google Contacts avec Claude et ChatGPT",
+      "description": "Retrouvez les noms et adresses enregistrés dans Google Contacts. Connectez votre carnet en lecture seule indépendamment de Gmail.",
+      "h1": "Retrouvez la bonne adresse dans Google Contacts",
+      "intro": "Recherchez une personne enregistrée sur votre téléphone même si vous ne lui avez jamais écrit. L’assistant accède aux noms et adresses e-mail en lecture seule.",
+      "prompt": "Cherche Alex dans Google Contacts. Montre-moi les résultats et laisse-moi choisir l’adresse.",
+      "answer": "J’ai trouvé Alex Day (day@example.org) et Alex Park (park@example.org). Quelle adresse utiliser ?",
+      "steps": [
+        "Ouvrez Contacts, puis Carnets d’adresses. Ajoutez un carnet et choisissez Google Contacts.",
+        "Choisissez une clé MCP ou Toutes mes clés. Le nom du compte est facultatif. Sélectionnez Connecter et ouvrez le compte Google qui contient vos contacts.",
+        "Actualisez les outils de votre assistant. Demandez-lui de rechercher un nom ou une adresse e-mail dans vos contacts Google enregistrés et d’afficher les résultats."
       ],
-      caveat: 'Une recherche dans l’annuaire Workspace transmet votre requête à Google. Laissez cette option désactivée si vos contacts enregistrés vous suffisent.',
-      faq: [
-        ['Pourquoi un destinataire habituel de Gmail est-il absent ?', 'Vérifiez Autres contacts dans Google Contacts. Google peut y conserver des adresses issues de vos échanges. Cette liste nécessite une autorisation distincte.'],
-        ['Mon assistant peut-il modifier une fiche de l’annuaire ?', 'L’annuaire et Autres contacts sont en lecture seule. Les modifications soumises à validation, si elles sont activées, concernent les contacts personnels enregistrés.'],
-      ],
+      "caveat": "L’assistant ne peut ni ajouter, ni modifier, ni supprimer de contacts Google. Gmail et Google Agenda se connectent séparément.",
+      "faq": [
+        [
+          "Pourquoi une adresse connue est-elle introuvable ?",
+          "La recherche porte uniquement sur les contacts enregistrés. Elle exclut les autres contacts et l’annuaire Google Workspace. Enregistrez d’abord la personne dans Google Contacts."
+        ],
+        [
+          "Les nouvelles clés héritent-elles de l’accès ?",
+          "Non. Toutes mes clés couvre les clés personnelles éligibles actuelles. Partagez le carnet séparément avec les clés créées par la suite."
+        ]
+      ]
     },
     'fastmail/calendar': {
       title: 'Connecter un agenda Fastmail à une IA via CalDAV',

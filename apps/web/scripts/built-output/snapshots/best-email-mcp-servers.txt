@@ -67,7 +67,7 @@ Free includes 1 inbox, 150 email actions a month, first 3 days uncounted. Person
 Search by sender, subject or date. Read text from PDFs, Word documents and spreadsheets. Pro and Business can search all connected inboxes at once, snooze mail and track unanswered messages.
 Use Microsoft sign-in for Outlook and Microsoft 365, provider sign-in or an app password for Fastmail and Zoho, and an app password for Yahoo and iCloud. For custom domains, connect with IMAP and SMTP.
 Choose which inboxes each assistant can use. Start with read-only access, allow drafts separately or require server-side review before sending on any plan.
-Optional Calendar and Contacts connections let you check availability and look up saved addresses in supported workspaces.
+Connect Google Calendar to check availability and review changes to events without guests. Search saved Google Contacts with read-only access.
 The source is available under AGPL-3.0 with Docker Compose for self-hosting.
 Gmail uses an app password by default. Google sign-in has limited availability on Pro and Business and can show an unverified app warning.
 The single search across all mailboxes requires Pro or Business. For three to five IMAP inboxes, anymailmcp has a lower monthly price.
@@ -327,21 +327,21 @@ France, on an ISO 27001 certified host.
 Cloudflare, near where you first use it.
 Wherever you put it.
 Calendar access
-Optional Outlook and CalDAV calendars, including iCloud, where enabled.
+Google Calendar, Outlook and CalDAV calendars, including iCloud.
 Microsoft 365, Exchange, Google Calendar and CalDAV.
 CalDAV.
 CalDAV on Pro.
 Where the provider offers it.
 Varies by project and operating system.
 Scheduling
-Find openings across selected calendars. Share busy times only or allow event details.
+Share busy times or event details. On Google Calendar, approve changes to events without guests before your assistant applies them.
 Check availability, book and RSVP.
 List, create, change and delete events.
 Calendar tools on Pro.
 Find slots and add appointments without inviting guests.
 Microsoft 365 and Google Workspace servers cover their own calendars.
 Contact lookup
-Recent correspondents and, where enabled, connected address books.
+Recent correspondents and connected address books, including saved Google Contacts (read-only).
 Outlook contacts and CardDAV.
 CardDAV search and editing.
 Not stated
@@ -364,7 +364,7 @@ That is the whole proposition.
 "Not stated" means the pages we read did not answer that question, not that the capability is missing. Tool counts are absent on purpose: every server groups its tools differently, so a bigger number is not a better server.
 Which MCP servers work with both email and calendars?
 MCPEmails, Mailbox MCP and anymailmcp support email and compatible CalDAV calendars. MailMCP includes CalDAV on Pro. For a Fastmail inbox and calendar, try Fastmail’s own server.
-In MCPEmails, connect calendars and saved contacts separately where available. Share only busy times from a personal calendar to suggest openings in a work reply. Checking availability leaves the slot open.
+In MCPEmails, connect Google Calendar and Google Contacts separately from Gmail. Share only busy times from a personal calendar to suggest openings in a work reply. Checking availability leaves the slot open.
 Calendar setup →
 Contacts setup →
 Before you pick one

@@ -71,7 +71,7 @@
     }
   ],
   "limits": [
-    "Das Gmail-App-Passwort wird nur für IMAP und SMTP verwendet. Diese Verbindung umfasst weder Drive noch Chat oder Docs. Google Kalender und Kontakte benötigen jeweils eine eigene Freigabe, sofern verfügbar.",
+    "Das Gmail-App-Passwort wird nur für IMAP und SMTP verwendet. Diese Verbindung umfasst weder Drive noch Chat oder Docs. Google Kalender und Google Kontakte (nur Lesezugriff) werden separat von Gmail verbunden.",
     "Ein Google Workspace Administrator kann diesen Weg sperren: App-Passwörter können für Ihr Konto nicht verfügbar sein, und IMAP kann ausgeschaltet oder auf bestimmte OAuth-Clients beschränkt sein. Nur ein Administrator kann diese Einstellungen ändern.",
     "Gmail speichert Labels statt Ordnern. Beim Verschieben wird also ein Label hinzugefügt und ein anderes entfernt, und Löschen verschiebt eine Nachricht in den Gmail-Papierkorb."
   ],

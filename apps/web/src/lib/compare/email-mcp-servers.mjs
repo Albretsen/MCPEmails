@@ -212,7 +212,7 @@ export const entries = [
       'Search by sender, subject or date. Read text from PDFs, Word documents and spreadsheets. Pro and Business can search all connected inboxes at once, snooze mail and track unanswered messages.',
       'Use Microsoft sign-in for Outlook and Microsoft 365, provider sign-in or an app password for Fastmail and Zoho, and an app password for Yahoo and iCloud. For custom domains, connect with IMAP and SMTP.',
       'Choose which inboxes each assistant can use. Start with read-only access, allow drafts separately or require server-side review before sending on any plan.',
-      'Optional Calendar and Contacts connections let you check availability and look up saved addresses in supported workspaces.',
+      'Connect Google Calendar to check availability and review changes to events without guests. Search saved Google Contacts with read-only access.',
       'The source is available under AGPL-3.0 with Docker Compose for self-hosting.',
     ],
     cons: [
@@ -559,7 +559,7 @@ export const rows = [
   },
   {
     label: 'Calendar access',
-    us: 'Optional Outlook and CalDAV calendars, including iCloud, where enabled.',
+    us: 'Google Calendar, Outlook and CalDAV calendars, including iCloud.',
     mailboxmcp: 'Microsoft 365, Exchange, Google Calendar and CalDAV.',
     anymailmcp: 'CalDAV.',
     mailmcp: 'CalDAV on Pro.',
@@ -568,7 +568,7 @@ export const rows = [
   },
   {
     label: 'Scheduling',
-    us: 'Find openings across selected calendars. Share busy times only or allow event details.',
+    us: 'Share busy times or event details. On Google Calendar, approve changes to events without guests before your assistant applies them.',
     mailboxmcp: 'Check availability, book and RSVP.',
     anymailmcp: 'List, create, change and delete events.',
     mailmcp: 'Calendar tools on Pro.',
@@ -577,7 +577,7 @@ export const rows = [
   },
   {
     label: 'Contact lookup',
-    us: 'Recent correspondents and, where enabled, connected address books.',
+    us: 'Recent correspondents and connected address books, including saved Google Contacts (read-only).',
     mailboxmcp: 'Outlook contacts and CardDAV.',
     anymailmcp: 'CardDAV search and editing.',
     mailmcp: NOT_STATED,
@@ -609,7 +609,7 @@ export const tableFootnote = `"${NOT_STATED}" means the pages we read did not an
 export const scheduling = {
   title: 'Which MCP servers work with both email and calendars?',
   text: 'MCPEmails, Mailbox MCP and anymailmcp support email and compatible CalDAV calendars. MailMCP includes CalDAV on Pro. For a Fastmail inbox and calendar, try Fastmail’s own server.',
-  example: 'In MCPEmails, connect calendars and saved contacts separately where available. Share only busy times from a personal calendar to suggest openings in a work reply. Checking availability leaves the slot open.',
+  example: 'In MCPEmails, connect Google Calendar and Google Contacts separately from Gmail. Share only busy times from a personal calendar to suggest openings in a work reply. Checking availability leaves the slot open.',
   calendar: 'Calendar setup',
   contacts: 'Contacts setup',
 };

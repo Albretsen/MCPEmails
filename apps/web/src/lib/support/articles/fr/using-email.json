@@ -339,16 +339,17 @@
     },
     {
       "id": "calendars-and-contacts",
-      "title": "Ouvrir calendriers et contacts à votre assistant",
-      "summary": "Connectez un compte Outlook ou CalDAV/CardDAV pour que votre assistant puisse lire vos calendriers et vos carnets d’adresses.",
-      "keywords": "calendrier agenda contacts carnet d’adresses outlook caldav carddav icloud nextcloud événements disponibilités connecter",
+      "title": "Connecter des agendas et des carnets d’adresses",
+      "summary": "Consultez disponibilités et contacts avec Google, Outlook ou CalDAV/CardDAV. Google Agenda permet aussi les modifications avec validation.",
+      "keywords": "calendrier agenda contacts carnet d’adresses outlook caldav carddav icloud nextcloud événements disponibilités connecter google calendar contacts",
       "steps": [
-        "Dans la barre latérale, sous Outils, ouvrez Calendriers ou Contacts.",
-        "Ajoutez votre compte et choisissez le fournisseur.",
-        "Dans Calendriers, choisissez pour chaque calendrier : Privé, Voir mes disponibilités ou Voir les détails des événements. Chaque choix est enregistré aussitôt."
+        "Les droits d’accès aux e-mails, aux agendas et aux contacts sont distincts. Dans Agendas, choisissez Google Agenda et une clé MCP ou Toutes mes clés. Par défaut, une nouvelle connexion permet de voir les détails et de demander des modifications. Vous pouvez choisir la lecture seule.",
+        "Décidez si vous souhaitez partager votre agenda principal avant de vous connecter à Google. Les autres restent privés au départ. Réglez l’accès par agenda et actualisez les outils de votre assistant.",
+        "Ouvrez Contacts, puis Carnets d’adresses. Ajoutez un carnet et choisissez Google Contacts. Choisissez une clé MCP ou Toutes mes clés. Le nom du compte est facultatif. Sélectionnez Connecter et ouvrez le compte Google qui contient vos contacts."
       ],
       "body": [
-        "L’accès est donné par clé API ou par connexion d’application, et il est distinct des e-mails : connecter une boîte ne partage aucun calendrier ni carnet d’adresses. Votre assistant ne peut utiliser que les calendriers que vous partagez. Quand il recherche une personne, il cherche dans les e-mails récents et dans tout carnet d’adresses connecté à cette clé."
+        "Demandez une modification. Ouvrez le lien, vérifiez l’agenda, le fuseau horaire et les détails, puis approuvez une fois. Revenez dans la conversation et demandez à l’assistant d’appliquer le changement dans les 10 minutes suivant la proposition. L’approbation seule ne modifie rien. Vous pouvez créer, modifier, déplacer ou annuler des événements sans invités. L’envoi d’invitations et les réponses sont indisponibles.",
+        "L’assistant ne peut ni ajouter, ni modifier, ni supprimer de contacts Google. Gmail et Google Agenda se connectent séparément. La recherche porte uniquement sur les contacts enregistrés. Elle exclut les autres contacts et l’annuaire Google Workspace. Enregistrez d’abord la personne dans Google Contacts."
       ],
       "links": [
         {

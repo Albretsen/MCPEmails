@@ -1,10 +1,10 @@
 import { Link } from '@/i18n/navigation';
 
 const copy = {
-  en: ['Calendar', ' and ', 'Contacts', ' each require separate permission from email. Availability depends on your workspace.'],
-  nb: ['Kalender', ' og ', 'Kontakter', ' krever egne tillatelser i tillegg til e-posttilgang. Tilgjengeligheten avhenger av arbeidsområdet ditt.'],
-  es: ['Calendario', ' y ', 'Contactos', ' requieren permisos independientes del correo. La disponibilidad depende de tu espacio de trabajo.'],
-  fr: ['Calendrier', ' et ', 'Contacts', ' nécessitent des autorisations distinctes de celles de la messagerie. Leur disponibilité dépend de votre espace de travail.'],
+  en: ['Calendar', ' and ', 'Contacts', ' each require separate permission from email. Review changes to Google Calendar events without guests and search saved Google Contacts with read-only access.'],
+  nb: ['Kalender', ' og ', 'Kontakter', ' krever egne tillatelser i tillegg til e-posttilgang. Du kan godkjenne endringer i Google Kalender for avtaler uten gjester og søke i Google-kontakter med lesetilgang.'],
+  es: ['Calendario', ' y ', 'Contactos', ' requieren permisos independientes del correo. Puedes aprobar cambios en eventos sin invitados de Google Calendar y buscar en Contactos de Google en modo de solo lectura.'],
+  fr: ['Calendrier', ' et ', 'Contacts', ' nécessitent des autorisations distinctes de celles de la messagerie. Validez les modifications d’événements sans invités dans Google Agenda et consultez Google Contacts en lecture seule.'],
 };
 
 export default function OrganizerLinks({ locale, className }) {

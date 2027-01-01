@@ -339,16 +339,17 @@
     },
     {
       "id": "calendars-and-contacts",
-      "title": "Dejar que tu asistente lea calendarios y contactos",
-      "summary": "Conecta una cuenta de Outlook o CalDAV/CardDAV para que tu asistente pueda leer tus calendarios y libretas de direcciones.",
-      "keywords": "calendario contactos libreta de direcciones outlook caldav carddav icloud nextcloud eventos ocupado disponibilidad",
+      "title": "Conecta calendarios y libretas de direcciones",
+      "summary": "Consulta disponibilidad y contactos con Google, Outlook o CalDAV/CardDAV. Google Calendar también permite cambios con aprobación.",
+      "keywords": "calendario contactos libreta de direcciones outlook caldav carddav icloud nextcloud eventos ocupado disponibilidad google calendar contacts",
       "steps": [
-        "En la barra lateral, en Herramientas, abre Calendarios o Contactos.",
-        "Añade tu cuenta y elige el proveedor.",
-        "En Calendarios, elige para cada calendario: Privado, Ver cuándo estoy ocupado o Ver detalles de eventos. Cada elección se guarda al hacerla."
+        "El correo, los calendarios y los contactos tienen permisos independientes. En Calendarios, elige Google Calendar y una clave MCP o Todas mis claves. Las conexiones nuevas permiten ver detalles y solicitar cambios de forma predeterminada. Puedes elegir solo lectura.",
+        "Decide si quieres compartir el calendario principal antes de iniciar sesión en Google. Los demás empiezan como privados. Ajusta el acceso de cada calendario y actualiza las herramientas del asistente.",
+        "Abre Contactos y luego Libretas de direcciones. Añade una libreta y elige Contactos de Google. Elige una clave MCP o Todas mis claves. El nombre de la cuenta es opcional. Pulsa Conectar e inicia sesión en la cuenta de Google donde guardas los contactos."
       ],
       "body": [
-        "El acceso se da por clave de API o conexión de app, y es independiente del correo: conectar una bandeja no comparte ningún calendario ni libreta de direcciones. Tu asistente solo puede usar los calendarios que compartes. Cuando busca a una persona, busca en el correo reciente y en cualquier libreta de direcciones conectada a esa clave."
+        "Pide un cambio. Abre el enlace de revisión, comprueba el calendario, la zona horaria y los detalles y aprueba una vez. Vuelve al chat y pide al asistente que aplique el cambio en los 10 minutos siguientes a la propuesta. La aprobación por sí sola no modifica el calendario. Puedes crear, editar, reprogramar y cancelar eventos sin invitados. No se pueden enviar ni responder invitaciones.",
+        "El asistente no puede añadir, editar ni eliminar contactos de Google. Gmail y Google Calendar se conectan por separado. Solo se buscan contactos guardados. Se excluyen Otros contactos y el directorio de Google Workspace. Guarda primero a la persona en Contactos de Google."
       ],
       "links": [
         {

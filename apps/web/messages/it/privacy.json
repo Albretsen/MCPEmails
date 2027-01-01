@@ -80,7 +80,7 @@
       "non consente a persone fisiche di leggere i dati utente di Google, a meno che (a) tu dia il consenso esplicito per messaggi specifici, (b) sia necessario per motivi di sicurezza, come le indagini sugli abusi, (c) sia richiesto per rispettare la legge applicabile, oppure (d) i dati siano stati aggregati e anonimizzati."
     ],
     "googleConnections": [
-      "Se colleghi Google Calendar, recuperiamo l’elenco dei calendari e leggiamo gli eventi per calcolare la disponibilità o mostrare i dettagli in base all’accesso concesso. Se abiliti le modifiche, l’assistente può proporre di creare, modificare o annullare eventi e rispondere agli inviti. Gli invitati possono ricevere notifiche delle modifiche.",
+      "Se colleghi Google Calendar, recuperiamo l’elenco dei calendari e leggiamo gli eventi per calcolare la disponibilità o mostrare i dettagli in base all’accesso concesso. Con la tua approvazione, l’assistente può creare, modificare, spostare o annullare eventi senza invitati.",
       "Se colleghi Contatti Google, leggiamo i nomi e gli indirizzi email dei tuoi contatti salvati per mostrarli nel pannello e trovare le persone che tu o il tuo assistente cercate. I nomi e gli indirizzi email corrispondenti vengono restituiti all’assistente che hai autorizzato. Questo accesso è di sola lettura: non possiamo aggiungere, modificare o eliminare i tuoi contatti Google. Non conserviamo alcuna copia dei tuoi contatti Google.",
       "Se colleghi Google Drive (drive.file) e chiedi di salvare un file, carichiamo l’allegato selezionato o l’email originale direttamente su Drive. L’assistente riceve i dettagli del file e un link. Scollegare Drive non elimina i file salvati."
     ],
