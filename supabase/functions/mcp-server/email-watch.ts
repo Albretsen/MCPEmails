@@ -99,7 +99,7 @@ export async function runEmailWatch(
   if (!watchPermitted(key, write)) throw missing();
   const op = parseWatchRequest(tool, input);
   const owner = { workspace_id: key.workspace_id, api_key_id: key.id };
-  const watches = () => db.from("email_watches").select("*").match(owner);
+  const watches = () => db.from("email_watches").select("*").match(owner).is("mcp_subscription_id", null);
   if (op.action === "create") {
     const initial = await mail.start(op.args);
     if (!watchPermitted(key, true, initial.inbox_id)) throw missing();

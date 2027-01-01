@@ -8,7 +8,7 @@
 // `Deno.startTls(conn, { hostname })` so the certificate is still checked
 // against the NAME (the split host-guard.ts's `connectGuardedTcp` documents
 // and verified against a live host). The peer address is re-checked after
-// connect. Only the status line is read; a 3xx is a failure and its Location
+// connect. By default only the status line is read; a 3xx is a failure and its Location
 // is never looked at.
 //
 // One deadline covers resolve, connect, TLS, write and the status line.
@@ -27,6 +27,8 @@ export interface WebhookRequest {
   headers: Record<string, string>;
   body: string;
   timeoutMs?: number;
+  /** MCP callback verification also checks a bounded JSON challenge under this same deadline. */
+  readResponse?: (conn: StreamConn) => Promise<number | null>;
 }
 
 export type WebhookErrorCode =
@@ -190,7 +192,7 @@ export function createPinnedTransport(options: PinnedTransportOptions = {}): Web
             if (aborted) return timedOut();
           }
           wroteAll = true;
-          const status = await readStatus(tls, () => {
+          const status = request.readResponse ? await request.readResponse(tls) : await readStatus(tls, () => {
             readAny = true;
           });
           if (aborted) return timedOut();

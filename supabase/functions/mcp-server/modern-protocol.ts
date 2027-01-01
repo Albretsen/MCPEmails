@@ -324,6 +324,9 @@ export function deliveryClientName(
 export const MODERN_METHODS: ReadonlySet<string> = new Set([
   "server/discover",
   "subscriptions/listen",
+  "events/list",
+  "events/subscribe",
+  "events/unsubscribe",
   "tools/list",
   "tools/call",
   "resources/list",
@@ -434,6 +437,7 @@ export function modernDiscoverResult(input: {
   serverInfo: ServerInfo;
   instructions: string;
   resources: Rec;
+  events?: boolean;
   /** The files extension's settings when its own flag is on, else null. */
   filesExtension: { id: string; settings: Rec } | null;
   /** The skills extension's settings when it is on (skills.ts), else null or absent. */
@@ -446,6 +450,7 @@ export function modernDiscoverResult(input: {
       tools: { listChanged: false },
       prompts: { listChanged: false },
       resources: { ...input.resources },
+      ...(input.events ? { events: {} } : {}),
       extensions: {
         [UI_EXTENSION_ID]: {},
         ...(input.filesExtension ? { [input.filesExtension.id]: input.filesExtension.settings } : {}),

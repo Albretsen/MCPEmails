@@ -643,6 +643,8 @@ import {
 } from "./recipient-domain-rule.ts";
 import { resolveAppEnv, resolveAppUrl } from "./app-env.ts";
 import { STAGING_ORIGIN } from "./staging-region.ts";
+import { handleEvents } from "./mcp-events.ts";
+import { dispatchEvents } from "./mcp-events-worker.ts";
 import { dispatchEmailWatches, runEmailWatch, type ScanResult, type Watch, WatchError, type WatchItem, watchPermitted } from "./email-watch.ts";
 import { initialImapWatchCursor, isImapWatchCursorCurrent, scanEmailWatch, scanImapEmailWatch } from "./email-watch-scan.ts";
 import { watchSpec, watchTools, watchWrite } from "./email-watch-tools.ts";
@@ -5998,6 +6000,10 @@ async function routeMethod(
     case "initialize":
       return await handleInitialize(req, id, apiKey);
 
+    case "events/list":
+    case "events/subscribe":
+    case "events/unsubscribe":
+      return await routeEvents(req, apiKey);
     case "tools/list":
       return await handleToolsList(req, id, apiKey, ctx.protocolHeader);
 
@@ -6168,6 +6174,7 @@ async function routeModernMethod(
           serverInfo: MCP_SERVER_INFO,
           instructions: skillsEnabled() ? withSkillsPointer(instructions) : instructions,
           resources: RESOURCES_CAPABILITY,
+          events: eventAccess(apiKey),
           filesExtension: filesExtensionActive() ? { id: FILES_EXTENSION_ID, settings: serverFilesSettings() } : null,
           skillsExtension: skillsEnabled() ? { id: SKILLS_EXTENSION_ID, settings: serverSkillsSettings() } : null,
         }),
@@ -19215,19 +19222,63 @@ async function watchDelivery(w: Watch, items: WatchItem[], extract: boolean, key
   }
 }
 
+function eventAccess(key: ApiKeyRow) {
+  return emailWatchEnabled() && !INTROSPECTION_ONLY && watchPermitted(key, true);
+}
+
+async function eventRpc(name: string, args: Record<string, unknown>) {
+  const { data, error } = await supabase.rpc(name, args);
+  if (error) throw new Error("Event storage unavailable");
+  return data;
+}
+
+async function routeEvents(req: JsonRpcRequest, key: ApiKeyRow): Promise<JsonRpcResponse> {
+  const id = req.id ?? null;
+  if (!eventAccess(key) && !(req.method === "events/unsubscribe" && emailWatchEnabled() && !INTROSPECTION_ONLY && !key.directory_grant)) {
+    return jsonRpcErrorBody(id, RPC_METHOD_NOT_FOUND, "Method not found");
+  }
+  if (req.method === "events/subscribe") {
+    const limit = await checkDiscoveryRateLimit(key.id, [
+      { label: "per_minute", bucket: "min", max: 15, windowMs: 60_000 },
+    ], "event_subscribe");
+    if (!limit.allowed) return jsonRpcErrorBody(id, -32000, "Too many subscription requests");
+    key = await narrowKeyToVisibleInboxes(key);
+  }
+  const answer = await handleEvents(req.method, req.params, key.id, {
+    async authorize(args) {
+      await watchInbox(args, key);
+    },
+    async save({ id, args, url, secret, expires }) {
+      const initial = await startWatch(args, key);
+      const { inbox_id: _, ...filters } = args;
+      await eventRpc("subscribe_mcp_event", {
+        p_subscription_id: id, p_api_key_id: key.id, p_workspace_id: key.workspace_id,
+        p_inbox_id: initial.inbox_id, p_cursor: initial.cursor, p_filters: filters,
+        p_callback: await encryptForStorage(JSON.stringify({ id, url, secret })), p_expires_at: expires,
+      });
+    },
+    async remove(subscription) {
+      await eventRpc("unsubscribe_mcp_event", { p_subscription_id: subscription, p_api_key_id: key.id });
+    },
+  });
+  return { jsonrpc: "2.0", id, ...answer } as JsonRpcResponse;
+}
+
+async function startWatch(args: Record<string, unknown>, key: ApiKeyRow) {
+  const inbox = await watchInbox(args, key);
+  const session = imapSessionFor(inbox);
+  try {
+    const cursor = session ? await initialImapWatchCursor(await session.select("INBOX")) : {};
+    return { inbox_id: inbox.id, cursor };
+  } finally {
+    await session?.close();
+  }
+}
+
 async function executeEmailWatch(tool: string, rawArgs: unknown, key: ApiKeyRow): Promise<ExecutorOutcome> {
   try {
     const payload = await runEmailWatch(supabase, key, tool, rawArgs, {
-      async start(args) {
-        const inbox = await watchInbox(args, key);
-        const session = imapSessionFor(inbox);
-        try {
-          const cursor = session ? await initialImapWatchCursor(await session.select("INBOX")) : {};
-          return { inbox_id: inbox.id, cursor };
-        } finally {
-          await session?.close();
-        }
-      },
+      start: args => startWatch(args, key),
       deliver: (w, items, extract) => watchDelivery(w, items, extract, key),
     });
     return { result: jsonOk(markUntrusted(payload)), logStatus: "success", logErrorCode: null };
@@ -19241,18 +19292,23 @@ async function executeEmailWatch(tool: string, rawArgs: unknown, key: ApiKeyRow)
   }
 }
 
-async function scanWatch(w: Watch): Promise<ScanResult> {
+async function watchActor(w: Pick<Watch, "api_key_id" | "workspace_id" | "inbox_id">) {
   // Refresh permissions at every lease. The OAuth access token can expire
   // while its refresh grant remains valid, just as for scheduled automations.
   const actor = await triageStore.loadApiKey(w.api_key_id);
   if (!actor || actor.deleted_at || actor.workspace_id !== w.workspace_id || !watchPermitted(actor, true, w.inbox_id)) {
-    return { ok: false, error: "watch_access_revoked" };
+    return null;
   }
   const grant = await triageStore.loadKeyGrant!(w.api_key_id);
   if (grant ? !grant.live : actor.expires_at && !(Date.parse(actor.expires_at) > Date.now())) {
-    return { ok: false, error: "watch_access_revoked" };
+    return null;
   }
-  const key = triageApiKeyAsApiKeyRow(actor);
+  return triageApiKeyAsApiKeyRow(actor);
+}
+
+async function scanWatch(w: Watch): Promise<ScanResult> {
+  const key = await watchActor(w);
+  if (!key) return { ok: false, error: "watch_access_revoked" };
   try {
     const inbox = await watchInbox({ inbox_id: w.inbox_id }, key);
     const session = imapSessionFor(inbox);
@@ -39403,6 +39459,7 @@ async function handleInitialize(
   const result: InitializeResult = {
     protocolVersion: SUPPORTED_PROTOCOL_VERSION,
     capabilities: {
+      ...(eventAccess(apiKey) ? { events: {} } : {}),
       tools: {
         // TRUE since 2026-09-16. The tool list was a fixed, versioned set until
         // the review card's resource URI became build-fingerprinted and moved
@@ -47177,7 +47234,16 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     }
     return acknowledgeThenRun(
       "email_watch_dispatch",
-      () => runGraphBackground(() => dispatchEmailWatches(supabase, scanWatch)),
+      () => runGraphBackground(async () => {
+        const response = await dispatchEmailWatches(supabase, scanWatch);
+        await dispatchEvents(eventRpc, async row => {
+          const key = await watchActor(row);
+          if (!key) return false;
+          await watchInbox({ inbox_id: row.inbox_id }, key);
+          return true;
+        });
+        return response;
+      }),
       () => console.error("[email-watch] dispatch failed"),
     );
   }
