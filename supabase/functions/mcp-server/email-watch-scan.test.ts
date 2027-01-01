@@ -6,6 +6,8 @@ import {
   isImapWatchCursorCurrent,
   scanEmailWatch,
   scanImapEmailWatch,
+  scanHttpWatchGroup,
+  scanImapWatchGroup,
 } from "./email-watch-scan.ts";
 import { toGmailQuery, toGraphSearch } from "./search-translate.ts";
 
@@ -181,4 +183,113 @@ Deno.test("IMAP watch processes oldest pending UIDs first and preserves the next
   assertEquals(result.messageIds.length, 100);
   assertEquals(result.messageIds[0], "INBOX:300");
   assertEquals(result.cursor.uidNext, 500);
+});
+
+Deno.test("ten IMAP watches share one STATUS, SEARCH and FETCH per page with separate results", async () => {
+  const calls: string[] = [];
+  const many = {
+    mailboxStatus: async () => {
+      calls.push("status");
+      return { ...await client.mailboxStatus("INBOX"), uidNext: 1100 };
+    },
+    uidSearch(criteria: string) {
+      calls.push(criteria);
+      const from = Number(criteria.split(" ")[1].split(":")[0]);
+      return Promise.resolve(Array.from({ length: 1100 - from }, (_, i) => from + i));
+    },
+    fetchSummaries(page: number[]) {
+      calls.push("fetch:" + page.length);
+      return Promise.resolve(page.map(summary));
+    },
+  };
+  const group = Array.from({ length: 10 }, (_, i) => ({
+    ...imapWatch, filters: i === 0 ? {} : i === 1 ? { subject: "missing" } : { has_attachment: i % 2 === 0 },
+  }));
+  for (let page = 1; page <= 10; page++) {
+    const scans = await scanImapWatchGroup(group, many);
+    assertEquals(calls.splice(0), ["status", "UID " + (100 * page) + ":1099", "fetch:100"]);
+    assertEquals(scans.length, 10);
+    for (const [i, result] of scans.entries()) {
+      assert(result.ok);
+      assertEquals(result.hasMore, page < 10);
+      assertEquals(result.messageIds.length, i === 0 ? 100 : i === 1 ? 0 : 50);
+      if (i >= 2) assertEquals(result.messageIds[0], "INBOX:" + (100 * page + i % 2));
+      assertEquals(result.cursor, { uidNext: (page + 1) * 100, uidValidity: 7 });
+      group[i].cursor = { uidNext: (page + 1) * 100, uidValidity: 7 };
+    }
+  }
+});
+
+Deno.test("mixed IMAP cursors keep separate searches, share identical pages and isolate stale cursors", async () => {
+  const searches: string[] = [];
+  let fetches = 0;
+  let active = 0;
+  let peak = 0;
+  const group = [imapWatch, { ...imapWatch, cursor: { uidNext: 99, uidValidity: 7 } },
+    { ...imapWatch, cursor: { uidNext: 99, uidValidity: 8 } }];
+  const scans = await scanImapWatchGroup(group, {
+    ...client,
+    async uidSearch(query) {
+      peak = Math.max(peak, ++active);
+      searches.push(query);
+      await Promise.resolve();
+      active--;
+      return [100, 109];
+    },
+    fetchSummaries(uids) {
+      fetches++;
+      return Promise.resolve(uids.map(summary));
+    },
+  });
+  assertEquals(peak, 1);
+  assertEquals(searches, ["UID 100:109", "UID 99:109"]);
+  assertEquals(fetches, 1);
+  assert(scans[0].ok);
+  assertEquals(scans[1], scans[0]);
+  assertEquals(scans[2], { ok: false, error: "watch_uidvalidity_changed" });
+});
+
+Deno.test("Gmail groups retain positive, negative and absent attachment operators, Graph shares metadata", async () => {
+  const group = Array.from({ length: 10 }, (_, i) => ({
+    ...watch, filters: i % 3 === 0 ? {} : { has_attachment: i % 3 === 1 },
+  }));
+  const queries: string[] = [];
+  const gmail = await scanHttpWatchGroup(group.map(w => ({ ...w, provider: "gmail" })), args => {
+    const query = String(args.query);
+    queries.push(query);
+    const id = query.endsWith(" -has:attachment") ? "without" : query.endsWith(" has:attachment") ? "with" : "any";
+    return Promise.resolve(response([{ ...message(id), has_attachments: undefined }]));
+  });
+  assertEquals(queries.length, 3);
+  let reads = 0;
+  const graph = await scanHttpWatchGroup(group, () => {
+    reads++;
+    return Promise.resolve(response([message("with"), { ...message("without"), has_attachments: false }]));
+  });
+  assertEquals(reads, 1);
+  for (let i = 0; i < group.length; i++) {
+    const a = gmail[i], b = graph[i];
+    assert(a.ok && b.ok);
+    assertEquals(a.messageIds, [["any"], ["with"], ["without"]][i % 3]);
+    assertEquals(b.messageIds, [["with", "without"], ["with"], ["without"]][i % 3]);
+  }
+});
+
+Deno.test("group rejects mixed credentials, mailboxes or oversized input and memoizes provider failure for one pass", async () => {
+  let reads = 0;
+  const fail = () => {
+    reads++;
+    return Promise.reject(new Error("private"));
+  };
+  const keys = ["key1", "key2"].map(api_key_id => ({ ...watch, api_key_id }));
+  for (const invalid of [keys, [watch, { ...watch, inbox_id: "other" }], Array(11).fill(watch)]) {
+    const results = await scanHttpWatchGroup(invalid, fail);
+    assertEquals(results, invalid.map(() => ({ ok: false, error: "watch_invalid_group" })));
+  }
+  assertEquals(reads, 0);
+  const results = await scanHttpWatchGroup(Array(10).fill(watch), fail);
+  assertEquals(reads, 1);
+  assertEquals(results, Array(10).fill({ ok: false, error: "watch_scan_failed" }));
+  await scanHttpWatchGroup([watch], fail);
+  assertEquals(reads, 2);
 });

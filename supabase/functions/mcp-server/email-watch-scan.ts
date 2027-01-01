@@ -217,3 +217,59 @@ export async function scanEmailWatch(
     hasMore: until < target || target < now,
   };
 }
+
+// Only provider reads are shared. Each subscription still validates its own
+// cursor, applies its own filters and gets an independent result. Keep failures
+// too so a single outage never generates ten identical requests in one lease.
+function memoRead<A extends unknown[], T>(read: (...args: A) => Promise<T>) {
+  const reads = new Map<string, Promise<T>>();
+  return (...args: A) => {
+    // Arguments are constructed by the scanners above in a fixed order.
+    const key = JSON.stringify(args);
+    let result = reads.get(key);
+    if (!result) {
+      result = Promise.resolve().then(() => read(...args));
+      reads.set(key, result);
+    }
+    return result;
+  };
+}
+
+async function scanGroup<W extends Watch & { api_key_id?: string; provider?: string }>(
+  watches: W[],
+  scan: (watch: W, now: number) => Promise<WatchScanResult>,
+): Promise<WatchScanResult[]> {
+  // The database limits a credential to ten watches. Never share a session
+  // across mailboxes or credentials, even on a malformed batch.
+  const first = watches[0];
+  if (watches.length > 10 || watches.some(w =>
+    w.inbox_id !== first.inbox_id || w.api_key_id !== first.api_key_id || w.provider !== first.provider
+  )) return watches.map(() => ({ ok: false, error: "watch_invalid_group" }));
+  const now = Date.now();
+  const results: WatchScanResult[] = [];
+  for (const watch of watches) {
+    // One IMAP socket has one response stream. HTTP calls are serial too so
+    // different time windows cannot multiply worker-level concurrency.
+    results.push(await scan(watch, now));
+  }
+  return results;
+}
+
+export function scanImapWatchGroup(watches: Watch[], client: Client): Promise<WatchScanResult[]> {
+  const shared: Client = {
+    mailboxStatus: memoRead(client.mailboxStatus.bind(client)),
+    uidSearch: memoRead(client.uidSearch.bind(client)),
+    fetchSummaries: memoRead(client.fetchSummaries.bind(client)),
+  };
+  return scanGroup(watches, (watch, now) => scanImapEmailWatch(watch, shared, now));
+}
+
+export function scanHttpWatchGroup(
+  watches: (Watch & { provider: string })[],
+  search: (args: Record<string, unknown>) => Promise<unknown>,
+): Promise<WatchScanResult[]> {
+  // The exact query includes Gmail's positive or negative attachment operator.
+  // Graph metadata is filtered locally and can share the unfiltered page.
+  const shared = memoRead(search);
+  return scanGroup(watches, (watch, now) => scanEmailWatch(watch, shared, now));
+}

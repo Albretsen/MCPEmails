@@ -646,7 +646,7 @@ import { STAGING_ORIGIN } from "./staging-region.ts";
 import { handleEvents } from "./mcp-events.ts";
 import { dispatchEvents } from "./mcp-events-worker.ts";
 import { dispatchEmailWatches, runEmailWatch, type ScanResult, type Watch, WatchError, type WatchItem, watchPermitted } from "./email-watch.ts";
-import { initialImapWatchCursor, isImapWatchCursorCurrent, scanEmailWatch, scanImapEmailWatch } from "./email-watch-scan.ts";
+import { initialImapWatchCursor, isImapWatchCursorCurrent, scanHttpWatchGroup, scanImapWatchGroup } from "./email-watch-scan.ts";
 import { watchSpec, watchTools, watchWrite } from "./email-watch-tools.ts";
 import {
   addressList,
@@ -19306,22 +19306,26 @@ async function watchActor(w: Pick<Watch, "api_key_id" | "workspace_id" | "inbox_
   return triageApiKeyAsApiKeyRow(actor);
 }
 
-async function scanWatch(w: Watch): Promise<ScanResult> {
+// Each group is one credential and one mailbox. The worker validates that
+// boundary before sharing any provider result. Every filter has its own cursor.
+async function scanWatchGroup(group: Watch[]): Promise<ScanResult[]> {
+  const w = group[0];
   const key = await watchActor(w);
-  if (!key) return { ok: false, error: "watch_access_revoked" };
+  if (!key) return group.map(() => ({ ok: false, error: "watch_access_revoked" }));
   try {
     const inbox = await watchInbox({ inbox_id: w.inbox_id }, key);
     const session = imapSessionFor(inbox);
     if (session) {
       try {
-        return await scanImapEmailWatch(w, await session.select("INBOX"));
+        return await scanImapWatchGroup(group, await session.select("INBOX"));
       } finally {
         await session.close();
       }
     }
-    return await scanEmailWatch({ ...w, provider: inbox.provider }, args => executeSearchEmails(args, key, true));
+    return await scanHttpWatchGroup(group.map(row => ({ ...row, provider: inbox.provider })),
+      args => executeSearchEmails(args, key, true));
   } catch (err) {
-    return { ok: false, error: err instanceof WatchError ? err.code : "watch_scan_failed" };
+    return group.map(() => ({ ok: false, error: err instanceof WatchError ? err.code : "watch_scan_failed" }));
   }
 }
 
@@ -47235,14 +47239,18 @@ async function handleMeteredRequest(req: Request): Promise<Response> {
     return acknowledgeThenRun(
       "email_watch_dispatch",
       () => runGraphBackground(async () => {
-        const response = await dispatchEmailWatches(supabase, scanWatch);
+        // Independent lanes: a slow IMAP login cannot block already queued
+        // deliveries. Dispatch is authenticated before interpreting the header.
+        if (req.headers.get("x-watch-lane") !== "delivery") {
+          return await dispatchEmailWatches(supabase, scanWatchGroup);
+        }
         await dispatchEvents(eventRpc, async row => {
           const key = await watchActor(row);
           if (!key) return false;
           await watchInbox({ inbox_id: row.inbox_id }, key);
           return true;
         });
-        return response;
+        return Response.json({ processed: true });
       }),
       () => console.error("[email-watch] dispatch failed"),
     );

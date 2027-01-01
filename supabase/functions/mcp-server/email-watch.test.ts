@@ -85,7 +85,7 @@ Deno.test("watch reads repeat until explicit ack and enforce current mailbox acc
 Deno.test("worker preserves checkpoint and redacts provider failures", async () => {
   const commits: unknown[] = [];
   const db = fixture((url, _, body) => {
-    if (url.pathname.endsWith("/lease_email_watches")) return Response.json([watch]);
+    if (url.pathname.endsWith("/lease_email_watch_groups")) return Response.json([watch]);
     commits.push(body);
     return Response.json(0);
   });
@@ -94,4 +94,34 @@ Deno.test("worker preserves checkpoint and redacts provider failures", async () 
   assertEquals(commits, [
     { p_watch_id: id, p_lease_token: watch.lease_token, p_cursor: watch.cursor, p_message_ids: [], p_error: "watch_scan_failed", p_more: false },
   ]);
+});
+
+Deno.test("scan waves group filters by authority, cap sessions and commit each cursor independently", async () => {
+  let waves = 0, inFlight = 0, highWater = 0, calls = 0;
+  const commits = new Set<string>();
+  const db = fixture((url, _, body) => {
+    if (url.pathname.endsWith("/lease_email_watch_groups")) {
+      assertEquals(body, { p_limit: 3 });
+      waves++;
+      const key = crypto.randomUUID();
+      return Response.json([key, crypto.randomUUID(), crypto.randomUUID()].flatMap(api_key_id =>
+        Array.from({ length: 10 }, () => ({ ...watch, api_key_id, id: crypto.randomUUID(), next_check_at: new Date().toISOString() }))
+      ));
+    }
+    const row = body as { p_watch_id: string; p_cursor: { committed: string } };
+    assertEquals(row.p_watch_id, row.p_cursor.committed);
+    commits.add(row.p_watch_id);
+    return Response.json(0);
+  });
+  const response = await dispatchEmailWatches(db, async group => {
+    calls++;
+    assertEquals(group.length, 10);
+    assertEquals(new Set(group.map(w => w.api_key_id)).size, 1);
+    highWater = Math.max(highWater, ++inFlight);
+    await Promise.resolve();
+    inFlight--;
+    return group.map(w => ({ ok: true, cursor: { committed: w.id }, messageIds: [], hasMore: false }));
+  });
+  assertEquals(await response.json(), { checked: 120, failed: 0 });
+  assertEquals([waves, calls, highWater, commits.size], [4, 12, 3, 120]);
 });

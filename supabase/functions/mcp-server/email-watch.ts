@@ -174,25 +174,60 @@ export async function runEmailWatch(
   };
 }
 
-// Hold a small batch only. A stopped or superseded worker cannot commit with
-// its old token, and a provider/storage failure never advances the cursor.
-export async function dispatchEmailWatches(db: SupabaseClient, scan: (watch: Watch) => Promise<ScanResult>) {
-  const lease = await db.rpc("lease_email_watches", { p_limit: 3 });
+// Bound concurrent mailbox sessions per worker. SQL also limits active
+// groups across isolates. Only share reads within the same authority.
+export async function dispatchEmailWatches(db: SupabaseClient, scan: (group: Watch[]) => Promise<ScanResult[]>) {
+  const began = Date.now();
+  let checked = 0, failed = 0, groups = 0, oldestLag = 0;
+  // Take another wave only after completing a full one. Never reserve work
+  // ahead of available connections or keep one isolate draining indefinitely.
+  for (let wave = 0; wave < 4; wave++) {
+    const batch = await scanWave(db, scan);
+    checked += batch.checked;
+    failed += batch.failed;
+    groups += batch.groups;
+    oldestLag = Math.max(oldestLag, batch.oldestLag);
+    if (batch.groups < 3 || Date.now() - began >= 8000) break;
+  }
+  if (checked) console.info("[email-watch] scan", {
+    checked, groups, failed, elapsed_ms: Date.now() - began, oldest_lag_ms: oldestLag,
+  });
+  return Response.json({ checked, failed });
+}
+
+async function scanWave(db: SupabaseClient, scan: (group: Watch[]) => Promise<ScanResult[]>) {
+  const lease = await db.rpc("lease_email_watch_groups", { p_limit: 3 });
   if (lease.error || !Array.isArray(lease.data)) throw unavailable();
-  const outcomes = await Promise.allSettled((lease.data as (Watch & { lease_token: string })[]).map(async w => {
-    let result: ScanResult;
-    try { result = await scan(w); }
-    catch { result = { ok: false, error: "watch_scan_failed" }; }
-    const done = await db.rpc("finish_email_watch", {
-      p_watch_id: w.id, p_lease_token: w.lease_token,
-      p_cursor: result.ok ? result.cursor : w.cursor,
-      p_message_ids: result.ok ? result.messageIds : [],
-      p_error: result.ok ? null : result.error, p_more: result.ok && result.hasMore,
-    });
-    if (done.error) throw unavailable();
-    return result.ok && done.data >= 0;
+  type Claim = Watch & { lease_token: string };
+  const groups = new Map<string, Claim[]>();
+  for (const w of lease.data as Claim[]) {
+    const id = JSON.stringify([w.workspace_id, w.api_key_id, w.inbox_id]);
+    const group = groups.get(id) ?? [];
+    group.push(w);
+    groups.set(id, group);
+  }
+  const began = Date.now();
+  let failed = 0;
+  await Promise.all([...groups.values()].map(async group => {
+    let results: ScanResult[] = [];
+    try { results = await scan(group); }
+    catch { /* No checkpoint advance on provider failure. */ }
+    // A slow or rejected commit must not leave the other watches stranded.
+    for (const [index, w] of group.entries()) {
+      const result = results.length === group.length ? results[index] : undefined;
+      try {
+        const done = await db.rpc("finish_email_watch", {
+          p_watch_id: w.id, p_lease_token: w.lease_token,
+          p_cursor: result?.ok ? result.cursor : w.cursor,
+          p_message_ids: result?.ok ? result.messageIds : [],
+          p_error: result?.ok ? null : result?.error ?? "watch_scan_failed", p_more: result?.ok ? result.hasMore : false,
+        });
+        if (done.error || !result?.ok || done.data < 0) failed++;
+      } catch { failed++; }
+    }
   }));
-  const failed = outcomes.filter(o => o.status === "rejected" || !o.value).length;
-  if (failed) console.warn("[email-watch] incomplete scans", { failed });
-  return Response.json({ checked: outcomes.length, failed });
+  return {
+    checked: lease.data.length, groups: groups.size, failed,
+    oldestLag: Math.max(0, ...lease.data.map((row: Claim) => began - Date.parse(row.next_check_at))),
+  };
 }
