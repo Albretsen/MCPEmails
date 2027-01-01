@@ -7,6 +7,14 @@ import {
   checkAppPasswordShape,
 } from '@/lib/email-providers/app-password.ts';
 
+test('Naver webmail hint requires setup without asserting IMAP is disabled', () => {
+  const detail = 'NO [AUTH] Authentication failed. (Please check IMAP/SMTP settings in the webmail)';
+  const explain = (host: string, text = detail) => explainAuthFailure({ host, detail: text, secret: 'example' });
+  assert.equal(explain('imap.naver.com').fields.auth_reason, 'app_password_required');
+  assert.equal(explain('imap.naver.com.example').reason, 'password_rejected');
+  assert.equal(explain('imap.naver.com', 'NO IMAP is disabled for this user').reason, 'imap_disabled');
+});
+
 /** The route's own call shape, so the tests exercise what production runs. */
 function classify(secret: string, provider: string | null, detail: string | null, usernameProvided = false) {
   const policy = appPasswordPolicyFor(provider);

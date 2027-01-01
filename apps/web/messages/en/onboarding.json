@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} needs the authorization code from its mail settings here, not your login password.",
         "twoStepPassword": "{provider} did not accept that password. If 2-step verification is on, use an app password.",
+        "naverSettings": "In Naver Mail settings, enable IMAP/SMTP. Turn on two-step verification and sign in with a Naver app password.",
         "checkSteps": "{provider} did not accept that login. Check it against the steps above.",
         "network": "We could not reach MCPEmails. Check your connection and try again.",
         "limit": "This workspace already has all the inboxes its plan includes.",

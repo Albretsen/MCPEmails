@@ -240,13 +240,19 @@ export function explainAuthFailure(input: {
     email: input.email,
     host: input.host,
   });
-  const reason = classifyAuthFailure({
+  let reason = classifyAuthFailure({
     detail: input.detail,
     policy,
     shape: checkAppPasswordShape(policy, input.secret),
     usernameProvided: input.usernameProvided,
     providerRefusal: isProviderRefusal({ host: input.host, detail: input.detail }),
   });
+  // Naver asks users to check settings even for a bad app password. The
+  // app password is mandatory, but the response does not prove IMAP is off.
+  if (reason === 'password_rejected' && input.host?.trim().toLowerCase() === 'imap.naver.com'
+    && /check IMAP\/SMTP settings in the webmail/i.test(input.detail ?? '')) {
+    reason = 'app_password_required';
+  }
   const fields: Record<string, string> = { auth_reason: reason };
   // Only when we actually know the provider. A label guessed from the address
   // would put the wrong company's name on the advice, and a link to the wrong

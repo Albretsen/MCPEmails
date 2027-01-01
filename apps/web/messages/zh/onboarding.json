@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} 在这里需要邮箱设置中生成的授权码，不是登录密码。",
         "twoStepPassword": "{provider} 没有接受这个密码。如果开启了两步验证，请使用应用专用密码。",
+        "naverSettings": "请在 Naver 邮箱设置中开启 IMAP/SMTP。启用两步验证后，使用 Naver 应用专用密码登录。",
         "checkSteps": "{provider} 没有接受这次登录。请对照上面的步骤检查。",
         "network": "无法连接到 MCPEmails。请检查网络连接后重试。",
         "limit": "这个工作区的邮箱数量已达套餐上限。",
