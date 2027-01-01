@@ -555,7 +555,7 @@ test('calendar consent describes event access and only discloses changes when en
       access.value=mode;
       access.dispatchEvent(new window.Event('change',{bubbles:true}));
     });
-    assert.equal(setup.textContent.includes('Approve chat proposals here, then confirm in chat. Guests may be notified.'),mode==='write');
+    assert.equal(setup.textContent.includes('Review each change here, then confirm in chat.'),mode==='write');
   }
 });
 
@@ -739,4 +739,18 @@ test('Google Contacts shows read only before key selection and never offers prod
   assert.doesNotMatch(root.textContent,/manage:contacts/);
   await flush(()=>root.querySelector('[value=graph]').click());
   assert.ok(root.querySelector('[name=mode][value=edit]'));
+});
+
+test('Google event changes leave Outlook and CalDAV read-only in the public rollout',async t=>{
+  const view=await mount(h(Calendars,{...props,connections:[],googleOnly:true,providers:['graph','google','fastmail']}));
+  t.after(view.unmount);
+  const root=view.container;
+  for(const provider of ['graph','fastmail','google']){
+    await flush(()=>root.querySelector('button[value="'+provider+'"]').click());
+    const access=root.querySelector('select[name=access]');
+    assert.equal(access.value,provider==='google'?'write':'read');
+    assert.equal(access.disabled,provider!=='google');
+    if(provider==='google')assert.match(root.textContent,/events without guests/);
+    await flush(()=>root.querySelector('.calendar-setup button.btn-ghost').click());
+  }
 });

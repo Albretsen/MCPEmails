@@ -476,3 +476,13 @@ test('only a writable primary or a sole DAV calendar gets an initial grant',asyn
   assert.deepEqual(initialGrants('caldav',[primary,other],true),{});
   assert.deepEqual(initialGrants('caldav',[other],true),{s:'write'});
 });
+
+test('non-Google connections cannot request changes through Google rollout',async()=>{
+  const {calendarTargets}=await import('./permissions.mjs');
+  const ctx={keys:[{id:'k',write:true}],operator:true,rollout:{writes:true,googleOnly:true}};
+  for (const provider of ['graph','caldav',undefined]) {
+    assert.deepEqual(calendarTargets(ctx,'k',true,provider),[]);
+    assert.deepEqual(calendarTargets(ctx,'k',false,provider),ctx.keys);
+  }
+  assert.deepEqual(calendarTargets(ctx,'k',true,'google'),ctx.keys);
+});

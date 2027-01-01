@@ -52,7 +52,9 @@ export default function Review({target, review, t, locale, keyLabel}) {
         <p>{copy.checked} · {conflicts.calendar_count}</p>
         {conflicts.partial && <strong>{copy.partial}</strong>}
       </div>}
-      <p>{t.warning}</p>
+      <p>{target.provider==='google' && !review.plan.args.attendees?.length &&
+        !review.plan.before?.attendees?.length && !review.plan.before?.invitation
+        ? t.guestFreeReview : t.warning}</p>
       <div className="calendar-actions"><Submit action="approve">{t.approve}</Submit><Submit action="reject">{t.reject}</Submit></div>
     </form>;
 }

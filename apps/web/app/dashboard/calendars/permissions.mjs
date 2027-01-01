@@ -1,8 +1,8 @@
 import {selectedKeys} from '../contacts/key-selection.mjs';
 
-export function calendarTargets(ctx, key, write) {
+export function calendarTargets(ctx, key, write, provider) {
   const targets=selectedKeys(ctx,key);
-  return write && (!ctx?.rollout?.writes || !targets.every(k=>k.write)) ? [] : targets;
+  return write && (!ctx?.rollout?.writes || (ctx.rollout.googleOnly && provider!=='google') || !targets.every(k=>k.write)) ? [] : targets;
 }
 
 // Initial sharing is explicit in setup. Never infer a primary from list order.
@@ -107,7 +107,7 @@ export function requestedGrants(form, calendars, canWrite, existing = {}) {
 // Bind the two-step confirmation to one revision of the owner's connection.
 // A preexisting write selection must never come back to life on an upgrade.
 export function davAccessChange(ctx, c, revision, write) {
-  if (!ctx?.operator || !ctx.rollout.writes || !c || c.provider !== 'caldav' ||
+  if (!ctx?.operator || !ctx.rollout.writes || ctx.rollout.googleOnly || !c || c.provider !== 'caldav' ||
       !ctx.rollout.calendar(c.provider, c.account) || !ctx.keys.some(k => k.id === c.api_key_id && k.write) ||
       !revision || revision !== c.grant_revision || typeof write !== 'boolean' || c.can_write !== !write ||
       !c.calendar_grants || Object.values(c.calendar_grants).includes('write')) return null;

@@ -58,7 +58,7 @@ export async function manage(form) {
       .gt('expires_at', new Date().toISOString());
     if (action === 'approve') {
       const { data } = await unexpired(source.select('payload')).maybeSingle();
-      if (!data || !mayReview(connection, keys, JSON.parse(decryptToken(data.payload)), review)) return fail();
+      if (!ctx.rollout.canWriteCalendar(connection.provider) || !data || !mayReview(connection, keys, JSON.parse(decryptToken(data.payload)), review)) return fail();
     }
     const query = action === 'approve' ? source.update({ approved: true }) : source.delete();
     const { error } = await unexpired(query).select('id').single();
@@ -83,6 +83,7 @@ export async function manage(form) {
   const options = requested ? sharing(provider, true, form.get('delegate') || '') : sharing(provider, previous.shared, previous.delegate);
   if (!options || (requested && delegateLocked(connection) && options.delegate !== previous.delegate)) return fail();
   const write = action === 'upgrade' || (action !== 'downgrade' && connection.can_write);
+  if (write && !ctx.rollout.canWriteCalendar(provider)) return fail();
   const url = await consent(owner, provider, connection.api_key_id, write, connection, options);
   if (!url) return fail();
   redirect(url);
@@ -117,7 +118,7 @@ export async function startSignIn(provider, key, access, shared = false, delegat
   const ctx = await context();
   const write = access === 'write';
   if (!await canConnect(ctx,'calendar',provider) || !ctx?.operator || !['graph', 'google'].includes(provider) || !ctx.rollout.calendar(provider, '') ||
-      !calendarTargets(ctx,key,write).length) return null;
+      !calendarTargets(ctx,key,write,provider).length) return null;
   const options = sharing(provider, shared, delegate);
   return options ? consent(ctx.owner, provider, key, write, null, options, share === true && write) : null;
 }
@@ -126,7 +127,7 @@ export async function addDav(form) {
   const ctx = await context();
   const key = form.get('key');
   const write = form.get('access') === 'write';
-  if (!ctx?.operator || !calendarTargets(ctx,key,write).length) return {status:'keyUnavailable'};
+  if (!ctx?.operator || !calendarTargets(ctx,key,write,'caldav').length) return {status:'keyUnavailable'};
   const credentials = davAccount(form);
   if (!credentials) return {status:'davInput'};
   const account = credentials.user + ' · ' + credentials.host;
@@ -147,7 +148,7 @@ async function saveGrants(ctx, connection, form) {
   if (connection.grant_revision !== form.get('revision')) return false;
   const calendars = await discover(ctx, connection);
   if (!calendars) return false;
-  const grants = requestedGrants(form, calendars, ctx.rollout.writes && connection.can_write, connection.calendar_grants);
+  const grants = requestedGrants(form, calendars, ctx.rollout.canWriteCalendar(connection.provider) && connection.can_write, connection.calendar_grants);
   if (!grants) return false;
   const { data, error } = await db.from('calendar_connections').update({ calendar_grants: grants })
     .match(owner).eq('id', id).eq('grant_revision', connection.grant_revision).select('grant_revision,calendar_grants').single();

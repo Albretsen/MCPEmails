@@ -67,7 +67,7 @@ export async function context() {
 }
 
 export async function connect(ctx, key, write, provider, account, credentials, replacement = null, sharedCalendars = []) {
-  const targets=calendarTargets(ctx,key,write);
+  const targets=calendarTargets(ctx,key,write,provider);
   if (!ctx.rollout.calendar(provider, account) || !targets.length) return null;
   const source = ctx.db.from('calendar_connections');
   const seal=()=>encryptToken(JSON.stringify(credentials));
@@ -206,7 +206,7 @@ async function finishConsent(request, provider) {
     if (pending.provider !== provider || pending.state !== params.get('state')) return finish(false, failure);
     jar.set(cookie(provider), '', { httpOnly:true, secure:true, sameSite:'lax', path:'/', maxAge:0 });
     if (provider === 'google' && params.get('error') === 'access_denied') return finish(false, 'googleConsent');
-    if (!ctx?.operator || !ctx.rollout.calendar(provider, '') || (pending.write && !ctx.rollout.writes) || !params.get('code') ||
+    if (!ctx?.operator || !ctx.rollout.calendar(provider, '') || (pending.write && !ctx.rollout.canWriteCalendar(provider)) || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
     if (!pending.replacement && !await canConnect(ctx,'calendar',provider)) return finish(false, failure);
     if (pending.snapshot) {
@@ -214,7 +214,7 @@ async function finishConsent(request, provider) {
       pending.key=keySnapshot(ctx.keys);
       if (createHash('sha256').update(pending.key).digest('hex')!==pending.snapshot) return finish(false);
     }
-    if (!calendarTargets(ctx,pending.key,pending.write).length) return finish(false);
+    if (!calendarTargets(ctx,pending.key,pending.write,provider).length) return finish(false);
     if (pending.upgradeId) return finish(false); // Old consent without a bound revision
     reconnecting = !!pending.replacement;
     if (provider === 'google') {

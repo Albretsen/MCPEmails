@@ -16,7 +16,7 @@ export async function calendarData(params = {}) {
   const connections = records?.map(connectionSummary).map(c => ({
     ...c, disabled: paused(ctx, c),
   })) ?? [];
-  const eligible = connections.filter(c => !c.disabled && c.can_write && keys.some(k => k.id === c.api_key_id && k.write));
+  const eligible = connections.filter(c => !c.disabled && c.can_write && rollout.canWriteCalendar(c.provider) && keys.some(k => k.id === c.api_key_id && k.write));
   const pending = [];
   let review = null;
   let reviewError = false;
@@ -47,7 +47,7 @@ export async function calendarData(params = {}) {
   const status = error || reviewError || (params.configure && !selected)
     ? 'error' : params.review && !review ? 'reviewUnavailable' : probe?.error?.status ?? params.status;
   return {
-    pending, keys, ...setupProviders(rollout.calendarProviders,await accessStatus(ctx,'calendar')), writes:rollout.writes, connections,
+    pending, keys, ...setupProviders(rollout.calendarProviders,await accessStatus(ctx,'calendar')), writes:rollout.writes, googleOnly:rollout.googleOnly, connections,
     review, status, diagnostic:probe?.error, operator, configure:selected?.id, calendars:probe?.calendars ?? null,
   };
 }

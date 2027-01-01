@@ -44,8 +44,8 @@ function allowed(raw: unknown, names: string[]) {
     : [];
 }
 
-// Production modes. "read" opens reads to all workspaces without imports or
-// changes. "full" also honours the write switches in the rollout row. The pilot
+// Production modes. "read" opens reads and permits a separate Google event
+// release. "full" also honours the write switches in the rollout row. The pilot
 // requires an explicit workspace list. Google has its own switches in each mode.
 export function rolloutMode(url?: string, release?: string) {
   if (calendarStaging(url)) return false;
@@ -85,6 +85,10 @@ export function rolloutPolicy(
   ) {
     contactProviders.push("vcf");
   }
+  const googleOnly = pilot === "read" && !named;
+  const writes = data?.writes === true && calendarProviders.length > 0 &&
+    (!googleOnly || (data.google_event_writes === true && googleApproved &&
+      calendarProviders.includes("google")));
   return {
     calendarProviders,
     contactProviders,
@@ -94,9 +98,11 @@ export function rolloutPolicy(
     googleContactWrites: !pilot,
     contactWrites: pilot !== "read" && contactProviders.length > 0 &&
       data?.contact_writes === true,
-    // The named workspaces can test reviewed event changes in read mode.
-    writes: (pilot !== "read" || named) && calendarProviders.length > 0 &&
-      data?.writes === true,
+    // Tool discovery needs an aggregate flag. Authorization is per provider.
+    writes,
+    googleOnly,
+    canWriteCalendar: (provider: string) =>
+      writes && (!googleOnly || provider === "google"),
     contact: (provider: string) => contactProviders.includes(provider),
     calendar(provider: string, account: string) {
       if (provider === "caldav") {

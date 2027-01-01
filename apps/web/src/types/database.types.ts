@@ -2840,6 +2840,7 @@ export type Database = {
           contact_providers: string[]
           contact_writes: boolean
           enabled: boolean
+          google_event_writes: boolean
           google_open: boolean
           google_workspace_ids: string[]
           id: boolean
@@ -2853,6 +2854,7 @@ export type Database = {
           contact_providers?: string[]
           contact_writes?: boolean
           enabled?: boolean
+          google_event_writes?: boolean
           google_open?: boolean
           google_workspace_ids?: string[]
           id?: boolean
@@ -2865,6 +2867,7 @@ export type Database = {
           contact_providers?: string[]
           contact_writes?: boolean
           enabled?: boolean
+          google_event_writes?: boolean
           google_open?: boolean
           google_workspace_ids?: string[]
           id?: boolean

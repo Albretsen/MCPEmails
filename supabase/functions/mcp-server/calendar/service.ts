@@ -76,7 +76,7 @@ function effective<T extends Grant & { provider: string; account: string }>(
 ): T[] {
   return rows.filter((row) => policy.calendar(row.provider, row.account))
     .map((row) =>
-      policy.writes ? row : ({
+      policy.canWriteCalendar(row.provider) ? row : ({
         ...row,
         calendar_grants: Object.fromEntries(
           Object.entries(row.calendar_grants ?? {}).map((
@@ -235,7 +235,8 @@ async function run(
       input.review_id!,
     ).in(
       "connection_id",
-      connections.filter((c) => c.can_write).map((c) => c.id),
+      connections.filter((c) => c.can_write && policy.canWriteCalendar(c.provider))
+        .map((c) => c.id),
     ).eq("approved", true).gt("expires_at", new Date().toISOString()).select()
       .maybeSingle();
     requireValid(row, "Review not approved, expired or already used.", "approval");
@@ -451,7 +452,7 @@ async function run(
           .is("deleted_at", null).maybeSingle(),
       ]);
     requireValid(
-      current.writes && live && live.length === touched.size &&
+      current.canWriteCalendar(c.provider) && live && live.length === touched.size &&
         live.every((row) =>
           connections.some((source) =>
             row.id === source.id &&

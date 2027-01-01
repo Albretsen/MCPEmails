@@ -40,10 +40,10 @@ function Credentials({row, remove, t}) {
   </fieldset>;
 }
 
-export function CalendarConsent({t, write}) {
+export function CalendarConsent({t, write, provider}) {
   return <div className="calendar-consent">
     <p>{t.guide.calendarConsent}</p>
-    {write && <p>{t.guide.eventChanges}</p>}
+    {write && <p>{provider==='google' ? t.googleChanges : t.guide.eventChanges}</p>}
     <details>
       <summary>{t.guide.privacy}</summary>
       <p>{t.guide.calendar}</p>
@@ -52,7 +52,7 @@ export function CalendarConsent({t, write}) {
   </div>;
 }
 
-export default function Setup({keys, t, providers, googleComingSoon, hasAccounts, refresh}) {
+export default function Setup({keys, t, googleOnly=false, providers, googleComingSoon, hasAccounts, refresh}) {
   const [selected, setSelected] = useState('');
   const [chosen, setKey] = useState(keys.length === 1 ? keys[0].id : '');
   const words=setupCopy(useAppLocale()?.locale);
@@ -62,7 +62,8 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
   const active=choices.find(k=>k.id===chosen);
   const key=active?.id ?? '';
   const [requested,setAccess]=useState('write');
-  const access=active?.write ? requested : 'read';
+  const canWrite=active?.write && (!googleOnly || selected==='google');
+  const access=canWrite ? requested : 'read';
   const [share,setShare]=useState(true);
   const [shared, setShared] = useState(false);
   const [delegate, setDelegate] = useState('');
@@ -165,9 +166,9 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
           {!key && <option value="" disabled>{chosen ? t.keyUnavailable : t.chooseKey}</option>}
           {choices.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>}
-        <label>{t.providerAccess}<select name="access" disabled={!active?.write} value={access} onChange={e => setAccess(e.target.value)}>
+        <label>{t.providerAccess}<select name="access" disabled={!canWrite} value={access} onChange={e => setAccess(e.target.value)}>
           <option value="read">{t.read}</option>
-          {active?.write && <option value="write">{t.write}</option>}
+          {canWrite && <option value="write">{t.write}</option>}
         </select></label>
       </div>
       {!key && <p className="setup-hint" role="status">{words.needKey}</p>}
@@ -179,7 +180,7 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
         {oauthChoice ? words.primary : words.sole}
       </label>}
       {(!share || access!=='write') && <p>{t.setup}</p>}
-      <CalendarConsent t={t} write={access==='write'}/>
+      <CalendarConsent provider={selected} t={t} write={access==='write'}/>
       {oauthChoice ? <>
         {selected === 'graph' && <label className="calendar-check">
           <input type="checkbox" name="shared" checked={shared} onChange={e => setShared(e.target.checked)}/>{t.sharedHint}

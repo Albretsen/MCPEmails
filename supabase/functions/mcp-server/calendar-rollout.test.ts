@@ -308,6 +308,16 @@ Deno.test("production admits Google only for named workspaces or the general rel
   const open = read({ google_open: true });
   assert(open.calendar("google", "") && open.contact("google"));
   assert(open.googleApproved && !open.writes);
+  const release = { google_open: true, google_event_writes: true };
+  const publicGoogle = read(release);
+  assert(publicGoogle.writes && publicGoogle.canWriteCalendar("google"));
+  assert(!publicGoogle.canWriteCalendar("graph"));
+  assert(!publicGoogle.canWriteCalendar("caldav"));
+  assert(!publicGoogle.contactWrites && !publicGoogle.googleContactWrites);
+  assert(!read({ ...release, writes: false }).writes);
+  assert(!read({ ...release, google_open: false }).writes);
+  assert(!read({ ...release, google_event_writes: "true" }).writes);
+  assert(!read({ ...release, calendar_providers: ["migadu"] }).writes);
   // Removing Google from the provider lists still pauses it.
   assert(
     !read({ google_open: true, calendar_providers: ["migadu"] })

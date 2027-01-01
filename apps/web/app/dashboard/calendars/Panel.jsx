@@ -102,7 +102,7 @@ function AccessForm({connection, calendars, t, writes, refresh, saved}) {
   </form>;
 }
 
-export default function Panel({refresh, pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, googleComingSoon, writes}) {
+export default function Panel({refresh, pending = [], keys, connections, review, status, diagnostic, operator, configure, calendars, providers, googleComingSoon, writes, googleOnly=false}) {
   const locale = useAppLocale()?.locale ?? 'en';
   const copy = connectionCopy(locale);
   const t = { ...calendarCopy(locale), ...healthCopy(locale), ...copy, ...managementCopy(locale), guide:guideCopy(locale) };
@@ -159,14 +159,14 @@ export default function Panel({refresh, pending = [], keys, connections, review,
     {!providers.length && !googleComingSoon ? <p role="status">{t.noSetup}</p> : !writes && <p role="status">{t.writesPaused}</p>}
     {!operator && <p>{t.roleRequired}</p>}
     {setup && <div hidden={!!connections.length && !connecting}>
-      <Setup googleComingSoon={googleComingSoon} refresh={reload} key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>
+      <Setup googleOnly={googleOnly} googleComingSoon={googleComingSoon} refresh={reload} key={providers.join(',') + writes} keys={keys} providers={providers} t={t} hasAccounts={!!connections.length}/>
     </div>}
     {!!connections.length && <div className="calendar-heading">
       <h2 id="accounts">{t.accounts} ({connections.length})</h2>
       {connections.length >= 4 && <Search label={t.findAccount} query={query} setQuery={setQuery} empty={!connections.some(visible)} t={t}/>}
     </div>}
     {[...connections].sort((a,b) => Number(b.id === configure) - Number(a.id === configure)).map(c => <Account loadLists={loadLists} key={c.id} hidden={!visible(c)} c={c} label={label(c)} t={t}
-      editable={operator && !!label(c)} writes={writes} initial={selection && current.id === c.id ? calendars : undefined} refresh={reload} review={review}/>)}
+      editable={operator && !!label(c)} writes={writes && (!googleOnly || c.provider==='google')} initial={selection && current.id === c.id ? calendars : undefined} refresh={reload} review={review}/>)}
   </div></main>;
 }
 
@@ -206,7 +206,7 @@ function Account({loadLists, hidden, c:source, label, t, editable, initial, writ
           {signIn && (writes || !c.can_write) ? <form className="calendar-sign-in" action={manage}>
             <input type="hidden" name="id" value={c.id}/>
             <input type="hidden" name="revision" value={c.grant_revision}/>
-            <CalendarConsent t={t} write={c.can_write}/>
+            <CalendarConsent provider={c.provider} t={t} write={c.can_write}/>
             <Submit action="reconnect">{t.reauthorize}</Submit>
           </form> : <button type="button" disabled={isValidating} onClick={() => mutate()}>{isValidating ? t.loading : t.retry}</button>}
         </div>
@@ -241,12 +241,12 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
       {editable && !c.disabled && c.provider === 'graph' && c.can_write &&
         (Object.values(c.calendar_grants).includes('write') ? <p>{access.grants}</p> :
           <form action={manage}>
-            {binding}<p>{access.down}</p><CalendarConsent t={t} write={false}/>
+            {binding}<p>{access.down}</p><CalendarConsent provider={c.provider} t={t} write={false}/>
             <Submit action="downgrade">{access.disable}</Submit>
           </form>)}
       {editable && !c.disabled && (writes || !c.can_write) && <>
         {writes && !c.can_write && ['google','graph'].includes(c.provider) && <form action={manage}>
-          {binding}<p>{t.upgradeHelp}</p><CalendarConsent t={t} write/><Submit action="upgrade">{t.upgrade}</Submit>
+          {binding}<p>{t.upgradeHelp}</p><CalendarConsent provider={c.provider} t={t} write/><Submit action="upgrade">{t.upgrade}</Submit>
         </form>}
         {writes && c.provider === 'caldav' && <DavAccess c={c} keyLabel={keyLabel} t={t}/>}
         <p>{t.recover}</p>
@@ -259,7 +259,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
           {status && <span role="status">{connectionMessage(t, status)}</span>}
         </form> : <form action={manage}>
           {binding}
-          <CalendarConsent t={t} write={c.can_write}/>
+          <CalendarConsent provider={c.provider} t={t} write={c.can_write}/>
           <Submit action="reconnect">{t.reauthorize}</Submit>
         </form>}
         {c.provider === 'graph' && <details>
@@ -269,7 +269,7 @@ function Recovery({ c, keyLabel, editable, writes, t }) {
             <p>{t.sharingHelp}</p>
             <label>{t.delegate}<input type="email" name="delegate" defaultValue={c.delegate ?? ''} readOnly={delegateLocked(c)} autoComplete="off"/></label>
             <p>{delegateLocked(c) ? t.locked : t.delegateHelp}</p>
-            <CalendarConsent t={t} write={c.can_write}/>
+            <CalendarConsent provider={c.provider} t={t} write={c.can_write}/>
             <Submit action="shared">{t.shareConsent}</Submit>
           </form>
         </details>}
