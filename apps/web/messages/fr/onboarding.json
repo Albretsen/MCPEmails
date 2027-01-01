@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} demande ici le code d'autorisation de ses paramètres de messagerie, pas votre mot de passe de connexion.",
         "twoStepPassword": "{provider} n'a pas accepté ce mot de passe. Si la validation en deux étapes est activée, utilisez un mot de passe d'application.",
+        "naverSettings": "Activez IMAP/SMTP dans les paramètres de Naver Mail. Activez la validation en deux étapes et utilisez un mot de passe d’application Naver.",
         "checkSteps": "{provider} n'a pas accepté ces identifiants. Vérifiez-les à l'aide des étapes ci-dessus.",
         "network": "Impossible de joindre MCPEmails. Vérifiez votre connexion et réessayez.",
         "limit": "Cet espace de travail compte déjà toutes les boîtes incluses dans son offre.",

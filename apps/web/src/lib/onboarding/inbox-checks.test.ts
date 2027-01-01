@@ -84,7 +84,9 @@ test('failure: a refused password is explained in the words of the steps above i
     });
   };
   const naver = refused('a@naver.com');
-  assert.deepEqual([naver.message, naver.provider, naver.passwordProblem], ['reason.app_password_required', 'Naver', true]);
+  assert.deepEqual([naver.message, naver.provider, naver.passwordProblem], ['naverSettings', 'Naver', true]);
+  assert.equal(refused('a@naver.com', { auth_reason: 'app_password_required' }).message, 'naverSettings');
+  assert.deepEqual(naver.links.map(link => [link.kind, link.url]), [['providerHelp', 'https://help.naver.com/service/30029/contents/21344']]);
   assert.equal(refused('a@qq.com').message, 'codeRequired');
   assert.equal(refused('a@163.com').message, 'codeRequired');
   // Zoho's normal password works until two-step is on. Our rule says "app

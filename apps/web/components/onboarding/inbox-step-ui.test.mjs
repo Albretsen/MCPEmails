@@ -215,6 +215,22 @@ test('a slip of a common domain gets a one-tap correction', async (t) => {
   assert.equal(q(view, '[data-testid="onb-use-suggestion"]') === null, true);
 });
 
+test('Naver links to its IMAP instructions before and after a refused login', async (t) => {
+  const settings = { ...FOUND.settings, imapHost: 'imap.naver.com', smtpHost: 'smtp.naver.com' };
+  stubFetch(t, {
+    '/api/onboarding/detect': () => ({ status: 200, json: { detection: { ...FOUND, settings } } }),
+    '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'app_password_required', phase: 'authentication' } }),
+  });
+  const view = await render(t);
+  const help = 'a[href="https://help.naver.com/service/30029/contents/21344"]';
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@naver.com');
+  await waitFor(() => q(view, '.onb-provider ' + help), { message: 'Naver setup guide' });
+  await typeInto(q(view, '[data-testid="onb-password"]'), 'exampleapppassword');
+  await flush(() => q(view, '[data-testid="onb-connect"]').click());
+  await waitFor(() => q(view, '.onb-failure ' + help), { message: 'Naver recovery guide' });
+  assert.match(q(view, '.onb-failure').textContent, /enable IMAP\/SMTP.*two-step verification.*app password/);
+});
+
 test("a provider that refuses the mailbox password shows its own steps, not the general advice", async (t) => {
   stubFetch(t, { '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication' } }) });
   const view = await render(t);

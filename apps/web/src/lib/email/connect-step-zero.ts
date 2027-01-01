@@ -31,8 +31,8 @@ import {
  * user's language.
  *
  * Every link is the provider's own page, checked on 2026-12-02 (the Chinese
- * ones on 2026-12-26). A provider with no stable official deep link (Naver,
- * Daum, Sohu) gets the steps and no link rather than a third-party guide.
+ * ones on 2026-12-26). A provider with no stable official deep link (Daum,
+ * Sohu) gets the steps and no link rather than a third-party guide.
  */
 
 export interface StepZeroLine {
@@ -321,14 +321,14 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
   },
   {
     // Naver requires 2-step verification and an application password for
-    // IMAP/SMTP, and IMAP switched on in Mail settings (POP3/IMAP). Naver's
-    // help pages could not be read to confirm a deep link, so none is given.
+    // IMAP/SMTP, and IMAP switched on in Mail settings (POP3/IMAP).
     id: 'naver',
     label: 'Naver',
     presetIds: [],
     domains: ['naver.com'],
     steps: [TWO_STEP, IMAP_ON, APP_PASSWORD],
-    url: null,
+    url: 'https://help.naver.com/service/30029/contents/21344',
+    helpPage: true,
   },
   {
     // cs.daum.net FAQ 24081: IMAP/POP3 on in Daum Mail settings, and a
@@ -443,6 +443,9 @@ export function findStepZeroGuide(input: {
     id ? STEP_ZERO_GUIDES.find((guide) => guide.presetIds.includes(id)) ?? null : null;
   const card = String(input.card ?? '');
   if (card && card !== 'generic') return byPreset(card);
+  if (input.host?.trim().toLowerCase() === 'imap.naver.com') {
+    return STEP_ZERO_GUIDES.find((guide) => guide.id === 'naver') ?? null;
+  }
   const preset = findMailHostPreset({ email: input.email, host: input.host });
   const fromPreset = byPreset(preset?.id);
   if (fromPreset) return fromPreset;
