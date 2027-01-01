@@ -1,12 +1,5 @@
-/**
- * The live projection: the original's model and futures, started from today's
- * real customers, signups and cash, with every assumption moved towards what
- * has been measured since the original was made.
- *
- * Nothing measured before then counts: the original already learned from it.
- * So on day one the two agree, and any gap that opens later is news.
- */
-
+/** The frozen projection remains the comparison series. Live estimates use rolling cohorts. */
+import { fitConversion, holiday, steadyPrices, type Acquisition } from './calibration.ts';
 import { DAY, addMonths, dayStart, daysIn, monthStart, monthsBetween, nextDay, osloDay, osloMonth, renewalAt } from './calendar.ts';
 import {
   cancelStep, paidBy, project, type Assumptions, type Correction, type Corrections, type Projection, type Start,
@@ -32,7 +25,7 @@ export type Original = {
 };
 
 /** What `growth_projection_people` returns. */
-export type People = {
+export type People = Partial<Acquisition> & {
   /** Signups per Oslo day, and how many of them have not paid or left. */
   days: { day: string; joined: number; open: number }[];
   /** Per age range in `Assumptions.paying.ages`: days people spent in it without paying, and how many started to. */
@@ -40,7 +33,7 @@ export type People = {
 };
 
 /** A customer who pays or has paid, in USD a month. Dates are Unix seconds. */
-export type Customer = { started: number; ended: number | null; yearly: boolean; price: number };
+export type Customer = { started: number; ended: number | null; yearly: boolean; price: number; periodEnd?: number; stopping?: boolean };
 
 const EVER_PAID = new Set(['active', 'past_due', 'unpaid', 'canceled']);
 
@@ -51,7 +44,11 @@ export function customersFrom(facts: SubscriptionFacts[], now: number): Customer
     const minor = toUsdMinor(netMonthlyMinor(sub), sub.currency, monthOf(sub.endedAt ?? now));
     if (!minor) return [];
     const ended = sub.status === 'canceled' ? sub.endedAt : null;
-    return [{ started: sub.createdAt, ended, yearly: sub.billingInterval === 'year', price: minor / 100 }];
+    return [{ started: sub.createdAt, ended, yearly: sub.billingInterval === 'year', price: minor / 100,
+      ...(sub.periodEnd && sub.periodEnd > now ? { periodEnd: sub.periodEnd } : {}),
+      ...(ended === null && sub.cancelAtPeriodEnd && (!sub.cancelAt || !sub.periodEnd || sub.cancelAt <= sub.periodEnd)
+        ? { stopping: true } : {}),
+    }];
   });
 }
 
@@ -92,13 +89,13 @@ export function startFrom(
   const monthOfProjection = (at: number) => monthsBetween(firstMonth, osloMonth(at));
   const paying = customers.filter((customer) => customer.ended === null);
 
-  const monthly = new Map<number, Start['monthly'][number]>();
+  const monthly = new Map<string, Start['monthly'][number]>();
   const yearly = new Map<string, Start['yearly'][number]>();
   for (const customer of paying) {
     const every = customer.yearly ? 12 : 1;
     let renewals = 0;
     while (renewalAt(customer.started, every * (renewals + 1)) <= now) renewals += 1;
-    const due = monthOfProjection(renewalAt(customer.started, every * (renewals + 1)));
+    const due = monthOfProjection(customer.periodEnd ?? renewalAt(customer.started, every * (renewals + 1)));
     if (customer.yearly) {
       const key = `${due}:${renewals}`;
       const cohort = yearly.get(key) ?? { due, renewals, count: 0, price: 0 };
@@ -109,11 +106,13 @@ export function startFrom(
       // The month renewals are counted from: the one it started in, except for a few
       // who started just after midnight on the 1st, when Stripe's UTC day was the month before.
       const month = due - renewals - 1;
-      const cohort = monthly.get(month) ?? { month, count: 0, price: 0, renewing: 0 };
+      const key = `${month}:${due}`;
+      const cohort = monthly.get(key) ?? { month, count: 0, price: 0, renewing: 0, scheduled: 0 };
+      if (customer.stopping) cohort.scheduled = (cohort.scheduled ?? 0) + 1;
       cohort.count += 1;
       cohort.price += customer.price;
       if (due === from) cohort.renewing += 1;
-      monthly.set(month, cohort);
+      monthly.set(key, cohort);
     }
   }
 
@@ -164,8 +163,8 @@ const mean = (values: number[]) => sum(values) / values.length;
 
 export function measure(
   original: Original, customers: Customer[], people: People, now: number,
-): { corrections: Corrections; measures: Measures } {
-  const { assumptions: a } = original;
+): { corrections: Corrections; measures: Measures; assumptions: Assumptions } {
+  const a = steadyPrices(original.assumptions);
   const { t } = position(original, now);
   const madeAt = Date.parse(original.madeAt) / 1000;
   const since = measuredFrom(original, now);
@@ -187,15 +186,19 @@ export function measure(
   // Signups, over whole days only: today is not over, and a day's profile is not flat.
   const today = osloDay(now);
   const joined = new Map(people.days.map((row) => [row.day, row.joined]));
-  const days: { expected: number; joined: number }[] = [];
+  // Balance weekdays. A few strong weekdays after Christmas must not
+  // reset the acquisition baseline for the entire forecast.
+  const weekdays = Array.from({ length: 7 }, () => [] as { expected: number; joined: number }[]);
   for (let day = nextDay(osloDay(madeAt)); day < today; day = nextDay(day)) {
     const noon = position(original, dayStart(day) + DAY / 2);
-    days.push({
+    if (holiday(day)) continue;
+    weekdays[new Date(day).getUTCDay()].push({
       expected: (expectedWeekly(original, noon.t) / 7) * a.signups.season[noon.month],
       joined: joined.get(day) ?? 0,
     });
   }
-  const recent = days.slice(-SIGNUP_DAYS);
+  const weeks = Math.min(SIGNUP_DAYS / 7, ...weekdays.map((days) => days.length));
+  const recent = weeks ? weekdays.flatMap((days) => days.slice(-weeks)) : [];
   const { carry, month, single } = a.signups.noise;
   compare('signups', {
     assumed: expectedWeekly(original, t), spread: a.signups.levelSpread,
@@ -204,17 +207,30 @@ export function measure(
     seen: sum(recent.map((day) => day.joined)),
   });
 
-  // Starting to pay, by how long people have been here.
-  const daily: number[] = [];
-  for (let at = since; at < now; at += DAY) daily.push(a.paying.season[position(original, at).month]);
-  const level = a.paying.level * drift(a.paying.drift);
-  const payers = sum(people.ages.map((age) => age.paid));
-  const expectedPayers = daily.length === 0 ? 0
-    : sum(people.ages.map((age, i) => age.days * (a.paying.rates[i] ?? 0))) * level * mean(daily);
-  compare('paying', {
-    assumed: level * paidBy(a.paying, 365), spread: a.paying.spread,
-    observed: payers, expected: expectedPayers, observations: expectedPayers, seen: payers,
-  });
+  // Compatibility with cached responses during a rolling migration.
+  // Do not inflate conversions for a guessed year-end slowdown.
+  const fitted = people.bands && people.mix ? fitConversion(a.paying, { bands: people.bands, mix: people.mix }) : null;
+  if (fitted) {
+    const used = paidBy(fitted.paying, 365);
+    corrections.paying = { factor: 1, spread: 1 };
+    measures.paying = {
+      assumed: a.paying.level * drift(a.paying.drift) * paidBy(a.paying, 365),
+      measured: fitted.seen ? used : null, used, seen: fitted.seen,
+    };
+  } else {
+    const daily: number[] = [];
+    for (let at = since; at < now; at += DAY) {
+      daily.push(holiday(osloDay(at)) ? 1 : a.paying.season[position(original, at).month]);
+    }
+    const level = a.paying.level * drift(a.paying.drift);
+    const payers = sum(people.ages.map((age) => age.paid));
+    const expectedPayers = daily.length === 0 ? 0
+      : sum(people.ages.map((age, i) => age.days * (a.paying.rates[i] ?? 0))) * level * mean(daily);
+    compare('paying', {
+      assumed: level * paidBy(a.paying, 365), spread: a.paying.spread,
+      observed: payers, expected: expectedPayers, observations: expectedPayers, seen: payers,
+    });
+  }
 
   // What new customers buy.
   const fresh = customers.filter((customer) => customer.started > since && customer.started <= now);
@@ -275,7 +291,7 @@ export function measure(
     observations: (yearly.due * a.renew.first) / (1 - a.renew.first), seen: yearly.due,
   });
 
-  return { corrections, measures };
+  return { corrections, measures, assumptions: fitted ? { ...a, paying: fitted.paying } : a };
 }
 
 export type Live = { projection: Projection; measures: Measures; from: number };
@@ -283,8 +299,8 @@ export type Live = { projection: Projection; measures: Measures; from: number };
 export async function projectLive(
   original: Original, customers: Customer[], people: People, cash: number, now: number,
 ): Promise<Live> {
-  const start = startFrom(original, customers, people, cash, now);
-  const { corrections, measures } = measure(original, customers, people, now);
-  const projection = await project(start, original.assumptions, corrections, original);
+  const { corrections, measures, assumptions } = measure(original, customers, people, now);
+  const start = startFrom({ ...original, assumptions }, customers, people, cash, now);
+  const projection = await project(start, assumptions, corrections, original);
   return { projection, measures, from: start.from };
 }

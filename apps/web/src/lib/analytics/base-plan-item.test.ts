@@ -59,6 +59,7 @@ function addonFirst(): Stripe.Subscription {
 
 test('kiosk revenue labels a Business subscription by its plan item', () => {
   const facts = subscriptionFacts(addonFirst());
+  assert.equal(facts.periodEnd, PLAN_END);
   assert.match(facts.planLabel, /Business/);
   assert.match(facts.planLabel, /year/i);
 });

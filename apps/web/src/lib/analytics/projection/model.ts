@@ -93,7 +93,7 @@ export type Start = {
   /** Months since the end of month 0; 0 while it lasts. */
   t: number;
   /** Monthly customers by the month they started, and the share of them that still renews this month. */
-  monthly: { month: number; count: number; price: number; renewing: number }[];
+  monthly: { month: number; count: number; price: number; renewing: number; scheduled?: number }[];
   /** Yearly customers by the month they next renew, and how often they have. */
   yearly: { due: number; count: number; price: number; renewals: number }[];
   /** Signups a week the original expects by now, in an ordinary month. */
@@ -327,10 +327,15 @@ function play(
       const renewal = i - cohort.month;
       if (renewal < 1) continue;
       const renewing = i === from ? cohort.renewing : 1;
-      const lost = cohort.count * renewing * clamp(cancel[cancelStep(renewal)] * cancelMore, 0, 0.6);
+      const due = cohort.count * renewing;
+      // Churn already includes scheduled departures. Count them as a floor
+      // at the next renewal only, without adding them to historical churn.
+      const expected = due * clamp(cancel[cancelStep(renewal)] * cancelMore, 0, 0.6);
+      const lost = Math.max(expected, Math.min(due, cohort.scheduled ?? 0));
+      if (due > 0) cohort.scheduled = 0;
       cohort.count -= lost;
       left += lost;
-      cash += cohort.count * renewing * cohort.price;
+      cash += (due - lost) * cohort.price;
       cohort.price *= 1 + (renewal <= 6 ? future.upgradeEarly : future.upgradeLater) * part;
     }
     for (const cohort of yearly) {

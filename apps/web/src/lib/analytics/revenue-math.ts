@@ -56,6 +56,10 @@ export type SubscriptionFacts = {
    * Stripe's `cancel_at_period_end`: see `scheduledToStop` for the second shape.
    */
   cancelAtPeriodEnd: boolean;
+  /** Next billing boundary of the base plan, in Unix seconds. */
+  periodEnd?: number;
+  /** Explicit Stripe cancellation date, if scheduled. */
+  cancelAt?: number | null;
   /**
    * Unix seconds the customer (or we) pressed cancel, null if nobody has. Set
    * as soon as a cancellation is scheduled, long before billing stops.
