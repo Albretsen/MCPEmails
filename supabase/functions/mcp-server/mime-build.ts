@@ -378,15 +378,19 @@ export function buildMimeMessage(params: MimeMessageParams): string {
   if (draftInfo) lines.push(`${DRAFT_INFO_HEADER}: ${draftInfo}`);
   const references = params.references ? headerText(params.references) : "";
   if (references) lines.push(`References: ${references}`);
-  lines.push(`MIME-Version: 1.0`);
 
   const hasHtml = !!params.htmlBody;
   const hasAttachments = !!(params.attachments?.length);
+
+  // Keep multipart headers unchanged. For simple text, put MIME-Version
+  // after the content headers, matching the tested Fastmail submission.
+  if (hasHtml || hasAttachments) lines.push(`MIME-Version: 1.0`);
 
   if (!hasHtml && !hasAttachments) {
     // ── Simple text/plain ─────────────────────────────────────────────────
     lines.push(`Content-Type: text/plain; charset=UTF-8`);
     lines.push(`Content-Transfer-Encoding: base64`);
+    lines.push(`MIME-Version: 1.0`);
     lines.push("");
     lines.push(encodeTextAsBase64Lines(params.textBody));
   } else if (hasHtml && !hasAttachments) {

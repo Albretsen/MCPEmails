@@ -324,3 +324,25 @@ Deno.test("buildMimeMessage writes the quoted display name into From", () => {
   });
   assertStringIncludes(mime, 'From: "Albretsen, Asgeir" <asgeir@example.com>\r\n');
 });
+
+Deno.test("plain text puts MIME-Version after the transfer encoding and retains one copy", () => {
+  const args = {
+    from: "Asgeir <qa@example.org>",
+    to: ["test@example.org"],
+    subject: "Hei på deg",
+    textBody: "Hei\r\nTakk",
+    messageId: "sample",
+  };
+  for (const fn of [buildMimeMessage, buildDraftMime]) {
+    const header = fn(args).split("\r\n\r\n")[0];
+    assert(
+      header.endsWith("Content-Transfer-Encoding: base64\r\nMIME-Version: 1.0"),
+    );
+    assertEquals(header.match(/^MIME-Version:/gm)?.length, 1);
+    const multi = fn({ ...args, htmlBody: "<p>Hei</p>" }).split("\r\n\r\n")[0];
+    assertStringIncludes(
+      multi,
+      "MIME-Version: 1.0\r\nContent-Type: multipart/alternative",
+    );
+  }
+});
