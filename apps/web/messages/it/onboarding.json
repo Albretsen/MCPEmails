@@ -216,6 +216,7 @@
         },
         "codeRequired": "Qui {provider} richiede il codice di autorizzazione delle sue impostazioni di posta, non la tua password di accesso.",
         "twoStepPassword": "{provider} non ha accettato questa password. Se l'autenticazione a due fattori è attiva, usa una password per le app.",
+        "naverSettings": "Attiva IMAP/SMTP nelle impostazioni di Naver Mail. Attiva la verifica in due passaggi e accedi con una password per le app di Naver.",
         "checkSteps": "{provider} non ha accettato queste credenziali. Controllale con i passaggi qui sopra.",
         "network": "Non siamo riusciti a raggiungere MCPEmails. Controlla la connessione e riprova.",
         "limit": "Questo workspace ha già tutte le caselle incluse nel suo piano.",

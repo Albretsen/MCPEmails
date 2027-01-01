@@ -216,6 +216,7 @@
         },
         "codeRequired": "{provider} trenger autorisasjonskoden fra e-postinnstillingene her, ikke innloggingspassordet ditt.",
         "twoStepPassword": "{provider} godtok ikke passordet. Hvis totrinnsbekreftelse er slått på, bruker du et app-passord.",
+        "naverSettings": "Slå på IMAP/SMTP i innstillingene for Naver Mail. Aktiver totrinnsbekreftelse og logg inn med et app-passord fra Naver.",
         "checkSteps": "{provider} godtok ikke innloggingen. Sjekk den mot trinnene over.",
         "network": "Vi fikk ikke kontakt med MCPEmails. Sjekk tilkoblingen og prøv igjen.",
         "limit": "Dette arbeidsområdet har allerede alle innboksene planen inkluderer.",

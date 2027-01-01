@@ -18,7 +18,7 @@ export const FAILURE_REASONS = [
 export type FailureReason = (typeof FAILURE_REASONS)[number];
 
 export type FailureMessage =
-  | `reason.${FailureReason}` | 'codeRequired' | 'twoStepPassword' | 'checkSteps'
+  | `reason.${FailureReason}` | 'codeRequired' | 'twoStepPassword' | 'checkSteps' | 'naverSettings'
   | 'network' | 'limit' | 'sessionExpired' | 'notAllowed' | 'alreadyConnected' | 'useMicrosoft'
   | 'smtpRejected' | 'signInSlow' | 'blocked' | 'hostNotFound' | 'unreachable' | 'tls' | 'tlsCertName' | 'tlsWeakDh' | 'hostRefused'
   | 'saveFailed' | 'generic';
@@ -82,7 +82,7 @@ const NOT_A_CREDENTIAL = new Set<FailureReason>(['imap_disabled', 'login_usernam
 
 /**
  * A refused password, in the words of the steps the panel shows above it. The
- * routes know app-password rules for six providers only: Naver comes back as a
+ * routes know app-password rules for six providers only: a provider can return a
  * plain refusal, and Zoho as "needs an app password" although its normal one
  * works until two-step verification is on. `inferred`: that rule said so, not
  * the server (auth-failure.ts sends `auth_provider` with it).
@@ -167,6 +167,9 @@ export function describeConnectFailure(input: {
     message = smtpSide && data.imap_ok === true
       ? 'smtpRejected'
       : refusedPassword(out.reason ?? 'password_rejected', input.guide, typeof data.auth_provider === 'string');
+    if (!smtpSide && fix?.row === 'guide_naver' && (out.reason === 'password_rejected' || out.reason === 'app_password_required')) {
+      message = 'naverSettings';
+    }
   } else if (code === 'app_password_too_short') {
     message = 'reason.app_password_length';
   } else if (fix?.row === 'sign_in_slow') {
