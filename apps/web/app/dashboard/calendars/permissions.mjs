@@ -1,3 +1,19 @@
+import {selectedKeys} from '../contacts/key-selection.mjs';
+
+export function calendarTargets(ctx, key, write) {
+  const targets=selectedKeys(ctx,key);
+  return write && (!ctx?.rollout?.writes || !targets.every(k=>k.write)) ? [] : targets;
+}
+
+// Initial sharing is explicit in setup. Never infer a primary from list order.
+export function initialGrants(provider, calendars, write) {
+  if (!write || !calendars.length) return {};
+  const candidates=provider==='caldav' ? calendars : calendars.filter(c=>c.primary && !c.delegated);
+  const [calendar]=candidates;
+  if (candidates.length!==1 || !calendar?.id || calendar.writable!==true) return {};
+  return {[calendar.id]:'write'};
+}
+
 // Only the key's creator can make a calendar grant. The workspace role controls
 // whether the creator may grant access, independently of the key's mail scopes.
 // Access tokens rotate in place. The connection can still be configured by

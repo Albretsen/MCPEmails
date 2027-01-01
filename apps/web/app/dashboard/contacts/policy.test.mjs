@@ -187,3 +187,9 @@ test('Outlook reconnect keeps read-only grants read-only, even while edits are p
     assert.equal(scope('graph',options),'offline_access openid '+(write?'Contacts.ReadWrite':'Contacts.Read')+' User.ReadBasic.All OrgContact.Read.All');
   }
 });
+
+test('a blank label uses the provider and the first available suffix',async()=>{
+  const {defaultLabel}=await import('./policy.mjs');
+  assert.equal(defaultLabel('google',[]),'Google Contacts');
+  assert.equal(defaultLabel('google',[{label:'Google Contacts'},{label:'Google Contacts 2'}]),'Google Contacts 3');
+});

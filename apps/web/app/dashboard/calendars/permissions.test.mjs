@@ -450,3 +450,29 @@ test('Microsoft read-only consent preserves only non-writable selections even wh
   for(const patch of [{calendar_grants:{one:'write'}},{calendar_grants:null},{api_key_id:'other'},
     {can_write:false},{provider:'google'},{provider:'caldav'}])assert.equal(allowed(patch),false);
 });
+
+test('calendar setup binds an exact workspace key set and checks write eligibility',async()=>{
+  const {calendarTargets}=await import('./permissions.mjs');
+  const keys=[{id:'b',write:true},{id:'a',write:true}];
+  const ctx={operator:true,keys,rollout:{writes:true}};
+  assert.deepEqual(calendarTargets(ctx,'a,b',true),keys);
+  assert.deepEqual(calendarTargets(ctx,'a',false),[keys[1]]);
+  assert.deepEqual(calendarTargets(ctx,'a,foreign',false),[]);
+  assert.deepEqual(calendarTargets({...ctx,keys:[...keys,{id:'c'}]},'a,b',false),[]);
+  assert.deepEqual(calendarTargets({...ctx,operator:false},'a,b',false),[]);
+  assert.deepEqual(calendarTargets({...ctx,rollout:{writes:false}},'a,b',true),[]);
+  assert.deepEqual(calendarTargets({...ctx,keys:[keys[0],{id:'a',write:false}]},'a,b',true),[]);
+});
+
+test('only a writable primary or a sole DAV calendar gets an initial grant',async()=>{
+  const {initialGrants}=await import('./permissions.mjs');
+  const primary={id:'p',primary:true,writable:true};
+  const other={id:'s',writable:true};
+  assert.deepEqual(initialGrants('google',[other,primary],true),{p:'write'});
+  assert.deepEqual(initialGrants('google',[primary],false),{});
+  assert.deepEqual(initialGrants('google',[],true),{});
+  assert.deepEqual(initialGrants('graph',[{...primary,delegated:true}],true),{});
+  assert.deepEqual(initialGrants('graph',[{...primary,writable:false}],true),{});
+  assert.deepEqual(initialGrants('caldav',[primary,other],true),{});
+  assert.deepEqual(initialGrants('caldav',[other],true),{s:'write'});
+});

@@ -524,9 +524,12 @@ test('hold disconnect cancels on release or leaving and submits exactly once aft
   await flush(()=>fire('pointerdown'));
   await flush(()=>new Promise(resolve=>setTimeout(resolve,1050)));
   assert.equal(submissions,1);
+  await flush(()=>fire('pointerup'));
+  assert.equal(target.dataset.complete,'true');
+  assert.equal(target.dataset.holding,'true');
   await flush(()=>target.click());
   assert.equal(submissions,1);
-  assert.ok(view.container.querySelector('.ct-decision'));
+  assert.equal(view.container.querySelector('.ct-decision'),null);
 });
 
 test('calendar consent describes event access and only discloses changes when enabled',async t=>{
@@ -544,7 +547,8 @@ test('calendar consent describes event access and only discloses changes when en
   assert.equal(privacy.open,true);
   assert.match(privacy.textContent,/read events to calculate availability/);
   assert.match(privacy.textContent,/encrypted credentials for continued access/);
-  assert.doesNotMatch(setup.textContent,/Guests may be notified/);
+  assert.equal(setup.querySelector('[name=access]').value,'write');
+  assert.equal(setup.querySelector('.calendar-check input').checked,true);
   const access=setup.querySelector('[name="access"]');
   for(const mode of ['write','read']){
     await flush(()=>{
@@ -583,22 +587,23 @@ test('contacts consent tracks selected extra sources and separates dashboard edi
   assert.equal(root.querySelector('[name="directory"]').checked,false);
 });
 
-test('returning from Google sign-in refreshes calendar connections once per open tab',async t=>{
-  const refresh=t.mock.fn();
-  const replace=t.mock.fn();
-  t.mock.method(window,'open',()=>({document:{body:{}},location:{replace},close:noop}));
-  const view=await mount(h(Calendars,{...props,providers:['google'],connections:[],refresh}));
+test('calendar all keys is explicit, defaults to reviewed changes and invalidates stale selections',async t=>{
+  const render=items=>h(Calendars,{...props,keys:items,providers:['google'],connections:[]});
+  const items=[...keys,{id:'b',label:'Second',write:true}];
+  const view=await mount(render(items));
   t.after(view.unmount);
-  const focus=()=>flush(()=>window.dispatchEvent(new window.Event('focus')));
-  await focus();
-  assert.equal(refresh.mock.callCount(),0);
-  await flush(()=>view.container.querySelector('button[value="google"]').click());
-  await flush(()=>view.container.querySelector('.calendar-setup fieldset .btn-primary').click());
-  assert.equal(replace.mock.callCount(),1);
-  assert.equal(refresh.mock.callCount(),0);
-  await focus();
-  await focus();
-  assert.equal(refresh.mock.callCount(),1);
+  const root=view.container;
+  await flush(()=>root.querySelector('button[value="google"]').click());
+  const key=root.querySelector('[name=key]');
+  assert.equal(key.value,'');
+  assert.equal(key.lastElementChild.textContent,'All my keys');
+  await flush(()=>{key.value='b,k';key.dispatchEvent(new win.Event('change',{bubbles:true}));});
+  assert.equal(root.querySelector('[name=access]').value,'write');
+  assert.match(root.textContent,/Future keys are excluded/);
+  assert.doesNotMatch(root.textContent,/opens a new tab/);
+  await view.update(render([...items,{id:'x',label:'New'}]));
+  assert.equal(key.value,'');
+  assert.equal(root.querySelector('fieldset .btn-primary').disabled,true);
 });
 
 test('address book reauthorization appears only with server permission and submits no editable options',async t=>{
@@ -719,29 +724,15 @@ test('read-only rollout explains contact editing without asking for broader scop
   assert.doesNotMatch(view.container.textContent,/manage:contacts/);
 });
 
-test('successful OAuth callback notifies the original calendar tab even after early focus',async t=>{
-  const channels=new Set();
-  class Channel {
-    constructor(name){this.name=name;channels.add(this);}
-    postMessage(data){for(const c of channels)if(c!==this && c.name===this.name)c.onmessage?.({data});}
-    close(){channels.delete(this);}
-  }
-  win.BroadcastChannel=Channel;
-  t.after(()=>{delete win.BroadcastChannel;});
-  const refresh=t.mock.fn();
-  const opener=await mount(h(Calendars,{...props,connections:[],refresh}));
-  t.after(opener.unmount);
-  const callback=await mount(h(Calendars,{...props,configure:'c',status:'connected'}));
-  t.after(callback.unmount);
-  assert.equal(refresh.mock.callCount(),1);
-});
-
 test('Google Contacts shows read only before key selection and never offers production edits',async t=>{
   const view=await mount(h(Contacts,{view:'setup',keys:[{...keys[0],contactWrite:true},{id:'other',label:'Other'}],
     providers:['google','graph'],connections:[],contactWrites:true,googleContactWrites:false}));
   t.after(view.unmount);
   const root=view.container;
   assert.match(root.textContent,/Read only/);
+  assert.equal(root.querySelector('[name=label]').required,false);
+  assert.match(root.textContent,/Name \(optional\)/);
+  assert.equal(root.querySelector('[type=submit]').disabled,true);
   const key=root.querySelector('select[name=key]');
   await flush(()=>{key.value='k';key.dispatchEvent(new window.Event('change',{bubbles:true}));});
   assert.equal(root.querySelector('[name=mode],[name=write]'),null);

@@ -6,7 +6,9 @@ import {canConnect} from '../provider-setup.mjs';
 import { recordWorkspaceAuditEvent } from '@/lib/workspace/audit-events';
 import { calendarEnabled, rolloutMode, getRollout } from '../../../../../supabase/functions/mcp-server/calendar-rollout.ts';
 import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
-import { randomUUID } from 'node:crypto';
+import {keySnapshot} from '../contacts/key-selection.mjs';
+import {calendarTargets,initialGrants} from './permissions.mjs';
+import { createHash, randomUUID } from 'node:crypto';
 import { CalendarConnectionError, failureDetails, healthFailure, msScope, sharing } from './health.mjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
@@ -64,20 +66,32 @@ export async function context() {
   return { owner, keys, operator, db, rollout, reauthorizeKeys };
 }
 
-export async function connect(ctx, key, write, provider, account, credentials, replacement = null) {
-  if (!ctx.rollout.calendar(provider, account) || !ctx.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
-  const secret = encryptToken(JSON.stringify(credentials));
+export async function connect(ctx, key, write, provider, account, credentials, replacement = null, sharedCalendars = []) {
+  const targets=calendarTargets(ctx,key,write);
+  if (!ctx.rollout.calendar(provider, account) || !targets.length) return null;
   const source = ctx.db.from('calendar_connections');
+  const seal=()=>encryptToken(JSON.stringify(credentials));
+  if (!replacement) {
+    const calendar_grants=initialGrants(provider,sharedCalendars,write);
+    const rows=targets.map(k=>({...ctx.owner,api_key_id:k.id,provider,account,can_write:write,secret:seal(),calendar_grants}));
+    // One statement for the snapshot. Never overwrite another key's existing consent or grants.
+    const query=rows.length===1 ? source.insert(rows) :
+      source.upsert(rows,{onConflict:'api_key_id,provider,account',ignoreDuplicates:true});
+    const {data,error}=await query.select('id,api_key_id');
+    if (error || !data?.length) return null;
+    await invalidateGrantListings(ctx,data.map(row=>row.api_key_id));
+    await recordCalendarAudit(ctx,'calendar_connected');
+    return data[0].id;
+  }
+  if (targets.length!==1) return null;
   // Reconnects and upgrades must stay with the account and key that requested them. A different
   // account selected during provider sign-in must not inherit any prior grants.
-  const query = replacement
-    ? source.update({ secret, can_write: write, grant_revision: randomUUID() })
+  const query = source.update({ secret:seal(), can_write: write, grant_revision: randomUUID() })
       .match(ctx.owner).eq('id', replacement.id).eq('grant_revision', replacement.revision)
-      .eq('api_key_id', key).eq('provider', provider).eq('account', account)
-    : source.insert({ ...ctx.owner, api_key_id: key, provider, account, can_write: write, secret });
+      .eq('api_key_id', key).eq('provider', provider).eq('account', account);
   const { data } = await query.select('id').single();
-  if (data?.id && replacement) await invalidateGrantListings(ctx, [key]);
-  if (data?.id) await recordCalendarAudit(ctx, replacement ? 'calendar_reconnected' : 'calendar_connected');
+  if (data?.id) await invalidateGrantListings(ctx, [key]);
+  if (data?.id) await recordCalendarAudit(ctx, 'calendar_reconnected');
   return data?.id;
 }
 
@@ -195,6 +209,12 @@ async function finishConsent(request, provider) {
     if (!ctx?.operator || !ctx.rollout.calendar(provider, '') || (pending.write && !ctx.rollout.writes) || !params.get('code') ||
         pending.expires <= Date.now() || pending.user !== ctx.owner.user_id || pending.workspace !== ctx.owner.workspace_id) return finish(false, failure);
     if (!pending.replacement && !await canConnect(ctx,'calendar',provider)) return finish(false, failure);
+    if (pending.snapshot) {
+      if (pending.replacement || ctx.keys.length<2) return finish(false);
+      pending.key=keySnapshot(ctx.keys);
+      if (createHash('sha256').update(pending.key).digest('hex')!==pending.snapshot) return finish(false);
+    }
+    if (!calendarTargets(ctx,pending.key,pending.write).length) return finish(false);
     if (pending.upgradeId) return finish(false); // Old consent without a bound revision
     reconnecting = !!pending.replacement;
     if (provider === 'google') {
@@ -203,10 +223,11 @@ async function finishConsent(request, provider) {
       });
       if (!token.refresh_token) return finish(false, 'googleAuth');
       failure = 'googleList';
-      const account = (await googleCalendars(token.access_token)).find(c => c.primary)?.id;
+      const calendars = await googleCalendars(token.access_token);
+      const account = calendars.find(c => c.primary)?.id;
       if (!account) return finish(false, failure);
       failure = 'googleSave';
-      return finish(await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.replacement), reconnecting ? 'wrongAccount' : failure);
+      return finish(await connect(ctx, pending.key, pending.write, provider, account, { refresh: token.refresh_token }, pending.replacement, pending.share ? calendars : []), reconnecting ? 'wrongAccount' : failure);
     }
     const options = sharing(provider, pending.shared, pending.delegate);
     if (!options) return finish(false);
@@ -214,13 +235,14 @@ async function finishConsent(request, provider) {
       code: params.get('code'), redirect_uri: callback, code_verifier: pending.verifier, grant_type: 'authorization_code',
     }, options.shared);
     if (!token.refresh_token) return finish(false);
-    const profile = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=owner', {
+    const profile = await fetch('https://graph.microsoft.com/v1.0/me/calendar?$select=id,owner,canEdit', {
       headers: { Authorization: 'Bearer ' + token.access_token }, redirect: 'error', signal: AbortSignal.timeout(5000),
     });
-    const account = profile.ok && (await profile.json()).owner?.address;
+    const primary = profile.ok && await profile.json();
+    const account = primary?.owner?.address;
     if (!account) return finish(false);
     const id = await connect(ctx, pending.key, pending.write, 'graph', account,
-      { refresh: token.refresh_token, ...options }, pending.replacement);
+      { refresh: token.refresh_token, ...options }, pending.replacement, pending.share ? [{id:primary.id,primary:true,writable:primary.canEdit===true}] : []);
     return finish(id, reconnecting ? 'wrongAccount' : 'error');
   } catch (error) {
     return finish(false, error instanceof CalendarConnectionError ? healthFailure(error) : failure);

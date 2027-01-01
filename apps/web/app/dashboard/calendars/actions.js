@@ -8,7 +8,7 @@ import { decryptToken, encryptToken } from '@/lib/crypto';
 import { outlookAuthorizeEndpoint } from '@/lib/email-providers/outlook-oauth';
 import { recordCalendarAudit, paused, context, connect, discover, credentialsFor, inspectConnection, path, callback, googleCallback, scope, cookie } from './store';
 import { delegateLocked, failureDetails, renewDav, sharing } from './health.mjs';
-import { mayRequestConsent, mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
+import { calendarTargets, mayRequestConsent, mayReview, requestedGrants, davAccessChange, validDavConfirmation } from './permissions.mjs';
 import { davCalendars } from './discovery.mjs';
 import { davAccount, googleScopes } from './providers.mjs';
 import { googleConnectionsClient } from '../../../../../supabase/functions/mcp-server/google-connections-client.ts';
@@ -88,14 +88,16 @@ export async function manage(form) {
   redirect(url);
 }
 
-async function consent(owner, provider, key, write, connection, options) {
+async function consent(owner, provider, key, write, connection, options, share = false) {
   const google = provider === 'google';
   const clientId = google ? googleConnectionsClient(name => process.env[name])?.id : process.env.OUTLOOK_CLIENT_ID;
   if (!clientId) return null;
   const state = (google ? 'gcalendar.' : 'calendar.') + randomBytes(32).toString('base64url');
   const verifier = randomBytes(48).toString('base64url');
   const pending = {
-    state, verifier, key, write, provider, user: owner.user_id, workspace: owner.workspace_id,
+    state, verifier, write, provider, share,
+    ...(key.includes(',') ? {snapshot:createHash('sha256').update(key).digest('hex')} : {key}),
+    user: owner.user_id, workspace: owner.workspace_id,
     ...options, replacement: connection ? {id: connection.id, revision: connection.grant_revision} : null,
     expires: Date.now() + 600000,
   };
@@ -111,31 +113,32 @@ async function consent(owner, provider, key, write, connection, options) {
   });
 }
 
-export async function startSignIn(provider, key, access, shared = false, delegate = '') {
+export async function startSignIn(provider, key, access, shared = false, delegate = '', share = false) {
   const ctx = await context();
   const write = access === 'write';
   if (!await canConnect(ctx,'calendar',provider) || !ctx?.operator || !['graph', 'google'].includes(provider) || !ctx.rollout.calendar(provider, '') ||
-      !ctx.keys.some(k => k.id === key && (!write || k.write))) return null;
+      !calendarTargets(ctx,key,write).length) return null;
   const options = sharing(provider, shared, delegate);
-  return options ? consent(ctx.owner, provider, key, write, null, options) : null;
+  return options ? consent(ctx.owner, provider, key, write, null, options, share === true && write) : null;
 }
 
 export async function addDav(form) {
   const ctx = await context();
   const key = form.get('key');
   const write = form.get('access') === 'write';
-  if (!ctx?.operator || !ctx.keys.some(k => k.id === key && (!write || k.write))) return {status:'keyUnavailable'};
+  if (!ctx?.operator || !calendarTargets(ctx,key,write).length) return {status:'keyUnavailable'};
   const credentials = davAccount(form);
   if (!credentials) return {status:'davInput'};
   const account = credentials.user + ' · ' + credentials.host;
   if ((['custom','nextcloud'].includes(form.get('dav_provider')) && !ctx.rollout.calendarProviders.includes('custom')) ||
       !ctx.rollout.calendar('caldav', account)) return {status:'keyUnavailable'};
+  let calendars;
   try {
-    await davCalendars(credentials, customDav);
+    calendars = await davCalendars(credentials, customDav);
   } catch (error) {
     return failureDetails(error);
   }
-  return await connect(ctx, key, write, 'caldav', account, credentials).catch(() => null) || {status:'davSave'};
+  return await connect(ctx, key, write, 'caldav', account, credentials, null, form.get('share')==='on' ? calendars : []).catch(() => null) || {status:'davSave'};
 }
 
 async function saveGrants(ctx, connection, form) {

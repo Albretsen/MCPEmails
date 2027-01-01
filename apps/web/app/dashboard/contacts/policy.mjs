@@ -28,6 +28,15 @@ export function mayWrite(ctx, key, provider) {
     ctx.rollout.contact(provider) && keys.length > 0 && keys.every(k => k.contactWrite);
 }
 
+export function defaultLabel(provider, rows) {
+  const base=providers[provider];
+  const used=new Set(rows.map(row=>row.label));
+  if (!used.has(base)) return base;
+  let n=2;
+  while (used.has(base+' '+n)) n++;
+  return base+' '+n;
+}
+
 export function mayConnect(ctx, key, label, provider) {
   return !!ctx?.operator && selectedKeys(ctx,key).length > 0 && Object.hasOwn(providers, provider) &&
     typeof label === 'string' && !!label.trim() && label.length <= 80 && !/[\u0000-\u001f\u007f]/.test(label);

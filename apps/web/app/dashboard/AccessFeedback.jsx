@@ -60,7 +60,20 @@ export function HoldDisconnect({name,value,onConfirm,help}) {
   const timer=useRef(null);
   const submit=useRef(null);
   const [holding,setHolding]=useState(false);
+  // A completed press stays filled until the form settles or the row unmounts.
+  const committed=useRef(false);
+  const [complete,setComplete]=useState(false);
+  useEffect(()=>{
+    if(pending || !complete)return;
+    const reset=setTimeout(()=>{
+      committed.current=false;
+      setComplete(false);
+      setHolding(false);
+    },1200);
+    return ()=>clearTimeout(reset);
+  },[pending,complete]);
   function cancel(){
+    if(committed.current)return;
     clearTimeout(timer.current);
     timer.current=null;
     setHolding(false);
@@ -76,17 +89,19 @@ export function HoldDisconnect({name,value,onConfirm,help}) {
     };
   },[]);
   function start(e){
-    if(pending || timer.current!==null || e.button!==0 || !e.isPrimary)return;
+    if(committed.current || pending || timer.current!==null || e.button!==0 || !e.isPrimary)return;
     setHolding(true);
     timer.current=setTimeout(()=>{
-      cancel();
+      timer.current=null;
+      committed.current=true;
+      setComplete(true);
       submit.current?.click();
     },duration);
   }
   return <>
     <button hidden style={{display:'none'}} type="submit" ref={submit} name={name} value={value} disabled={pending}/>
     <button type="button" className="access-hold" value="ask-disconnect" disabled={pending}
-      title={help} aria-busy={pending} data-holding={holding} style={{'--hold-time':duration+'ms'}}
+      title={help} aria-busy={pending} data-holding={holding} data-complete={complete} style={{'--hold-time':duration+'ms'}}
       onPointerDown={start} onPointerUp={cancel} onPointerLeave={cancel}
       onPointerCancel={cancel} onLostPointerCapture={cancel} onBlur={cancel}
       onPointerMove={e=>{
@@ -96,7 +111,7 @@ export function HoldDisconnect({name,value,onConfirm,help}) {
       }}
       onContextMenu={e=>e.preventDefault()}
       onKeyDown={e=>{if(isKey(e,'Escape'))cancel();}}
-      onClick={e=>{if(e.detail===0 && !pending){cancel();onConfirm();}}}>
+      onClick={e=>{if(e.detail===0 && !pending && !committed.current){cancel();onConfirm();}}}>
       <BusyLabel busy={pending}>{label}</BusyLabel>
     </button>
   </>;

@@ -17,8 +17,16 @@
   border-color:color-mix(in srgb,currentColor 35%,transparent);
 }
 .access-hold::before {content:'';position:absolute;inset:0;z-index:-1;background:currentColor;opacity:.18;
-  transform-origin:left;transform:scaleX(0);transition:transform .14s ease-out}
-.access-hold[data-holding=true]::before {transform:scaleX(1);transition:transform var(--hold-time) linear}
+  transform-origin:left;transform:scaleX(0);transition:transform .23s cubic-bezier(.2,.75,.35,1)}
+.access-hold[data-holding=true]::before {transform:scaleX(1);transition:transform var(--hold-time) cubic-bezier(.32,.04,.26,1)}
+:is(.calendar-manager,.contact-page) button.access-hold[data-complete=true] {opacity:1;cursor:progress}
+.access-hold[data-complete=true]::before {transform:scaleX(1);transition:none;opacity:.26}
+:is(.contact-page .ct-setup button.book-primary,.calendar-manager .calendar-setup button.btn-primary):disabled:not([aria-busy=true]) {
+  background:var(--wash,#eee);border:1px solid var(--border-2);color:var(--fg-3);box-shadow:none;cursor:not-allowed;opacity:1;
+}
+.setup-required {color:var(--danger,#bf3434);font-weight:600}
+.setup-hint {font-size:13px;color:var(--fg-2);margin-inline-end:auto}
+.ct-setup .book-actions {align-items:center;flex-wrap:wrap}
 .access-key {font-size:13px;color:var(--fg-2);overflow-wrap:anywhere;align-self:center}
 @keyframes access-spin {to{transform:rotate(360deg)}}
 @keyframes access-check {0%{opacity:0;transform:scale(.7)} 12%,80%{opacity:1;transform:scale(1)}100%{opacity:0}}

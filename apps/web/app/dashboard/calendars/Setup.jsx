@@ -1,4 +1,7 @@
 'use client';
+import {keySnapshot} from '../contacts/key-selection.mjs';
+import {setupCopy} from '../setup-copy.mjs';
+import {useAppLocale} from '../../../components/i18n/AppLocaleProvider';
 import EarlyAccess from '../EarlyAccess';
 import {BusyLabel,GooglePreview} from '../AccessFeedback';
 import { useEffect, useRef, useState } from 'react';
@@ -19,7 +22,7 @@ function Credentials({row, remove, t}) {
       {zohoHosts.map(h => <option key={h}>{h}</option>)}
     </select></label>}
     {custom && <>
-      <label>{provider === 'nextcloud' ? t.nextcloud : t.serverUrl}
+      <label><span>{provider === 'nextcloud' ? t.nextcloud : t.serverUrl} <span className="setup-required">*</span></span>
         <input name="server_url" type="url" required placeholder="https://calendar.example.com" autoComplete="off"/>
       </label>
       <p>{t.serverHint}</p>
@@ -28,8 +31,8 @@ function Credentials({row, remove, t}) {
     {provider === 'zoho' && <a href="https://www.zoho.com/calendar/help/setup-caldav-sync.html" target="_blank" rel="noreferrer">{t.zohoHelp} ↗</a>}
     {host === 'caldav.fastmail.com' && <a href="https://app.fastmail.com/settings/security/apppw" target="_blank" rel="noreferrer">{t.fastmailHelp} ↗</a>}
     <div className="calendar-pair">
-      <label>{custom ? t.username : t.user}<input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
-      <label>{host === 'cdav.migadu.com' ? t.mailboxPassword : t.password}<input name="password" type="password" required autoComplete="new-password"/></label>
+      <label><span>{custom ? t.username : t.user} <span className="setup-required">*</span></span><input name="user" type={custom ? 'text' : 'email'} required autoComplete="off"/></label>
+      <label><span>{host === 'cdav.migadu.com' ? t.mailboxPassword : t.password} <span className="setup-required">*</span></span><input name="password" type="password" required autoComplete="new-password"/></label>
       {custom && <label>{t.calendarEmail}<input name="email" type="email" autoComplete="off"/></label>}
     </div>
     {failed && <p role="alert">{connectionMessage(t, failed)}</p>}
@@ -52,8 +55,15 @@ export function CalendarConsent({t, write}) {
 export default function Setup({keys, t, providers, googleComingSoon, hasAccounts, refresh}) {
   const [selected, setSelected] = useState('');
   const [chosen, setKey] = useState(keys.length === 1 ? keys[0].id : '');
-  const key = keys.find(k => k.id === chosen)?.id ?? '';
-  const [access, setAccess] = useState('read');
+  const words=setupCopy(useAppLocale()?.locale);
+  const choices=keys.length>1 ? [...keys,{
+    id:keySnapshot(keys),label:words.all,all:true,write:keys.every(k=>k.write),
+  }] : keys;
+  const active=choices.find(k=>k.id===chosen);
+  const key=active?.id ?? '';
+  const [requested,setAccess]=useState('write');
+  const access=active?.write ? requested : 'read';
+  const [share,setShare]=useState(true);
   const [shared, setShared] = useState(false);
   const [delegate, setDelegate] = useState('');
   const [rows, setRows] = useState([]);
@@ -73,46 +83,35 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
     function refreshAfterReturn() {
       if (refreshOnFocus.current) { refreshOnFocus.current = false; refresh(); }
     }
-    // The provider tab has no opener. A successful callback may arrive
-    // after the user has already refocused this tab.
-    const channel = window.BroadcastChannel && new window.BroadcastChannel('mcpemails-calendar-connected');
-    if (channel) channel.onmessage = () => {
-      refreshOnFocus.current = false;
-      refresh();
-    };
     window.addEventListener('focus', refreshAfterReturn);
-    return () => { channel?.close(); window.removeEventListener('focus', refreshAfterReturn); };
+    return () => window.removeEventListener('focus', refreshAfterReturn);
   }, [refresh]);
 
   async function signIn(provider) {
     const options = sharing(provider, shared, delegate);
     if (!options) return setMessage(t.delegateDenied);
-    const tab = window.open('about:blank', '_blank');
-    if (!tab) return setMessage(t.popup);
-    tab.opener = null;
-    tab.document.title = t.title;
-    tab.document.body.textContent = t.connect + '…';
     setOpening(provider);
     setMessage('');
     try {
-      const url = await startSignIn(provider, key, access, options.shared, options.delegate);
-      if (!url || tab.closed) throw new Error();
-      refreshOnFocus.current = true;
-      tab.location.replace(url);
+      const url = await startSignIn(provider, key, access, options.shared, options.delegate, share);
+      if (!url) throw new Error();
+      window.location.assign(url);
     } catch {
-      tab.close();
       setMessage(t.error);
-    } finally {
       setOpening('');
     }
   }
 
   async function submit(event) {
     event.preventDefault();
+    if (oauthChoice || !key || busy || opening) return;
     const fields = Array.from(event.currentTarget.querySelectorAll('[data-account]'));
     setBusy(true);
     setMessage('');
-    const connected = await submitAccounts(fields, key, access, addDav, (id, success, failure) => {
+    const connected = await submitAccounts(fields, key, access, form=>{
+      if (share && access==='write') form.set('share','on');
+      return addDav(form);
+    }, (id, success, failure) => {
       setRows(current => success ? current.filter(r => r.id !== id)
         : current.map(r => r.id === id ? {...r, failed:failure || {status:'error'}} : r));
     });
@@ -129,7 +128,7 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
     setSelected(id);
     setShared(false);
     setDelegate('');
-    setAccess('read');
+    setAccess('write');setShare(true);
     setMessage('');
     setRows(row ? [{...row, id:next.current++}] : []);
   }
@@ -159,20 +158,27 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
       <div className="calendar-actions"><Brand kind={selected}/><strong>{oauthChoice?.[1] ?? rows[0]?.label}</strong></div>
       <div className="calendar-pair">
         {keys.length===1 && key ? <small className="access-key"><bdi>{keys[0].label}</bdi></small> :
-        <label>{t.key}<select name="key" required value={key} onChange={e => {
-          setKey(e.target.value);setAccess('read');setDelegate('');setShared(false);setMessage('');
+        <label><span>{t.key} <span className="setup-required">*</span></span><select name="key" required value={key} onChange={e => {
+          setKey(e.target.value);setDelegate('');setShared(false);setMessage('');
           if (rows.length) setRows([{...rows[0], failed:null, id:next.current++}]);
         }}>
           {!key && <option value="" disabled>{chosen ? t.keyUnavailable : t.chooseKey}</option>}
-          {keys.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
+          {choices.map(k => <option key={k.id} value={k.id}>{k.label}</option>)}
         </select></label>}
-        <label>{t.providerAccess}<select name="access" value={access} onChange={e => setAccess(e.target.value)}>
+        <label>{t.providerAccess}<select name="access" disabled={!active?.write} value={access} onChange={e => setAccess(e.target.value)}>
           <option value="read">{t.read}</option>
-          {keys.find(k => k.id === key)?.write && <option value="write">{t.write}</option>}
+          {active?.write && <option value="write">{t.write}</option>}
         </select></label>
       </div>
-      {keys.length>1 && key && <small className="access-key"><bdi>{keys.find(k=>k.id===key).label}</bdi></small>}
-      <p>{t.setup}</p>
+      {!key && <p className="setup-hint" role="status">{words.needKey}</p>}
+      {keys.length>1 && key && <small className="access-key">{active.all
+        ? <>{words.all} ({keys.length}) · {words.scope} {words.existing}</>
+        : <bdi>{active.label}</bdi>}</small>}
+      {access==='write' && <label className="calendar-check">
+        <input type="checkbox" checked={share} onChange={e=>setShare(e.target.checked)}/>
+        {oauthChoice ? words.primary : words.sole}
+      </label>}
+      {(!share || access!=='write') && <p>{t.setup}</p>}
       <CalendarConsent t={t} write={access==='write'}/>
       {oauthChoice ? <>
         {selected === 'graph' && <label className="calendar-check">
@@ -183,7 +189,7 @@ export default function Setup({keys, t, providers, googleComingSoon, hasAccounts
           <label>{t.delegate}<input name="delegate" type="text" inputMode="email" autoComplete="off" value={delegate} onChange={e => setDelegate(e.target.value)}/></label>
           <p>{t.delegateHelp}</p>
         </>}
-        <button className="btn btn-primary" type="button" disabled={!key} onClick={() => signIn(selected)}><BusyLabel busy={!!opening}>{t.signIn} ↗</BusyLabel></button>
+        <button className="btn btn-primary" type="button" aria-busy={!!opening} disabled={!key} onClick={() => signIn(selected)}><BusyLabel busy={!!opening}>{words.signIn}</BusyLabel></button>
       </> : <>
         {rows.map(row => <Credentials key={row.id} row={row} t={t} remove={() => {
           if (rows.length === 1) choose('');

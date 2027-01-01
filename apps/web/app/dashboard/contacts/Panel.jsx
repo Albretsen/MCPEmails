@@ -1,5 +1,6 @@
 'use client';
 import EarlyAccess from '../EarlyAccess';
+import {setupCopy} from '../setup-copy.mjs';
 import {keySnapshot} from './key-selection.mjs';
 import {HoldDisconnect,GooglePreview} from '../AccessFeedback';
 import {useState,useId} from 'react';
@@ -66,6 +67,7 @@ function Permissions({t,provider,canWrite,readOnlyGoogle}) {
 }
 
 function Setup({t,keys,options,labels,locale,googleContactWrites,googleComingSoon,onRequested}) {
+  const words=setupCopy(locale);
   const [selected,setProvider]=useState('');
   const [keyId,setKey]=useState(keys.length===1 ? keys[0].id : '');
   const choices=keys.length>1 ? [...keys,{
@@ -96,20 +98,22 @@ function Setup({t,keys,options,labels,locale,googleContactWrites,googleComingSoo
     </fieldset>
     <p>{readOnlyGoogle && <><strong>{t.read}</strong> · </>}{t[provider]}</p>
     <div className="ct-pair">
-      <label>{t.label}<input name="label" required maxLength={80}/></label>
       {keys.length===1 && active.id ? <small className="access-key"><input type="hidden" name="key" value={active.id}/><bdi>{active.label}</bdi></small> :
-      <label>{t.key}<select name="key" required value={active.id} onChange={e=>setKey(e.target.value)}>
+      <label><span>{t.key} <span className="setup-required">*</span></span><select name="key" required value={active.id} onChange={e=>setKey(e.target.value)}>
         <option value="" disabled>{labels.chooseKey}</option>
         {choices.map(k=><option value={k.id} key={k.id}>{k.label}</option>)}</select></label>}
+      <label>{words.name}<input name="label" placeholder={providers[provider]} maxLength={80}/></label>
     </div>
     {keys.length>1 && active.id && !active.all && <small className="access-key"><bdi>{active.label}</bdi></small>}
-    {active.all && <p>{t.keyScope}</p>}
-    {active.id && <>{provider==='vcf' ? <label>vCard (.vcf)<input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
+    {active.all && <p>{words.scope}</p>}
+    {active.id && <>{provider==='vcf' ? <label><span>vCard (.vcf) <span className="setup-required">*</span></span><input key={active.id} type="file" name="vcf" accept=".vcf,text/vcard" required/></label> :
       <Permissions key={provider+active.id} t={t} provider={provider} readOnlyGoogle={readOnlyGoogle} canWrite={!readOnlyGoogle && active.contactWrite}/>}
     {provider==='carddav' && <CardDavFields key={active.id} t={t} locale={locale}/>}
     {provider!=='vcf' && <p>{guideCopy(locale).continued}</p>}
     </>}
-    <div className="book-actions"><Submit disabled={!active.id}>{t.connect} · {providers[provider]}</Submit></div>
+    <div className="book-actions">
+      {!active.id && <span className="setup-hint" role="status">{words.needKey}</span>}
+      <Submit disabled={!active.id}>{t.connect} · {providers[provider]}</Submit></div>
   </form>;
 }
 

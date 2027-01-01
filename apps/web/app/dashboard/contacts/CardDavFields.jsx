@@ -25,11 +25,11 @@ export default function CardDavFields({t, locale}) {
     {host && <div key={host}>
       {custom && <>
         <p>{warning}</p>
-        <label>{t.host} URL<input type="url" name="server_url" required maxLength={2048}
+        <label><span>{t.host} URL <span className="setup-required">*</span></span><input type="url" name="server_url" required maxLength={2048}
           placeholder={host === 'nextcloud' ? 'https://cloud.example.org/' : 'https://dav.example.org/.well-known/carddav'}/></label>
       </>}
-      <label>{custom ? username : t.user}<input type={custom ? 'text' : 'email'} name="user" autoComplete="username" required maxLength={254}/></label>
-      <label>{t.password}<input name="password" type="password" autoComplete="new-password" required maxLength={512}/></label>
+      <label><span>{custom ? username : t.user} <span className="setup-required">*</span></span><input type={custom ? 'text' : 'email'} name="user" autoComplete="username" required maxLength={254}/></label>
+      <label><span>{t.password} <span className="setup-required">*</span></span><input name="password" type="password" autoComplete="new-password" required maxLength={512}/></label>
     </div>}
   </>;
 }

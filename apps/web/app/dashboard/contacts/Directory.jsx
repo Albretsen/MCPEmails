@@ -247,7 +247,7 @@ export default function Directory(initial) {
       </div>}
     </div>
     {notice && <div className="ct-toast" role="status"><Icon name="check"/>{notice}</div>}
-    {shown && <p role={['error','accessError','invalidVcf','reviewUnavailable'].includes(shown)?'alert':'status'}>{t[shown]}</p>}
+    {shown && !(view==='setup' && shown==='disconnected') && <p role={['error','accessError','invalidVcf','reviewUnavailable'].includes(shown)?'alert':'status'}>{t[shown]}</p>}
     {review || !showDirectory ? <Panel {...props} view={view}
       googleComingSoon={requested===initial.connections && props.googleComingSoon ? 'pending' : props.googleComingSoon}
       onRequested={()=>setRequested(initial.connections)} open={id=>navigate('directory',id)}/> : <>

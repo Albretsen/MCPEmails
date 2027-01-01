@@ -3,7 +3,7 @@ import { invalidateGrantListings } from '@/lib/mcp/card-listing';
 import { redirect } from 'next/navigation';
 import { context, recordCalendarAudit } from '../calendars/store';
 import { path, loadReview, save, consent, importCards, switchAccess } from './store';
-import { mayConnect } from './policy.mjs';
+import { defaultLabel, providers, mayConnect } from './policy.mjs';
 import { customDav } from '../calendars/custom-dav';
 import { cardDavAccount, authenticate } from './carddav.mjs';
 
@@ -25,7 +25,12 @@ export async function saveBookAccess(id,revision,mode) {
 export async function manageContacts(form) {
   const ctx = await context();
   const get = name => String(form.get(name) ?? '');
-  const key = get('key'), provider = get('provider'), label = get('label').trim();
+  const key = get('key'), provider = get('provider');
+  let label = get('label').trim();
+  if (!label && ctx?.operator && Object.hasOwn(providers,provider)) {
+    const {data,error}=await ctx.db.from('address_book_connections').select('label').match(ctx.owner).eq('provider',provider);
+    if (!error && data) label=defaultLabel(provider,data);
+  }
   let destination;
   if (get('access')) {
     destination = await switchAccess(ctx,get('book'),get('revision'),get('access')).catch(()=>null);
