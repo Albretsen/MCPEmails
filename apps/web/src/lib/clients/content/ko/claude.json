@@ -11,13 +11,13 @@
   ],
   "meta": {
     "title": "Claude에 이메일 연결: Gmail, Outlook, IMAP 설정",
-    "description": "Yahoo, iCloud, Outlook, Gmail 등 모든 IMAP 메일함을 Claude에 연결하세요. Claude에 추가 버튼을 누르거나 URL 하나를 붙여넣고 OAuth로 로그인하면 메일을 읽고, 검색하고, 보낼 수 있습니다."
+    "description": "네이버 메일, Gmail, Outlook 등 여러 메일함을 Claude에 연결하세요. MCPEmails 커스텀 커넥터를 추가하고 메일 검색, 요약, 답장에 필요한 권한을 직접 선택할 수 있습니다."
   },
   "hero": {
     "eyebrow": "Claude + 이메일",
     "titleLine1": "Claude에 메일함 연결",
     "titleLine2": "커스텀 커넥터로 간단하게",
-    "lead": "Claude에는 Gmail과 Microsoft 365용 자체 커넥터가 있습니다. MCPEmails는 Yahoo, iCloud, 모든 IMAP 서비스 등 그 밖의 메일함을 더해 주는 호스팅형 MCP 서버입니다. 한 채팅에서 여러 메일함을 쓸 수 있고, 모든 발송을 승인할 때까지 보류할 수 있습니다. claude.ai, Claude Desktop, Claude 휴대폰 앱에서 작동합니다.",
+    "lead": "Claude에는 Gmail과 Microsoft 365용 자체 커넥터가 있습니다. MCPEmails는 네이버 메일, 다음 메일, Yahoo, iCloud 등 IMAP 메일함을 Claude에 연결해 주는 MCP 서버입니다. 한 채팅에서 여러 메일함을 쓸 수 있고, 모든 발송을 승인할 때까지 보류할 수 있습니다. claude.ai, Claude Desktop, Claude 휴대폰 앱에서 작동합니다.",
     "meta0": "메일함 1개 계속 무료",
     "meta1": "OAuth 방식, API 키 불필요",
     "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
@@ -34,7 +34,7 @@
   "setup": [
     {
       "h": "무료 계정을 만들고 메일함 연결",
-      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. 메일함 1개는 계속 무료입니다."
+      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. 메일함 1개는 계속 무료입니다. 네이버 메일을 쓰신다면 먼저 IMAP/SMTP 사용을 켜고 2단계 인증을 설정하세요. 네이버 애플리케이션 비밀번호는 MCPEmails의 메일함 연결 화면에 입력하세요."
     },
     {
       "h": "Claude에 추가 버튼으로 양식 열기",

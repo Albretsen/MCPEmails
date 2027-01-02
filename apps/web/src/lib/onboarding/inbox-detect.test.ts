@@ -264,6 +264,13 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
   };
   const keys = (email: string) => guide(email)?.steps.map((step) => step.key) ?? null;
   assert.deepEqual(keys('a@naver.com'), ['twoStep', 'imap', 'appPassword']);
+  assert.deepEqual(guide('a@naver.com')?.steps.map(({ link }) => [
+    link?.id, link?.help, link && new URL(link.url).hostname, link && new URL(link.url).pathname,
+  ]), [
+    ['account_security', true, 'help.naver.com', '/service/5640/contents/19238'],
+    ['imap_setting', true, 'help.naver.com', '/service/30029/contents/21344'],
+    ['app_passwords', true, 'help.naver.com', '/service/5640/contents/8584'],
+  ]);
   assert.deepEqual(keys('a@qq.com'), ['imap', 'code']);
   assert.deepEqual(keys('a@163.com'), ['imap', 'code']);
   assert.deepEqual(keys('a@mail.ru'), ['appPassword']);

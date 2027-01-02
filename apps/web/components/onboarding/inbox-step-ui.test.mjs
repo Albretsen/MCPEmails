@@ -215,6 +215,19 @@ test('a slip of a common domain gets a one-tap correction', async (t) => {
   assert.equal(q(view, '[data-testid="onb-use-suggestion"]') === null, true);
 });
 
+test('NAVER links each setup step to its official help article', async (t) => {
+  stubFetch(t, {});
+  const view = await render(t);
+  await typeInto(q(view, '[data-testid="onb-email"]'), 'me@naver.com');
+  await waitFor(() => q(view, '.onb-provider[data-kind="imap"]'), { message: 'NAVER panel' });
+  for (const [id, article] of [['account_security', '19238'], ['imap_setting', '21344'], ['app_passwords', '8584']]) {
+    const link = q(view, `.onb-provider a[data-link="${id}"]`);
+    assert.equal(link.hostname, 'help.naver.com');
+    assert.ok(link.pathname.endsWith('/' + article));
+    assert.equal(link.target, '_blank');
+  }
+});
+
 test("a provider that refuses the mailbox password shows its own steps, not the general advice", async (t) => {
   stubFetch(t, { '/api/inboxes/imap': () => ({ status: 422, json: { error_code: 'auth_failed', auth_reason: 'password_rejected', phase: 'authentication' } }) });
   const view = await render(t);

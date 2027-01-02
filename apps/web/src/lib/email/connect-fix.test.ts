@@ -291,7 +291,7 @@ const ROWS: RowCase[] = [
   // Providers whose steps live in connect-step-zero.ts only
   {
     name: 'Naver', input: { email: 'a@naver.com', imapHost: 'imap.naver.com' }, row: 'guide_naver', provider: null,
-    steps: ['connect.step0.twoStep', 'connect.step0.imap', 'connect.step0.appPassword'], links: [], passwordProblem: true,
+    steps: ['connect.step0.twoStep', 'connect.step0.imap', 'connect.step0.appPassword'], links: ['naver_help'], passwordProblem: true,
   },
   { name: 'Daum', input: { email: 'a@hanmail.net', imapHost: 'imap.daum.net' }, row: 'guide_daum', steps: ['connect.step0.imap', 'connect.step0.appPassword'] },
   { name: 'Kakao', input: { email: 'a@kakao.com', imapHost: 'imap.kakao.com' }, row: 'guide_kakao', links: ['kakao_settings'] },
