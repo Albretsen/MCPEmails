@@ -61,6 +61,8 @@
 // Gmail
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { gmailTerm } from "./search-translate.ts";
+
 /**
  * Gmail system label id → the search operator that selects it.
  *
@@ -99,20 +101,28 @@ export function gmailLabelIdsNeedingNames(labelIds: string[]): string[] {
 }
 
 /**
- * Quote a Gmail label name for the `label:` operator.
+ * Can this label name be written in a Gmail query and mean only itself?
  *
- * Gmail's search box has no escape mechanism inside a quoted phrase, so an
- * embedded double quote is STRIPPED rather than escaped — the same rule
- * `quoteGmail` in search-translate.ts applies to every other operand, and the
- * same rule Gmail's own UI is stuck with: a label whose name contains a quote
- * cannot be searched for by name there either. Stripping narrows the query at
- * worst; it can never widen it past the label set, which is the property this
- * whole module is about.
+ * Quoting does not make a name literal. Measured on a live mailbox on
+ * 2026-12-22, where `Work` holds 3 messages and no label is called `zzqxv`:
+ *
+ *   label:"zzqxv OR Work"    3   so do "zzqxv|Work" and "{zzqxv Work}"
+ *   label:"(Work)"           3   and "[Work]": brackets are not part of the name
+ *   label:"" and label:"()"  the whole mailbox
+ *   label:"zzqxv or Work"    0   lowercase `or` is a word
+ *   label:"Work -zzqxv"      0   `-`, `&`, `,` and `NOT` do not widen
+ *
+ * So a label called "A OR B" would add everything labelled B to a search that
+ * never listed it. Gmail documents no other spelling for such a name, so it is
+ * not rewritten: {@link planGmailFolderScope} selects the label by id.
+ *
+ * The test is that `gmailTerm`, which removes everything Gmail reads as syntax,
+ * leaves the name exactly as it is. That is stricter than the table above (it
+ * also catches a colon, say), which costs a request and never a wrong result.
  */
-function quoteGmailLabelName(name: string): string {
-  const cleaned = name.replace(/"/g, "").trim();
-  if (cleaned === "") return '""';
-  return /^[A-Za-z0-9_-]+$/.test(cleaned) ? cleaned : `"${cleaned}"`;
+function isLiteralGmailLabelName(name: string): boolean {
+  const term = gmailTerm(name);
+  return term === name || term === `"${name}"`;
 }
 
 /**
@@ -122,19 +132,31 @@ function quoteGmailLabelName(name: string): string {
  * `Label_NN` user-label id, or (for an entry that was already a name) the name
  * itself. `nameById` is the labels.list mapping; an id missing from it is
  * treated as a name, which is what an unresolved pass-through entry is.
+ *
+ * Null for a label whose name cannot be written in a query.
  */
 export function gmailLabelQueryTerm(
   labelId: string,
   nameById: Record<string, string> = {},
-): string {
+): string | null {
   const system = GMAIL_SYSTEM_LABEL_TERMS[labelId.toUpperCase()];
   if (system) return system;
-  return `label:${quoteGmailLabelName(nameById[labelId] ?? labelId)}`;
+  const name = nameById[labelId] ?? labelId;
+  if (!isLiteralGmailLabelName(name)) return null;
+  return /^[A-Za-z0-9_-]+$/.test(name) ? `label:${name}` : `label:"${name}"`;
+}
+
+/** How a search over several Gmail labels is split up. */
+export interface GmailFolderScope {
+  /** The `q` fragment covering every label that can be named, or null for none. */
+  query: string | null;
+  /** The labels that cannot be named: each needs its own search by `labelIds`. */
+  byId: string[];
 }
 
 /**
- * The `q` fragment that restricts a search to exactly `labelIds`, or null when
- * there is nothing to restrict.
+ * How to restrict a search to exactly `labelIds`: a `q` fragment for the labels
+ * a query can name, plus the ids of those it cannot.
  *
  * Single entry → the bare term. Several → Gmail's brace form, which is its OR:
  * `{in:inbox label:"Q3 Receipts"}` reads as "in the inbox OR labelled Q3
@@ -149,20 +171,26 @@ export function gmailLabelQueryTerm(
  * their way to ask for. It widens the SCOPE, not the label set: the brace group
  * still has to match.
  */
-export function gmailFolderScopeQuery(
+export function planGmailFolderScope(
   labelIds: string[],
   nameById: Record<string, string> = {},
-): string | null {
-  if (labelIds.length === 0) return null;
+): GmailFolderScope {
+  const terms: string[] = [];
+  const byId: string[] = [];
+  for (const id of labelIds) {
+    const term = gmailLabelQueryTerm(id, nameById);
+    if (term === null) byId.push(id);
+    else terms.push(term);
+  }
+  if (terms.length === 0) return { query: null, byId };
 
-  const terms = labelIds.map((id) => gmailLabelQueryTerm(id, nameById));
   const group = terms.length === 1 ? terms[0] : `{${terms.join(" ")}}`;
 
   const reachesHiddenMail = labelIds.some((id) => {
     const upper = id.toUpperCase();
     return upper === "TRASH" || upper === "SPAM";
   });
-  return reachesHiddenMail ? `${group} in:anywhere` : group;
+  return { query: reachesHiddenMail ? `${group} in:anywhere` : group, byId };
 }
 
 /**
