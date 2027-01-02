@@ -21,7 +21,8 @@
     "meta0": "1 个邮箱永久免费",
     "meta1": "OAuth 登录，不需要 API 密钥",
     "meta2": "邮件实时读取，从不存储",
-    "answer": "把邮箱连接到 Gemini 应用：在浏览器里打开本页那条填好地址的链接，电脑和手机都可以。Google 的“Connect to an MCP server”窗口会打开，https://mcpemails.com/api/mcp 已经填好。点击“Next”，接受 Google 的提示，然后登录 MCPEmails，选择 Gemini 可以做什么。如果窗口没有打开，到 gemini.google.com 点击“Customize”，进入“Connectors”标签页，点击“+ Custom”，自己粘贴地址。Outlook、Microsoft 365、iCloud、Yahoo、Gmail 和任意 IMAP 邮箱都可以，不需要 API 密钥，也不需要 Google Cloud 项目。"
+    "answer": "把邮箱连接到 Gemini 应用：在浏览器里打开本页那条填好地址的链接，电脑和手机都可以。Google 的“Connect to an MCP server”窗口会打开，https://mcpemails.com/api/mcp 已经填好。点击“Next”，接受 Google 的提示，然后登录 MCPEmails，选择 Gemini 可以做什么。如果窗口没有打开，到 gemini.google.com 点击“Customize”，进入“Connectors”标签页，点击“+ Custom”，自己粘贴地址。Outlook、Microsoft 365、iCloud、Yahoo、Gmail 和任意 IMAP 邮箱都可以，不需要 API 密钥，也不需要 Google Cloud 项目。",
+    "providersTitle": "选择邮箱服务商"
   },
   "method": {
     "title": "Gemini 怎样连接自定义 MCP 服务器：OAuth 登录，不需要 API 密钥",
@@ -43,7 +44,7 @@
     },
     {
       "h": "或者手动填写 MCP 服务器地址",
-      "p": "在 gemini.google.com 点击侧边栏的 <b>Customize</b>，进入 <b>Connectors</b> 标签页，点击 <b>+ Custom</b>。旧版界面的路径是 <b>Settings</b> → <b>Connected Apps</b>，再点击 Custom apps 下的 <b>Add a custom app</b>。在 <b>MCP Server URL</b> 一栏填 <code>https://mcpemails.com/api/mcp</code>。Additional settings 不用展开。"
+      "p": "在 gemini.google.com 打开 <b>Settings</b>，选择 <b>Connected Apps</b>。有些账号需要先打开 <b>Personal Intelligence</b>。在 <b>Custom apps</b> 下找到链接输入框，或点击 <b>Add a custom app</b>。如果侧边栏显示的是 <b>Customize</b>，请进入 <b>Connectors</b>，点击 <b>+ Custom</b>。在 <b>MCP Server URL</b> 中粘贴 <code>https://mcpemails.com/api/mcp</code>，无需展开 Additional settings。"
     },
     {
       "h": "接受 Google 的提示并登录",

@@ -14,6 +14,7 @@ import {
   connectIntentStorage,
   rememberConnectIntent,
   withConnectIntent,
+  withClientIntent,
 } from '@/lib/connect/intent-carry.mjs';
 import { isSsoRequiredError } from '@/lib/sso/enforcement';
 import { ssoUiEnabled } from '@/lib/sso/ui-flag.mjs';
@@ -24,7 +25,7 @@ import { useDocumentTitle } from '../i18n/useDocumentTitle';
 import { localizedHref } from '@/i18n/language-switcher.mjs';
 import { useSocialSignIn } from './useSocialSignIn';
 
-export function LoginApp({ redirectTo = null, connectProvider = null, initialMode = 'password', emailFirst = false }) {
+export function LoginApp({ redirectTo = null, connectProvider = null, connectClient = null, initialMode = 'password', emailFirst = false }) {
   const t = useTranslations('auth');
   const locale = useLocale();
   useDocumentTitle(t('login.title'));
@@ -63,10 +64,8 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
 
   function signupHref() {
     const redirect = getSafeRedirect();
-    return withConnectIntent(
-      redirect ? `/signup?redirect=${encodeURIComponent(redirect)}` : '/signup',
-      connectProvider,
-    );
+    const path = redirect ? `/signup?redirect=${encodeURIComponent(redirect)}` : '/signup';
+    return withClientIntent(withConnectIntent(path, connectProvider), connectClient);
   }
 
   function buildOAuthUrl(provider) {
@@ -80,11 +79,8 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     appendAcquisitionParams(url.searchParams, readAcquisitionContext());
     if (redirect && redirect.startsWith('/')) {
       url.searchParams.set('next', redirect);
-    } else if (connectProvider) {
-      // No `next` means the callback lands on /dashboard, so this is the same
-      // destination with the connect hint on it. Without a hint nothing is
-      // set, exactly as before.
-      url.searchParams.set('next', withConnectIntent('/dashboard', connectProvider));
+    } else if (connectProvider || connectClient) {
+      url.searchParams.set('next', getRedirectDestination());
     }
     // A typed work address lets the route say "use SSO" up front when the
     // company enforces it, instead of after the provider round trip. Only
@@ -99,12 +95,14 @@ export function LoginApp({ redirectTo = null, connectProvider = null, initialMod
     const callbackUrl = new URL('/auth/callback', window.location.origin);
     if (redirect && redirect.startsWith('/')) {
       callbackUrl.searchParams.set('next', redirect);
+    } else if (connectClient) {
+      callbackUrl.searchParams.set('next', getRedirectDestination());
     }
     return callbackUrl.toString();
   }
 
   function getRedirectDestination() {
-    return getSafeRedirect() ?? withConnectIntent('/dashboard', connectProvider);
+    return getSafeRedirect() ?? withClientIntent(withConnectIntent('/dashboard', connectProvider), connectClient);
   }
 
   function handleGoogleSignIn() {

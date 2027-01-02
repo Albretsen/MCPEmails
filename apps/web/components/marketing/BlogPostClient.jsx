@@ -102,6 +102,9 @@ export default function BlogPostClient({ post }) {
   const articleRef = useRef(null);
   const air = useAir();
   const author = post.author;
+  const gemini = post.tags[0] === 'Gemini';
+  const signup = withReadingLang(gemini ? '/signup?client=gemini' : '/signup', locale);
+  const docs = gemini ? '/docs/gemini' : '/docs';
   const avatar = air && author.avatar === '/blog/author-asgeir.svg'
     ? '/blog/author-asgeir.jpeg'
     : author.avatar;
@@ -162,8 +165,8 @@ export default function BlogPostClient({ post }) {
             </div>
             {air && (
               <div className="blog-setup-links">
-                <a href={withReadingLang('/signup', locale)}>{t('post.cta.primary')} →</a>
-                <Link href="/docs">{t('post.cta.secondary')}</Link>
+                <a href={signup}>{t('post.cta.primary')} →</a>
+                <Link href={docs}>{t('post.cta.secondary')}</Link>
               </div>
             )}
           </header>
@@ -243,8 +246,8 @@ export default function BlogPostClient({ post }) {
           <h2 className="pricing-cta-h">{t('post.cta.title')}</h2>
           <p className="pricing-cta-sub">{t('post.cta.sub')}</p>
           <div className="pricing-cta-btns">
-            <a className="btn btn-primary btn-lg" href={withReadingLang('/signup', locale)}>{t('post.cta.primary')}</a>
-            <Link className="btn btn-on-dark btn-lg" href="/docs">{t('post.cta.secondary')}</Link>
+            <a className="btn btn-primary btn-lg" href={signup}>{t('post.cta.primary')}</a>
+            <Link className="btn btn-on-dark btn-lg" href={docs}>{t('post.cta.secondary')}</Link>
           </div>
         </div>
       </section>

@@ -235,6 +235,11 @@ const EM_DASH_CLEAN_SLUGS = [
   'can-meta-ai-read-my-email',
   'can-perplexity-read-my-email',
   'connect-multiple-email-accounts-to-grok',
+  'connect-multiple-email-accounts-to-gemini',
+  'can-gemini-send-emails',
+  'gemini-business-email-custom-domain',
+  'gemini-custom-apps-missing',
+  'gemini-email-connectors-compared',
 ];
 
 for (const slug of EM_DASH_CLEAN_SLUGS) {

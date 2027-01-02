@@ -12,6 +12,7 @@ import { CLIENT_LOGOS } from '../dashboard/clientLogos';
 import { MCP_URL, getClient, localizedClient, relatedClients, seeAlsoClients } from '@/lib/clients/clients.mjs';
 import { mailboxHref } from '@/lib/blog/links.mjs';
 import { orderClients, signupClientParam } from '@/lib/clients/preferred.mjs';
+import { geminiProviderLinks } from '@/lib/connect/client-guides.mjs';
 import { withClientIntent } from '@/lib/connect/intent-carry.mjs';
 import { clientUi, fill } from '@/lib/clients/ui.mjs';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
@@ -123,6 +124,7 @@ export default async function ClientSetupView({ locale, client: entry, content, 
   const client = localizedClient(entry, locale);
   const t = await getTranslations({ locale, namespace: 'connect' });
   const ui = clientUi(locale).page;
+  const providers = client.slug === 'gemini' ? await geminiProviderLinks(locale) : [];
   const heading = (text) => wholeWords(text, locale);
   const seeAlso = seeAlsoClients(client.slug, locale);
   const related = relatedForVisitor(client.slug, locale, preferred);
@@ -288,6 +290,19 @@ export default async function ClientSetupView({ locale, client: entry, content, 
           />
         </div>
       </section>
+
+      {providers.length > 0 && (
+        <section className="section connect-intro" id="mailboxes" style={{ paddingBlock: 32 }}>
+          <div className="container">
+            <h2 className="providers-h2">{heading(content.hero.providersTitle)}</h2>
+            <ul className="connect-related" style={{ marginTop: 16 }}>
+              {providers.map(({ href, label }) => (
+                <li key={href}><Link href={href}>{label}</Link></li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      )}
 
       {air && setup}
 
@@ -455,6 +470,22 @@ export default async function ClientSetupView({ locale, client: entry, content, 
                 </details>
               ))}
             </div>
+          </div>
+        </section>
+      )}
+
+      {client.slug === 'gemini' && locale === 'en' && (
+        <section className="section" id="gemini-email-guides">
+          <div className="container">
+            <div className="section-head"><h2>Using email in Gemini</h2></div>
+            <ul className="connect-related">
+              <li><Link href="/blog/connect-multiple-email-accounts-to-gemini">Connect multiple email accounts</Link></li>
+              <li><Link href="/blog/can-gemini-send-emails">Send and reply to email</Link></li>
+              <li><Link href="/blog/gemini-business-email-custom-domain">Use a business email address</Link></li>
+              <li><Link href="/blog/gemini-custom-apps-missing">Find missing custom apps</Link></li>
+              <li><Link href="/blog/gemini-email-connectors-compared">Compare email connectors</Link></li>
+              <li><Link href="/blog/can-gemini-read-my-email">Check what Gemini can read</Link></li>
+            </ul>
           </div>
         </section>
       )}

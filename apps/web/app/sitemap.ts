@@ -7,7 +7,7 @@ import { CLIENTS } from '@/lib/clients/clients.mjs';
 import {
   CLIENT_GUIDE_PROVIDERS,
   CLIENT_GUIDE_CLIENTS,
-  CLIENT_GUIDES_UPDATED,
+  clientGuideUpdated,
   clientGuidePath,
   clientGuideLocales,
 } from '@/lib/connect/client-guides.mjs';
@@ -215,7 +215,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...CLIENT_GUIDE_PROVIDERS.flatMap((provider) =>
       CLIENT_GUIDE_CLIENTS.map((client) => ({
         path: clientGuidePath(provider, client),
-        lastModified: CLIENT_GUIDES_UPDATED,
+        lastModified: clientGuideUpdated(client),
         priority: 0.8,
         locales: clientGuideLocales(provider, client),
       })),

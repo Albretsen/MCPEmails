@@ -55,19 +55,19 @@
       "stepsTitle": "How to connect {provider} to Gemini",
       "steps": [
         {
-          "h": "Open the add dialog in Gemini",
-          "p": "Open <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> in a browser, on a computer or a phone, and sign in to Google. The dialog <b>Connect to an MCP server</b> opens with the URL filled in. By hand: <b>Customize</b>, <b>Connectors</b>, <b>+ Custom</b>, then paste <code>https://mcpemails.com/api/mcp</code>."
+          "h": "Add MCPEmails in the Gemini web app",
+          "p": "On your computer or phone, open <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> in a browser. If the dialog does not open, go to <b>Settings</b> → <b>Connected Apps</b> → <b>Custom apps</b> or <b>Customize</b> → <b>Connectors</b> → <b>+ Custom</b> and paste <code>https://mcpemails.com/api/mcp</code>. Some accounts show Connected Apps under Personal Intelligence."
         },
         {
           "h": "Accept Google's notice and sign in",
           "p": "Leave <b>Additional settings</b> closed and click <b>Next</b>. Tick the box that accepts the risks of a custom app and click <b>Connect</b>. Sign in to MCPEmails and choose what Gemini may do, for all inboxes or specific ones. Back in Gemini, click <b>Connect</b> again to save."
         },
         {
-          "h": "Call it with @",
-          "p": "In a chat, type <b>@</b>, pick MCPEmails and ask about your mail. Once added, it also works in the Gemini app on your phone. Gemini asks before it runs a tool, such as sending."
+          "h": "Check the mailbox in Gemini",
+          "p": "Type <b>@</b>, choose MCPEmails and ask “What are the subjects of the three latest messages in my {short} inbox? Leave them unread.” Check the address and compare the result with your mail app before asking for a draft."
         }
       ],
-      "note": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere. If + Custom is missing on yours, it has not reached your account yet. Google's help page gives the older path Settings, Connected Apps, Custom apps, Add a custom app. Google does not document the link that fills in the URL, so use the manual path if it opens no dialog.",
+      "note": "Google lists custom apps for personal Google Accounts in the US, in English, with History on and a minimum age of 18. Availability can vary by account. Check for the option on the web before connecting a mailbox. Once connected, you can also use it in the mobile app.",
       "docsLink": "Full Gemini setup guide"
     },
     "muse": {
@@ -229,6 +229,62 @@
         }
       ],
       "short": "Outlook"
+    },
+    "zoho": {
+      "name": "Zoho Mail",
+      "short": "Zoho Mail",
+      "prep": [
+        {
+          "h": "Check IMAP access in Zoho Mail",
+          "p": "Open <b>Settings</b>, then <b>Mail Accounts</b> in Zoho Mail. Select the address and enable IMAP access. If the switch is missing, check whether your plan and organization allow IMAP."
+        },
+        {
+          "h": "Connect your Zoho mailbox",
+          "p": "If the Zoho form is not already open, choose <b>Connect inbox</b>, enter your full Zoho address and click <b>Continue</b>. Choose <b>Sign in with Zoho</b> if available and approve the connection. To enter credentials instead, choose your Zoho data center and account type, then enter your full address and an app password."
+        }
+      ]
+    },
+    "aol": {
+      "name": "AOL Mail",
+      "short": "AOL Mail",
+      "prep": [
+        {
+          "h": "Generate a password for this connection",
+          "p": "In <b>AOL Account Security</b>, generate an app password for MCPEmails. Copy it while the dialog is open and enter it only in MCPEmails."
+        },
+        {
+          "h": "Check the AOL server settings",
+          "p": "Choose <b>IMAP / SMTP</b> and enter your full AOL address and the app password. For incoming mail use <code>imap.aol.com</code> on port 993 with TLS. For sending use <code>smtp.aol.com</code> on port 465 with TLS."
+        }
+      ]
+    },
+    "fastmail": {
+      "name": "Fastmail",
+      "short": "Fastmail",
+      "prep": [
+        {
+          "h": "Check your Fastmail plan",
+          "p": "Confirm your plan allows third-party mail apps. If the Fastmail form is not already open, choose <b>Connect inbox</b> in MCPEmails, enter your Fastmail address and click <b>Continue</b>."
+        },
+        {
+          "h": "Authorize the Fastmail account",
+          "p": "Choose <b>Sign in with Fastmail</b> if available, check the account and approve access. For manual setup, create an app password with mail access in Fastmail under <b>Privacy & Security</b>, then enter it in MCPEmails."
+        }
+      ]
+    },
+    "web-de": {
+      "name": "WEB.DE Mail",
+      "short": "WEB.DE",
+      "prep": [
+        {
+          "h": "Allow IMAP at WEB.DE",
+          "p": "Open <b>E-Mail-Einstellungen</b> in WEB.DE. Under <b>E-Mail empfangen</b>, choose <b>POP3/IMAP</b> and enable <b>POP3- und IMAP-Zugriff erlauben</b>."
+        },
+        {
+          "h": "Add your WEB.DE address",
+          "p": "Select <b>IMAP / SMTP</b> in MCPEmails. Enter your full address and the mailbox password, or an app password with two-factor sign-in. Check <code>imap.web.de</code> on port 993 and <code>smtp.web.de</code> on port 465, both with TLS."
+        }
+      ]
     }
   },
   "pages": {
@@ -323,7 +379,7 @@
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+            "a": "Try Settings → Connected Apps → Custom apps. If needed, open Personal Intelligence first. Check that you are signed in with a personal Google Account and that History is on. If neither menu offers custom apps, check Google’s current region, language and age requirements. Changing your mail settings cannot enable the menu."
           },
           {
             "q": "Can I set it up on my phone?",
@@ -549,7 +605,7 @@
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+            "a": "Try Settings → Connected Apps → Custom apps. If needed, open Personal Intelligence first. Check that you are signed in with a personal Google Account and that History is on. If neither menu offers custom apps, check Google’s current region, language and age requirements. Changing your mail settings cannot enable the menu."
           },
           {
             "q": "Can I set it up on my phone?",
@@ -759,7 +815,7 @@
           },
           {
             "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+            "a": "Try Settings → Connected Apps → Custom apps. If needed, open Personal Intelligence first. Check that you are signed in with a personal Google Account and that History is on. If neither menu offers custom apps, check Google’s current region, language and age requirements. Changing your mail settings cannot enable the menu."
           },
           {
             "q": "Can I set it up on my phone?",
@@ -996,6 +1052,28 @@
             "a": "GMX switches access for mail apps off again when a mailbox has not used it for a long time. Sign in through a browser, switch POP3 and IMAP access back on, and the connection works again with the same password."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "Connect GMX Mail to Gemini",
+          "description": "Allow IMAP in GMX, connect your GMX address to MCPEmails and test Gemini with read-only access. Includes help for two-factor sign-in."
+        },
+        "h1": "Connect GMX Mail to Gemini",
+        "answer": "Enable POP3 and IMAP access in GMX and connect your mailbox to MCPEmails. Then add MCPEmails as a custom connector in Gemini and choose what it can do with your mail.",
+        "faq": [
+          {
+            "q": "Where is the IMAP switch on GMX.com?",
+            "a": "On the Email tab select Settings, then POP3 & IMAP. On the German interface look for POP3/IMAP under E-Mail empfangen."
+          },
+          {
+            "q": "Which servers does GMX use for a German account?",
+            "a": "Use imap.gmx.net on port 993 with TLS for reading and mail.gmx.net on port 465 with TLS for sending. Check the server details for your region if you use GMX.com."
+          },
+          {
+            "q": "Why does GMX reject my password?",
+            "a": "Confirm IMAP is enabled for the same mailbox. If you use two-factor authentication, generate an App-Passwort under Login & Sicherheit. Use that password in MCPEmails only."
+          }
+        ]
       }
     },
     "ionos": {
@@ -1055,45 +1133,157 @@
     "outlook": {
       "gemini": {
         "meta": {
-          "title": "Connect Outlook to Gemini",
-          "description": "Connect Outlook.com, Hotmail or Microsoft 365 with Sign in with Microsoft, then add one custom connector in Gemini."
+          "title": "Connect Outlook to Gemini – Microsoft 365 & Hotmail",
+          "description": "Read, search and reply to Outlook emails in Gemini. Connect Outlook.com, Hotmail or Microsoft 365 with Microsoft sign-in. One inbox free."
         },
-        "h1": "Connect Outlook to Gemini",
-        "answer": "Connect your Outlook.com, Hotmail or Microsoft 365 mailbox to MCPEmails with Sign in with Microsoft, then add MCPEmails to Gemini as a custom connector with the URL https://mcpemails.com/api/mcp. Google's help page lists custom connectors for personal Google Accounts, 18 or over, with History on, and names the US and English; the option also shows for many accounts elsewhere.",
-        "related": {
-          "href": "/blog/can-gemini-read-my-email",
-          "label": "Can Gemini read my email?"
-        },
+        "h1": "Connect Outlook to Gemini – Microsoft 365 & Hotmail",
+        "answer": "Sign in with Microsoft to link Outlook.com, Hotmail or Microsoft 365 to MCPEmails. Then add MCPEmails as a custom connector in Gemini. Your mail stays in Outlook and you choose which inboxes Gemini can access. Check for Custom apps in your personal Google Account first.",
         "faq": [
           {
-            "q": "Can Gemini access Outlook?",
-            "a": "Gemini for Mac can connect to Apple Mail on eligible accounts. Google does not specify which Outlook accounts that covers. For direct access through MCPEmails, use Sign in with Microsoft."
+            "q": "Can I use Outlook with Gemini without forwarding email to Gmail?",
+            "a": "Yes. MCPEmails reads the mailbox through Microsoft Graph when you ask. You can keep receiving mail in Outlook without importing messages or setting up a forwarding rule."
           },
           {
-            "q": "Does it work with Hotmail, Live and Microsoft 365?",
-            "a": "Yes. Sign in with Microsoft covers Outlook.com, Hotmail, Live and MSN addresses, and work or school Microsoft 365 accounts. For a work account, the IT admin may have to approve the app once for the organization."
+            "q": "Which sign-in should I choose for Hotmail or Microsoft 365?",
+            "a": "For Outlook.com, Hotmail, Live or MSN, choose your personal Microsoft account. For a company mailbox hosted by Microsoft 365, use your work account. The Google account you use for the Gemini app is separate. Only connect work mail if your organization permits it."
           },
           {
-            "q": "My company uses Gemini Team or Gemini Enterprise. Is this for me?",
-            "a": "Those plans have a built-in Microsoft Outlook connector, which an administrator sets up, so start there for Outlook. They have no built-in connector for IMAP, Yahoo or iCloud mailboxes. This guide is for the Gemini app on a personal Google Account."
+            "q": "What if Microsoft asks for administrator approval?",
+            "a": "Use the approval request on the Microsoft sign-in screen if offered. Otherwise, ask your Microsoft 365 administrator to review the app and permissions. If your organization manages Gemini, ask whether it already provides an Outlook connector."
           },
           {
-            "q": "Why don't I see + Custom in Gemini?",
-            "a": "Google's help page lists custom apps for people 18 or over, on a personal Google Account, with History on, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. With History off, the dialog does not open. A work or school account cannot add one in the Gemini app: on Gemini Team and Gemini Enterprise, an administrator adds MCP servers for the organization. Look under Customize, Connectors at gemini.google.com."
+            "q": "How do I read and reply to an Outlook thread?",
+            "a": "Try “Find the latest message from Alex about the launch and summarize the open questions.” For a reply, ask Gemini to write a proposed response in chat. Check the original thread and recipients before asking it to send. Sending needs separate permission."
           },
           {
-            "q": "Can I set it up on my phone?",
-            "a": "Yes, in the phone's browser. Google's help for Android and iPhone says to add a custom app at gemini.google.com in the browser. Once added, it works in the Gemini app too."
+            "q": "Can I connect two Outlook accounts?",
+            "a": "Yes, on a plan that allows multiple inboxes. Connect each mailbox separately and check the address shown by Microsoft before approving. Share only the inboxes you need with Gemini. Name the sending address when asking for a reply."
           },
           {
-            "q": "Can Gemini send Outlook email without asking me?",
-            "a": "No. Gemini asks before it runs a tool, and you can also hold every send for approval in the MCPEmails dashboard or choose Read-only access when you sign in."
+            "q": "Why is the option to add a custom connector missing?",
+            "a": "In a browser, check Settings → Connected Apps → Custom apps and Customize → Connectors → + Custom. If both are missing, check the Google account, History and availability requirements above. Microsoft account settings cannot enable custom apps in Gemini."
           },
           {
-            "q": "Is my Outlook mail stored?",
-            "a": "No. Messages are fetched live from Microsoft for each request. Only the encrypted sign-in token is kept, in Stockholm, and removing the app from your Microsoft account ends access."
+            "q": "Can I let Gemini search Outlook without letting it send?",
+            "a": "Yes. Choose read-only access for the selected inbox. You can still ask for suggested reply text in chat without giving Gemini permission to send it."
           }
-        ]
+        ],
+        "related": {
+          "href": "/blog/connect-multiple-email-accounts-to-gemini",
+          "label": "Connect multiple email accounts to Gemini"
+        }
+      }
+    },
+    "zoho": {
+      "gemini": {
+        "meta": {
+          "title": "Connect Zoho Mail to Gemini",
+          "description": "Search Zoho Mail from Gemini. Check IMAP access, choose the right Zoho account type and data center, then test a read-only connection."
+        },
+        "h1": "Connect Zoho Mail to Gemini",
+        "answer": "Enable IMAP for your Zoho mailbox, connect it to MCPEmails, and add MCPEmails as a custom connector in Gemini. For a company address, confirm your Zoho administrator allows external mail apps first.",
+        "faq": [
+          {
+            "q": "Does Zoho Mail Free work with Gemini?",
+            "a": "Check IMAP access for this specific mailbox. Zoho plans without IMAP support cannot connect through this route, even if webmail works."
+          },
+          {
+            "q": "Which Zoho account type should I select?",
+            "a": "For manual setup, use Personal for a personal Zoho address or Organization for a paid business mailbox on your own domain. Use the data center where Zoho hosts the account."
+          },
+          {
+            "q": "What if my company uses single sign-on?",
+            "a": "Use Zoho sign-in where offered. For manual setup, generate an application-specific password in Zoho Account under Security if your organization allows it. Keep it out of Gemini chat."
+          }
+        ],
+        "related": {
+          "href": "/blog/gemini-business-email-custom-domain",
+          "label": "Use a business email address in Gemini"
+        }
+      }
+    },
+    "aol": {
+      "gemini": {
+        "meta": {
+          "title": "Connect AOL Mail to Gemini",
+          "description": "Search your AOL inbox in Gemini with an AOL app password. Check the IMAP and SMTP settings, then test the connection without sending email."
+        },
+        "h1": "Connect AOL Mail to Gemini",
+        "answer": "Create an AOL app password, connect your AOL address to MCPEmails and add MCPEmails as a custom connector in Gemini. You can start with read-only access to search your mail.",
+        "faq": [
+          {
+            "q": "Should I enter my usual AOL password?",
+            "a": "Use the password generated for MCPEmails in AOL Account Security. If it is no longer visible, generate a fresh one and replace it in your mailbox settings."
+          },
+          {
+            "q": "Why does AOL receive mail but fail to send?",
+            "a": "Incoming messages use IMAP. Check the separate SMTP host, port and TLS settings above, then check that the connection in Gemini has permission to send."
+          },
+          {
+            "q": "How do I disconnect AOL?",
+            "a": "Remove the mailbox from MCPEmails and revoke the app password in AOL Account Security. If other apps use different passwords, leave those in place."
+          }
+        ],
+        "related": {
+          "href": "/blog/can-gemini-send-emails",
+          "label": "Can Gemini send email?"
+        }
+      }
+    },
+    "fastmail": {
+      "gemini": {
+        "meta": {
+          "title": "Connect Fastmail to Gemini",
+          "description": "Use Fastmail with Gemini through MCPEmails. Sign in with Fastmail or use an app password, choose your inbox and test a search before you send."
+        },
+        "h1": "Connect Fastmail to Gemini",
+        "answer": "Connect your Fastmail account to MCPEmails and add MCPEmails to Gemini as a custom connector. Choose read-only access if you only want to search and summarize messages.",
+        "faq": [
+          {
+            "q": "Can I use a custom domain hosted by Fastmail?",
+            "a": "Yes. Enter your full address so MCPEmails can look up the mail host. If your domain address is an alias, sign in with the Fastmail account that owns the mailbox."
+          },
+          {
+            "q": "Why does my normal password fail?",
+            "a": "Fastmail uses separate app passwords for external mail clients. Create one for mail with IMAP and SMTP access, or use the Fastmail sign-in option when offered."
+          },
+          {
+            "q": "What if my plan does not include external mail apps?",
+            "a": "Check the plan for your specific user before generating credentials. An app password cannot enable IMAP for a plan without third-party mail access."
+          }
+        ],
+        "related": {
+          "href": "/blog/gemini-business-email-custom-domain",
+          "label": "Use your own domain with Gemini"
+        }
+      }
+    },
+    "web-de": {
+      "gemini": {
+        "meta": {
+          "title": "Connect WEB.DE Mail to Gemini",
+          "description": "Enable IMAP in WEB.DE, connect the mailbox to MCPEmails and ask Gemini to find a message. Includes app passwords and outgoing mail settings."
+        },
+        "h1": "Connect WEB.DE Mail to Gemini",
+        "answer": "Allow IMAP access in WEB.DE, then connect the mailbox to MCPEmails. Add MCPEmails to Gemini as a custom connector to search your WEB.DE inbox without forwarding messages.",
+        "faq": [
+          {
+            "q": "Where do I generate a WEB.DE app password?",
+            "a": "Open Account verwalten, then Login & Sicherheit and App-Passwort. Create one for MCPEmails and keep it out of chat."
+          },
+          {
+            "q": "Why did a working WEB.DE connection stop reading mail?",
+            "a": "WEB.DE can disable external mail access after a long period of inactivity. Check the POP3/IMAP switch before replacing your password."
+          },
+          {
+            "q": "Do I need SMTP to search my inbox?",
+            "a": "No. Select receive-only access for search. Sending needs the SMTP server and permission to send from that address."
+          }
+        ],
+        "related": {
+          "href": "/connect/gmx/gemini",
+          "label": "Connect GMX Mail to Gemini"
+        }
       }
     }
   }

@@ -28,6 +28,11 @@ import { createElement } from 'react';
 import { installDom, mount, flush } from '../../scripts/test-dom.mjs';
 
 const window = installDom();
+const { captureAcquisition } = await import('../analytics/acquisition-storage.mjs');
+const leave = mock.fn();
+mock.module(new URL('./useSocialSignIn.js', import.meta.url).href, {
+  namedExports: { useSocialSignIn: () => ({ leave, loading: null, stalled: null }) },
+});
 
 let onSignUp = null;
 mock.module(new URL('../../scripts/test-stubs/supabase-client.mjs', import.meta.url).href, {
@@ -79,6 +84,51 @@ test('signup: the provider is remembered and carried to the sign-in link', async
   const { container } = await render(t, SignupApp, { connectProvider: 'ionos' });
   assert.equal(readStoredConnectIntent(window.localStorage), 'ionos');
   assert.equal(footerLink(container), '/login?provider=ionos');
+});
+
+test('signup: Gemini and provider survive the login link and an email confirmation', async (t) => {
+  const { container, calls } = await render(t, SignupApp, { connectProvider: 'outlook', connectClient: 'gemini' });
+  assert.equal(footerLink(container), '/login?provider=outlook&client=gemini');
+  await flush(() => {
+    setInput(container.querySelector('#signup-email'), 'person@example.com');
+    setInput(container.querySelector('#signup-password'), 'correct-horse-battery');
+  });
+  await flush(() => {
+    container.querySelector('form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+  });
+  const { options } = calls[0];
+  assert.equal(new URL(options.emailRedirectTo).searchParams.get('next'), '/dashboard?firstrun=1&provider=outlook&client=gemini');
+  // Signup hints don't generate attribution. Only the captured first touch does.
+  assert.equal(options.data.acquisition_landing_path, '/other');
+});
+
+for (const [label, Component, destination] of [
+  ['signup', SignupApp, '/dashboard?firstrun=1&provider=outlook&client=gemini&signup_method=google'],
+  ['login', LoginApp, '/dashboard?provider=outlook&client=gemini'],
+]) {
+  test(label + ': Google OAuth keeps first-touch attribution separate from Gemini onboarding', async (t) => {
+    const { container } = await render(t, Component, { connectProvider: 'outlook', connectClient: 'gemini' });
+    captureAcquisition({
+      local: window.localStorage,
+      url: new URL('https://mcpemails.com/es/connect/yahoo/gemini?do=not-store'),
+      referrer: new URL('https://www.google.es/'),
+    });
+    leave.mock.resetCalls();
+    const google = [...container.querySelectorAll('button')].find((b) => b.textContent.includes('Google'));
+    await flush(() => google.click());
+    assert.equal(leave.mock.callCount(), 1);
+    const { pathname, searchParams } = new URL(leave.mock.calls[0].arguments[1]);
+    assert.equal(pathname, '/auth/google');
+    assert.equal(searchParams.get('landing_path'), '/connect/yahoo-gemini');
+    assert.equal(searchParams.get('acq_locale'), 'es');
+    assert.equal(searchParams.get('acq'), 'organic_google');
+    assert.equal(searchParams.get('next'), destination);
+  });
+}
+
+test('login: switching to signup keeps Gemini and provider', async (t) => {
+  const { container } = await render(t, LoginApp, { connectProvider: 'outlook', connectClient: 'gemini' });
+  assert.equal(footerLink(container), '/signup?provider=outlook&client=gemini');
 });
 
 test('signup: an invite redirect keeps its own link and still carries the provider', async (t) => {
@@ -153,9 +203,9 @@ test('every place a signed-in user is sent to is built with the hint', () => {
 
   const login = read('./LoginApp.jsx');
   // Password sign-in.
-  assert.ok(login.includes("return getSafeRedirect() ?? withConnectIntent('/dashboard', connectProvider);"));
+  assert.ok(login.includes("return getSafeRedirect() ?? withClientIntent(withConnectIntent('/dashboard', connectProvider), connectClient);"));
   // Google and GitHub: `next` is only added when there is something to carry.
-  assert.ok(login.includes("url.searchParams.set('next', withConnectIntent('/dashboard', connectProvider));"));
+  assert.ok(login.includes("url.searchParams.set('next', getRedirectDestination());"));
   assert.ok(!login.includes("?? '/dashboard';"), 'a login destination is built without the hint');
 
   // The pages hand the apps a shape-checked value and nothing else.

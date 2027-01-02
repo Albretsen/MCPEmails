@@ -126,9 +126,14 @@
 - [STRATO with ChatGPT](https://mcpemails.com/connect/strato/chatgpt)
 - [GMX with Claude](https://mcpemails.com/connect/gmx/claude)
 - [GMX with ChatGPT](https://mcpemails.com/connect/gmx/chatgpt)
+- [GMX with Gemini](https://mcpemails.com/connect/gmx/gemini)
 - [IONOS with Claude](https://mcpemails.com/connect/ionos/claude)
 - [IONOS with ChatGPT](https://mcpemails.com/connect/ionos/chatgpt)
 - [Outlook.com with Gemini](https://mcpemails.com/connect/outlook/gemini)
+- [Zoho Mail with Gemini](https://mcpemails.com/connect/zoho/gemini)
+- [AOL Mail with Gemini](https://mcpemails.com/connect/aol/gemini)
+- [WEB.DE with Gemini](https://mcpemails.com/connect/web-de/gemini)
+- [Fastmail with Gemini](https://mcpemails.com/connect/fastmail/gemini)
 
 ## Who it is for
 - [Email for business](https://mcpemails.com/for/business): One person running every company mailbox (info@, sales@, invoices@, support@) from one agent. Pro covers up to 10 mailboxes on one login; Personal covers up to three; Business is for a team at $39 a month with 10 mailboxes included and members at no extra cost: each person's own mailboxes stay private, and shared addresses are company-wide.

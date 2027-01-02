@@ -18,15 +18,8 @@ import { clientUi, fill as fillUi } from '../clients/ui.mjs';
  * one query each ("Connect Yahoo Mail to Claude"): a direct answer, numbered
  * steps for that assistant, and an FAQ marked up as FAQPage.
  *
- * WHICH PAGES. The three providers that earn the most (yahoo, icloud, imap),
- * plus the hosts German businesses ask about (strato, gmx, ionos, added
- * 2026-12-22), times Claude and ChatGPT, in English and German. Gemini, Muse,
- * Grok and Copilot (added 2026-12-26) cover yahoo, icloud and imap; Gemini
- * also has outlook, the pair people search for most, in English only.
- * CLIENT_PROVIDERS, CLIENT_LOCALES and ENGLISH_ONLY_PROVIDERS hold the exact
- * lists. The provider page links its guides in
- * the locales they exist in; elsewhere it shows no link, so no page links a
- * 404.
+ * CLIENT_PROVIDERS and GEMINI_PROVIDERS below are the common and local
+ * guide lists. Provider pages and docs only link to published guides.
  *
  * WHERE THE COPY LIVES. src/lib/connect/client-guides/<locale>.json, loaded on
  * the server by the page. Not a next-intl namespace (that would ship it to
@@ -60,45 +53,30 @@ import { clientUi, fill as fillUi } from '../clients/ui.mjs';
  * with a copy button under the steps. Never build a link here.
  */
 
-export const CLIENT_GUIDE_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap', 'strato', 'gmx', 'ionos', 'outlook']);
-export const CLIENT_GUIDE_CLIENTS = Object.freeze(['claude', 'chatgpt', 'gemini', 'muse', 'grok', 'copilot']);
-export const CLIENT_GUIDE_LOCALES = Object.freeze(['en', 'de']);
-/**
- * Locales per assistant. Gemini has German guides: Google's help page names
- * the US and English for custom apps in the Gemini app
- * (support.google.com/gemini/answer/17209137, read again 2026-12-26), but the
- * option also shows for many accounts in other countries. The copy says both
- * and never "US only". Muse opened in the EU on 2026-12-07 and Grok has no
- * country limit in its connector docs, so both have German guides. Copilot
- * starts in English.
- */
-const CLIENT_LOCALES = Object.freeze({
-  claude: CLIENT_GUIDE_LOCALES,
-  chatgpt: CLIENT_GUIDE_LOCALES,
-  gemini: CLIENT_GUIDE_LOCALES,
-  muse: CLIENT_GUIDE_LOCALES,
-  grok: CLIENT_GUIDE_LOCALES,
-  copilot: Object.freeze(['en']),
-});
 const TOP_PROVIDERS = Object.freeze(['yahoo', 'icloud', 'imap']);
 const WITH_GERMAN_HOSTS = Object.freeze([...TOP_PROVIDERS, 'strato', 'gmx', 'ionos']);
-/**
- * Providers per assistant. Outlook exists for Gemini only: Claude and ChatGPT
- * have blog posts for Outlook, and Gemini has no Outlook app of its own.
- */
+const GEMINI_CORE = Object.freeze(['outlook', ...TOP_PROVIDERS]);
+const GEMINI_PROVIDERS = Object.freeze({
+  en: [...GEMINI_CORE, 'zoho', 'aol', 'gmx', 'web-de', 'fastmail'],
+  de: [...GEMINI_CORE, 'gmx', 'web-de'],
+  es: GEMINI_CORE,
+  fr: GEMINI_CORE,
+  pt: GEMINI_CORE,
+  zh: ['outlook', 'imap'],
+});
 const CLIENT_PROVIDERS = Object.freeze({
   claude: WITH_GERMAN_HOSTS,
   chatgpt: WITH_GERMAN_HOSTS,
-  gemini: Object.freeze([...TOP_PROVIDERS, 'outlook']),
   muse: TOP_PROVIDERS,
   grok: TOP_PROVIDERS,
   copilot: TOP_PROVIDERS,
 });
-/**
- * Providers whose guides exist in English only. Outlook has one guide, for
- * Gemini, and its German copy is not written yet.
- */
-const ENGLISH_ONLY_PROVIDERS = Object.freeze(['outlook']);
+
+export const CLIENT_GUIDE_PROVIDERS = Object.freeze([...new Set([
+  ...WITH_GERMAN_HOSTS, ...Object.values(GEMINI_PROVIDERS).flat(),
+])]);
+export const CLIENT_GUIDE_CLIENTS = Object.freeze(['claude', 'chatgpt', 'gemini', 'muse', 'grok', 'copilot']);
+export const CLIENT_GUIDE_LOCALES = Object.freeze(Object.keys(GEMINI_PROVIDERS));
 /**
  * The guide each page links as its sibling assistant. Where that guide does
  * not exist (Outlook has a Gemini guide only), the page links the `related`
@@ -114,13 +92,8 @@ const SIBLING = Object.freeze({
 });
 /** Assistants whose second button and values to paste come from install-links.mjs (ChatGPT's button is its listing). */
 const INSTALL_BUTTON_CLIENTS = Object.freeze(['gemini', 'muse', 'grok', 'copilot']);
-/**
- * Provider pages that show no guide links. /connect/outlook is in a search
- * test in English, so nothing on it may change until the test is read out.
- */
-const NO_PROVIDER_PAGE_LINKS = Object.freeze(['outlook']);
-/** Date of the last substantive copy change, for the sitemap. */
-export const CLIENT_GUIDES_UPDATED = '2026-12-27';
+/** Keep lastmod accurate for the guides that did not change. */
+export const clientGuideUpdated = (client) => client === 'gemini' ? '2027-01-02' : '2026-12-27';
 
 export function clientGuidePath(providerSlug, client) {
   return `/connect/${providerSlug}/${client}`;
@@ -138,9 +111,12 @@ export function hasClientGuide(providerSlug, client, locale, now = new Date()) {
   if (!CLIENT_GUIDE_PROVIDERS.includes(providerSlug)) return false;
   if (!CLIENT_GUIDE_CLIENTS.includes(client)) return false;
   if (!CLIENT_GUIDE_LOCALES.includes(locale)) return false;
-  if (!CLIENT_LOCALES[client].includes(locale)) return false;
-  if (!CLIENT_PROVIDERS[client].includes(providerSlug)) return false;
-  if (locale !== 'en' && ENGLISH_ONLY_PROVIDERS.includes(providerSlug)) return false;
+  if (client === 'gemini') {
+    if (!GEMINI_PROVIDERS[locale].includes(providerSlug)) return false;
+  } else {
+    if (locale !== 'en' && (locale !== 'de' || client === 'copilot')) return false;
+    if (!CLIENT_PROVIDERS[client].includes(providerSlug)) return false;
+  }
   if (!getClient(client)?.locales.includes(locale)) return false;
   const provider = getProvider(providerSlug);
   if (!provider || !isViewable(provider, now)) return false;
@@ -202,6 +178,7 @@ export async function buildClientGuide(locale, providerSlug, client) {
   const siblingPage = copy.pages[providerSlug][sibling];
   const action = INSTALL_BUTTON_CLIENTS.includes(client) ? docsPageInstallAction(client, { locale }) : null;
   return {
+    client,
     meta: page.meta,
     listing: listingFor(client, action, shared),
     h1: page.h1,
@@ -244,7 +221,6 @@ export async function getClientGuide(locale, providerSlug, client) {
  * query the page targets.
  */
 export async function clientGuideLinksFor(providerSlug, locale) {
-  if (NO_PROVIDER_PAGE_LINKS.includes(providerSlug)) return null;
   const clients = CLIENT_GUIDE_CLIENTS.filter((c) => hasClientGuide(providerSlug, c, locale));
   if (clients.length === 0) return null;
   const copy = await loadCopy(locale);
@@ -256,4 +232,16 @@ export async function clientGuideLinksFor(providerSlug, locale) {
       label: copy.pages[providerSlug][c].h1,
     })),
   };
+}
+
+/** Links on /docs/gemini use the same locale and release gates as the pages. */
+export async function geminiProviderLinks(locale) {
+  if (!CLIENT_GUIDE_LOCALES.includes(locale)) return [];
+  const copy = await loadCopy(locale);
+  return GEMINI_PROVIDERS[locale]
+    .filter((slug) => hasClientGuide(slug, 'gemini', locale))
+    .map((slug) => ({
+      href: clientGuidePath(slug, 'gemini'),
+      label: copy.providers[slug].short ?? copy.providers[slug].name,
+    }));
 }

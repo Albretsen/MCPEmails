@@ -38,10 +38,11 @@ export function providerUpdatedOn(provider) {
 
 /** When a client page's text last changed, for the pages changed after 2026-12-22. */
 const CLIENTS_UPDATED = {
+  '2027-01-02': ['gemini'],
   // Four new pages, and corrected steps, links and plan names on the others.
   '2026-12-27': [
     'github-copilot', 'copilot-cli', 'copilot', 'grok-bot', 'copilot-studio',
-    'claude', 'claude-code', 'cowork', 'chatgpt', 'codex', 'gemini', 'gemini-cli', 'antigravity',
+    'claude', 'claude-code', 'cowork', 'chatgpt', 'codex', 'gemini-cli', 'antigravity',
     'grok', 'perplexity', 'muse', 'cursor', 'vscode',
     'cline', 'windsurf', 'zed', 'jetbrains', 'raycast', 'warp', 'curl',
   ],

@@ -16,6 +16,7 @@
  * cell shows is the classic table bug, and it is unrepresentable here.
  */
 
+import { displayLandingPath } from '../acquisition-context.mjs';
 import type { UserDirectoryRow } from '@/lib/analytics/user-directory';
 
 /** What a cell sorts by. Strings compare case-insensitively; nulls sink. */
@@ -194,6 +195,7 @@ export function matchesQuery(row: UserDirectoryRow, query: string): boolean {
     row.providers,
     channel(row),
     row.acquisition_landing_path,
+    displayLandingPath(row.acquisition_landing_path),
     row.stripe_customer_id,
     row.plan,
   ];

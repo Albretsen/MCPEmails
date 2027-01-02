@@ -19,6 +19,7 @@ export const RELATED_COUNT = 3;
  * the tags links the hub first (never itself).
  */
 export const PINNED_HUBS = [
+  { slug: 'gemini-email-connectors-compared', tags: ['Gemini'] },
   // The roundup: any mailbox into Claude or ChatGPT.
   { slug: 'connect-any-email-to-claude-and-chatgpt', tags: ['Claude', 'ChatGPT', 'Connectors', 'Multiple inboxes', 'IMAP', 'Yahoo', 'iCloud', 'Outlook', 'Gmail'] },
   // The explainer: what an MCP email server is.

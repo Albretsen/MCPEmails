@@ -113,6 +113,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
     const callbackUrl = new URL('/auth/callback', process.env.NEXT_PUBLIC_APP_URL || window.location.origin);
     const redirect = getSafeRedirect();
     if (redirect) callbackUrl.searchParams.set('next', redirect);
+    else if (connectClient) callbackUrl.searchParams.set('next', firstRunDestination());
     return callbackUrl.toString();
   }
 
@@ -402,7 +403,7 @@ export function SignupApp({ pilot = false, redirectTo = null, connectProvider = 
             </form>
             {emailFirst && socialButtons}
             <div className="auth-footer">
-              {t('signup.haveAccountPrefix')}<a href={withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider)}>{t('signup.signIn')}</a>
+              {t('signup.haveAccountPrefix')}<a href={withClientIntent(withConnectIntent(getSafeRedirect() ? `/login?redirect=${encodeURIComponent(getSafeRedirect())}` : '/login', connectProvider), connectClient)}>{t('signup.signIn')}</a>
             </div>
           </div>
         )}

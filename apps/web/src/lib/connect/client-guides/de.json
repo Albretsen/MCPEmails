@@ -55,19 +55,19 @@
       "stepsTitle": "So verbinden Sie {provider} mit Gemini",
       "steps": [
         {
-          "h": "Dialog zum Hinzufügen in Gemini öffnen",
-          "p": "Öffnen Sie <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> im Browser, am Computer oder auf dem Smartphone, und melden Sie sich bei Google an. Der Dialog <b>Connect to an MCP server</b> öffnet sich mit eingetragener URL. Von Hand: <b>Customize</b>, <b>Connectors</b>, <b>+ Custom</b>, dann <code>https://mcpemails.com/api/mcp</code> einfügen."
+          "h": "MCPEmails in der Gemini-Web-App hinzufügen",
+          "p": "Öffnen Sie <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> im Browser am Computer oder auf dem Smartphone. Falls kein Dialog erscheint, wählen Sie <b>Settings</b> → <b>Connected Apps</b> → <b>Custom apps</b> oder <b>Customize</b> → <b>Connectors</b> → <b>+ Custom</b>. Fügen Sie dort <code>https://mcpemails.com/api/mcp</code> ein. Bei manchen Konten finden Sie Connected Apps unter Personal Intelligence."
         },
         {
           "h": "Hinweis von Google bestätigen und anmelden",
           "p": "Lassen Sie <b>Additional settings</b> geschlossen und klicken Sie auf <b>Next</b>. Setzen Sie den Haken, mit dem Sie die Risiken einer eigenen App akzeptieren, und klicken Sie auf <b>Connect</b>. Melden Sie sich bei MCPEmails an und legen Sie fest, was Gemini darf, für alle Postfächer oder für bestimmte. Zurück in Gemini klicken Sie erneut auf <b>Connect</b>, um zu speichern."
         },
         {
-          "h": "Mit @ aufrufen",
-          "p": "Tippen Sie in einem Chat <b>@</b>, wählen Sie MCPEmails und fragen Sie nach Ihren E-Mails. Einmal hinzugefügt, funktioniert es auch in der Gemini-App auf dem Smartphone. Gemini fragt nach, bevor es ein Tool ausführt, etwa vor dem Senden."
+          "h": "Das Postfach in Gemini prüfen",
+          "p": "Geben Sie <b>@</b> ein, wählen Sie MCPEmails und fragen Sie „Welche Betreffzeilen haben die drei neuesten E-Mails bei {short}? Lass sie ungelesen.“ Vergleichen Sie die Antwort mit Ihrem Posteingang."
         }
       ],
-      "note": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Die Hilfeseite von Google nennt den älteren Weg Settings, Connected Apps, Custom apps, Add a custom app. Google dokumentiert den Link nicht, der die URL einträgt. Öffnet er keinen Dialog, nehmen Sie den Weg von Hand. Die Menünamen stehen hier auf Englisch. In einer deutschen Oberfläche können sie anders heißen.",
+      "note": "Google nennt für eigene Apps ein privates Google-Konto, ein Mindestalter von 18 Jahren, den aktivierten Verlauf, die USA und Englisch. Prüfen Sie vor der Einrichtung im Browser, ob Ihr Konto die Funktion anbietet. Danach können Sie die Verbindung auch in der mobilen App nutzen.",
       "docsLink": "Vollständige Anleitung für Gemini"
     },
     "muse": {
@@ -195,6 +195,34 @@
           "p": "Wählen Sie im MCPEmails-Dashboard <b>Postfach verbinden</b>. Geben Sie die vollständige Adresse und das Passwort der Adresse nur hier ein. Prüfen Sie die Servernamen: <code>imap.ionos.com</code> und <code>smtp.ionos.com</code> gelten für ionos.com. Für ionos.de tragen Sie <code>imap.ionos.de</code> und <code>smtp.ionos.de</code> ein, für ionos.co.uk die .co.uk-Namen. Klicken Sie auf <b>Postfach verbinden</b>."
         }
       ]
+    },
+    "outlook": {
+      "name": "Outlook",
+      "short": "Outlook",
+      "prep": [
+        {
+          "h": "Outlook in MCPEmails auswählen",
+          "p": "Wählen Sie im Dashboard <b>Postfach verbinden</b> und dann <b>Outlook</b>. Starten Sie die Anmeldung bei Microsoft."
+        },
+        {
+          "h": "Mit dem richtigen Konto anmelden",
+          "p": "Wählen Sie für Outlook.com oder Hotmail Ihr privates Microsoft-Konto. Verwenden Sie bei Microsoft 365 das Geschäfts- oder Schulkonto. Prüfen Sie die angeforderten Berechtigungen, bevor Sie zustimmen."
+        }
+      ]
+    },
+    "web-de": {
+      "name": "Ihr WEB.DE-Postfach",
+      "short": "WEB.DE",
+      "prep": [
+        {
+          "h": "IMAP bei WEB.DE freischalten",
+          "p": "Öffnen Sie die <b>E-Mail-Einstellungen</b>. Wählen Sie unter <b>E-Mail empfangen</b> den Punkt <b>POP3/IMAP</b> und aktivieren Sie <b>POP3- und IMAP-Zugriff erlauben</b>."
+        },
+        {
+          "h": "WEB.DE in MCPEmails einrichten",
+          "p": "Wählen Sie <b>IMAP / SMTP</b>. Geben Sie Ihre vollständige Adresse und Ihr Passwort ein. Bei aktiver Zwei-Faktor-Authentifizierung verwenden Sie ein App-Passwort. Prüfen Sie <code>imap.web.de</code> mit Port 993 und <code>smtp.web.de</code> mit Port 465, jeweils mit TLS."
+        }
+      ]
     }
   },
   "pages": {
@@ -289,7 +317,7 @@
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",
-            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+            "a": "Schauen Sie unter Settings → Connected Apps → Custom apps nach. Öffnen Sie bei Bedarf zuerst Personal Intelligence. Prüfen Sie, ob Sie mit einem privaten Google-Konto angemeldet sind und der Verlauf aktiviert ist. Die Verfügbarkeit hängt auch von Alter, Land und Sprache ab."
           },
           {
             "q": "Kann ich es auf dem Smartphone einrichten?",
@@ -477,7 +505,7 @@
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",
-            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+            "a": "Schauen Sie unter Settings → Connected Apps → Custom apps nach. Öffnen Sie bei Bedarf zuerst Personal Intelligence. Prüfen Sie, ob Sie mit einem privaten Google-Konto angemeldet sind und der Verlauf aktiviert ist. Die Verfügbarkeit hängt auch von Alter, Land und Sprache ab."
           },
           {
             "q": "Kann ich es auf dem Smartphone einrichten?",
@@ -649,7 +677,7 @@
           },
           {
             "q": "Warum sehe ich + Custom in Gemini nicht?",
-            "a": "Die Hilfeseite von Google führt eigene Apps für Personen ab 18 Jahren auf, mit privatem Google-Konto und aktiviertem Verlauf, und nennt die USA und Englisch. Die Option erscheint auch bei vielen Konten in anderen Ländern. Fehlt + Custom bei Ihnen, ist die Option bei Ihrem Konto noch nicht angekommen. Bei deaktiviertem Verlauf öffnet sich der Dialog nicht. Mit einem Arbeits- oder Schulkonto lässt sich in der Gemini-App keine eigene App hinzufügen: Bei Gemini Team und Gemini Enterprise fügt ein Administrator MCP-Server für die Organisation hinzu. Sehen Sie auf gemini.google.com unter Customize, Connectors nach."
+            "a": "Schauen Sie unter Settings → Connected Apps → Custom apps nach. Öffnen Sie bei Bedarf zuerst Personal Intelligence. Prüfen Sie, ob Sie mit einem privaten Google-Konto angemeldet sind und der Verlauf aktiviert ist. Die Verfügbarkeit hängt auch von Alter, Land und Sprache ab."
           },
           {
             "q": "Kann ich es auf dem Smartphone einrichten?",
@@ -848,6 +876,28 @@
             "a": "GMX schaltet den Zugriff für Mailprogramme wieder aus, wenn ein Postfach ihn längere Zeit nicht genutzt hat. Melden Sie sich im Browser an, schalten Sie den POP3/IMAP-Zugriff wieder ein, und die Verbindung läuft mit demselben Passwort weiter."
           }
         ]
+      },
+      "gemini": {
+        "meta": {
+          "title": "GMX mit Gemini verbinden",
+          "description": "So lesen Sie GMX-Mails in Gemini. Schalten Sie den IMAP-Zugriff frei, erstellen Sie bei Bedarf ein App-Passwort und testen Sie die Suche."
+        },
+        "h1": "GMX mit Gemini verbinden",
+        "answer": "Erlauben Sie den IMAP-Zugriff bei GMX und verbinden Sie das Postfach mit MCPEmails. Fügen Sie MCPEmails danach in Gemini als eigenen Connector hinzu und wählen Sie die gewünschten Berechtigungen.",
+        "faq": [
+          {
+            "q": "Welche Server brauche ich für GMX in Deutschland?",
+            "a": "Verwenden Sie imap.gmx.net mit Port 993 für den Empfang und mail.gmx.net mit Port 465 für den Versand, jeweils mit TLS."
+          },
+          {
+            "q": "Warum lehnt GMX mein Passwort ab?",
+            "a": "Prüfen Sie die Freigabe unter POP3/IMAP. Bei aktiver Zwei-Faktor-Authentifizierung erstellen Sie unter Login & Sicherheit ein App-Passwort für MCPEmails."
+          },
+          {
+            "q": "Kann Gemini meine Mails nur lesen?",
+            "a": "Ja. Wählen Sie beim Verbinden mit Gemini den Nur-Lese-Zugriff. So können Sie Nachrichten suchen und zusammenfassen lassen."
+          }
+        ]
       }
     },
     "ionos": {
@@ -902,6 +952,62 @@
             "a": "Es liegt nicht auf den IONOS-Mailservern. Wählen Sie in MCPEmails stattdessen Outlook und melden Sie sich bei Microsoft an. Eventuell muss eine IT-Administration MCPEmails einmalig freigeben."
           }
         ]
+      }
+    },
+    "outlook": {
+      "gemini": {
+        "meta": {
+          "title": "Outlook mit Gemini verbinden – Microsoft 365 und Hotmail",
+          "description": "Mit Gemini Outlook-Mails lesen, suchen und beantworten. Melden Sie sich mit Ihrem Microsoft-Konto an und wählen Sie das Postfach für Gemini aus."
+        },
+        "h1": "Outlook mit Gemini verbinden – Microsoft 365 und Hotmail",
+        "answer": "Melden Sie sich in MCPEmails mit Microsoft an und fügen Sie MCPEmails in Gemini als eigenen Connector hinzu. So durchsuchen Sie Outlook.com, Hotmail oder Microsoft 365 ohne Weiterleitung an Gmail.",
+        "faq": [
+          {
+            "q": "Brauche ich ein App-Passwort?",
+            "a": "Für Outlook.com und Microsoft 365 melden Sie sich direkt bei Microsoft an. Ein App-Passwort ist dafür nicht erforderlich."
+          },
+          {
+            "q": "Warum verlangt Microsoft 365 eine Genehmigung?",
+            "a": "Ihre Organisation kann den Zugriff externer Apps einschränken. Fragen Sie die IT nach der Freigabe für MCPEmails und Gemini, bevor Sie geschäftliche Nachrichten teilen."
+          },
+          {
+            "q": "Kann ich mehrere Outlook-Konten verwenden?",
+            "a": "Wählen Sie einen Tarif für mehrere Postfächer und verbinden Sie jede Adresse einzeln. Prüfen Sie bei jeder Anmeldung, welches Microsoft-Konto angezeigt wird. Geben Sie in Gemini nur die gewünschten Postfächer frei."
+          }
+        ],
+        "related": {
+          "href": "/connect/imap/gemini",
+          "label": "IMAP-Postfach mit Gemini verbinden"
+        }
+      }
+    },
+    "web-de": {
+      "gemini": {
+        "meta": {
+          "title": "WEB.DE mit Gemini verbinden",
+          "description": "WEB.DE-Mails mit Gemini durchsuchen und zusammenfassen. So aktivieren Sie IMAP und richten bei Bedarf ein App-Passwort für MCPEmails ein."
+        },
+        "h1": "WEB.DE mit Gemini verbinden",
+        "answer": "Schalten Sie den IMAP-Zugriff bei WEB.DE frei und verbinden Sie Ihr Postfach mit MCPEmails. Fügen Sie MCPEmails in Gemini als eigenen Connector hinzu. Eine Weiterleitung an Gmail ist nicht nötig.",
+        "faq": [
+          {
+            "q": "Wo erstelle ich ein App-Passwort?",
+            "a": "Öffnen Sie bei WEB.DE unter Account verwalten den Bereich Login & Sicherheit. Erstellen Sie dort ein App-Passwort für MCPEmails. Geben Sie es nur in MCPEmails ein."
+          },
+          {
+            "q": "Warum funktioniert der Empfang nach einer Pause nicht mehr?",
+            "a": "WEB.DE kann den externen Zugriff bei längerer Inaktivität abschalten. Prüfen Sie zuerst den Schalter unter POP3/IMAP."
+          },
+          {
+            "q": "Brauche ich SMTP für die Suche?",
+            "a": "Zum Suchen reicht IMAP. Für den Versand benötigen Sie den SMTP-Server und eine Sendeberechtigung für das Postfach."
+          }
+        ],
+        "related": {
+          "href": "/connect/gmx/gemini",
+          "label": "GMX mit Gemini verbinden"
+        }
       }
     }
   }

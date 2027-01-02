@@ -21,7 +21,8 @@
     "meta0": "1 Postfach kostenlos, dauerhaft",
     "meta1": "OAuth, kein API-Schlüssel nötig",
     "meta2": "E-Mails werden live abgerufen, nie gespeichert",
-    "answer": "Um E-Mails mit der Gemini-App zu verbinden, öffnen Sie den vorausgefüllten Link auf dieser Seite in einem Browser, am Computer oder am Smartphone: Googles Dialog Connect to an MCP server öffnet sich, und https://mcpemails.com/api/mcp ist schon eingetragen. Klicken Sie auf Next, bestätigen Sie den Hinweis von Google, melden Sie sich dann bei MCPEmails an und legen Sie fest, was Gemini darf. Öffnet sich kein Dialog, gehen Sie auf gemini.google.com, klicken Sie auf Customize, öffnen Sie den Tab Connectors, klicken Sie auf + Custom und fügen Sie die URL selbst ein. Es funktioniert mit Outlook, Microsoft 365, iCloud, Yahoo, Gmail und jedem IMAP-Postfach, ohne API-Schlüssel und ohne Google-Cloud-Projekt."
+    "answer": "Um E-Mails mit der Gemini-App zu verbinden, öffnen Sie den vorausgefüllten Link auf dieser Seite in einem Browser, am Computer oder am Smartphone: Googles Dialog Connect to an MCP server öffnet sich, und https://mcpemails.com/api/mcp ist schon eingetragen. Klicken Sie auf Next, bestätigen Sie den Hinweis von Google, melden Sie sich dann bei MCPEmails an und legen Sie fest, was Gemini darf. Öffnet sich kein Dialog, gehen Sie auf gemini.google.com, klicken Sie auf Customize, öffnen Sie den Tab Connectors, klicken Sie auf + Custom und fügen Sie die URL selbst ein. Es funktioniert mit Outlook, Microsoft 365, iCloud, Yahoo, Gmail und jedem IMAP-Postfach, ohne API-Schlüssel und ohne Google-Cloud-Projekt.",
+    "providersTitle": "Wählen Sie Ihren E-Mail-Anbieter"
   },
   "method": {
     "title": "So verbindet sich Gemini mit einem benutzerdefinierten MCP-Server: OAuth, kein API-Schlüssel",
@@ -43,7 +44,7 @@
     },
     {
       "h": "Oder die MCP-Server-URL von Hand hinzufügen",
-      "p": "Klicken Sie auf gemini.google.com in der Seitenleiste auf <b>Customize</b>, öffnen Sie den Tab <b>Connectors</b> und klicken Sie auf <b>+ Custom</b>. Ältere Oberfläche: <b>Settings</b>, <b>Connected Apps</b>, dann <b>Add a custom app</b> unter Custom apps. Tragen Sie im Feld <b>MCP Server URL</b> die Adresse <code>https://mcpemails.com/api/mcp</code> ein. Lassen Sie Additional settings geschlossen."
+      "p": "Öffnen Sie auf gemini.google.com <b>Settings</b> und dann <b>Connected Apps</b>, gegebenenfalls über <b>Personal Intelligence</b>. Verwenden Sie unter <b>Custom apps</b> das Eingabefeld oder wählen Sie <b>Add a custom app</b>. Sehen Sie in der Seitenleiste <b>Customize</b>? Öffnen Sie dort <b>Connectors</b> und wählen Sie <b>+ Custom</b>. Geben Sie als <b>MCP Server URL</b> <code>https://mcpemails.com/api/mcp</code> ein. Lassen Sie Additional settings geschlossen."
     },
     {
       "h": "Hinweis von Google bestätigen und anmelden",

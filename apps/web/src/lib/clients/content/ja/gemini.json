@@ -21,7 +21,8 @@
     "meta0": "受信トレイ1つはずっと無料",
     "meta1": "OAuth認証、APIキー不要",
     "meta2": "メールはその場で取得、保存はしません",
-    "answer": "メールをGeminiアプリに接続するには、このページの入力済みリンクを、パソコンかスマートフォンのブラウザーで開きます。Googleの「Connect to an MCP server」ダイアログが、https://mcpemails.com/api/mcp が入力された状態で開きます。Nextをクリックし、Googleの注意事項に同意したら、MCPEmailsにログインしてGeminiに許可する操作を選びます。ダイアログが開かない場合は、gemini.google.comでCustomizeをクリックし、Connectorsタブを開いて+ Customをクリックし、URLを自分で貼り付けます。Outlook、Microsoft 365、iCloud、Yahoo、Gmail、任意のIMAPメールボックスで使え、APIキーもGoogle Cloudプロジェクトも不要です。"
+    "answer": "メールをGeminiアプリに接続するには、このページの入力済みリンクを、パソコンかスマートフォンのブラウザーで開きます。Googleの「Connect to an MCP server」ダイアログが、https://mcpemails.com/api/mcp が入力された状態で開きます。Nextをクリックし、Googleの注意事項に同意したら、MCPEmailsにログインしてGeminiに許可する操作を選びます。ダイアログが開かない場合は、gemini.google.comでCustomizeをクリックし、Connectorsタブを開いて+ Customをクリックし、URLを自分で貼り付けます。Outlook、Microsoft 365、iCloud、Yahoo、Gmail、任意のIMAPメールボックスで使え、APIキーもGoogle Cloudプロジェクトも不要です。",
+    "providersTitle": "メールサービスを選ぶ"
   },
   "method": {
     "title": "GeminiがカスタムMCPサーバーに接続する仕組み：OAuth、APIキー不要",
@@ -43,7 +44,7 @@
     },
     {
       "h": "またはMCPサーバーのURLを手動で追加",
-      "p": "gemini.google.comでサイドバーの<b>Customize</b>をクリックし、<b>Connectors</b>タブを開いて<b>+ Custom</b>をクリックします。旧レイアウトでは<b>Settings</b>、<b>Connected Apps</b>の順に進み、Custom appsの<b>Add a custom app</b>を選びます。<b>MCP Server URL</b>欄に<code>https://mcpemails.com/api/mcp</code>を入力します。Additional settingsは閉じたままにします。"
+      "p": "gemini.google.com で <b>Settings</b> を開き、<b>Connected Apps</b> を選択します。先に <b>Personal Intelligence</b> を開く場合もあります。<b>Custom apps</b> のリンク入力欄を使うか、<b>Add a custom app</b> を選択します。サイドバーに <b>Customize</b> がある場合は、そこから <b>Connectors</b> を開き、<b>+ Custom</b> を選択します。<b>MCP Server URL</b> に <code>https://mcpemails.com/api/mcp</code> を貼り付けます。Additional settings は閉じたままにします。"
     },
     {
       "h": "Googleの注意事項に同意してログイン",

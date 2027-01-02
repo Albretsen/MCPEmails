@@ -3,7 +3,7 @@ import { connectorSourceFromAuthorize } from '@/lib/acquisition-context.mjs';
 import { redirect } from 'next/navigation';
 import { createClient } from '@/lib/supabase/server';
 import { LoginApp } from '../../../components/auth/LoginApp';
-import { CONNECT_INTENT_PARAM, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
+import { CLIENT_INTENT_PARAM, CONNECT_INTENT_PARAM, clientIntentShape, connectIntentSlugShape } from '@/lib/connect/intent-carry.mjs';
 import { authPageMetadata } from '@/i18n/auth-page-metadata';
 import { requestLanguage } from '@/i18n/request-language';
 import { countryFromHeaders } from '@/lib/acquisition-country.mjs';
@@ -30,6 +30,7 @@ export default async function LoginPage({ searchParams }) {
   // Someone who pressed "Connect IONOS free" and already has an account ends
   // up here. Carry the provider on, shape-checked only (see intent-carry.mjs).
   const connectProvider = connectIntentSlugShape(params?.[CONNECT_INTENT_PARAM]);
+  const connectClient = clientIntentShape(params?.[CLIENT_INTENT_PARAM]);
 
   // `/login?sso=1` (or GET /auth/sso) opens the "Sign in with SSO" form.
   const initialMode = params?.sso === '1' ? 'sso' : 'password';
@@ -46,5 +47,5 @@ export default async function LoginPage({ searchParams }) {
   // Where Google's sign-in page does not load, the email form comes first.
   const emailFirst = emailFormLeads(countryFromHeaders(await headers()));
 
-  return <LoginApp redirectTo={safeRedirect} connectProvider={connectProvider} initialMode={initialMode} emailFirst={emailFirst} />;
+  return <LoginApp redirectTo={safeRedirect} connectProvider={connectProvider} connectClient={connectClient} initialMode={initialMode} emailFirst={emailFirst} />;
 }
