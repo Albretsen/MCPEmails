@@ -70,6 +70,18 @@ export default function ConnectClientGuideView({ air = false, locale, providerSl
               </div>
             ))}
           </div>
+          {locale === 'en' && providerSlug === 'outlook' && guide.client === 'gemini' && (
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: 24, maxWidth: 960, marginTop: 28 }}>
+              <figure style={{ margin: 0 }}>
+                <img src="/guides/choose-outlook.png" alt="Connect an inbox dialog showing Outlook for Hotmail and Microsoft 365" loading="lazy" width="468" height="454" style={{ width: '100%', maxWidth: 468, height: 'auto', borderRadius: 16 }} />
+                <figcaption>Choose Outlook, including for a Hotmail address.</figcaption>
+              </figure>
+              <figure style={{ margin: 0 }}>
+                <img src="/guides/connect-outlook.png" alt="Connect Outlook dialog with Connect with Microsoft and the administrator approval link" loading="lazy" width="468" height="444" style={{ width: '100%', maxWidth: 468, height: 'auto', borderRadius: 16 }} />
+                <figcaption>Sign in with Microsoft. If your organization requires approval, use the <Link href="/docs/microsoft-365-admin-consent">administrator approval guide</Link>.</figcaption>
+              </figure>
+            </div>
+          )}
           {guide.copy && <CopyValues fields={guide.copy} labels={clientUi(locale).page.install} />}
           {guide.note && <p className="how-guide-link">{guide.note}</p>}
           <p className="how-guide-link">
