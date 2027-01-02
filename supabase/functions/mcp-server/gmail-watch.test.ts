@@ -141,3 +141,32 @@ Deno.test("Gmail bounds attachment index work to four pages per lease and resume
     assertEquals(r.messageIds, more ? [] : ["a", "b"]);
   }
 });
+
+Deno.test("Gmail restarts an exhausted saved attachment search when indexing catches up", async () => {
+  let cursor = w.cursor;
+  for (let pass = 0; pass < 3; pass++) {
+    const [r] = await scanGmailWatchGroup([{ ...w, cursor, filters: { has_attachment: true } }], path => {
+      if (path.startsWith("/history?")) return Promise.resolve(delta(["late"]));
+      if (!path.startsWith("/messages?")) return Promise.resolve(metadata(path));
+      const page = Number(new URLSearchParams(path.split("?")[1]).get("pageToken"));
+      return Promise.resolve(Response.json({
+        messages: pass === 2 && !page && !path.includes("-has") ? [{ id: "late" }] : [],
+        nextPageToken: page < 4 && !path.includes("-has") ? String(page + 1) : undefined,
+      }));
+    }, now);
+    assert(r.ok);
+    assertEquals(r.messageIds, pass === 2 ? ["late"] : []);
+    assertEquals(r.cursor.historyId, pass === 2 ? "11" : "10");
+    cursor = r.cursor;
+  }
+});
+
+Deno.test("Gmail skips unlabeled mail without blocking Inbox messages in the same history record", async () => {
+  const [r] = await scanGmailWatchGroup([w], path => Promise.resolve(
+    path.startsWith("/history?") ? delta(["unlabeled", "inbox"])
+      : path.includes("unlabeled") ? Response.json({ id: "unlabeled", internalDate: String(now - 500) })
+      : metadata(path)
+  ), now);
+  assert(r.ok);
+  assertEquals(r.messageIds, ["inbox"]);
+});

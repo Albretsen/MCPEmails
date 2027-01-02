@@ -1,3 +1,4 @@
+// deno-lint-ignore no-import-prefix
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { handleEvents } from "./mcp-events.ts";
 import { dispatchEvents } from "./mcp-events-worker.ts";
@@ -111,4 +112,47 @@ Deno.test("email.received blocks delivery on access loss, expiration, callback s
     assertEquals(calls, [], scenario);
     if (scenario === "unsubscribed") assertEquals(active.length, 1);
   }
+});
+
+Deno.test("burst deliveries serialize per subscription but isolate retries and unrelated callbacks", async () => {
+  const a = fixture(), b = fixture();
+  await a.subscribe(secret);
+  await b.subscribe(secret);
+  const second = { ...a.row, item_id: crypto.randomUUID(), lease_token: crypto.randomUUID(), message_id: "INBOX:348" };
+  const pending = new Set<string>();
+  const statuses = new Map<unknown, unknown>();
+  let overlap = false, peak = 0;
+  await dispatchEvents((name, args) => {
+    if (name === "lease_mcp_events") return Promise.resolve([a.row, second, b.row]);
+    if (name === "finish_mcp_event") statuses.set(args.p_item_id, args.p_status);
+    return Promise.resolve(true);
+  }, () => Promise.resolve(true), async (_url, _key, id, event) => {
+    if (pending.has(id)) overlap = true;
+    pending.add(id);
+    peak = Math.max(peak, pending.size);
+    await new Promise(resolve => setTimeout(resolve, 5));
+    pending.delete(id);
+    return event.eventId === "evt_" + a.row.item_id ? 503 : 202;
+  }, plaintext);
+  assertEquals(overlap, false);
+  assertEquals(peak, 2);
+  assertEquals(statuses.get(a.row.item_id), 503);
+  assertEquals(statuses.get(second.item_id), 202);
+  assertEquals(statuses.get(b.row.item_id), 202);
+});
+
+Deno.test("a rejected finish RPC does not block the next leased item", async () => {
+  const { row, subscribe } = fixture();
+  await subscribe(secret);
+  const second = { ...row, item_id: crypto.randomUUID(), lease_token: crypto.randomUUID(), message_id: "INBOX:349" };
+  const finished: unknown[] = [];
+  await dispatchEvents((name, args) => {
+    if (name === "lease_mcp_events") return Promise.resolve([row, second]);
+    if (name === "finish_mcp_event") {
+      finished.push(args.p_item_id);
+      if (args.p_item_id === row.item_id) return Promise.reject(new Error("storage unavailable"));
+    }
+    return Promise.resolve(true);
+  }, () => Promise.resolve(true), () => Promise.resolve(202), plaintext);
+  assertEquals(finished, [row.item_id, second.item_id]);
 });

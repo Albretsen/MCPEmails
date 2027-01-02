@@ -164,7 +164,13 @@ async function scan(w: Watch, read: Read, now: number): Promise<WatchScanResult>
       const msg = await read("/messages/" + key +
         "?format=metadata&metadataHeaders=From&metadataHeaders=Subject&fields=id,internalDate,labelIds,payload(headers)");
       if (!msg) return; // Deleted between the history read and metadata lookup.
-      check(msg.id === key && Array.isArray(msg.labelIds));
+      check(msg.id === key);
+      // Gmail can omit an empty repeated field for mail with no labels.
+      if (msg.labelIds === undefined) {
+        check(Number.isSafeInteger(Number(msg.internalDate)) && Number(msg.internalDate) > 0);
+        return;
+      }
+      check(Array.isArray(msg.labelIds));
       if (!msg.labelIds.includes("INBOX")) return;
       const date = Number(msg.internalDate);
       check(Number.isSafeInteger(date) && date > 0 && object(msg.payload));
@@ -191,19 +197,25 @@ async function scan(w: Watch, read: Read, now: number): Promise<WatchScanResult>
     let positive = saved ? saved.positive === true : true;
     const bits = saved ? String(saved.bits).split("") : Array<string>(keys.length).fill("?");
     check(bits.length === keys.length && bits.every(bit => ["?", "1", "0"].includes(bit)));
+    // An expired token or a late index entry on an earlier page requires
+    // replaying the search without advancing the underlying history.
+    const restartIndex = (): WatchScanResult => {
+      const { index: _, ...restart } = resume;
+      return { ok: true, cursor: restart, messageIds: [], hasMore: true };
+    };
     for (let attempt = 0; attempt < 4; attempt++) {
       const data = await read(listPath(low, high, positive, p, 500));
-      if (!data && p) {
-        const { index: _, ...restart } = c;
-        return { ok: true, cursor: restart, messageIds: [], hasMore: true };
-      }
+      if (!data && p) return restartIndex();
       check(data);
       const found = new Set(listIds(data));
       keys.forEach((key, i) => { if (found.has(key)) bits[i] = positive ? "1" : "0"; });
       if (!bits.includes("?")) break;
       const after = token(data.nextPageToken);
       check(!after || after !== p);
-      if (!after && !positive) return { ok: false, error: "watch_incomplete_search" };
+      if (!after && !positive) {
+        if (saved) return restartIndex();
+        return { ok: false, error: "watch_incomplete_search" };
+      }
       if (!after) positive = false;
       p = after;
     }

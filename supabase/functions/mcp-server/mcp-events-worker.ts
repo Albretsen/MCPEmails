@@ -24,7 +24,7 @@ export async function dispatchEvents(
   decrypt = decryptStoredToken,
 ) {
   const rows = await rpc("lease_mcp_events", { p_limit: 10 }) as Lease[];
-  const outcomes = await Promise.allSettled(rows.map(async row => {
+  async function deliver(row: Lease) {
     const lease = { p_item_id: row.item_id, p_lease_token: row.lease_token };
     const open = async (ciphertext: string) => {
       const value = JSON.parse(await decrypt(ciphertext));
@@ -55,6 +55,16 @@ export async function dispatchEvents(
     }
     await rpc("finish_mcp_event", { ...lease, p_status: status });
     return status >= 200 && status < 300;
+  }
+  // Within this lease batch, keep a single request in flight per subscription.
+  // Even a failed finish RPC must not suppress the next item.
+  const tails = new Map<string, Promise<boolean>>();
+  const outcomes = await Promise.allSettled(rows.map(row => {
+    const previous = tails.get(row.subscription_id);
+    const run = () => deliver(row);
+    const task = previous ? previous.then(run, run) : run();
+    tails.set(row.subscription_id, task);
+    return task;
   }));
   const failed = outcomes.filter(o => o.status === "rejected" || !o.value).length;
   if (rows.length) console.info("[mcp-events] deliveries", { attempted: rows.length, failed });
