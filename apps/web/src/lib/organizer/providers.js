@@ -26,10 +26,10 @@ export const providers = {
     "feature": "calendar"
   },
   "icloud/contacts": {
-    "title": "Search iCloud Contacts with AI via CardDAV",
-    "description": "Find email addresses in iCloud Contacts in chat. Connect Apple’s CardDAV service, test a saved contact and check where missing cards are stored.",
-    "h1": "Find email addresses in iCloud Contacts",
-    "intro": "Your iPhone can combine cards from iCloud, work and other accounts in a single view. Open Lists in Contacts and check All iCloud for the person you need. The Apple iCloud option in Address books searches cards stored with Apple.",
+    "title": "Connect iCloud Contacts to ChatGPT & Claude",
+    "description": "Search your iCloud Contacts from ChatGPT or Claude. Find saved email addresses by name using a hosted MCP server. No local installation required.",
+    "h1": "Connect iCloud Contacts to ChatGPT and Claude",
+    "intro": "Ask ChatGPT or Claude to find someone in your iCloud Contacts, even if you’ve never emailed them before. MCPEmails connects directly to Apple’s CardDAV service using an app-specific password.",
     "prompt": "Look up Riley in my iCloud address book. Show every match before I choose a recipient.",
     "answer": "I found Riley Hart at riley@example.org and Riley Shah at shah@example.org. Which one do you mean?",
     "steps": [
@@ -45,7 +45,7 @@ export const providers = {
       ],
       [
         "Why does a saved card give no result?",
-        "Check that the card contains an email address and is saved in iCloud. A phone-only card cannot provide a recipient address."
+        "On your iPhone, open Contacts, tap Lists and check All iCloud. A contact saved only in a work account won’t appear in an iCloud search. Make sure the card includes an email address."
       ]
     ],
     "source": "https://support.apple.com/en-us/102654",
