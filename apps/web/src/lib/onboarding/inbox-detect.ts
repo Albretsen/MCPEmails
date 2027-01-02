@@ -482,6 +482,12 @@ export function panelGuide(
     key,
     link: appPasswords && key.startsWith('appPassword') ? { id: 'app_passwords', url: appPasswords } : null,
   }));
+  for (const step of steps) {
+    const url = found?.stepHelp?.[step.key];
+    if (!url) continue;
+    const id = step.key === 'imap' ? 'imap_setting' : step.key === 'appPassword' ? 'app_passwords' : 'account_security';
+    step.link = { id, url, help: true };
+  }
   // The provider's other page, on the step it is about.
   if (found?.url && !steps.some((step) => step.link?.url === found.url)) {
     const onImap = keys.includes('imap');

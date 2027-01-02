@@ -264,6 +264,13 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
   };
   const keys = (email: string) => guide(email)?.steps.map((step) => step.key) ?? null;
   assert.deepEqual(keys('a@naver.com'), ['twoStep', 'imap', 'appPassword']);
+  assert.deepEqual(guide('a@naver.com')?.steps.map(({ link }) => [
+    link?.id, link?.help, link && new URL(link.url).hostname, link && new URL(link.url).pathname,
+  ]), [
+    ['account_security', true, 'help.naver.com', '/service/5640/contents/19238'],
+    ['imap_setting', true, 'help.naver.com', '/service/30029/contents/21344'],
+    ['app_passwords', true, 'help.naver.com', '/service/5640/contents/8584'],
+  ]);
   assert.deepEqual(keys('a@qq.com'), ['imap', 'code']);
   assert.deepEqual(keys('a@163.com'), ['imap', 'code']);
   assert.deepEqual(keys('a@mail.ru'), ['appPassword']);
@@ -272,7 +279,7 @@ test('a provider that refuses the mailbox password gets its own steps in the pan
   assert.deepEqual(keys('a@sbcglobal.net'), ['attKey']);
   // Named for the message: "QQ Mail needs the authorization code", not "imap".
   assert.equal(guide('a@naver.com')?.provider, 'Naver');
-  assert.equal(guide('a@naver.com')?.steps.find(step => step.link?.help)?.link?.url, 'https://help.naver.com/service/30029/contents/21344');
+  assert.equal(guide('a@naver.com')?.steps.find(step => step.key === 'imap')?.link?.url, 'https://help.naver.com/service/30029/contents/21344');
   // And for the field's label: what the steps have them paste.
   assert.deepEqual(['a@naver.com', 'a@virginmedia.com', 'a@att.net', 'a@qq.com', 'a@163.com', 'a@zoho.com'].map((email) => guide(email)?.secret),
     ['app', 'app', 'app', 'code', 'code', null]);
