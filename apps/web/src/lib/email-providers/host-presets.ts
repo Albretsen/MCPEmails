@@ -144,6 +144,19 @@ export function providerNameIn(locale: string | null | undefined, label: string)
 }
 
 export const MAIL_HOST_PRESETS: readonly MailHostPreset[] = [
+  // Brinkster KBA-01259-Z6F4B8. Verified STARTTLS and AUTH on 2525.
+  {
+    id: 'brinkster',
+    label: 'Brinkster',
+    hostSuffixes: ['mymail.brinkster.com'],
+    mxSuffixes: ['.brinkster.com'],
+    imapHost: 'mymail.brinkster.com',
+    imapPort: 143,
+    imapSecurity: 'starttls',
+    smtpHost: 'mymail.brinkster.com',
+    smtpPort: 2525,
+    smtpSecurity: 'starttls',
+  },
   // IONOS runs two mail platforms, and the host names are not interchangeable
   // labels for one server. The .com names (imap.ionos.com, mx00.ionos.com)
   // resolve to 74.208.x and present a certificate issued to IONOS Inc. (US);

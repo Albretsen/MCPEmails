@@ -303,7 +303,7 @@ Deno.test("a rejected port short-circuits before any resolution happens", async 
 
 Deno.test("every port transport-autodetect can retry is allowed", () => {
   for (const port of [993, 143]) assertEquals(isAllowedMailPort("imap", port), true, `imap ${port}`);
-  for (const port of [465, 587, 25]) assertEquals(isAllowedMailPort("smtp", port), true, `smtp ${port}`);
+  for (const port of [465, 587, 25, 2525]) assertEquals(isAllowedMailPort("smtp", port), true, `smtp ${port}`);
 });
 
 /* ── Normalization ──────────────────────────────────────────────────────── */

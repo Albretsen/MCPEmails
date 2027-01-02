@@ -324,6 +324,18 @@ test('widen receive only to both: dials only SMTP with the stored login, saves t
   assertScopedToInbox();
 });
 
+test('Brinkster adds only SMTP to the existing receive-only row', async () => {
+  reset('imap');
+  Object.assign(world.row, { imap_host: 'mymail.brinkster.com', imap_port: 143, imap_security: 'starttls' });
+  const res = await patch({ mode: 'both', smtpHost: 'mymail.brinkster.com', smtpPort: 2525, smtpSecurity: 'starttls' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(world.dials.map(d => d.protocol), ['smtp']);
+  assert.equal(world.row.smtp_port, 2525);
+  assert.equal(world.row.smtp_security, 'starttls');
+  assert.equal(Object.keys(writes()[0].payload!).some(key => key.startsWith('imap_')), false);
+  assertScopedToInbox();
+});
+
 test('widen send only to both: dials only IMAP', async () => {
   reset('smtp');
   const res = await patch({ mode: 'both', imapHost: 'imap.example.test', imapPort: 993, imapSecurity: 'tls' });

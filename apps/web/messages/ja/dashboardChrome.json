@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "SMTPホストを入力してください。",
     "errorImapPortRequired": "IMAPポートを入力してください。",
     "errorSmtpPortRequired": "SMTPポートを入力してください。",
-    "errorPortRange": "このポートには接続できません。メールサーバーは、IMAPに143または993、SMTPに25、465、587を使用します。",
+    "errorPortRange": "このポートには接続できません。メールサーバーは、IMAPに143または993、SMTPに25、465、587、2525を使用します。",
     "errorPortNotAllowedShort": "このポートには接続できません。",
     "errorHostNotAllowedShort": "このサーバーはプライベートネットワーク上にあります。",
     "errorHostInvalidShort": "有効なサーバー名ではありません。",

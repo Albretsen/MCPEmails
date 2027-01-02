@@ -503,7 +503,7 @@ export function splitHostPort(raw) {
  *
  * It was a free `<input type="number">`, and `connect.errorPortRange` promised
  * 1 to 65535 to match it. The server has never accepted that: ALLOWED_MAIL_PORTS
- * is imap {143, 993} and smtp {25, 465, 587}, and anything else is refused by
+ * is imap {143, 993} and smtp {25, 465, 587, 2525}, and anything else is refused by
  * guardMailHost with `port_not_allowed` before a socket is opened. So someone
  * who typed 2525 or 1993 passed every check the browser made, waited out a full
  * IMAP-then-SMTP verification, and was answered with a code this modal had no
@@ -1007,7 +1007,7 @@ function ConnectAttempt({
     smtpHost: reconnect?.smtpHost ?? seedHosts?.smtpHost ?? '',
     smtpPort: reconnect?.smtpPort ?? seedHosts?.smtpPort ?? GENERIC_IMAP_DEFAULTS.smtpPort,
     imapSecurity: reconnect?.imapSecurity ?? seedHosts?.imapSecurity ?? (reconnect?.imapPort === 143 ? 'starttls' : 'tls'),
-    smtpSecurity: reconnect?.smtpSecurity ?? seedHosts?.smtpSecurity ?? (reconnect?.smtpPort === 587 ? 'starttls' : 'tls'),
+    smtpSecurity: reconnect?.smtpSecurity ?? seedHosts?.smtpSecurity ?? (securityForPort('smtp', reconnect?.smtpPort) === 'starttls' ? 'starttls' : 'tls'),
   }));
   /**
    * Zoho's data center and account class, recovered from the stored host on a
@@ -1207,7 +1207,7 @@ function ConnectAttempt({
    */
   const [advancedOpen, setAdvancedOpen] = useState(() => {
     const imapSecurity = reconnect?.imapSecurity ?? (reconnect?.imapPort === 143 ? 'starttls' : 'tls');
-    const smtpSecurity = reconnect?.smtpSecurity ?? (reconnect?.smtpPort === 587 ? 'starttls' : 'tls');
+    const smtpSecurity = reconnect?.smtpSecurity ?? (securityForPort('smtp', reconnect?.smtpPort) === 'starttls' ? 'starttls' : 'tls');
     // A non-default PORT is deliberately not in this test any more. It used to
     // be, and it had to be, because the port field lived inside the panel and
     // a reconnect on 143 would otherwise have hidden the number it was about

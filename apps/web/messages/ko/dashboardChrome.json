@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "SMTP 호스트를 입력하세요.",
     "errorImapPortRequired": "IMAP 포트를 입력하세요.",
     "errorSmtpPortRequired": "SMTP 포트를 입력하세요.",
-    "errorPortRange": "이 포트로는 연결할 수 없습니다. 메일 서버는 IMAP에 143 또는 993, SMTP에 25, 465 또는 587을 사용합니다.",
+    "errorPortRange": "이 포트로는 연결할 수 없습니다. 메일 서버는 IMAP에 143 또는 993, SMTP에 25, 465, 587 또는 2525를 사용합니다.",
     "errorPortNotAllowedShort": "이 포트로는 연결할 수 없습니다.",
     "errorHostNotAllowedShort": "이 서버는 사설 네트워크에 있습니다.",
     "errorHostInvalidShort": "올바른 서버 이름이 아닙니다.",

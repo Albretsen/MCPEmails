@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "SMTP-vert er påkrevd.",
     "errorImapPortRequired": "IMAP-port er påkrevd.",
     "errorSmtpPortRequired": "SMTP-port er påkrevd.",
-    "errorPortRange": "Den porten kan vi ikke koble til på. E-postservere bruker 143 eller 993 for IMAP, og 25, 465 eller 587 for SMTP.",
+    "errorPortRange": "Den porten kan vi ikke koble til på. E-postservere bruker 143 eller 993 for IMAP, og 25, 465, 587 eller 2525 for SMTP.",
     "errorPortNotAllowedShort": "Den porten kan vi ikke koble til på.",
     "errorHostNotAllowedShort": "Den serveren ligger på et privat nettverk.",
     "errorHostInvalidShort": "Det er ikke et gyldig servernavn.",

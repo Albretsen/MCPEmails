@@ -403,7 +403,7 @@ export const HOST_GUARD_MESSAGES: Record<HostGuardCode, string> = {
   host_not_found:
     'That server name does not exist. Check it for a typo: it is the mail host from your provider, which is often different from your website address.',
   port_not_allowed:
-    'Mail servers are reached on their standard ports: 143 or 993 for IMAP, and 25, 465 or 587 for SMTP. Enter one of those in the port field.',
+    'Mail servers are reached on their standard ports: 143 or 993 for IMAP, and 25, 465, 587 or 2525 for SMTP. Enter one of those in the port field.',
 };
 
 export type HostGuardResult =

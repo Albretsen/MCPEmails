@@ -128,7 +128,7 @@ export const MAX_TRANSPORT_ATTEMPTS = 3;
  * on 1993 exists"), which was never true of the running system: every connect
  * route calls guardMailHost before it gets here, and ALLOWED_MAIL_PORTS in
  * lib/email/host-guard.ts refuses anything outside imap {143, 993} and smtp
- * {25, 465, 587} with `port_not_allowed`. A 1993 request is a 422 several
+ * {25, 465, 587, 2525} with `port_not_allowed`. A 1993 request is a 422 several
  * steps before this function is reached, so the requested port is always one of
  * the standard ones and the plan never actually contains a non-standard entry.
  * The connect form now offers only those ports for the same reason.
