@@ -208,13 +208,18 @@ export async function refreshLearnedRelayHosts(db: AnyClient, now: number = Date
   }
 }
 
+// Match the fixed SMTP route in smtp-client.ts. Aruba's unblock covers PEC only.
+function isArubaPecSmtp(host: string, protocol: RelayProtocol): boolean {
+  return protocol === 'smtp' && /^smtps?\.pec\.aruba\.it$/.test(normalizeHost(host));
+}
+
 /**
  * Why `host` goes through the relay for `protocol`, or null when it is dialled
  * directly. "listed" is the hand-kept relay-only list in mail-relay.ts;
  * "learned" is the registry. Call {@link refreshLearnedRelayHosts} first.
  */
 export function relayRouteForHost(host: string, protocol: RelayProtocol): Exclude<RelayRoute, 'fallback'> | null {
-  if (isRelayOnlyMailHost(host)) return 'listed';
+  if (isArubaPecSmtp(host, protocol) || isRelayOnlyMailHost(host)) return 'listed';
   return learned[protocol].has(normalizeHost(host)) ? 'learned' : null;
 }
 
@@ -347,7 +352,9 @@ export async function detectWithRelay<R extends DirectFailure & { ok: boolean }>
   const openTunnel = opts.openTunnel ?? openMailRelayTunnel;
 
   const viaRelay = async (config: MailRelayConfig, route: RelayRoute) => {
-    const transport = RELAYED_TRANSPORTS[protocol];
+    const transport = isArubaPecSmtp(host, protocol) && requested.port === 465 && requested.security === 'tls'
+      ? { port: 465, security: 'tls' as const }
+      : RELAYED_TRANSPORTS[protocol];
     let relayDown: string | null = null;
     const startedMs = Date.now();
     const detection = await detectTransport<R>(

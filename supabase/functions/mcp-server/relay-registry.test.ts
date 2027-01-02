@@ -36,6 +36,8 @@ import {
 import {
   mailFromRefusal,
   relayedTransport,
+  smtpSubmissionRoute,
+  relayOnlyTransport,
   shouldRetrySmtpThroughRelay,
   SmtpAuthError,
   SmtpNotSentError,
@@ -257,7 +259,7 @@ Deno.test("smtp: a relayed 465 row is submitted on 587, everything else is untou
   assertEquals(relayedTransport(bt, false), { ...bt, port: 587, security: "starttls" });
   const pec = { ...aruba, host: "smtps.pec.aruba.it" };
   assertEquals(relayedTransport(pec, true), pec);
-  assertEquals(relayedTransport(pec, false), { ...pec, port: 587, security: "starttls" });
+  assertEquals(relayedTransport(pec, false), pec);
   assertEquals(relayedTransport(aruba, true), aruba, "Aruba Business keeps 465 once the box carries it");
   assertEquals(relayedTransport({ ...base, port: 465, security: "tls" }, true), { ...base, port: 587, security: "starttls" }, "other hosts keep the 587 rule");
 });
@@ -355,4 +357,16 @@ Deno.test("a 403 from CONNECT is a refused target, a 502 is a relay that cannot 
     cannedRelay("HTTP/1.0 502 Bad Gateway\r\n\r\n"),
   ).catch((err) => err);
   assert(down instanceof RelayUnavailableError && !(down instanceof RelayTargetRefusedError), String(down));
+});
+
+Deno.test("PEC submission pins the fixed relay without registry learning and preserves TLS", async () => {
+  await withRelay(() => {
+    const cfg = { host: "SMTPS.PEC.ARUBA.IT.", email: "a@b", password: "p", port: 465, security: "tls" as const };
+    assertEquals(smtpSubmissionRoute(cfg).relayMode, "relay");
+    assertEquals(relayedTransport(relayOnlyTransport(cfg, () => true), false), cfg);
+    assertEquals(smtpSubmissionRoute({ ...cfg, relayMode: "direct" }).relayMode, "direct");
+    for (const host of ["smtps.aruba.it", "out.postassl.it", "smtps.pec.aruba.it.example.org"]) {
+      assertEquals(smtpSubmissionRoute({ ...cfg, host }).relayMode, undefined);
+    }
+  });
 });
