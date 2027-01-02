@@ -37389,7 +37389,8 @@ async function gmailSearchContacts(
     // mail instead. foldContactEntries still keeps only people who match.
     ...(q ? { q } : {}),
     maxResults: String(cap),
-    fields: "messages(id),nextPageToken",
+    // Keep a response field even when Gmail omits both messages and the cursor.
+    fields: "messages(id),nextPageToken,resultSizeEstimate",
   });
 
   const listResp = await fetch(
@@ -37401,7 +37402,10 @@ async function gmailSearchContacts(
     const errBody = (await listResp.json()) as { error?: { message?: string } };
     throw new Error(`Gmail API error: ${errBody.error?.message ?? listResp.statusText}`);
   }
-  const listData = (await listResp.json()) as {
+  // A successful empty partial response means no matches. Keep malformed
+  // nonempty responses and provider failures visible as errors.
+  const body = await listResp.text();
+  const listData = (body.trim() ? JSON.parse(body) : {}) as {
     messages?: { id: string }[];
     nextPageToken?: string;
   };
