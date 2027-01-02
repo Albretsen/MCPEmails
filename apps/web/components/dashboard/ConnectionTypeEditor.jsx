@@ -3,7 +3,9 @@
 import { useState } from 'react';
 import { Btn } from '../Primitives';
 import { useShortCopy } from './ShortCopy';
-import { emailDomain, prefillFromDomain } from '@/lib/email-providers/host-presets';
+import { allowedMailPorts } from '@/lib/email/mail-ports';
+import { securityForPort } from '@/lib/email-providers/imap-presets';
+import { emailDomain, findMailHostPreset, prefillFromDomain } from '@/lib/email-providers/host-presets';
 
 /**
  * Inboxes > inbox > Advanced > Connection type, for a generic IMAP/SMTP inbox:
@@ -40,7 +42,8 @@ export function connectionTypeAvailable(inbox) {
 }
 
 function initialServers(inbox) {
-  const known = prefillFromDomain(emailDomain(String(inbox.address ?? '')) ?? '');
+  const saved = findMailHostPreset({ host: inbox.imapHost || inbox.smtpHost });
+  const known = saved?.id === 'brinkster' ? saved : prefillFromDomain(emailDomain(String(inbox.address ?? '')) ?? '');
   const server = half => ({
     host: known?.[`${half}Host`] ?? '',
     port: String(known?.[`${half}Port`] ?? DEFAULTS[half].port),
@@ -121,7 +124,7 @@ export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
         } else if (res.status === 422) {
           setStatus({ kind: 'error', text: t(k('errors.unreachable'), { server }) });
         } else {
-          setStatus({ kind: 'error', text: t(k('errors.save')) });
+          setStatus({ kind: 'error', text: t(k('errors.save')) + ' (HTTP ' + res.status + ')' });
           onTrack?.('setting_saved', 'connection_type', 'failure');
         }
         return;
@@ -192,7 +195,13 @@ export function ConnectionTypeEditor({ inbox, t, onChanged, onTrack = null }) {
               <div className="folder-override-row">
                 <label htmlFor={id(`${half}-port`)}>{t(k('port'))}</label>
                 <div className="folder-override-control">
-                  <input id={id(`${half}-port`)} className="input" inputMode="numeric" value={servers[half].port} disabled={saving} onChange={e => setServer(half, 'port', e.target.value.replace(/\D/g, ''))} />
+                  <select id={id(`${half}-port`)} className="input" value={servers[half].port} disabled={saving}
+                    onChange={e => {
+                      const port = e.target.value;
+                      setServers(prev => ({ ...prev, [half]: { ...prev[half], port, security: securityForPort(half, Number(port)) ?? prev[half].security } }));
+                    }}>
+                    {allowedMailPorts(half).map(port => <option key={port} value={port}>{port}</option>)}
+                  </select>
                 </div>
               </div>
               <div className="folder-override-row">

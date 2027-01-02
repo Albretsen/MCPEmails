@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "L’hôte SMTP est requis.",
     "errorImapPortRequired": "Le port IMAP est requis.",
     "errorSmtpPortRequired": "Le port SMTP est requis.",
-    "errorPortRange": "Ce port n’est pas un port sur lequel nous pouvons nous connecter. Les serveurs de messagerie utilisent 143 ou 993 pour IMAP, et 25, 465 ou 587 pour SMTP.",
+    "errorPortRange": "Ce port n’est pas un port sur lequel nous pouvons nous connecter. Les serveurs de messagerie utilisent 143 ou 993 pour IMAP, et 25, 465, 587 ou 2525 pour SMTP.",
     "errorPortNotAllowedShort": "Ce port n’est pas un port sur lequel nous pouvons nous connecter.",
     "errorHostNotAllowedShort": "Ce serveur se trouve sur un réseau privé.",
     "errorHostInvalidShort": "Ce n’est pas un nom de serveur valide.",

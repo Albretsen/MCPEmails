@@ -115,7 +115,7 @@ test('parseMx orders by preference and drops duplicates', () => {
 test('parseSrv honours "." and the port allowlist', () => {
   assert.deepEqual(parseSrv(['0 1 993 imap.example.net.'], 'imap', 'tls'), { host: 'imap.example.net', port: 993, security: 'tls' });
   assert.equal(parseSrv(['0 0 0 .'], 'imap', 'tls'), null);
-  assert.equal(parseSrv(['0 1 2525 smtp.example.net.'], 'smtp', 'tls'), null);
+  assert.equal(parseSrv(['0 1 2526 smtp.example.net.'], 'smtp', 'tls'), null);
   assert.equal(parseSrv(['10 1 465 b.example.net', '0 1 465 a.example.net'], 'smtp', 'tls')?.host, 'a.example.net');
 });
 

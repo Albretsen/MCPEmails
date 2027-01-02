@@ -191,6 +191,14 @@ test('widening: only the added half is asked for, never the password', async (t)
   assert.equal(statusText(view), C.saved.both);
 });
 
+test('Brinkster custom domain widens without retyping the login or inbound settings', async t => {
+  const requests = stubFetch(t, [[200, savedBody('both')]]);
+  const { view } = await openAdvanced(t, inbox('imap', { imapHost: 'mymail.brinkster.com', imapPort: 143, imapSecurity: 'starttls' }));
+  await choose(q(view, 'mode'), 'both');
+  await save(view);
+  assert.deepEqual(requests[0].body, { mode: 'both', smtpHost: 'mymail.brinkster.com', smtpPort: 2525, smtpSecurity: 'starttls' });
+});
+
 test('widening with an empty host is refused on one line without a request', async (t) => {
   const requests = stubFetch(t, []);
   const { view } = await openAdvanced(t, inbox('smtp'));

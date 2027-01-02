@@ -136,11 +136,21 @@ function storedHalf(row: InboxRow, half: Half): HalfSettings {
   return {
     host: (half === 'imap' ? row.imap_host : row.smtp_host) ?? '',
     port,
-    security: normalizeSecurity(half === 'imap' ? row.imap_security : row.smtp_security, port === 143 || port === 587 ? 'starttls' : 'tls'),
+    security: normalizeSecurity(half === 'imap' ? row.imap_security : row.smtp_security, port === 143 || port === 587 || port === 2525 ? 'starttls' : 'tls'),
   };
 }
 
 export async function PATCH(request: NextRequest, { params }: Params): Promise<NextResponse> {
+  const response = await updateConnection(request, { params });
+  if (!response.ok) {
+    const body = await response.clone().json().catch(() => null);
+    // Keep login, host, credentials and provider responses out of runtime logs.
+    console.warn('[inbox-connection]', { status: response.status, code: body?.error_code, half: body?.half });
+  }
+  return response;
+}
+
+async function updateConnection(request: NextRequest, { params }: Params): Promise<NextResponse> {
   const { id: inboxId } = await params;
   if (!inboxId || typeof inboxId !== 'string' || inboxId.length > 100) return fail('Invalid inbox ID.', 400);
 

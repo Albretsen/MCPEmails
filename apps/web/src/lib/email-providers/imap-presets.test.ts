@@ -28,7 +28,7 @@ test('a non-standard port implies nothing, so the user choice stands', () => {
   // Returning a default here would silently overwrite a deliberate setting on
   // hosts that serve IMAP somewhere unusual.
   assert.equal(securityForPort('imap', 1993), null);
-  assert.equal(securityForPort('smtp', 2525), null);
+  assert.equal(securityForPort('smtp', 2525), 'starttls');
   // The two protocols must not borrow each other's ports: 465 is SMTP's
   // implicit-TLS port and carries no meaning for IMAP.
   assert.equal(securityForPort('imap', 465), null);

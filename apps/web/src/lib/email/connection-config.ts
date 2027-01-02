@@ -46,7 +46,7 @@ export function connectionModeOf(row: { imap_host?: string | null; smtp_host?: s
 
 export function legacySecurityForPort(port: number, protocol: 'imap' | 'smtp'): MailSecurity {
   if (protocol === 'imap') return port === 143 ? 'starttls' : 'tls';
-  return port === 587 ? 'starttls' : 'tls';
+  return port === 587 || port === 2525 ? 'starttls' : 'tls';
 }
 
 export function yandexLoginUsername(email: string, accountType: 'personal' | 'business', override?: string | null): string {

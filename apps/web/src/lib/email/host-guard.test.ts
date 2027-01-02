@@ -281,7 +281,7 @@ test('every port transport-autodetect can retry is allowed', () => {
   // transports. An allowlist narrower than its retry set would reject our own
   // retries, which is a silent regression nobody would attribute to this guard.
   for (const port of [993, 143]) assert.equal(isAllowedMailPort('imap', port), true, `imap ${port}`);
-  for (const port of [465, 587, 25]) assert.equal(isAllowedMailPort('smtp', port), true, `smtp ${port}`);
+  for (const port of [465, 587, 25, 2525]) assert.equal(isAllowedMailPort('smtp', port), true, `smtp ${port}`);
 });
 
 test('every port live production inboxes actually use is allowed', () => {

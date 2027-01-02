@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "Informe o host SMTP.",
     "errorImapPortRequired": "Informe a porta IMAP.",
     "errorSmtpPortRequired": "Informe a porta SMTP.",
-    "errorPortRange": "Não conseguimos conectar nessa porta. Servidores de e-mail usam 143 ou 993 para IMAP, e 25, 465 ou 587 para SMTP.",
+    "errorPortRange": "Não conseguimos conectar nessa porta. Servidores de e-mail usam 143 ou 993 para IMAP, e 25, 465, 587 ou 2525 para SMTP.",
     "errorPortNotAllowedShort": "Não conseguimos conectar nessa porta.",
     "errorHostNotAllowedShort": "Esse servidor está em uma rede privada.",
     "errorHostInvalidShort": "Esse não é um nome de servidor válido.",

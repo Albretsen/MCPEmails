@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "请填写 SMTP 服务器。",
     "errorImapPortRequired": "请填写 IMAP 端口。",
     "errorSmtpPortRequired": "请填写 SMTP 端口。",
-    "errorPortRange": "我们无法连接这个端口。邮件服务器的 IMAP 端口是 143 或 993，SMTP 端口是 25、465 或 587。",
+    "errorPortRange": "我们无法连接这个端口。邮件服务器的 IMAP 端口是 143 或 993，SMTP 端口是 25、465、587 或 2525。",
     "errorPortNotAllowedShort": "我们无法连接这个端口。",
     "errorHostNotAllowedShort": "这台服务器在内部网络中。",
     "errorHostInvalidShort": "服务器名称无效。",

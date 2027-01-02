@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "Inserisci l'host SMTP.",
     "errorImapPortRequired": "Inserisci la porta IMAP.",
     "errorSmtpPortRequired": "Inserisci la porta SMTP.",
-    "errorPortRange": "Non possiamo collegarci su questa porta. I server di posta usano la 143 o la 993 per IMAP e la 25, la 465 o la 587 per SMTP.",
+    "errorPortRange": "Non possiamo collegarci su questa porta. I server di posta usano la 143 o la 993 per IMAP e la 25, la 465, la 587 o la 2525 per SMTP.",
     "errorPortNotAllowedShort": "Non possiamo collegarci su questa porta.",
     "errorHostNotAllowedShort": "Questo server si trova su una rete privata.",
     "errorHostInvalidShort": "Non è un nome di server valido.",

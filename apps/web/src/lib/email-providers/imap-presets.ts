@@ -344,7 +344,7 @@ export function securityForPort(protocol: 'imap' | 'smtp', port: number): SmtpSe
   // does this security mode use" direction and 25 is not the port either mode
   // picks. The pairing itself is the one lib/email/transport-autodetect.ts
   // already retries on: { port: 25, security: 'starttls' }.
-  if (protocol === 'smtp' && port === 25) return 'starttls';
+  if (protocol === 'smtp' && (port === 25 || port === 2525)) return 'starttls';
   return null;
 }
 

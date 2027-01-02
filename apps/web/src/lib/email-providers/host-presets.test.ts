@@ -11,6 +11,15 @@ import {
   providerNameIn,
 } from './host-presets.ts';
 
+test('Brinkster custom domains use encrypted submission on 2525', () => {
+  const preset = findMailHostPreset({ host: 'mymail.brinkster.com', email: 'box@example.org' });
+  assert.equal(preset?.id, 'brinkster');
+  assert.equal(findMailHostPresetByMx('mx.brinkster.com.')?.id, 'brinkster');
+  assert.deepEqual([preset?.imapPort, preset?.imapSecurity, preset?.smtpHost, preset?.smtpPort, preset?.smtpSecurity],
+    [143, 'starttls', 'mymail.brinkster.com', 2525, 'starttls']);
+  assert.equal(findMailHostPresetByMx('mx.brinkster.com.example.org'), null);
+});
+
 test('every host in the recorded failure data is recognised', () => {
   // These are the exact hostnames that produced repeated connection failures in
   // production. Each one has to resolve to settings, or the table is decorative.

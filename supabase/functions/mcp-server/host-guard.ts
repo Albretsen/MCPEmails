@@ -62,7 +62,7 @@ export type MailProtocol = "imap" | "smtp";
  * The only ports a mail host may be dialled on.
  *
  * IMAP: 993 implicit TLS, 143 STARTTLS.
- * SMTP: 465 implicit TLS, 587 submission STARTTLS, 25 legacy submission (kept
+ * SMTP: 465 implicit TLS, 587/2525 submission STARTTLS, 25 legacy submission (kept
  * because a handful of small hosts still only offer it, and because
  * transport-autodetect tries it).
  *
@@ -71,7 +71,7 @@ export type MailProtocol = "imap" | "smtp";
  */
 export const ALLOWED_MAIL_PORTS: Readonly<Record<MailProtocol, ReadonlySet<number>>> = {
   imap: new Set([143, 993]),
-  smtp: new Set([25, 465, 587]),
+  smtp: new Set([25, 465, 587, 2525]),
 };
 
 export function isAllowedMailPort(protocol: MailProtocol, port: unknown): boolean {
@@ -381,7 +381,7 @@ export const HOST_GUARD_MESSAGES: Record<HostGuardCode, string> = {
   host_not_found:
     "That server name does not exist. Check it for a typo: it is the mail host from your provider, which is often different from your website address.",
   port_not_allowed:
-    "Mail servers are reached on their standard ports: 143 or 993 for IMAP, and 25, 465 or 587 for SMTP. Enter one of those under Advanced settings.",
+    "Mail servers are reached on their standard ports: 143 or 993 for IMAP, and 25, 465, 587 or 2525 for SMTP. Enter one of those under Advanced settings.",
 };
 
 export type HostGuardResult =

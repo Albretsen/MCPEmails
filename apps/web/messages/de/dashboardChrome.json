@@ -208,7 +208,7 @@
     "errorSmtpHostRequired": "Der SMTP-Host ist erforderlich.",
     "errorImapPortRequired": "Der IMAP-Port ist erforderlich.",
     "errorSmtpPortRequired": "Der SMTP-Port ist erforderlich.",
-    "errorPortRange": "Über diesen Port können wir keine Verbindung herstellen. Mailserver nutzen 143 oder 993 für IMAP und 25, 465 oder 587 für SMTP.",
+    "errorPortRange": "Über diesen Port können wir keine Verbindung herstellen. Mailserver nutzen 143 oder 993 für IMAP und 25, 465, 587 oder 2525 für SMTP.",
     "errorPortNotAllowedShort": "Über diesen Port können wir keine Verbindung herstellen.",
     "errorHostNotAllowedShort": "Dieser Server liegt in einem privaten Netzwerk.",
     "errorHostInvalidShort": "Das ist kein gültiger Servername.",
