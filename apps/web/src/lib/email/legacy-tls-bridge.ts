@@ -100,7 +100,7 @@ export function verifyLegacyTlsRequest(
     return { ok: false, status: 401, reason: 'expired' };
   }
   // Spectrum is verified only for implicit TLS on IMAP 993.
-  const charterImap = host === 'mobile.charter.net' && protocol === 'imap' && port === 993 && mode === 'tls';
+  const charterImap = (host === 'mobile.charter.net' || host === 'mail.twc.com') && protocol === 'imap' && port === 993 && mode === 'tls';
   if (!LEGACY_TLS_HOSTS.includes(host) && !charterImap) return { ok: false, status: 403, reason: 'host_not_listed' };
   return { ok: true, target };
 }
