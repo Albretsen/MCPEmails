@@ -26,6 +26,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { installDom, mount, flush, waitFor } from '../../scripts/test-dom.mjs';
+import { getClient } from '../../src/lib/clients/clients.mjs';
 
 installDom();
 
@@ -272,6 +273,23 @@ test('post-connect guide: a known client goes straight to the prefilled link and
   assert.equal(new URL(link.href).searchParams.get('connectorUrl'), mcpUrl);
   assert.ok(view.container.textContent.includes('Add → Custom → Web'));
   assert.equal(view.container.querySelector('code').textContent, mcpUrl);
+});
+
+test('VS Code shows the same Copilot Global configuration as both setup guides', async (t) => {
+  const mcpUrl = 'https://staging.example.test/api/mcp';
+  const view = await mount(createElement(AppLocaleProvider, null, createElement(PostConnectGuide, {
+    initialClient: 'vscode', mcpUrl, onClose: () => {},
+  })));
+  t.after(() => view.unmount());
+  const snippet = [...view.container.querySelectorAll('code.copy-code')]
+    .map(node => node.textContent).find(text => text.includes('mcpServers'));
+  assert.ok(snippet, 'missing copyable VS Code config');
+  assert.deepEqual(JSON.parse(snippet), {
+    mcpServers: { mcpemails: { type: 'http', url: mcpUrl, tools: ['*'] } },
+  });
+  for (const slug of ['vscode', 'github-copilot']) {
+    assert.equal(snippet, getClient(slug).config(mcpUrl), slug);
+  }
 });
 
 test('the picker lists the assistants first, then "More apps"; every app opens a guide', async (t) => {

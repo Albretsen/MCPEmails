@@ -527,7 +527,7 @@ const GMAIL_OPERATOR_WORD_RE =
  *
  * Straight double quotes are removed: Gmail has no escape for them.
  */
-function gmailTerm(value: string): string | null {
+export function gmailTerm(value: string): string | null {
   const cleaned = value
     .replace(/"/g, "")
     .replace(GMAIL_SYNTAX_RE, " ")
@@ -536,6 +536,19 @@ function gmailTerm(value: string): string | null {
     .trim();
   if (!/[\p{L}\p{N}]/u.test(cleaned)) return null;
   return PLAIN_WORD_RE.test(cleaned) ? cleaned : `"${cleaned}"`;
+}
+
+/**
+ * The query behind contact_search on Gmail: mail from, to or cc `value`, taken
+ * as literal text. Null when Gmail has nothing to search for (see gmailTerm).
+ *
+ * The term is always quoted here, as this query always has been.
+ */
+export function gmailContactQuery(value: string): string | null {
+  const term = gmailTerm(value);
+  if (term === null) return null;
+  const q = term.startsWith('"') ? term : `"${term}"`;
+  return `from:${q} OR to:${q} OR cc:${q}`;
 }
 
 /**
