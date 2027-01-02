@@ -173,14 +173,15 @@ Deno.test("open fails cleanly when the bridge reports an upstream error", async 
   );
 });
 
-Deno.test("Charter IMAP handshake fallback is limited to the verified target and errors", () => {
-  const host = "mobile.charter.net";
-  const reset = new Error("connection reset");
-  assert(charterHandshakeFailed(host, 993, reset));
-  assert(charterHandshakeFailed(host, 993, new Error("unexpected end of file")));
-  assert(!charterHandshakeFailed(host, 993, new Error("invalid certificate")));
-  assert(!charterHandshakeFailed(host, 143, reset));
-  assert(!charterHandshakeFailed("other." + host, 993, reset));
-  assert(!charterImapTarget({ host, port: 993, protocol: "smtp", mode: "tls" }));
-  assert(!charterImapTarget({ host, port: 993, protocol: "imap", mode: "starttls" }));
-});
+for (const host of ["mobile.charter.net", "mail.twc.com"]) {
+  Deno.test(`${host} IMAP handshake fallback is limited to the verified target and errors`, () => {
+    const reset = new Error("connection reset");
+    assert(charterHandshakeFailed(host, 993, reset));
+    assert(charterHandshakeFailed(host, 993, new Error("unexpected end of file")));
+    assert(!charterHandshakeFailed(host, 993, new Error("invalid certificate")));
+    assert(!charterHandshakeFailed(host, 143, reset));
+    assert(!charterHandshakeFailed("other." + host, 993, reset));
+    assert(!charterImapTarget({ host, port: 993, protocol: "smtp", mode: "tls" }));
+    assert(!charterImapTarget({ host, port: 993, protocol: "imap", mode: "starttls" }));
+  });
+}
