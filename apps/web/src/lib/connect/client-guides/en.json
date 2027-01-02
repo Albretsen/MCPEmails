@@ -240,7 +240,7 @@
         },
         {
           "h": "Connect your Zoho mailbox",
-          "p": "Select <b>Zoho Mail</b> in MCPEmails. Choose <b>Sign in with Zoho</b> if available and approve the connection. To enter credentials instead, choose your Zoho data center and account type, then enter your full address and an app password."
+          "p": "If the Zoho form is not already open, choose <b>Connect inbox</b>, enter your full Zoho address and click <b>Continue</b>. Choose <b>Sign in with Zoho</b> if available and approve the connection. To enter credentials instead, choose your Zoho data center and account type, then enter your full address and an app password."
         }
       ]
     },
@@ -264,7 +264,7 @@
       "prep": [
         {
           "h": "Check your Fastmail plan",
-          "p": "Confirm your plan allows third-party mail apps. In the MCPEmails dashboard choose <b>Connect inbox</b> and select <b>Fastmail</b>."
+          "p": "Confirm your plan allows third-party mail apps. If the Fastmail form is not already open, choose <b>Connect inbox</b> in MCPEmails, enter your Fastmail address and click <b>Continue</b>."
         },
         {
           "h": "Authorize the Fastmail account",
@@ -1241,7 +1241,7 @@
         "faq": [
           {
             "q": "Can I use a custom domain hosted by Fastmail?",
-            "a": "Yes. Select Fastmail as the provider. If your domain address is an alias, sign in with the Fastmail account that owns the mailbox."
+            "a": "Yes. Enter your full address so MCPEmails can look up the mail host. If your domain address is an alias, sign in with the Fastmail account that owns the mailbox."
           },
           {
             "q": "Why does my normal password fail?",
