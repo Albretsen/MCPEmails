@@ -313,6 +313,8 @@ export async function sendViaSmtp(cfg: SmtpConfig, msg: SmtpMessage): Promise<vo
   // refused here, deterministically and with nothing written to a socket.
   assertEnvelopeSafe(msg);
 
+  cfg = smtpSubmissionRoute(cfg);
+
   // So a host the web app learned a minute ago is relayed here too.
   if (relayConfigured()) await refreshLearnedRelayHosts();
 
@@ -421,6 +423,18 @@ export function shouldRetrySmtpThroughRelay(host: string, err: unknown): boolean
   return true;
 }
 
+// Aruba ticket 19366926A covers PEC submission only. Pin before choosing
+// retries so a registry miss or open breaker cannot switch egress IPs.
+// Keep explicit direct routes and installations without a relay intact.
+function arubaPecSmtp(host: string): boolean {
+  return /^smtps?\.pec\.aruba\.it\.?$/i.test(host.trim());
+}
+
+export function smtpSubmissionRoute(cfg: SmtpConfig): SmtpConfig {
+  if (!arubaPecSmtp(cfg.host) || !relayConfigured() || directOnlyRoute(cfg.email, cfg.relayMode)) return cfg;
+  return { ...cfg, relayMode: "relay" };
+}
+
 /**
  * The transport a host reached through the relay is submitted on.
  *
@@ -434,13 +448,15 @@ export function relayedTransport(
   relayCarries465: boolean = relayCarries465FromEnv(),
 ): SmtpConfig {
   if (cfg.port !== 465 || cfg.security !== "tls") return cfg;
+  // The fixed PEC route was verified on implicit TLS on 31 December.
+  if (arubaPecSmtp(cfg.host)) return cfg;
   // Preserve configured implicit TLS for providers that require or document 465.
   if (relayCarries465 && IMPLICIT_TLS_ONLY_HOSTS.has(cfg.host.trim().toLowerCase())) return cfg;
   return { ...cfg, port: 587, security: "starttls" };
 }
 
 /** Preserve these providers’ configured implicit TLS transport on capable relays. */
-export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it", "smtps.pec.aruba.it", "mail.btinternet.com"]);
+export const IMPLICIT_TLS_ONLY_HOSTS: ReadonlySet<string> = new Set(["out.postassl.it", "mail.btinternet.com"]);
 
 /**
  * True once outbound 465 is open on the relay box (Hetzner blocks it until
@@ -470,7 +486,7 @@ export function relayOnlyTransport(
   isRelayOnly: (host: string) => boolean = relayOnlyHost,
 ): SmtpConfig {
   if (cfg.port !== 465 || cfg.security !== "tls") return cfg;
-  if (!isRelayOnly(cfg.host)) return cfg;
+  if (arubaPecSmtp(cfg.host) || !isRelayOnly(cfg.host)) return cfg;
   return { ...cfg, port: 587, security: "starttls" };
 }
 

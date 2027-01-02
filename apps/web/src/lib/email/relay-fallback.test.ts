@@ -373,3 +373,20 @@ test('a relayed attempt that worked is never flagged', async () => {
   assert.equal(out.detection.result.ok, true);
   assert.equal(out.relayAlsoFailed, undefined);
 });
+
+test('Aruba PEC SMTP checks use only the fixed relay on 465 even when it is down', async () => {
+  resetRelayFallbackCacheForTests();
+  const host = 'SMTPS.PEC.ARUBA.IT.';
+  assert.equal(relayRouteForHost(host, 'imap'), null);
+  assert.equal(relayRouteForHost('smtps.aruba.it', 'smtp'), null);
+  for (const openTunnel of [tunnelOk, tunnelDown]) {
+    const { attempt, seen } = scripted({ 'relay:465': { ok: true }, 'direct:465': { ok: true } });
+    const result = await detectWithRelay({
+      protocol: 'smtp', host, requested: { port: 465, security: 'tls' },
+      relay: RELAY, db: null, authReasonOf: () => null, attempt, openTunnel,
+    });
+    assert.deepEqual(seen, ['relay:465']);
+    assert.equal(result.route, 'listed');
+    assert.equal(result.detection.result.ok, openTunnel === tunnelOk);
+  }
+});
