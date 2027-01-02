@@ -43,6 +43,12 @@ export const KINDS = ['added', 'improved', 'fixed', 'changed'];
 /** @type {{ date: string, kind: 'added'|'improved'|'fixed'|'changed', title: string, body: string }[]} */
 export const ENTRIES = [
   {
+    date: '2027-01-02',
+    kind: 'fixed',
+    title: 'Copilot Global setup in VS Code',
+    body: 'The VS Code configuration you copy from the dashboard now includes the tool list that was missing from the Copilot Global setup.',
+  },
+  {
     date: '2027-01-01',
     kind: 'added',
     title: 'Google Calendar and Google Contacts',

@@ -40,7 +40,7 @@ import { canOperateWorkspace } from '@/lib/workspace/roles';
 import { startVisiblePoll } from '@/lib/polling/visible-poll';
 import { recordActivationEvent } from '@/lib/analytics/record-activation-event';
 import { customChatGPTSetup } from '@/lib/clients/custom-setup.mjs';
-import { getInstallAction } from '@/lib/clients/install-links.mjs';
+import { getInstallAction, sharedCopilotConfig } from '@/lib/clients/install-links.mjs';
 import { CHIP_CLIENTS, CHIP_LOCAL_LABELS, chipClientOrder, clientSub, guidePath } from '@/lib/onboarding/clients.mjs';
 import { isPhone, offersApiKey } from '@/lib/onboarding/connect-steps.mjs';
 import { setupAction } from '@/lib/onboarding/setup-action.mjs';
@@ -390,14 +390,7 @@ const CLIENT_SETUPS = [
     oauth: true,
     guide: 'https://code.visualstudio.com/docs/copilot/customization/mcp-servers',
     stepKeys: ['clients.vscode.step1', 'clients.vscode.step2', 'clients.vscode.step3'],
-    config: (url) => `{
-  "mcpServers": {
-    "mcpemails": {
-      "type": "http",
-      "url": "${url}"
-    }
-  }
-}`,
+    config: sharedCopilotConfig,
   },
   {
     k: 'muse',

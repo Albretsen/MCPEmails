@@ -51,7 +51,7 @@
  */
 export { MCP_URL } from './mcp-url.mjs';
 import { CHATGPT_DIRECTORY_LISTING_URL } from '../connect/chatgpt.mjs';
-import { INSTALL_COMMANDS, LOCAL_NAMES } from './install-links.mjs';
+import { INSTALL_COMMANDS, LOCAL_NAMES, sharedCopilotConfig } from './install-links.mjs';
 
 /** The groups on /docs/clients. Their headings are `hub.groups` in ui.mjs, by id. */
 export const CLIENT_CATEGORIES = [
@@ -62,21 +62,6 @@ export const CLIENT_CATEGORIES = [
 
 /** One server under `mcpServers`, as most desktop clients read it. */
 const mcpServersJson = (server) => JSON.stringify({ mcpServers: { "mcpemails": server } }, null, 2);
-
-/**
- * ~/.copilot/mcp-config.json, which VS Code, Copilot CLI and the GitHub Copilot
- * app share. GitHub's reference lists `tools` as required for a remote server,
- * and VS Code writes it too.
- */
-const sharedCopilotConfig = (url) => `{
-  "mcpServers": {
-    "mcpemails": {
-      "type": "http",
-      "url": "${url}",
-      "tools": ["*"]
-    }
-  }
-}`;
 
 export const ALL_CLIENTS = [
   {

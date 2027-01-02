@@ -652,6 +652,21 @@ export function cursorInstallHref(url = MCP_URL) {
   return `cursor://anysphere.cursor-deeplink/mcp/install?name=${INSTALL_SERVER_ID}&config=${config}`;
 }
 
+/**
+ * ~/.copilot/mcp-config.json, which VS Code, Copilot CLI and the GitHub Copilot
+ * app share. GitHub's reference lists `tools` as required for a remote server,
+ * and VS Code writes it too.
+ */
+export const sharedCopilotConfig = (url) => `{
+  "mcpServers": {
+    "mcpemails": {
+      "type": "http",
+      "url": ${JSON.stringify(url)},
+      "tools": ["*"]
+    }
+  }
+}`;
+
 /** VS Code (or Insiders) install link. */
 export function vscodeInstallHref(url = MCP_URL, { insiders = false } = {}) {
   return `${insiders ? 'vscode-insiders' : 'vscode'}:mcp/install?${serverJson(url)}`;

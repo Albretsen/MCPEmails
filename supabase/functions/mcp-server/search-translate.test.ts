@@ -37,6 +37,7 @@ import {
   formatGmailDate,
   formatImapDate,
   formatUtcDateTime,
+  gmailContactQuery,
   isIsoDateOrDateTime,
   type NormalizedSearch,
   normalizeDateOrDateTime,
@@ -755,4 +756,17 @@ Deno.test("raw stays provider syntax beside a literal value", () => {
   const search: NormalizedSearch = { text: "-invoice", raw: "in:inbox OR -from:bob" };
   assertEquals(toGmailQuery(search), '"-invoice" in:inbox OR -from:bob', "Gmail raw is verbatim");
   assertEquals(toGraphSearch(search).search, '"-invoice" AND (in:inbox OR -from:bob)', "KQL raw is verbatim");
+});
+
+Deno.test("a Gmail contact query takes the value as text, with no way out of the phrase", () => {
+  const all = (term: string) => `from:${term} OR to:${term} OR cc:${term}`;
+  for (
+    const [value, expected] of [
+      ["alice", all('"alice"')],
+      ["bob@example.com", all('"bob@example.com"')],
+      ['a" OR is:starred', all('"a or is starred"')],
+      ["amy|bob", all('"amy bob"')],
+      ['"', null],
+    ] as const
+  ) assertEquals(gmailContactQuery(value), expected, `contact query for ${value}`);
 });
