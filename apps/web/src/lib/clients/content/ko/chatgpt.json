@@ -13,13 +13,13 @@
   ],
   "meta": {
     "title": "ChatGPT에 이메일 연결: Any Mailbox 앱과 플러그인",
-    "description": "Outlook, Hotmail, Yahoo, iCloud, Gmail, IMAP 메일을 ChatGPT에 연결하세요. 플러그인 디렉터리에서 Any Mailbox를 열고 Connect를 선택한 뒤 로그인하면 됩니다. 메일함 1개 무료."
+    "description": "네이버 메일, Gmail, Outlook, iCloud 등 여러 메일함을 ChatGPT에 연결하세요. Any Mailbox 설치부터 메일함별 권한 설정과 첫 이메일 검색까지 안내합니다."
   },
   "hero": {
     "eyebrow": "ChatGPT + 이메일",
     "titleLine1": "ChatGPT에 메일함 연결",
     "titleLine2": "Any Mailbox 플러그인으로",
-    "lead": "ChatGPT에는 Gmail, Outlook, iCloud Mail용 자체 플러그인이 있습니다. ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox는 Outlook.com과 Hotmail, Yahoo, 자체 도메인 메일을 포함해 어떤 메일함이든 연결합니다. 한 채팅에서 여러 메일함을 쓸 수 있고, ChatGPT가 접근할 메일함을 직접 고르며, 발송 전에 승인을 기다리게 할 수 있습니다.",
+    "lead": "ChatGPT에는 Gmail, Outlook, iCloud Mail용 자체 플러그인이 있습니다. ChatGPT 플러그인 디렉터리에 있는 MCPEmails 플러그인 Any Mailbox는 네이버 메일, 다음 메일, Yahoo, 자체 도메인 메일 등도 지원합니다. 한 채팅에서 여러 메일함을 쓸 수 있고, ChatGPT가 접근할 메일함을 직접 고르며, 발송 전에 승인을 기다리게 할 수 있습니다.",
     "meta0": "메일함 1개 계속 무료",
     "meta1": "OAuth 방식, API 키 불필요",
     "meta2": "이메일은 실시간으로 가져오며 저장하지 않습니다",
@@ -32,7 +32,7 @@
   "setup": [
     {
       "h": "무료 계정을 만들고 메일함 연결",
-      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. Outlook과 Microsoft 365는 Microsoft로 로그인해 연결하고, Gmail, iCloud, Yahoo, Yandex는 앱 비밀번호로, Fastmail과 Zoho는 자체 로그인 또는 앱 비밀번호로 연결하며, 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. 메일함 1개는 계속 무료입니다."
+      "p": "mcpemails.com에서 카드 등록 없이 가입하고, 대시보드의 메일함에서 메일함을 연결하세요. 네이버 메일은 IMAP/SMTP 사용을 켜고 2단계 인증을 설정한 뒤 네이버 애플리케이션 비밀번호로 연결하세요. Outlook과 Microsoft 365는 Microsoft로 로그인해 연결하고, Gmail, iCloud, Yahoo, Yandex는 앱 비밀번호로, Fastmail과 Zoho는 자체 로그인 또는 앱 비밀번호로 연결하며, 그 밖의 메일함은 IMAP과 SMTP로 연결합니다. 메일함 1개는 계속 무료입니다."
     },
     {
       "h": "Any Mailbox를 열고 Connect 선택",

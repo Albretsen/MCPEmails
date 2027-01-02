@@ -30,9 +30,8 @@ import {
  * exact settings page. Data only: keys and URLs, rendered by the modal in the
  * user's language.
  *
- * Every link is the provider's own page, checked on 2026-12-02 (the Chinese
- * ones on 2026-12-26). A provider with no stable official deep link (Daum,
- * Sohu) gets the steps and no link rather than a third-party guide.
+ * Links go to the provider's own pages. Daum and Sohu have no stable
+ * official deep link, so they get the steps alone.
  */
 
 export interface StepZeroLine {
@@ -61,6 +60,8 @@ export interface StepZeroGuide {
   url: string | null;
   /** `url` explains the steps; it does not open the setting itself. */
   helpPage?: boolean;
+  /** Official help articles keyed by onboarding step. */
+  stepHelp?: Readonly<Record<string, string>>;
 }
 
 const TWO_STEP = 'connect.step0.twoStep';
@@ -76,6 +77,8 @@ const ADMIN_ALLOWS = 'connect.step0.adminAllows';
 const CLIENT_PASSWORD_IF_MADE = 'connect.step0.clientPasswordIfMade';
 
 export const NETEASE_COMPANY_CODE = 'connect.step0.neteaseCompanyPassword';
+
+const NAVER_IMAP_HELP = 'https://help.naver.com/service/30029/contents/21344';
 
 export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
   {
@@ -327,8 +330,13 @@ export const STEP_ZERO_GUIDES: readonly StepZeroGuide[] = [
     presetIds: [],
     domains: ['naver.com'],
     steps: [TWO_STEP, IMAP_ON, APP_PASSWORD],
-    url: 'https://help.naver.com/service/30029/contents/21344',
+    url: NAVER_IMAP_HELP,
     helpPage: true,
+    stepHelp: {
+      twoStep: 'https://help.naver.com/service/5640/contents/19238?lang=ko&osType=PC',
+      imap: NAVER_IMAP_HELP,
+      appPassword: 'https://help.naver.com/service/5640/contents/8584?lang=ko',
+    },
   },
   {
     // cs.daum.net FAQ 24081: IMAP/POP3 on in Daum Mail settings, and a
