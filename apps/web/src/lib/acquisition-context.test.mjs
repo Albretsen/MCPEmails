@@ -11,6 +11,7 @@ import {
   acquisitionFromParams,
   appendAcquisitionParams,
   connectorSourceFromAuthorize,
+  displayLandingPath,
   isNewAccountSignup,
   landingFromPath,
   referralSourceFromLocation,
@@ -104,6 +105,35 @@ const REFUSED_LANDING_PATHS = [
   '/signup', '/login', '/dashboard', '/admin/growth', '/auth/callback', '/authorize', '/invite/abc',
   '/privacy', '/terms', '/status',
 ];
+
+test('Gemini provider attribution survives signup validation and OAuth without merging with parent pages', async () => {
+  const { providerSlugs } = await import('./connect/providers.mjs');
+  const sql = new RegExp(landingPathPatterns(migration(LANDING_PATH_MIGRATION))[0]);
+  assert.equal(displayLandingPath(null), null);
+  for (const slug of providerSlugs()) {
+    const parent = '/connect/' + slug;
+    assert.equal(displayLandingPath(parent), parent, 'reserved Gemini reporting suffix conflicts with ' + parent);
+    const landing = parent + '/gemini';
+    const key = parent + '-gemini';
+    const captured = acquisitionFromLocation(
+      new URL('https://mcpemails.com/es' + landing + '/?q=secret'),
+      new URL('https://www.google.com/'),
+    );
+    assert.equal(captured.source, 'organic_google');
+    assert.equal(captured.landing, 'provider');
+    assert.equal(captured.locale, 'es');
+    assert.equal(captured.landingPath, key);
+    assert.equal(displayLandingPath(key), landing);
+    assert.ok(sql.test(key), key);
+    assert.equal(safeLandingPath(key), key);
+    const params = new URLSearchParams();
+    appendAcquisitionParams(params, captured);
+    assert.deepEqual(acquisitionFromParams(params), captured);
+  }
+  for (const path of ['/connect/a/gemini/more', '/connect/a/gemini?secret', '/connect/a/gemini-cli']) {
+    assert.equal(safeLandingPath(path), '/other');
+  }
+});
 
 test('a per-assistant guide counts toward its provider page', () => {
   assert.equal(safeLandingPath('/connect/yahoo/claude'), '/connect/yahoo');

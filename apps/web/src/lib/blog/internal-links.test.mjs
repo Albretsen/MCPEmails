@@ -120,3 +120,24 @@ test('Business guides link to Microsoft 365 setup and approvals in the reader’
     assert.ok(internalHrefs('ai-email-for-agencies-and-client-work', locale).includes(prefix + '/blog/' + review));
   }
 });
+
+test('Gemini articles link the relevant mailbox guides and lead back to setup', () => {
+  const guides = ['outlook', 'yahoo', 'icloud', 'imap'];
+  const comparison = 'gemini-email-connectors-compared';
+  const multiple = 'connect-multiple-email-accounts-to-gemini';
+  const setup = 'add-custom-mcp-server-to-gemini-app';
+  const privacy = 'can-gemini-read-my-email';
+  for (const slug of [setup, privacy, comparison, multiple, 'can-gemini-send-emails']) {
+    const links = internalHrefs(slug, 'en');
+    for (const provider of guides) {
+      assert.ok(links.includes(`/connect/${provider}/gemini`), `${slug} → ${provider}`);
+    }
+    assert.ok(links.includes('/docs/gemini'), slug);
+  }
+  for (const slug of [setup, privacy, multiple, 'gemini-business-email-custom-domain']) {
+    assert.ok(getPost(slug).content.includes('](/signup?client=gemini)'), slug);
+  }
+  for (const slug of [multiple, 'gemini-business-email-custom-domain', 'gemini-custom-apps-missing', 'can-gemini-send-emails']) {
+    assert.ok(internalHrefs(comparison, 'en').includes('/blog/' + slug), slug);
+  }
+});

@@ -6,13 +6,14 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import {
   CLIENT_GUIDE_CLIENTS,
   CLIENT_GUIDE_LOCALES,
   buildClientGuide,
   clientGuideParams,
   clientGuideLinksFor,
+  geminiProviderLinks,
   getClientGuide,
   hasClientGuide,
 } from './client-guides.mjs';
@@ -39,29 +40,24 @@ test('which guides exist: assistants, providers and locales', () => {
   const params = clientGuideParams(new Date('2026-12-01T00:00:00Z'));
   const has = (locale, provider, client) =>
     params.some((p) => p.locale === locale && p.provider === provider && p.client === client);
-  // claude + chatgpt in both locales for the six mail hosts; gemini, muse +
-  // grok in both locales for yahoo, icloud and imap; gemini for outlook in
-  // English; copilot in English for yahoo, icloud and imap.
-  const expected = 6 * 2 * CLIENT_GUIDE_LOCALES.length + TOP.length * 3 * CLIENT_GUIDE_LOCALES.length + 1
-    + (COPILOT_LIVE ? TOP.length : 0);
+  const expected = 6 * 2 * 2 + TOP.length * 2 * 2 + 29 + (COPILOT_LIVE ? TOP.length : 0);
   assert.equal(params.length, expected);
   for (const provider of ['strato', 'gmx', 'ionos']) {
-    for (const locale of CLIENT_GUIDE_LOCALES) assert.ok(has(locale, provider, 'chatgpt'), `${locale} ${provider}`);
-    for (const client of ['gemini', 'muse', 'grok', 'copilot']) {
+    for (const locale of ['en', 'de']) assert.ok(has(locale, provider, 'chatgpt'), `${locale} ${provider}`);
+    for (const client of ['muse', 'grok', 'copilot']) {
       assert.ok(!params.some((p) => p.provider === provider && p.client === client), `${provider} ${client}`);
     }
   }
   for (const provider of TOP) {
-    for (const locale of CLIENT_GUIDE_LOCALES) {
+    for (const locale of ['en', 'de']) {
       assert.ok(has(locale, provider, 'gemini'), `${locale} ${provider} gemini`);
       assert.ok(has(locale, provider, 'muse'), `${locale} ${provider} muse`);
       assert.ok(has(locale, provider, 'grok'), `${locale} ${provider} grok`);
     }
     assert.equal(has('en', provider, 'copilot'), COPILOT_LIVE, provider);
   }
-  assert.ok(has('en', 'outlook', 'gemini'));
-  assert.equal(params.filter((p) => p.provider === 'outlook').length, 1, 'Outlook has a Gemini guide only, in English');
-  assert.ok(!params.some((p) => p.locale === 'de' && (p.client === 'copilot' || p.provider === 'outlook')));
+  assert.equal(params.filter((p) => p.provider === 'outlook').length, 6);
+  assert.ok(!params.some((p) => p.locale === 'de' && p.client === 'copilot'));
   for (const client of ['gemini', 'muse', 'grok', 'copilot']) assert.ok(CLIENT_GUIDE_CLIENTS.includes(client));
 });
 
@@ -69,7 +65,7 @@ test('no page for other providers, clients or locales', () => {
   assert.equal(hasClientGuide('gmail', 'claude', 'en'), false);
   assert.equal(hasClientGuide('yahoo', 'cursor', 'en'), false);
   assert.equal(hasClientGuide('yahoo', 'claude', 'nb'), false);
-  assert.equal(hasClientGuide('outlook', 'gemini', 'de'), false);
+  assert.equal(hasClientGuide('icloud', 'gemini', 'zh'), false);
   assert.equal(hasClientGuide('strato', 'gemini', 'de'), false);
   assert.equal(hasClientGuide('yahoo', 'copilot', 'de'), false);
   assert.equal(hasClientGuide('outlook', 'claude', 'en'), false);
@@ -84,10 +80,30 @@ test('a guide is published only when its assistant has a /docs page in that loca
   for (const provider of TOP) assert.ok(await buildClientGuide('en', provider, 'copilot'), provider);
 });
 
-test('German mirrors the English key structure (Copilot and Outlook are English only)', () => {
-  const en = leaves(copy('en')).map(([p]) => p).filter((p) => !/(^|\.)(copilot|outlook)(\.|$)/.test(p)).sort();
-  const de = leaves(copy('de')).map(([p]) => p).sort();
-  assert.deepEqual(de, en);
+test('Gemini docs and provider pages point to the right local guides', async () => {
+  const core = ['outlook', ...TOP];
+  const matrix = {
+    en: [...core, 'zoho', 'aol', 'gmx', 'web-de', 'fastmail'],
+    de: [...core, 'gmx', 'web-de'],
+    es: core, pt: core, fr: core, zh: ['outlook', 'imap'],
+  };
+  for (const [locale, providers] of Object.entries(matrix)) {
+    const links = await geminiProviderLinks(locale);
+    assert.deepEqual(links.map((l) => l.href), providers.map((p) => `/connect/${p}/gemini`));
+    for (const provider of providers) {
+      const parent = await clientGuideLinksFor(provider, locale);
+      const g = await getClientGuide(locale, provider, 'gemini');
+      assert.ok(parent.links.some((l) => l.client === 'gemini' && l.label === g.h1));
+      assert.equal(g.client, 'gemini');
+    }
+  }
+  assert.deepEqual(await geminiProviderLinks('nb'), []);
+});
+
+test('German mirrors the shared English key structure', () => {
+  const keys = (locale) => leaves(copy(locale)).map(([p]) => p)
+    .filter((p) => !/(^|\.)(copilot|zoho|aol|fastmail)(\.|$)|^pages\.outlook\.gemini\.faq/.test(p)).sort();
+  assert.deepEqual(keys('de'), keys('en'));
 });
 
 test('copy rules: no em dashes, only b and code tags, no Claude directory claim', () => {
@@ -106,7 +122,7 @@ test('copy rules: no em dashes, only b and code tags, no Claude directory claim'
 const ANSWER_RE = {
   claude: /custom connector|Custom Connector/,
   chatgpt: /Any Mailbox/,
-  gemini: /custom connector|eigenen Connector/,
+  gemini: /custom connector|eigenen Connector|conector personalizado|connecteur personnalisé|自定义连接器/,
   muse: /custom connector|eigenen Connector/,
   grok: /grok\.com\/connectors/,
   copilot: /GitHub Copilot/,
@@ -131,11 +147,14 @@ function checkGuide(g, { locale, provider, client }) {
   assert.ok(g.steps.every((s) => !s.h.includes('{') && !s.p.includes('{')), `${where} has an unfilled token`);
   assert.ok(!`${g.eyebrow} ${g.stepsTitle} ${g.note ?? ''}`.includes('{'), `${where} has an unfilled token`);
   assert.equal(g.parent.href, `/connect/${provider}`);
-  if (provider === 'outlook') {
-    // Outlook has no Claude or ChatGPT guide, so the page links its article.
-    assert.equal(g.sibling.href, '/blog/can-gemini-read-my-email', where);
-  } else {
+  if (hasClientGuide(provider, SIBLING_OF[client], locale)) {
     assert.equal(g.sibling.href, `/connect/${provider}/${SIBLING_OF[client]}`, where);
+  } else if (g.sibling.href.startsWith('/blog/')) {
+    assert.equal(locale, 'en', where);
+    assert.ok(existsSync(new URL(`../blog/posts/${g.sibling.href.slice(6)}.js`, import.meta.url)), where);
+  } else {
+    const [, , slug, target] = g.sibling.href.split('/');
+    assert.ok(hasClientGuide(slug, target, locale), where);
   }
   assert.ok(g.sibling.label, where);
   assert.equal(g.clientDocs.href, `/docs/${client}`, where);
@@ -156,7 +175,7 @@ test('every page: H1 matches the title, steps, an FAQ, links to parent and sibli
 
 test('what each assistant cannot do is said in the answer', async () => {
   for (const provider of TOP) {
-    for (const locale of CLIENT_GUIDE_LOCALES) {
+    for (const locale of ['en', 'de']) {
       const muse = await getClientGuide(locale, provider, 'muse');
       assert.match(muse.answer, /Meta AI/, `${locale} ${provider} muse`);
       assert.match(muse.answer, /WhatsApp|Gmail/, `${locale} ${provider} muse`);
@@ -170,10 +189,12 @@ test('Gemini guides: the link that fills in the URL, a phone browser, never "US 
   for (const locale of CLIENT_GUIDE_LOCALES) {
     const gemini = copy(locale).clients.gemini;
     assert.equal(gemini.steps[0].p.split('https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp').length, 2, locale);
-    assert.match(gemini.steps[0].p, /phone/i, locale);
+    assert.match(gemini.steps[0].p, /phone|móvil|téléphone|celular|手机/i, locale);
     assert.match(gemini.steps[0].p, /\+ Custom/, `${locale}: the manual path stays next to the link`);
-    // Google's help page names the US and English; the option shows elsewhere too.
-    assert.match(gemini.note, /many accounts elsewhere|vielen Konten in anderen Ländern/, locale);
+    assert.match(gemini.steps[0].p, /Settings.*Connected Apps.*Custom apps/, locale);
+    assert.match(gemini.note, /18/, locale);
+    assert.match(gemini.note, /US|USA|Estados Unidos|États-Unis|美国/, locale);
+    assert.match(gemini.note, /History|Verlauf|historial|historique|histórico|历史记录/, locale);
     for (const [path, value] of leaves(copy(locale))) {
       if (typeof value !== 'string' || !/gemini/i.test(path)) continue;
       const where = `${locale} ${path}`;
@@ -197,10 +218,9 @@ test('the provider page links its guides where they exist, nothing elsewhere', a
   ]);
   const strato = await clientGuideLinksFor('strato', 'de');
   assert.deepEqual(strato.links.map((l) => l.href), ['/connect/strato/claude', '/connect/strato/chatgpt']);
-  assert.equal(await clientGuideLinksFor('icloud', 'fr'), null);
+  assert.equal(await clientGuideLinksFor('icloud', 'zh'), null);
   assert.equal(await clientGuideLinksFor('gmail', 'en'), null);
-  // /connect/outlook is in a search test: it must not gain a link.
-  assert.equal(await clientGuideLinksFor('outlook', 'en'), null);
+  assert.deepEqual((await clientGuideLinksFor('outlook', 'en')).links.map((l) => l.href), ['/connect/outlook/gemini']);
 });
 
 /**

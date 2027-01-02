@@ -19,6 +19,7 @@
  */
 
 import Link from 'next/link';
+import { displayLandingPath } from '@/lib/acquisition-context.mjs';
 import type {
   UserDirectoryRow,
   UserActivityRow,
@@ -196,7 +197,7 @@ export function Acquisition({ row }: { row: UserDirectoryRow }) {
         ['utm_source', row.acquisition_utm_source],
         ['utm_medium', row.acquisition_utm_medium],
         ['utm_campaign', row.acquisition_utm_campaign],
-        ['Landing page', row.acquisition_landing_path],
+        ['Landing page', displayLandingPath(row.acquisition_landing_path)],
         ['Referrer', row.acquisition_referrer],
         ['Locale', row.acquisition_locale],
         ['Client', row.onboarding_client],

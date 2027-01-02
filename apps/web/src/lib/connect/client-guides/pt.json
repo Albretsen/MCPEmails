@@ -1,0 +1,205 @@
+{
+  "ui": {
+    "faqTitle": "Perguntas frequentes",
+    "parentLink": "Configurações e ajuda para {short}",
+    "relatedTitle": "Guias relacionados",
+    "providerPageIntro": "Guias por assistente",
+    "ctaPrimary": "Conectar grátis",
+    "ctaNote": "Uma caixa de entrada grátis para sempre. Sem cartão.",
+    "breadcrumb": "Conectar"
+  },
+  "clients": {
+    "gemini": {
+      "eyebrow": "{short} + Gemini",
+      "stepsTitle": "Como conectar {provider} ao Gemini",
+      "steps": [
+        {
+          "h": "Adicione o MCPEmails ao Gemini",
+          "p": "Abra <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code> no navegador do computador ou celular. Se a janela não abrir, acesse <b>Settings</b> → <b>Connected Apps</b> → <b>Custom apps</b> ou <b>Customize</b> → <b>Connectors</b> → <b>+ Custom</b> e cole <code>https://mcpemails.com/api/mcp</code>. Em algumas contas, Connected Apps fica em Personal Intelligence."
+        },
+        {
+          "h": "Escolha as permissões",
+          "p": "Clique em <b>Next</b>, leia o aviso e clique em <b>Connect</b>. Entre no MCPEmails, escolha a caixa de entrada e autorize apenas as ações necessárias. Confirme no Gemini."
+        },
+        {
+          "h": "Confira a caixa de entrada",
+          "p": "Digite <b>@</b>, escolha MCPEmails e peça “Mostre os assuntos das três mensagens mais recentes da minha caixa de entrada {short} sem marcá-las como lidas.”"
+        }
+      ],
+      "note": "O Google informa que os apps personalizados estão disponíveis nos Estados Unidos, em inglês, para pessoas a partir de 18 anos com uma conta pessoal do Google e o histórico ativado. Confira se a opção aparece na versão web. Depois de conectar, você também pode usar o app no celular.",
+      "docsLink": "Guia completo do Gemini"
+    }
+  },
+  "providers": {
+    "outlook": {
+      "name": "o Outlook",
+      "short": "Outlook",
+      "prep": [
+        {
+          "h": "Escolha Outlook",
+          "p": "No painel do MCPEmails, abra <b>Conectar caixa de entrada</b>, selecione Outlook e clique em <b>Conectar com a Microsoft</b>."
+        },
+        {
+          "h": "Autorize o acesso",
+          "p": "Para Hotmail ou Outlook.com, entre na sua conta pessoal da Microsoft. Para o Microsoft 365, use a conta da organização. Confira o endereço e as permissões antes de aprovar."
+        }
+      ]
+    },
+    "yahoo": {
+      "name": "o Yahoo Mail",
+      "short": "Yahoo Mail",
+      "prep": [
+        {
+          "h": "Gere uma senha de app",
+          "p": "Na seção Segurança da conta do Yahoo, abra <b>Conexões externas</b> e gere uma senha de app para o MCPEmails."
+        },
+        {
+          "h": "Adicione o endereço do Yahoo",
+          "p": "Escolha <b>Yahoo Mail</b> no MCPEmails. Informe o endereço completo e a senha de app. Nunca cole a senha no chat."
+        }
+      ]
+    },
+    "icloud": {
+      "name": "o iCloud Mail",
+      "short": "iCloud Mail",
+      "prep": [
+        {
+          "h": "Crie uma senha específica de app",
+          "p": "Em account.apple.com, acesse <b>Início de sessão e segurança</b> e abra <b>Senhas específicas de apps</b>. Ative antes a autenticação de dois fatores."
+        },
+        {
+          "h": "Conecte sua caixa",
+          "p": "Escolha <b>iCloud Mail</b> no MCPEmails e informe o endereço completo e a senha de app. Não compartilhe a senha no chat."
+        }
+      ]
+    },
+    "imap": {
+      "name": "uma caixa IMAP",
+      "short": "IMAP",
+      "prep": [
+        {
+          "h": "Confira os dados dos servidores",
+          "p": "Consulte as instruções do provedor para apps de e-mail. Anote os servidores, as portas e a criptografia para IMAP e SMTP. Ative o IMAP se necessário."
+        },
+        {
+          "h": "Adicione sua caixa",
+          "p": "Selecione <b>IMAP / SMTP</b> no MCPEmails e preencha as configurações e os dados de acesso. Nas opções avançadas, você pode configurar apenas o recebimento."
+        }
+      ]
+    }
+  },
+  "pages": {
+    "outlook": {
+      "gemini": {
+        "meta": {
+          "title": "Conectar o Outlook ao Gemini com Hotmail ou Microsoft 365",
+          "description": "Leia e responda a mensagens do Outlook.com, Hotmail ou Microsoft 365 no Gemini. Entre com a Microsoft e escolha qual caixa compartilhar."
+        },
+        "h1": "Conectar o Outlook ao Gemini com Hotmail ou Microsoft 365",
+        "answer": "Entre com a Microsoft no MCPEmails e adicione o MCPEmails ao Gemini como conector personalizado. Assim você pesquisa mensagens do Outlook sem encaminhá-las para o Gmail.",
+        "faq": [
+          {
+            "q": "Preciso de uma senha de app?",
+            "a": "Não. Você entra na página da Microsoft e aprova o acesso solicitado."
+          },
+          {
+            "q": "Por que a Microsoft pede a aprovação do administrador?",
+            "a": "A organização pode restringir o uso de apps externos. Consulte a equipe de TI antes de compartilhar mensagens de trabalho."
+          },
+          {
+            "q": "Posso conectar duas contas?",
+            "a": "Sim, com um plano que aceite várias caixas. Conecte cada endereço separadamente e indique no chat qual deles deseja usar."
+          }
+        ],
+        "related": {
+          "href": "/connect/imap/gemini",
+          "label": "Conectar uma caixa de e-mail IMAP ao Gemini"
+        }
+      }
+    },
+    "yahoo": {
+      "gemini": {
+        "meta": {
+          "title": "Conectar o Yahoo Mail ao Gemini",
+          "description": "Gere uma senha de app do Yahoo Mail, conecte a caixa de entrada ao MCPEmails e teste a busca de mensagens pelo Gemini."
+        },
+        "h1": "Conectar o Yahoo Mail ao Gemini",
+        "answer": "Conecte o Yahoo Mail ao MCPEmails com uma senha de app. Adicione o MCPEmails ao Gemini como conector personalizado e escolha quais ações deseja permitir.",
+        "faq": [
+          {
+            "q": "Posso usar minha senha normal?",
+            "a": "Para esta conexão, use a senha de app gerada pelo Yahoo. Se você a perdeu, crie outra."
+          },
+          {
+            "q": "E se não aparecer a opção de gerar a senha?",
+            "a": "Abra a página de segurança da conta pelo navegador. Se o Yahoo bloquear a criação da senha, não será possível concluir a conexão dessa forma."
+          },
+          {
+            "q": "Como desligo o acesso?",
+            "a": "Remova a caixa no MCPEmails e revogue a senha de app no Yahoo."
+          }
+        ],
+        "related": {
+          "href": "/connect/imap/gemini",
+          "label": "Conectar uma caixa de e-mail IMAP ao Gemini"
+        }
+      }
+    },
+    "icloud": {
+      "gemini": {
+        "meta": {
+          "title": "Conectar o iCloud Mail ao Gemini",
+          "description": "Pesquise e resuma mensagens do iCloud Mail no Gemini. Gere uma senha específica de app na sua conta Apple e escolha as permissões."
+        },
+        "h1": "Conectar o iCloud Mail ao Gemini",
+        "answer": "Crie uma senha de app na Apple e conecte o iCloud Mail ao MCPEmails. Em seguida, adicione o MCPEmails como conector personalizado no Gemini.",
+        "faq": [
+          {
+            "q": "Qual senha devo usar?",
+            "a": "Use a senha de app gerada para o MCPEmails. Você pode revogá-la separadamente na conta Apple."
+          },
+          {
+            "q": "Por que a conexão parou quando mudei a senha da Apple?",
+            "a": "A Apple revoga as senhas de app quando você altera a senha principal. Gere uma nova senha de app e atualize a conexão no MCPEmails."
+          },
+          {
+            "q": "Posso permitir só a leitura?",
+            "a": "Sim. Escolha acesso somente para leitura para pesquisar e resumir mensagens sem autorizar o envio."
+          }
+        ],
+        "related": {
+          "href": "/connect/imap/gemini",
+          "label": "Conectar uma caixa de e-mail IMAP ao Gemini"
+        }
+      }
+    },
+    "imap": {
+      "gemini": {
+        "meta": {
+          "title": "Conectar uma caixa de e-mail IMAP ao Gemini",
+          "description": "Consulte e-mails do seu domínio no Gemini. Configure o IMAP para ler as mensagens e adicione o SMTP para enviar respostas."
+        },
+        "h1": "Conectar uma caixa de e-mail IMAP ao Gemini",
+        "answer": "Conecte sua caixa IMAP ao MCPEmails e adicione o MCPEmails como conector personalizado no Gemini. Para enviar mensagens, configure também o SMTP e autorize o envio.",
+        "faq": [
+          {
+            "q": "Qual servidor IMAP devo usar?",
+            "a": "Consulte as configurações para apps de e-mail do seu provedor. O nome do servidor pode ser diferente do seu domínio."
+          },
+          {
+            "q": "Por que minha senha foi recusada?",
+            "a": "Confira se o provedor exige uma senha de app ou outro nome de usuário e se permite acesso externo por IMAP."
+          },
+          {
+            "q": "E se eu usar o Microsoft 365?",
+            "a": "Se a caixa estiver no Microsoft 365, escolha Outlook e entre com a Microsoft."
+          }
+        ],
+        "related": {
+          "href": "/connect/outlook/gemini",
+          "label": "Conectar o Outlook ao Gemini com Hotmail ou Microsoft 365"
+        }
+      }
+    }
+  }
+}

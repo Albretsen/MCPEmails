@@ -165,3 +165,20 @@ test('IMAP settings and pricing anchors resolve in each published guide language
     assert.ok(document.querySelector('#imap-settings a[href="/tools/email-settings-lookup"]'));
   }
 });
+
+
+test('Gemini guides carry the mailbox, assistant and reading language into signup in both layouts', async () => {
+  const { default: ClientGuide } = await import('./ConnectClientGuideView.jsx');
+  const { getClientGuide } = await import('../../src/lib/connect/client-guides.mjs');
+  for (const locale of ['en', 'de']) {
+    const guide = await getClientGuide(locale, 'yahoo', 'gemini');
+    for (const air of [false, true]) {
+      const page = ClientGuide({ air, locale, providerSlug: 'yahoo', guide });
+      const kept = Children.toArray(page.props.children).filter((c) => c?.type !== Nav && c?.type !== Footer);
+      const html = renderToStaticMarkup(cloneElement(page, {}, ...kept));
+      const doc = new JSDOM(html).window.document;
+      const signup = doc.querySelector('a[href^="/signup?provider=yahoo"]');
+      assert.equal(signup?.getAttribute('href'), '/signup?provider=yahoo&client=gemini' + (locale === 'de' ? '&lang=de' : ''));
+    }
+  }
+});

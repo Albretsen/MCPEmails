@@ -38,13 +38,13 @@ const post = {
   slug: 'add-custom-mcp-server-to-gemini-app',
   title: 'How to Add a Custom MCP Server to the Gemini App',
   description:
-    "Add a remote MCP server to the Gemini app: a link that fills in the server URL, the manual path, Google's requirements and what each error message means.",
+    "Add an MCP server to Gemini on the web, then use it on mobile. Find both setup menus, the server URL field and fixes for sign-in and connection errors.",
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'The Gemini app with the Connect to an MCP server dialog and a server URL filled in',
   authorId: 'asgeir',
   publishedAt: '2026-12-26T09:00:00.000Z',
-  updatedAt: '2026-12-28T09:00:00.000Z',
+  updatedAt: '2027-01-02T09:00:00.000Z',
   tags: ['Gemini', 'MCP', 'Tutorial', 'OAuth'],
   featured: false,
   content: `**Open gemini.google.com, click Customize, then Connectors, then + Custom, and paste the server's URL.** Click Next, accept Google's notice, click Connect and finish the server's sign-in. A link of the form \`gemini.google.com/customize/connectors?mcp_url=\` followed by the encoded URL opens the same dialog with the URL already filled in, on a computer or in a phone's browser.
@@ -84,7 +84,7 @@ Signed in to Google, the link opens the dialog **Connect to an MCP server** with
 6. Sign in to the server and approve the access it asks for.
 7. Back in Gemini, on **Save your custom app**, click **Connect**.
 
-Google's [custom apps help page](https://support.google.com/gemini/answer/17209137) still describes an older path to the same form: **Settings**, **Connected Apps**, **Custom apps**, **Add a custom app**. If your Gemini has no Customize entry, look there.
+If your sidebar shows **Settings**, follow [Google's custom app instructions](https://support.google.com/gemini/answer/17209137). Open **Connected Apps**, under **Personal Intelligence** if needed. Under **Custom apps**, paste the server URL in the field or click **Add a custom app**. Continue from step 4 above.
 
 ## Who can add a custom MCP server
 
@@ -95,7 +95,7 @@ Google's help page lists these requirements:
 - **History turned on** (Keep Activity).
 - The page names **the US** and **English**.
 
-The option also shows for many accounts in other countries. If **+ Custom** is missing on yours, it has not reached your account yet. Google's page names no paid plan.
+The option also shows for many accounts in other countries. If **+ Custom** is missing, [check the other menu, device and account settings](/blog/gemini-custom-apps-missing). Google's page names no paid plan.
 
 ## On a phone
 
@@ -126,12 +126,12 @@ The Gemini app does not let a work or school account add a custom app. Google's 
 
 Gemini can read connected Gmail. [Gemini on Mac also connects to Apple Mail](https://gemini.google/release-notes/) for eligible accounts, though Google does not list the mail providers it covers. To connect Outlook, Microsoft 365, Yahoo, iCloud or an IMAP mailbox directly, add MCPEmails as a custom MCP server.
 
-1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
+1. [Create a free MCPEmails account](/signup?client=gemini) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
 2. Open the MCPEmails link above, or add \`https://mcpemails.com/api/mcp\` by hand.
 3. On the MCPEmails sign-in page, choose **Read-only**, **Standard** (adds drafts and sending) or **Full access**, for all inboxes or specific ones.
 4. In a chat, type **@**, pick MCPEmails and ask what needs a reply today.
 
-There are guides per mailbox for [Outlook](/connect/outlook/gemini), [Yahoo Mail](/connect/yahoo/gemini), [iCloud Mail](/connect/icloud/gemini) and [any IMAP mailbox](/connect/imap/gemini), and the [Gemini setup page](/docs/gemini) covers each screen. For what Gemini reads in Gmail without any of this, see [Can Gemini read my email?](/blog/can-gemini-read-my-email)
+There are guides per mailbox for [Outlook](/connect/outlook/gemini), [Yahoo Mail](/connect/yahoo/gemini), [iCloud Mail](/connect/icloud/gemini) and [any IMAP mailbox](/connect/imap/gemini), and the [Gemini setup page](/docs/gemini) covers each screen. If you need [multiple inboxes in one chat](/blog/connect-multiple-email-accounts-to-gemini), select them during authorization. For what Gemini reads in Gmail without any of this, see [Can Gemini read my email?](/blog/can-gemini-read-my-email)
 
 ## FAQ
 
@@ -148,14 +148,14 @@ Not for a server that supports Dynamic Client Registration: Gemini registers its
 Not inside the app. Add it at gemini.google.com in the phone's browser. After that it is available in the app.
 
 **Why is + Custom missing?**
-Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. If it is missing on yours, it has not reached your account yet, or you are signed in with a work or school account.
+Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. [Check both menus and your account settings](/blog/gemini-custom-apps-missing) if the option is missing.
 
 **Is this the same as Gemini CLI?**
 No. Gemini CLI and Antigravity have their own MCP settings. See the [Gemini CLI setup page](/docs/gemini-cli) and the [Antigravity setup page](/docs/antigravity).
 
 ## Next step
 
-To try it with a real server, [start free](/signup) with MCPEmails, connect a mailbox and open the link in this guide.`,
+To try it with a real server, [start free](/signup?client=gemini) with MCPEmails, connect a mailbox and open the link in this guide.`,
 };
 
 export default post;

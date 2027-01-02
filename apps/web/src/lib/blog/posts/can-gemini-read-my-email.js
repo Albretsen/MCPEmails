@@ -67,20 +67,22 @@ const post = {
     'apple-mail-on-mac': 'what-gemini-does-not-reach',
     'what-gemini-can-read-in-gmail': 'gmail-what-gemini-does-on-its-own',
   },
-  title: 'Can Gemini Read My Email? What It Sees, How to Turn It Off',
+  title: 'Can Gemini Read My Emails? Check and Turn Off Access',
   description:
-    'Learn what Gemini can read in Gmail and Apple Mail on Mac, how to turn off Gmail access and how to connect Outlook, Yahoo, iCloud or IMAP mail.',
+    'Gemini can search connected Gmail. Check what it can see, which settings stop access and how to review Apple Mail, Outlook and other inboxes separately.',
   cover: '/blog/cover-agent-inbox.svg',
   coverAlt:
     'Gemini reading email from Gmail, Outlook, Yahoo, iCloud and IMAP mailboxes through a custom app',
   authorId: 'asgeir',
   publishedAt: '2026-12-07T09:00:00.000Z',
-  updatedAt: '2026-12-28T09:00:00.000Z',
+  updatedAt: '2027-01-02T09:00:00.000Z',
   tags: ['Gemini', 'Gmail', 'Outlook', 'MCP'],
   featured: false,
   content: `**Yes. Gemini can search your connected Gmail, summarize a thread and tell you which questions still need a reply.** On a Mac, eligible accounts can also connect Gemini to Apple Mail. Which messages it can see depends on the connections you enable.
 
 To stop access through Google Workspace, [disconnect it in Gemini](#how-to-turn-off-geminis-access-to-gmail). If you also connected Apple Mail or a custom app, check those connections separately.
+
+**Connecting a different inbox?** Choose [Outlook or Microsoft 365](/connect/outlook/gemini), [Yahoo Mail](/connect/yahoo/gemini), [iCloud Mail](/connect/icloud/gemini) or [another IMAP inbox](/connect/imap/gemini). For several accounts, [compare the available connections](/blog/gemini-email-connectors-compared).
 
 **Jump to:** [Gmail](#what-gemini-can-read-in-gmail) · [Turn it off](#how-to-turn-off-geminis-access-to-gmail) · [Apple Mail on Mac](#apple-mail-on-mac) · [Other mailboxes](#add-any-mailbox-as-a-custom-app) · [Other Google tools](#gemini-cli-and-google-antigravity) · [Sending](#can-gemini-send-emails) · [FAQ](#faq)
 
@@ -140,27 +142,27 @@ Google's [custom apps help page](https://support.google.com/gemini/answer/172091
 
 - **18 or over**, signed in with a **personal Google Account**.
 - **History turned on** (Keep Activity). With it off, the add dialog does not open.
-- The page names **the US** and **English**. The option also shows for many accounts elsewhere. If **+ Custom** is missing on yours, it has not reached your account yet.
+- The page names **the US** and **English**. The option also shows for many accounts elsewhere. If **+ Custom** is missing, [check your account and the alternative menu](/blog/gemini-custom-apps-missing).
 
 The page names no paid plan. A work or school account cannot add a custom app in the Gemini app: on Gemini Team and Gemini Enterprise, an [administrator adds MCP servers](https://docs.cloud.google.com/gemini-enterprise/client/team/admin/custom-mcp-server) for the organization.
 
 ### Steps
 
-1. [Create a free MCPEmails account](/signup) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
+1. [Create a free MCPEmails account](/signup?client=gemini) and connect a mailbox under **Inboxes**, then **Connect Inbox**.
 2. Open this link in a browser, on a computer or a phone: [gemini.google.com/customize/connectors?mcp_url=...](https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp). Gemini's **Connect to an MCP server** dialog opens with the URL filled in.
-3. If no dialog opens, do it by hand: at gemini.google.com, click **Customize**, open **Connectors**, click **+ Custom** and enter \`https://mcpemails.com/api/mcp\` as the MCP Server URL. Google's help page gives the older path **Settings**, **Connected Apps**, **Custom apps**, **Add a custom app**.
+3. If no dialog opens, do it by hand: at gemini.google.com, click **Customize**, open **Connectors**, click **+ Custom** and enter \`https://mcpemails.com/api/mcp\` as the MCP Server URL. Google also documents **Settings → Connected Apps → Custom apps**. If necessary, open **Personal Intelligence** under Settings first. Paste the URL in the field or choose **Add a custom app**.
 4. Leave **Additional settings** closed: MCPEmails supports Dynamic Client Registration, so there is no client ID or secret to enter. Click **Next**, accept Google's notice and click **Connect**.
 5. Sign in to MCPEmails and choose how much access Gemini gets: **Read-only**, **Standard** (adds sending and drafts) or **Full access** (adds scheduling, folders and deleting). Back in Gemini, click **Connect** once more to save.
 6. In a chat, type **@** and pick MCPEmails to make sure Gemini uses it for that prompt.
 
 A custom app is added in a browser, not inside the Gemini mobile app. A phone's browser works: Google's help for Android and iPhone gives that route. Once added, it is available in the Gemini app too.
 
-Google does not document the link in step 2, so the manual path in step 3 is the fallback. [How to add a custom MCP server to the Gemini app](/blog/add-custom-mcp-server-to-gemini-app) explains the link and Gemini's error messages, and the [Gemini setup page](/docs/gemini) covers each screen. For Outlook there is a short guide: [Connect Outlook to Gemini](/connect/outlook/gemini).
+Google does not document the link in step 2, so the manual path in step 3 is the fallback. [How to add a custom MCP server to the Gemini app](/blog/add-custom-mcp-server-to-gemini-app) explains the link and Gemini's error messages, and the [Gemini setup page](/docs/gemini) covers each screen.
 
 ### What you get
 
 - **Any provider.** [Outlook.com](/connect/outlook) and [work Microsoft 365](/connect/office365) with Sign in with Microsoft, [Yahoo Mail](/connect/yahoo), [iCloud Mail](/connect/icloud), [Gmail](/connect/gmail) with a Google app password, [Fastmail](/connect/fastmail), [Zoho Mail](/connect/zoho), and any mailbox that speaks [IMAP and SMTP](/connect/imap). The [full provider list](/connect) has a page for each host.
-- **Several mailboxes in one chat.** Gemini calls \`inbox_list\` and sees every connected address by name, so "search sales@ and my Outlook" works in one conversation.
+- **Several mailboxes in one chat.** Gemini calls \`inbox_list\` and sees the addresses you shared by name, so "search sales@ and my Outlook" works in one conversation.
 - **Send from the right address.** Each mailbox sends through its own provider, with its own sender name and signature.
 - **Schedule and organize.** Gemini can schedule a send for later, and move, flag, archive or delete mail once you give it Full access.
 - **The same mailboxes in other apps.** One setup also works in Claude, ChatGPT and other MCP clients.
@@ -176,7 +178,7 @@ Google's developer tools run Gemini models too, and both take the same MCPEmails
 
 ## Can Gemini send emails?
 
-Yes. Check which account Gemini is using and what permissions you gave it.
+Yes. Check which account Gemini is using and what permissions you gave it. See [how to draft, reply and verify a send](/blog/can-gemini-send-emails).
 
 ### Gemini's own Gmail features
 
@@ -190,7 +192,7 @@ Google says Gemini asks for manual confirmation before a custom app takes a writ
 
 ### How MCPEmails sends
 
-Through MCPEmails, Gemini sends from any connected mailbox. You decide how much of that it may do, in four places.
+Through MCPEmails, Gemini can send from a mailbox configured for sending with the required permissions. You decide how much of that it may do, in four places.
 
 - **The access you grant.** When you connect MCPEmails, you choose **Read-only** (Gemini cannot send or draft), **Standard** (adds drafts and sending) or **Full access** (adds scheduling, folders and deleting). You can also limit the connection to some of your mailboxes.
 - **Drafts first.** When you ask Gemini to write an email, MCPEmails tells it to save the email as a draft in your mailbox rather than send it. The draft is in your mail app's Drafts folder for you to check.
@@ -220,20 +222,20 @@ Google does not specify whether the Apple Mail connection covers Yahoo or iCloud
 Yes. Gemini agent can send through Gmail with your permission. You can allow a single send or grant ongoing permission. Through MCPEmails, you can limit sending by mailbox and require a person to approve each send.
 
 **Why don't I see + Custom in Gemini?**
-Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. If it is missing on yours, it has not reached your account yet, or you are signed in with a work or school account.
+Google's help page lists custom apps for people 18 or over on a personal Google Account with History on, and names the US and English. The option also shows for many accounts elsewhere. [Check both menus and your account settings](/blog/gemini-custom-apps-missing) if the option is missing.
 
 **Can I set this up on my phone?**
 Yes, at gemini.google.com in the phone's browser. Custom apps cannot be added inside the Gemini mobile app, and once added they work there.
 
 **Can Gemini read several email accounts at once?**
-Yes, through MCPEmails. Every mailbox you connect appears in Gemini through the one custom app, and Gemini names the mailbox on each call.
+Yes. You can [share several mailboxes with Gemini](/blog/connect-multiple-email-accounts-to-gemini) through one custom app and choose which inboxes it can access.
 
 **Does MCPEmails store my emails?**
 No. Message content is fetched live from your provider on each request and dropped once the answer is sent. See [security](/security) for what is kept.
 
 ## Next step
 
-For one Gmail inbox, start with Google Workspace in Gemini. On a Mac, try the Apple Mail connection if it is available to you. To use the same inboxes in Gemini, Claude and ChatGPT, [connect a mailbox for free](/signup) and add MCPEmails to each app.`,
+For one Gmail inbox, start with Google Workspace in Gemini. On a Mac, try the Apple Mail connection if it is available to you. To use the same inboxes in Gemini, Claude and ChatGPT, [connect a mailbox for free](/signup?client=gemini) and add MCPEmails to each app.`,
 };
 
 export default post;

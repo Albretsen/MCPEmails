@@ -15,7 +15,7 @@ import { CopyValues } from './DocsInstallCta';
  * Copy and data: src/lib/connect/client-guides.mjs.
  */
 export default function ConnectClientGuideView({ air = false, locale, providerSlug, guide, locales }) {
-  const signup = withReadingLang(`/signup?provider=${providerSlug}`, locale);
+  const signup = withReadingLang(`/signup?provider=${providerSlug}${guide.client === 'gemini' ? '&client=gemini' : ''}`, locale);
   const imap = providerSlug === 'imap' && Object.hasOwn(imapGuide, locale);
   const intro = (
     <>

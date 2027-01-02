@@ -239,6 +239,11 @@ const STATIC_LANDING_PATHS = Object.freeze([
   '/connect', '/about', '/changelog', '/best-email-mcp-servers', '/email-mcp-servers-compared',
 ]);
 
+/** Reverse the one-slug Gemini reporting key for display and search. */
+export function displayLandingPath(path) {
+  return path?.replace(/^(\/connect\/[a-z0-9][a-z0-9-]{0,39})-gemini$/, '$1/gemini') ?? null;
+}
+
 /** Keep only public route shape; never persist query strings, fragments, or auth paths. */
 export function safeLandingPath(pathname) {
   const { path } = localeAndPath(pathname);
@@ -247,7 +252,12 @@ export function safeLandingPath(pathname) {
   if (/^\/(calendar|contacts)\/?$/.test(path)) return '/connect' + path.replace(/\/$/, '');
   if (/^\/blog\/[a-z0-9-]+\/?$/.test(path)) return path.replace(/\/$/, '');
   if (/^\/connect\/[a-z0-9-]+\/?$/.test(path)) return path.replace(/\/$/, '');
-  // Per-assistant guides (/connect/yahoo/claude) count toward their provider
+  // The signup trigger and CHECK accept a single slug after /connect/.
+  // Reserve "-gemini" to distinguish these landings from the parent provider.
+  // The single-slug case above also accepts the key on the next sanitize pass.
+  const gemini = path.match(/^(\/connect\/[a-z0-9][a-z0-9-]{0,39})\/gemini\/?$/);
+  if (gemini) return gemini[1] + '-gemini';
+  // Other per-assistant guides (/connect/yahoo/claude) count toward their provider
   // page: the stored shape stays /connect/<slug>, which the database CHECK
   // constraint already accepts.
   const guide = path.match(/^(\/connect\/[a-z0-9-]+)\/(?:claude|chatgpt|calendar|contacts)\/?$/);

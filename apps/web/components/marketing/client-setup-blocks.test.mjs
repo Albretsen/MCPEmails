@@ -140,3 +140,20 @@ test('Chinese headings wrap between words, never inside one', async () => {
   const css = readFileSync(new URL('../../styles/marketing.css', import.meta.url), 'utf8');
   assert.match(css, /\.whole-words \{ word-break: keep-all; overflow-wrap: anywhere; \}/);
 });
+
+test('Gemini setup links every published mailbox in the selected language in both layouts', async () => {
+  for (const locale of getClient('gemini').locales) {
+    const paths = clientGuideParams()
+      .filter((g) => g.client === 'gemini' && g.locale === locale)
+      .map((g) => `/connect/${g.provider}/gemini`).sort();
+    for (const air of [false, true]) {
+      const doc = await page('gemini', locale, { air });
+      const links = [...doc.querySelectorAll('#mailboxes a')];
+      assert.deepEqual(links.map((a) => a.getAttribute('href')).sort(), paths, locale);
+      assert.ok(links.every((a) => a.textContent.trim()), locale);
+      assert.equal(doc.querySelectorAll('#gemini-email-guides a').length, locale === 'en' ? 6 : 0);
+      assert.match(doc.querySelector('#how').textContent, /Personal Intelligence/);
+      assert.match(doc.querySelector('#how').textContent, /\+ Custom/);
+    }
+  }
+});

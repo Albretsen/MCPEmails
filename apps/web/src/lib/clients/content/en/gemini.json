@@ -17,11 +17,12 @@
     "eyebrow": "Gemini app + email",
     "titleLine1": "Connect your email to the Gemini app",
     "titleLine2": "with a custom MCP connector",
-    "lead": "Gemini can read connected Gmail. On Mac, eligible accounts can also connect Apple Mail. To connect Outlook, Microsoft 365, Yahoo, iCloud or IMAP directly, add MCPEmails as a custom MCP connector at gemini.google.com. Google's help page lists custom connectors for personal Google Accounts, 18 or over, with History on, and names the US and English. The option also shows for many accounts elsewhere.",
+    "lead": "Gemini can search connected Gmail and, on eligible Macs, Apple Mail. For direct access to Outlook, Microsoft 365, Yahoo, iCloud or an IMAP mailbox, connect your inbox to MCPEmails and add it to Gemini in a browser. Google lists custom apps for personal Google Accounts in the US, in English, with History on and a minimum age of 18.",
     "meta0": "1 inbox free, forever",
     "meta1": "OAuth, no API key needed",
     "meta2": "Email fetched live, never stored",
-    "answer": "To connect email to the Gemini app, open the prefilled link on this page in a browser, on a computer or a phone: Google's Connect to an MCP server dialog opens with https://mcpemails.com/api/mcp already filled in. Click Next, accept Google's notice, then sign in to MCPEmails and choose what Gemini may do. If no dialog opens, go to gemini.google.com, click Customize, open the Connectors tab, click + Custom and paste the URL yourself. It works with Outlook, Microsoft 365, iCloud, Yahoo, Gmail and any IMAP mailbox, with no API key and no Google Cloud project."
+    "answer": "Use Add to Gemini to open the setup form with the server address filled in. If the form doesn’t open, go to Connected Apps in Gemini settings or look for Connectors under Customize. Paste https://mcpemails.com/api/mcp, review Google’s notice and sign in to MCPEmails. You can give Gemini read-only access to a single inbox without an API key or a Google Cloud project.",
+    "providersTitle": "Choose your email provider"
   },
   "method": {
     "title": "How Gemini connects to a custom MCP server: OAuth, no API key",
@@ -43,7 +44,7 @@
     },
     {
       "h": "Or add the MCP server URL by hand",
-      "p": "At gemini.google.com, click <b>Customize</b> in the sidebar, open the <b>Connectors</b> tab and click <b>+ Custom</b>. Older layout: <b>Settings</b>, <b>Connected Apps</b>, then <b>Add a custom app</b> under Custom apps. In the <b>MCP Server URL</b> field, enter <code>https://mcpemails.com/api/mcp</code>. Leave Additional settings closed."
+      "p": "On gemini.google.com, open <b>Settings</b>, then <b>Connected Apps</b>. You may need to open <b>Personal Intelligence</b> first. Under <b>Custom apps</b>, use the link field or choose <b>Add a custom app</b>. If the sidebar shows <b>Customize</b>, open <b>Connectors</b> and choose <b>+ Custom</b> instead. Enter <code>https://mcpemails.com/api/mcp</code> as the <b>MCP Server URL</b>. Leave Additional settings closed."
     },
     {
       "h": "Accept Google's notice and sign in",
@@ -56,8 +57,8 @@
   ],
   "gotchas": [
     {
-      "h": "Google's help page names the US, and the option shows elsewhere too",
-      "p": "Google's help page lists these requirements: 18 or over, a personal Google Account (not work or school) and History on. It names the US and English. The option also shows for many accounts elsewhere. If <b>+ Custom</b> is missing on yours, it has not reached your account yet. With History off, custom apps are unavailable and the dialog does not open."
+      "h": "Check whether your Google Account can add custom apps",
+      "p": "Google lists personal accounts in the US, age 18 or older, using English with History on. The option has appeared on some accounts elsewhere, but availability varies. Check both menu paths in your browser before signing up. A Microsoft 365 work mailbox can connect through an eligible personal Google Account if your organization allows it."
     },
     {
       "h": "\"Session token is expired\" means the sign-in took too long",
@@ -84,7 +85,7 @@
     },
     {
       "q": "How do I add a custom MCP server to Gemini?",
-      "a": "On gemini.google.com, click Customize, open the Connectors tab and click + Custom. Enter the MCP Server URL, click Next, tick the box to accept Google's notice and click Connect, then finish the sign-in the server asks for. On the older layout the same form is under Settings, Connected Apps, Custom apps, Add a custom app. A phone's browser works as well as a computer."
+      "a": "Open Settings in the Gemini web app and look for Connected Apps, sometimes under Personal Intelligence. Use the field under Custom apps or click Add a custom app. In the Customize layout, choose Connectors and + Custom. Paste the MCP server URL, select Next and follow the prompts to authorize the connection."
     },
     {
       "q": "Does the Gemini app support MCP?",
@@ -92,7 +93,7 @@
     },
     {
       "q": "Why don't I see + Custom in Gemini?",
-      "a": "A custom connector is added at gemini.google.com in a browser, on a computer or a phone, not inside the Gemini mobile app. Google's help page lists the feature for personal Google Accounts, 18 or over, and names the US and English. The option also shows for many accounts elsewhere, so if + Custom is missing on yours, it has not reached your account yet. It is also unavailable while History is off. Work and school accounts cannot add one there: Gemini Team and Gemini Enterprise have their own admin setting for custom MCP servers, which this guide does not cover. Look under Customize, Connectors, or under Settings, Connected Apps on the older layout."
+      "a": "Use gemini.google.com in a browser and check both Customize → Connectors and Settings → Connected Apps. Google lists personal US accounts, age 18 or over, with History on and the language set to English. A work or school Google Account cannot add a custom app this way. Gemini Team and Gemini Enterprise have separate administrator settings."
     },
     {
       "q": "Which email accounts can Gemini use this way?",

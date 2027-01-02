@@ -1,0 +1,121 @@
+{
+  "ui": {
+    "faqTitle": "常见问题",
+    "parentLink": "{short} 设置和故障排查",
+    "relatedTitle": "相关指南",
+    "providerPageIntro": "按助手查看设置指南",
+    "ctaPrimary": "免费连接",
+    "ctaNote": "可永久免费连接一个邮箱，无需银行卡。",
+    "breadcrumb": "连接"
+  },
+  "clients": {
+    "gemini": {
+      "eyebrow": "{short} + Gemini",
+      "stepsTitle": "如何将{provider}接入 Gemini",
+      "steps": [
+        {
+          "h": "在 Gemini 网页版添加 MCPEmails",
+          "p": "在电脑或手机浏览器中打开 <code>https://gemini.google.com/customize/connectors?mcp_url=https%3A%2F%2Fmcpemails.com%2Fapi%2Fmcp</code>。如果没有弹出窗口，请依次选择 <b>Settings</b> → <b>Connected Apps</b> → <b>Custom apps</b> 或 <b>Customize</b> → <b>Connectors</b> → <b>+ Custom</b>，然后粘贴 <code>https://mcpemails.com/api/mcp</code>。部分账号需要先点开 Personal Intelligence 才能看到 Connected Apps。"
+        },
+        {
+          "h": "选择邮箱和权限",
+          "p": "点击 <b>Next</b>，阅读提示后点击 <b>Connect</b>。登录 MCPEmails，勾选想要使用的邮箱，只授予需要的权限。返回 Gemini 确认连接。"
+        },
+        {
+          "h": "确认连接的是哪个邮箱",
+          "p": "在对话里输入 <b>@</b>，选中 MCPEmails，然后问：“请列出我的 {short} 收件箱里最新三封邮件的主题，保留未读状态。”请与邮箱中的实际内容核对。"
+        }
+      ],
+      "note": "根据 Google 的说明，自定义应用面向美国地区年满 18 岁、使用英语且已开启历史记录的 Google 个人账号。请先在网页版确认你的账号有此选项。连接后也能在 Gemini 手机应用里使用。",
+      "docsLink": "Gemini 完整设置指南"
+    }
+  },
+  "providers": {
+    "outlook": {
+      "name": " Outlook 邮箱",
+      "short": "Outlook",
+      "prep": [
+        {
+          "h": "选择 Outlook",
+          "p": "在 MCPEmails 控制台点击<b>连接邮箱</b>，选择 Outlook，再点击<b>使用 Microsoft 连接</b>。"
+        },
+        {
+          "h": "登录并授权",
+          "p": "如果使用 Hotmail 或 Outlook.com，请选择 Microsoft 个人账号。如果使用 Microsoft 365，请选择单位或学校账号。核对邮箱地址和权限后再授权。"
+        }
+      ]
+    },
+    "imap": {
+      "name": " IMAP 邮箱",
+      "short": "IMAP",
+      "prep": [
+        {
+          "h": "确认服务器设置",
+          "p": "在邮箱服务商提供的客户端设置中查看 IMAP 和 SMTP 的服务器名称、端口和加密方式。如有需要，请先启用 IMAP。"
+        },
+        {
+          "h": "在 MCPEmails 中添加邮箱",
+          "p": "选择 <b>IMAP / SMTP</b>，填写服务器设置和登录信息。部分服务商要求使用授权码或应用专用密码。只需收信时，可在高级设置中选择仅接收邮件。"
+        }
+      ]
+    }
+  },
+  "pages": {
+    "outlook": {
+      "gemini": {
+        "meta": {
+          "title": "如何将 Outlook、Hotmail 或 Microsoft 365 邮箱接入 Gemini",
+          "description": "通过 Microsoft 登录 MCPEmails，把 Outlook.com、Hotmail 或 Microsoft 365 邮箱接入 Gemini。无需将邮件转发到 Gmail，即可搜索收件箱、总结邮件和起草回复。查看管理员审批和权限设置。"
+        },
+        "h1": "如何将 Outlook、Hotmail 或 Microsoft 365 邮箱接入 Gemini",
+        "answer": "先用 Microsoft 账号登录并将 Outlook 邮箱连接到 MCPEmails，再在 Gemini 网页版中把 MCPEmails 添加为自定义连接器。你可以只授予读取权限，直接搜索邮件，无需转发到 Gmail。",
+        "faq": [
+          {
+            "q": "需要应用专用密码吗？",
+            "a": "不需要。通过 Microsoft 登录页面验证身份并授权即可。"
+          },
+          {
+            "q": "为什么 Microsoft 365 提示需要管理员批准？",
+            "a": "单位可以限制第三方应用访问邮箱。请先向 IT 管理员确认是否允许使用 MCPEmails 和 Gemini 处理工作邮件。"
+          },
+          {
+            "q": "能连接多个 Outlook 账号吗？",
+            "a": "可以。选择支持多个邮箱的套餐，分别登录每个账号。授权时核对地址，并在提问时说明使用哪个邮箱。"
+          }
+        ],
+        "related": {
+          "href": "/connect/imap/gemini",
+          "label": "如何将 IMAP 邮箱接入 Gemini"
+        }
+      }
+    },
+    "imap": {
+      "gemini": {
+        "meta": {
+          "title": "如何将 IMAP 邮箱接入 Gemini",
+          "description": "用 MCPEmails 将企业邮箱或自定义域名邮箱接入 Gemini，直接搜索收件箱、总结邮件并起草回复。查看 IMAP 服务器、端口和授权码的设置方法，了解怎样只开放读取权限，以及需要发信时如何添加 SMTP 并确认发件地址。"
+        },
+        "h1": "如何将 IMAP 邮箱接入 Gemini",
+        "answer": "先在 MCPEmails 中配置 IMAP 收信，再将 MCPEmails 添加为 Gemini 的自定义连接器。需要发送邮件时，请另行配置 SMTP 并授予发信权限。",
+        "faq": [
+          {
+            "q": "IMAP 服务器地址怎么填？",
+            "a": "请查看邮箱服务商的客户端设置说明。服务器地址可能和邮箱域名不同，不能只根据邮箱地址推算。"
+          },
+          {
+            "q": "网页版能登录，为什么 IMAP 提示密码错误？",
+            "a": "确认服务商已开启外部客户端访问。部分邮箱需要单独生成授权码或应用专用密码。请在 MCPEmails 中填写，不要发到聊天框。"
+          },
+          {
+            "q": "Microsoft 365 邮箱也用这套设置吗？",
+            "a": "如果邮箱由 Microsoft 365 托管，请选择 Outlook 并通过 Microsoft 登录。"
+          }
+        ],
+        "related": {
+          "href": "/connect/outlook/gemini",
+          "label": "如何将 Outlook、Hotmail 或 Microsoft 365 邮箱接入 Gemini"
+        }
+      }
+    }
+  }
+}

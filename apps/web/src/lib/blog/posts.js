@@ -105,6 +105,12 @@ import canCopilotReadGmail from './posts/can-copilot-read-gmail';
 import addCustomMcpServerToGeminiApp from './posts/add-custom-mcp-server-to-gemini-app';
 import connectMultipleEmailAccountsToGrok from './posts/connect-multiple-email-accounts-to-grok';
 
+import connectMultipleEmailAccountsToGemini from './posts/connect-multiple-email-accounts-to-gemini';
+import canGeminiSendEmails from './posts/can-gemini-send-emails';
+import geminiBusinessEmailCustomDomain from './posts/gemini-business-email-custom-domain';
+import geminiCustomAppsMissing from './posts/gemini-custom-apps-missing';
+import geminiEmailConnectorsCompared from './posts/gemini-email-connectors-compared';
+
 // Sidecar translations: { [slug]: { [locale]: { title, description, coverAlt, content } } }.
 import TRANSLATIONS from './translations';
 // Posts with no English version (`onlyLocales`).
@@ -165,6 +171,11 @@ const MODULE_POSTS = [
   canCopilotReadGmail,
   addCustomMcpServerToGeminiApp,
   connectMultipleEmailAccountsToGrok,
+  connectMultipleEmailAccountsToGemini,
+  canGeminiSendEmails,
+  geminiBusinessEmailCustomDomain,
+  geminiCustomAppsMissing,
+  geminiEmailConnectorsCompared,
 ];
 
 /** @type {Array<import('./types').Post>} */
